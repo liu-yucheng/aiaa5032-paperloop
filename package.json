@@ -1,0 +1,30 @@
+{
+  "name": "dsh-plugin-template",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DSH bundle-plugin template: scaffold a new tool plugin (the template itself is not published).",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml"
+  ],
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.0.1",
+    "@deepseek-ai/dsh-tools": "^0.1.0-rc.6",
+    "@deepseek-ai/dsh-llm": "^0.1.0-rc.6"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "keywords": [
+    "dsh-plugin-template"
+  ],
+  "license": "MIT"
+}
