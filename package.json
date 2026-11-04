@@ -1,8 +1,7 @@
 {
-  "name": "dsh-plugin-template",
+  "name": "dsh-aiaa5032-paperloop",
   "version": "0.1.0",
-  "private": true,
-  "description": "DSH bundle-plugin template: scaffold a new tool plugin (the template itself is not published).",
+  "description": "DeepSeek Harness plugin: AIAA5032 PaperLoop.",
   "type": "module",
   "main": "index.js",
   "exports": {
@@ -24,7 +23,8 @@
     }
   },
   "keywords": [
-    "dsh-plugin-template"
+    "dsh-plugin",
+    "dsh-aiaa5032-paperloop"
   ],
-  "license": "MIT"
+  "license": "AGPL-3.0-or-later"
 }
