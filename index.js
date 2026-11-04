@@ -1,11 +1,11 @@
-// dsh-plugin-template —— DSH 工具插件最小模板。
+// dsh-aiaa5032-paperloop —— DSH 工具插件最小模板。
 // 用法见 README.md「使用步骤」；每一处「改这里」都要按你的插件修改。
 
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { CallId } from '@deepseek-ai/dsh-llm'
 
 // 改这里：插件名。约定 = npm 包名（cordis.patch.yml 按这个名字引用）。
-export const name = 'dsh-plugin-template'
+export const name = 'dsh-aiaa5032-paperloop'
 
 // 硬依赖 tools 服务：未满足时本插件静默停在 PENDING（不报错）。
 export const inject = ['tools']
@@ -14,7 +14,7 @@ export function apply(ctx) {
   // 注册工具：模型按 name + description + parameters 调用。
   ctx.tools.register(defineTool({
     // 改这里：工具名（snake_case，模型可见；勿撞内置/他包名，见 batch-check）。
-    name: 'hello_world',
+    name: 'aiaa5032_paperloop',
     // 改这里：模型看到的工具说明。
     description:
       'Placeholder tool: greet a name. Replace this with your real tool.',
@@ -59,21 +59,21 @@ export function apply(ctx) {
   // （tools/pre-execute → 守卫 → tools/execute → tools/post-execute → tools/result）。
   // CallId 来自 @deepseek-ai/dsh-llm，仅作调用关联标识（branded string）。
   ctx.tools.execute({
-    callId: CallId('dsh-plugin-template-self-test'),
+    callId: CallId('dsh-aiaa5032-paperloop-self-test'),
     // 改这里：与上面定义的 name 保持一致。
-    name: 'hello_world',
+    name: 'aiaa5032_paperloop',
     arguments: { who: 'world' },
     signal: new AbortController().signal,
   }).then(
     (result) => {
       if (result.isError) {
-        console.log(`[dsh-plugin-template] self-test FAIL: ${JSON.stringify(result.error)}`)
+        console.log(`[dsh-aiaa5032-paperloop] self-test FAIL: ${JSON.stringify(result.error)}`)
       } else {
-        console.log(`[dsh-plugin-template] self-test ok: ${JSON.stringify(result.value)}`)
+        console.log(`[dsh-aiaa5032-paperloop] self-test ok: ${JSON.stringify(result.value)}`)
       }
     },
     (err) => {
-      console.log(`[dsh-plugin-template] self-test threw: ${err && err.message ? err.message : err}`)
+      console.log(`[dsh-aiaa5032-paperloop] self-test threw: ${err && err.message ? err.message : err}`)
     },
   )
 }

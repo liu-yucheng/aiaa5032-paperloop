@@ -4,11 +4,11 @@
 # - 行按 **npm 包名** 引用代码（Node 才能解析到已安装代码），不是文件路径。
 # - id 是稳定身份：不带 id 的行每次启动都会重新挂载（等于每次重载）。
 # - 子路径导出用法：name 指向包内另一个模块，例如
-#       - id: <id>-tool
-#         name: <你的包名>/tool.js
+#       - id: aiaa5032-paperloop-tool
+#         name: dsh-aiaa5032-paperloop/tool.js
 #   对应 package.json `exports` 里的 `./tool.js` 子路径（`files` 也要带上 tool.js）。
 #
-# 改这里：把 <id> 与 <你的包名> 换成你的真实值（name 通常 = 包名；id 需稳定、可自由取名）。
+# 改这里：把 aiaa5032-paperloop 与 dsh-aiaa5032-paperloop 换成你的真实值（name 通常 = 包名；id 需稳定、可自由取名）。
 - insert:
-    - id: <id>
-      name: <你的包名>
+    - id: aiaa5032-paperloop
+      name: dsh-aiaa5032-paperloop
