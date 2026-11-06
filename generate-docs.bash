@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright (C) 2026 The PaperLoop Team. Released under the GNU AGPL 3.0 License.
+# GNU AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt.
+
 # Regenerate the PaperLoop documentation site in ./docs.
 #
 # Requirements: Node.js 22 or later and npm.
