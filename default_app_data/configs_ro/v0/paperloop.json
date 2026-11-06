@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "language": "en",
+  "agentProvider": "",
+  "maxRunMinutes": 240,
+  "audit": {
+    "runTypst": false,
+    "runMediaScripts": false,
+    "maxMediaPixels": 3840
+  },
+  "report": {
+    "paperSize": "a4",
+    "marginMillimeters": 25,
+    "lineSpacing": 1.5,
+    "citationStyle": "ieee"
+  }
+}

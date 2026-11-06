@@ -1,14 +1,7 @@
-# cordis.patch.yml —— 本 bundle 的层 patch：把插件挂载进 profile 组合。
+# dsh-aiaa5032-paperloop: mount the PaperLoop host plugin in a profile.
 #
-# 关键事实（详见 ../notes/plugin-development.md §2）：
-# - 行按 **npm 包名** 引用代码（Node 才能解析到已安装代码），不是文件路径。
-# - id 是稳定身份：不带 id 的行每次启动都会重新挂载（等于每次重载）。
-# - 子路径导出用法：name 指向包内另一个模块，例如
-#       - id: aiaa5032-paperloop-tool
-#         name: dsh-aiaa5032-paperloop/tool.js
-#   对应 package.json `exports` 里的 `./tool.js` 子路径（`files` 也要带上 tool.js）。
-#
-# 改这里：把 aiaa5032-paperloop 与 dsh-aiaa5032-paperloop 换成你的真实值（name 通常 = 包名；id 需稳定、可自由取名）。
+# A row refers to the npm package name. The id is the stable identity of the row.
+# This bundle exports one host entry point, so one row is sufficient.
 - insert:
     - id: aiaa5032-paperloop
       name: dsh-aiaa5032-paperloop
