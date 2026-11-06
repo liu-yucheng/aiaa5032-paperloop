@@ -1,3 +1,6 @@
+// Copyright (C) 2026 The PaperLoop Team. Released under the GNU AGPL 3.0 License.
+// GNU AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt.
+
 /**
  * Minimal structural types for the DeepSeek Harness host services that this
  * plugin uses. The host supplies the real implementations at load time.
