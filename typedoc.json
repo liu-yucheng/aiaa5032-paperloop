@@ -1,0 +1,22 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "name": "PaperLoop",
+  "entryPoints": ["src"],
+  "entryPointStrategy": "expand",
+  "out": "docs",
+  "readme": "typedoc-readme.md",
+  "includeVersion": true,
+  "excludePrivate": true,
+  "excludeInternal": true,
+  "excludeExternals": true,
+  "sort": ["source-order"],
+  "validation": {
+    "invalidPath": false
+  },
+  "navigationLinks": {
+    "Subagent contract": "contract.html",
+    "Natural language styles": "natural_language_styles.html",
+    "Python code styles": "python_code_styles.html",
+    "TypeScript code styles": "typescript_code_styles.html"
+  }
+}
