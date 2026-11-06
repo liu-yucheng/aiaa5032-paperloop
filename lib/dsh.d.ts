@@ -1,0 +1,259 @@
+/**
+ * Minimal structural types for the DeepSeek Harness host services that this
+ * plugin uses. The host supplies the real implementations at load time.
+ *
+ * The definitions stay intentionally small. A local copy lets the plugin build
+ * without a full DeepSeek Harness source checkout. The shapes follow the
+ * published service contracts of DSH 0.2.x.
+ */
+import type { IncomingMessage, ServerResponse } from "node:http";
+export type JsonValue = null | boolean | number | string | JsonValue[] | {
+    [key: string]: JsonValue;
+};
+export interface TextBlock {
+    readonly type: "text";
+    readonly text: string;
+}
+export interface ImageBlock {
+    readonly type: "image";
+    readonly attachment: unknown;
+    readonly offloaded?: true;
+}
+export interface ReasoningBlock {
+    readonly type: "reasoning";
+    readonly text: string;
+}
+export interface FileBlock {
+    readonly type: "file";
+    readonly attachment: unknown;
+}
+export interface ToolCallBlock {
+    readonly type: "tool-call";
+    readonly id: string;
+    readonly name: string;
+    readonly arguments: string;
+}
+export interface ToolAdditionBlock {
+    readonly type: "tool-addition";
+    readonly toolName: string;
+}
+export interface ToolRemovalBlock {
+    readonly type: "tool-removal";
+    readonly toolName: string;
+}
+export type ContentBlock = TextBlock | ImageBlock | ReasoningBlock | FileBlock | ToolCallBlock | ToolAdditionBlock | ToolRemovalBlock;
+export interface Agent {
+    readonly id: string;
+}
+export interface FileLocation {
+    readonly path: string;
+    readonly line?: number;
+}
+export interface GenericCallView {
+    readonly card: "generic";
+    readonly title: string;
+    readonly kind?: "read" | "edit" | "delete" | "move" | "search" | "execute" | "fetch" | "other";
+    readonly rawInput?: unknown;
+    readonly content?: readonly ContentBlock[];
+    readonly locations?: readonly FileLocation[];
+}
+export interface TerminalCallView {
+    readonly card: "terminal";
+    readonly title: string;
+    readonly description?: string;
+    readonly cwd?: string;
+}
+export interface DiffCallView {
+    readonly card: "diff";
+    readonly title: string;
+    readonly diffs: readonly unknown[];
+    readonly locations?: readonly FileLocation[];
+}
+export type ToolCallView = GenericCallView | TerminalCallView | DiffCallView;
+export interface GenericResultView {
+    readonly card: "generic";
+    readonly title?: string;
+    readonly content?: readonly ContentBlock[];
+}
+export type ToolResultView = GenericResultView;
+export interface ToolResult {
+    readonly content: readonly ContentBlock[];
+    readonly isError: boolean;
+    readonly meta?: JsonValue;
+}
+export interface ToolOutputDefinition {
+    readonly schema: Record<string, unknown>;
+    render(args: unknown, value: JsonValue): ContentBlock[];
+    presentationMeta?(args: unknown, value: JsonValue): JsonValue;
+}
+export interface ToolRunContext {
+    readonly signal: AbortSignal;
+    readonly agent?: Agent;
+    readonly callId: string;
+}
+export interface ToolDefinition {
+    readonly name: string;
+    readonly description: string;
+    readonly parameters: Record<string, unknown>;
+    readonly output: ToolOutputDefinition;
+    execute(args: unknown, exec: ToolRunContext): Promise<unknown>;
+    readonly timeoutMs?: number;
+    isConcurrencySafe?(args: unknown): boolean;
+    presentCall?(args: unknown): ToolCallView | undefined;
+    presentResult?(args: unknown, result: ToolResult): ToolResultView | undefined;
+}
+export interface ToolsService {
+    register(definition: ToolDefinition): () => void;
+    get(name: string, scope?: object): ToolDefinition | undefined;
+    schemas(scope?: object): readonly {
+        readonly name: string;
+    }[];
+}
+export interface Logger {
+    info(message: string, ...rest: unknown[]): void;
+    warn(message: string, ...rest: unknown[]): void;
+    error(message: string, ...rest: unknown[]): void;
+    debug?(message: string, ...rest: unknown[]): void;
+}
+export interface AgentOptions {
+    provider?: string;
+    model?: string;
+    reasoningEffort?: string;
+    maxTokens?: number;
+}
+export interface SubagentStartRequest {
+    readonly cwd?: string;
+    readonly agentPreset?: string;
+    readonly label?: string;
+    readonly prompt: readonly ContentBlock[];
+    readonly parent: Agent;
+    readonly signal: AbortSignal;
+    readonly agentOptions?: AgentOptions;
+    readonly outputSchema?: Record<string, unknown>;
+    readonly maxDepth?: number;
+}
+export interface SubagentCapabilities {
+    readonly agentOptions: boolean;
+    readonly agentPreset: boolean;
+    readonly outputSchema: boolean;
+    readonly depthLimit: boolean;
+}
+export interface SubagentProvider {
+    readonly name: string;
+    readonly capabilities: SubagentCapabilities;
+    readonly inheritsParentContext: boolean;
+    readonly agentRouteDefaults?: Readonly<{
+        provider: string;
+        model: string;
+    }>;
+}
+export interface SubagentResult {
+    readonly output: readonly ContentBlock[];
+    readonly structured?: unknown;
+    readonly diagnostic?: string;
+    readonly stopReason: "completed" | "aborted" | "error" | "max-tokens" | "refusal";
+}
+export interface SubagentActivationSpec {
+    readonly provider: string;
+    readonly label: string;
+    readonly request: Omit<SubagentStartRequest, "label" | "signal">;
+    readonly signal: AbortSignal;
+    readonly delivery: "parent" | "caller";
+}
+export interface SubagentActivation {
+    readonly childId: string;
+    readonly messageId?: string;
+    readonly result: Promise<SubagentResult>;
+    dispose(): Promise<void>;
+}
+export interface SubagentsService {
+    list(): string[];
+    getProvider(name: string): SubagentProvider | undefined;
+    startActivation(spec: SubagentActivationSpec): Promise<SubagentActivation>;
+}
+export interface AgentsService {
+    get(id: string): Agent | undefined;
+}
+export interface SystemPromptSection {
+    readonly name: string;
+    readonly order: number;
+    readonly text: string;
+}
+export interface SystemPromptService {
+    section(section: SystemPromptSection): () => void;
+}
+export interface WorkingDirectoryService {
+    ensure(agent: Agent, signal?: AbortSignal): Promise<string>;
+}
+export interface CommandInvocation {
+    readonly agent: Agent;
+    readonly rawInput: string;
+    readonly signal: AbortSignal;
+}
+export type CommandResult = {
+    readonly kind: "success";
+    readonly text?: string;
+} | {
+    readonly kind: "error";
+    readonly text: string;
+};
+export interface CommandDefinition {
+    readonly name: string;
+    readonly description: string;
+    readonly input?: {
+        readonly hint: string;
+        readonly attachments?: boolean;
+    };
+    readonly handler: (invocation: CommandInvocation) => CommandResult | Promise<CommandResult>;
+}
+export interface CommandsService {
+    register(definition: CommandDefinition): () => void;
+}
+export interface SettingsDescriptor {
+    readonly ns: string;
+    readonly autoGenerate: boolean;
+    readonly schema: unknown;
+    readonly value: unknown;
+    readonly revision: string;
+    readonly applies: "live";
+}
+export interface SettingsOperation {
+    readonly op: "set" | "unset";
+    readonly path: readonly string[];
+    readonly value?: unknown;
+}
+export interface SettingsService {
+    configure(options: {
+        readonly auto?: boolean;
+    }, owner?: unknown): () => void;
+    describe(options?: {
+        readonly redactSecrets?: boolean;
+    }): SettingsDescriptor[];
+    mutate(namespace: string, operations: readonly SettingsOperation[], expectedRevision?: string): {
+        readonly revision: string;
+    };
+}
+export interface WebRoute {
+    readonly kind: "exact" | "prefix";
+    readonly path: string;
+    readonly handler: (request: IncomingMessage, response: ServerResponse) => void | Promise<void>;
+}
+export interface WebServerService {
+    getOrigin(): string;
+    register(route: WebRoute): () => void;
+}
+export interface PluginContext {
+    readonly tools: ToolsService;
+    inject(dependencies: readonly string[], callback: (ctx: PluginContext) => void): void;
+    effect(callback: () => void | (() => void), label?: string): () => void;
+    get<T = unknown>(name: string): T | undefined;
+    readonly logger?: Logger;
+    readonly systemPrompt?: SystemPromptService;
+    readonly subagents?: SubagentsService;
+    readonly agents?: AgentsService;
+    readonly workingDirectory?: WorkingDirectoryService;
+    readonly commands?: CommandsService;
+    readonly settings?: SettingsService;
+    readonly webServer?: WebServerService;
+    readonly fiber?: unknown;
+}

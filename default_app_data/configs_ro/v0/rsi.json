@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "self_evaluation_enabled": true,
+  "self_evolution_enabled": true,
+  "maxRetries": 2,
+  "codeTimeLimitSeconds": 300,
+  "stageTimeLimitSeconds": {
+    "runtime": 600,
+    "reprod_code": 600,
+    "reprod_report": 600,
+    "innov_code": 600,
+    "innov_report": 600,
+    "self_eval": 300,
+    "self_evolve": 300
+  },
+  "evaluation": {
+    "paperCount": 6,
+    "sessionCount": 3,
+    "taskCompletionRateTarget": 0.667,
+    "reportCompileRateTarget": 0.95,
+    "mediaValidityRateTarget": 0.95,
+    "outputParityTargetPercent": 10,
+    "rubricAgreementTarget": 0.75
+  }
+}
