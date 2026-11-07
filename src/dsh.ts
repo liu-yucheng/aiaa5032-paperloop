@@ -67,8 +67,30 @@ export type ContentBlock =
   | ToolAdditionBlock
   | ToolRemovalBlock;
 
+/** Token accounting for one model call. The counts are disjoint. */
+export interface TokenUsage {
+  readonly inputTokens: number;
+  readonly outputTokens: number;
+  readonly cacheReadTokens?: number;
+  readonly cacheWriteTokens?: number;
+  readonly reasoningTokens?: number;
+}
+
+/** The part of a session event that the plugin reads. */
+export interface AgentSessionEvent {
+  readonly type: string;
+  readonly data?: unknown;
+}
+
+/** The part of a child session that the plugin reads. */
+export interface AgentSession {
+  readonly events: readonly AgentSessionEvent[];
+}
+
 export interface Agent {
   readonly id: string;
+  /** The live session of this agent, when the host exposes it. */
+  readonly session?: AgentSession;
 }
 
 export interface FileLocation {

@@ -8,7 +8,8 @@ PaperLoop reproduces the computational result of one paper and writes two critic
 It runs seven stages in order through five isolated subagents: runtime setup, reproduction code, reproduction report,
 innovation code, innovation report, self-evaluation, and self-evolution.
 Each stage has one explicit time limit.
-The plugin scores the run with TCR, HIB, and DCC, then proposes a new configuration for the next session.
+All subagents keep temporary files in dot-basename directories and delete them before a stage returns.
+The plugin scores the run with TCR, HIB, DCC, and token cost efficiency, then proposes a new configuration for the next session.
 This repository is an implementation of AIAA5032 (taught at HKUST (GZ) in the Fall 2026-2027 semester)
 course project PaperLoop.
 View the documentations [at this link](https://github.com/liu-yucheng/aiaa5032-paperloop-docs).

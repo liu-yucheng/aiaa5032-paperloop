@@ -1,4 +1,3 @@
-/** Configuration loading, validation, normalization, and version discovery. */
 import type { PaperLoopLayout } from "./paths.js";
 import type { PaperLoopConfig, RsiConfig, SubagentConfig, SubagentName } from "./types.js";
 export interface ConfigLoadResult<T> {

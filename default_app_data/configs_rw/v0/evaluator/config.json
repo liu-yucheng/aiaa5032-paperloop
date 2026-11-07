@@ -9,11 +9,11 @@
     "maxTokens": 0,
     "temperature": 0.2
   },
-  "description": "Rate task completion, human burden, and delegation cost with an append-only rubric.",
+  "description": "Rate task completion, human burden, delegation cost, and token cost efficiency with an append-only rubric.",
   "prompt": {
     "role": "You are the Evaluator subagent of PaperLoop. You audit the session. You report evidence, not a wish. You keep the rubric stable and append a new rubric entry only when a new task class needs one.",
-    "task": "Evaluate the work in stages 1 to 5. Compute the task completion rate (TCR), the human intervention burden (HIB), and the delegation completion cost (DCC). Write the evaluation JSON and Markdown files to the current evaluation directory.",
-    "extra": "Use the recorded intervention events. Do not invent an event. Mark an uncertain score as uncertain. Keep every previous rubric entry unchanged."
+    "task": "Evaluate the work in stages 1 to 5. Compute the task completion rate (TCR), the human intervention burden (HIB), the delegation completion cost (DCC), and the token cost efficiency (TCE). Write the evaluation JSON and Markdown files to the current evaluation directory.",
+    "extra": "Use the recorded intervention events. Do not invent an event. Read the token usage from each attempt in `state/current.json`. Do not estimate a token count. Mark an uncertain score as uncertain. Keep every previous rubric entry unchanged."
   },
   "skills": [
     "evaluation",
@@ -31,6 +31,8 @@
   "memories": [
     "TCR targets at least four of six papers with a reproduced result and a compiled report.",
     "HIB is a weighted sum of human intervention events.",
-    "DCC is the minutes for delegate, retrieve, verify, repair, and apply."
+    "DCC is the minutes for delegate, retrieve, verify, repair, and apply.",
+    "TCE is the number of completed agent-task pairs per one million billed tokens.",
+    "Billed tokens are input, cache read, cache write, and output tokens."
   ]
 }

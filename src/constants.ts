@@ -119,7 +119,7 @@ export const STAGES: readonly StageDefinition[] = [
     subagent: "evaluator",
     historyName: "evaluator",
     timeLimitSeconds: DEFAULT_STAGE_TIME_LIMITS.self_eval,
-    summary: "Rate the stage attempts with TCR, HIB, and DCC.",
+    summary: "Rate the stage attempts with TCR, HIB, DCC, and TCE.",
   },
   {
     id: "self_evolve",
@@ -295,7 +295,9 @@ export function defaultSubagentConfig(name: SubagentName): SubagentConfig {
     case "evaluator":
       return {
         ...common,
-        description: "Rate task completion, human burden, and delegation cost with an append-only rubric.",
+        description:
+          "Rate task completion, human burden, delegation cost, and token cost " +
+          "efficiency with an append-only rubric.",
         prompt: {
           role:
             "You are the Evaluator subagent of PaperLoop. You audit the session. You " +
@@ -303,12 +305,15 @@ export function defaultSubagentConfig(name: SubagentName): SubagentConfig {
             "rubric entry only when a new task class needs one.",
           task:
             "Evaluate the work in stages 1 to 5. Compute the task " +
-            "completion rate (TCR), the human intervention burden (HIB), and the " +
-            "delegation completion cost (DCC). Write the evaluation JSON and Markdown " +
-            "files to the current evaluation directory.",
+            "completion rate (TCR), the human intervention burden (HIB), the " +
+            "delegation completion cost (DCC), and the token cost efficiency (TCE). " +
+            "Write the evaluation JSON and Markdown files to the current evaluation " +
+            "directory.",
           extra:
-            "Use the recorded intervention events. Do not invent an event. Mark an " +
-            "uncertain score as uncertain. Keep every previous rubric entry unchanged.",
+            "Use the recorded intervention events. Do not invent an event. Read the " +
+            "token usage from each attempt in `state/current.json`. Do not estimate a " +
+            "token count. Mark an uncertain score as uncertain. Keep every previous " +
+            "rubric entry unchanged.",
         },
         skills: ["evaluation", "rubric-design", "statistics", "audit"],
         tools: ["read", "write", "edit", "glob", "grep"],
@@ -316,6 +321,8 @@ export function defaultSubagentConfig(name: SubagentName): SubagentConfig {
           "TCR targets at least four of six papers with a reproduced result and a compiled report.",
           "HIB is a weighted sum of human intervention events.",
           "DCC is the minutes for delegate, retrieve, verify, repair, and apply.",
+          "TCE is the number of completed agent-task pairs per one million billed tokens.",
+          "Billed tokens are input, cache read, cache write, and output tokens.",
         ],
       };
     case "evolver":
@@ -392,6 +399,19 @@ export const TYPST_FORMAT_RULES = [
   "Compile with `typst compile report.typ report.pdf`. If the Typst command is " +
     "absent, use `uvx --from typst typst compile report.typ report.pdf`.",
   "The report must include a limitations section and a future work section.",
+].join("\n");
+
+export const TEMPORARY_FILE_RULES = [
+  "Write a temporary file only under a directory whose basename starts with a dot. " +
+    "The target path must match `**/.*/`. Use an existing dot directory or create one, " +
+    "for example `<workspace>/.tmp/`.",
+  "Do not write a temporary file at the workspace root or in an input or output " +
+    "directory.",
+  "Before you return, delete every temporary file and every temporary directory that " +
+    "you created. This cleanup includes every `**/.venv/` directory.",
+  "Keep the required artifacts. A required artifact is not a temporary file.",
+  "A temporary file is a scratch copy, a log, a cache, a downloaded archive, a virtual " +
+    "environment, or an intermediate data file. It is not a stage deliverable.",
 ].join("\n");
 
 export const INTEGRITY_RULES = [

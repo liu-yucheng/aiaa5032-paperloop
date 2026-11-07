@@ -1,4 +1,3 @@
-/** File helpers: atomic writes, JSON with comments, checksums, media checks. */
 export interface FileEntry {
     readonly absolutePath: string;
     readonly relativePath: string;

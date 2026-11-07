@@ -1,4 +1,3 @@
-/** Subagent activation, provider selection, and bounded execution. */
 import type { Agent, AgentOptions, PluginContext, SubagentProvider, SubagentResult } from "./dsh.js";
 import type { PaperLoopLayout } from "./paths.js";
 import type { PaperLoopConfig, StageDefinition, SubagentConfig, SubagentRunOutcome } from "./types.js";

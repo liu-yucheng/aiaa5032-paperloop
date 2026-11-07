@@ -307,6 +307,7 @@ export class PaperLoopRunner {
           summary: parsed.summary,
           error: status === "ok" ? "" : parsed.retryReason,
           resultText: truncate(outcome.resultText, 4000),
+          tokenUsage: outcome.tokenUsage,
         };
         if (status === "ok") {
           record.status = "ok";
