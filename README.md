@@ -14,6 +14,19 @@ This repository is an implementation of AIAA5032 (taught at HKUST (GZ) in the Fa
 course project PaperLoop.
 View the documentations [at this link](https://github.com/liu-yucheng/aiaa5032-paperloop-docs).
 
+## AI agents
+
+AI agents develop and maintain this repository. [`AGENTS.md`](./AGENTS.md) holds
+the binding instructions for every agent that touches this repository.
+Each agent must follow these style guides:
+
+- [`natural_language_styles`](./docs/natural_language_styles.html)
+- [`python_code_styles`](./docs/python_code_styles.html)
+- [`typescript_code_styles`](./docs/typescript_code_styles.html)
+
+The team does not recommend Anthropic AI models or software for work on this
+repository. This is a recommendation, not a technical restriction.
+
 ## Usage
 
 The plugin adds five tools and the `/paperloop` command to DeepSeek Harness.
