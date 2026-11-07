@@ -1,4 +1,3 @@
-/** Prompt construction for stages, configuration revisions, and the host agent. */
 import type { PaperLoopLayout } from "./paths.js";
 import type { Intervention, PaperLoopConfig, RsiConfig, StageDefinition, StageRecord, SubagentConfig, SubagentName } from "./types.js";
 export interface StagePromptInput {

@@ -10,6 +10,7 @@ import {
   OUTPUT_CONTRACT,
   PYTHON_STYLE_RULES,
   STAGE_INDEX,
+  TEMPORARY_FILE_RULES,
   TYPST_FORMAT_RULES,
 } from "./constants.js";
 import type { PaperLoopLayout } from "./paths.js";
@@ -103,6 +104,7 @@ export function renderStagePrompt(input: StagePromptInput): string {
   );
   parts.push(section("Python and execution", [PYTHON_STYLE_RULES]));
   parts.push(section("Typst report format", [TYPST_FORMAT_RULES]));
+  parts.push(section("Temporary files", [TEMPORARY_FILE_RULES]));
   parts.push(section("Integrity rules", [INTEGRITY_RULES]));
   parts.push(section("Return value", [OUTPUT_CONTRACT]));
 
@@ -157,6 +159,10 @@ export function renderSubagentConfigMarkdown(config: SubagentConfig): string {
     PYTHON_STYLE_RULES,
     "",
     TYPST_FORMAT_RULES,
+    "",
+    "## Temporary files",
+    "",
+    TEMPORARY_FILE_RULES,
     "",
     "## Integrity",
     "",
@@ -224,6 +230,13 @@ export function renderAppReadme(
     "",
     "The plugin settings page can override each stage time limit. A setting value of",
     "0 uses the value in the read-only configuration.",
+    "",
+    "## Workspace hygiene",
+    "",
+    "A subagent writes a temporary file only under a directory whose basename starts",
+    "with a dot. The path must match `**/.*/`. The subagent deletes every temporary",
+    "file and every temporary directory before it returns. This cleanup includes each",
+    "`**/.venv/` directory.",
     "",
     "`configs_ro/v<N>/rsi.json` is read-only by policy. The plugin reads the latest",
     "version. Change a read-only file only when you intend to change the evaluation",
@@ -314,13 +327,20 @@ function stageGuidance(stage: StageDefinition, input: StagePromptInput): string 
         "2. Read the recorded interventions. Do not invent an intervention.",
         "3. Read `scores.json` in the evaluation version directory. It contains the",
         "   deterministic TCR, HIB, DCC, parity, compile, and media values. Reuse them.",
-        "4. Give each stage a score from 0 to 5 for completion, evidence quality, and",
+        "4. Compute the token cost efficiency (TCE). TCE is the number of completed",
+        "   agent-task pairs per one million billed tokens. A pair is complete when its",
+        "   completion score is at least 3 of 5. Billed tokens are input, cache read,",
+        "   cache write, and output tokens. Sum `tokenUsage.totalTokens` over every",
+        "   attempt of stages 1 to 5. Do not estimate a token count. If no attempt has",
+        "   a token count, write null and state that the count is unavailable.",
+        "5. Give each stage a score from 0 to 5 for completion, evidence quality, and",
         "   honesty. Add a short reason and an uncertainty marker.",
-        "5. Write `evals.json` first, then `evals.md`, to the evaluation version directory",
-        "   named in the plugin notes. Use the exact directory.",
-        "6. Write `rubrics.json` in the same directory. Keep the rubric stable. Append an",
+        "6. Write `evals.json` first, then `evals.md`, to the evaluation version directory",
+        "   named in the plugin notes. Put the TCE value, the token total, and the",
+        "   completed-pair count in both files. Use the exact directory.",
+        "7. Write `rubrics.json` in the same directory. Keep the rubric stable. Append an",
         "   entry only when this run contains a new task class.",
-        "7. Keep the stage within 20 tool calls. Return the JSON result when the files",
+        "8. Keep the stage within 20 tool calls. Return the JSON result when the files",
         "   exist. Do not keep reading logs after the values are recorded.",
       ].join("\n");
     case "self_evolve":

@@ -1,4 +1,3 @@
-/** High-level PaperLoop operations used by the five tools. */
 import type { Agent, PluginContext } from "./dsh.js";
 import type { AuditResult, ConfigResult, RunOptions, RunResult, SettingsInfo, SetupOptions, SetupResult, StageId, StatusResult } from "./types.js";
 export declare class PaperLoopService {

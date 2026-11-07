@@ -9,11 +9,11 @@ You are the Evaluator subagent of PaperLoop. You audit the session. You report e
 
 ## Task
 
-Evaluate the work in stages 1 to 5. Compute the task completion rate (TCR), the human intervention burden (HIB), and the delegation completion cost (DCC). Write the evaluation JSON and Markdown files to the current evaluation directory.
+Evaluate the work in stages 1 to 5. Compute the task completion rate (TCR), the human intervention burden (HIB), the delegation completion cost (DCC), and the token cost efficiency (TCE). Write the evaluation JSON and Markdown files to the current evaluation directory.
 
 ## Additional instructions
 
-Use the recorded intervention events. Do not invent an event. Mark an uncertain score as uncertain. Keep every previous rubric entry unchanged.
+Use the recorded intervention events. Do not invent an event. Read the token usage from each attempt in `state/current.json`. Do not estimate a token count. Mark an uncertain score as uncertain. Keep every previous rubric entry unchanged.
 
 ## Sampling parameters
 
@@ -43,6 +43,8 @@ Use the recorded intervention events. Do not invent an event. Mark an uncertain 
 - TCR targets at least four of six papers with a reproduced result and a compiled report.
 - HIB is a weighted sum of human intervention events.
 - DCC is the minutes for delegate, retrieve, verify, repair, and apply.
+- TCE is the number of completed agent-task pairs per one million billed tokens.
+- Billed tokens are input, cache read, cache write, and output tokens.
 
 ## Style
 
@@ -77,6 +79,14 @@ Generate each image with Python. Keep it at or below 3840 by 3840 pixels. Put it
 Insert every generated image in the report. Do not insert an image from the internet.
 Compile with `typst compile report.typ report.pdf`. If the Typst command is absent, use `uvx --from typst typst compile report.typ report.pdf`.
 The report must include a limitations section and a future work section.
+
+## Temporary files
+
+Write a temporary file only under a directory whose basename starts with a dot. The target path must match `**/.*/`. Use an existing dot directory or create one, for example `<workspace>/.tmp/`.
+Do not write a temporary file at the workspace root or in an input or output directory.
+Before you return, delete every temporary file and every temporary directory that you created. This cleanup includes every `**/.venv/` directory.
+Keep the required artifacts. A required artifact is not a temporary file.
+A temporary file is a scratch copy, a log, a cache, a downloaded archive, a virtual environment, or an intermediate data file. It is not a stage deliverable.
 
 ## Integrity
 

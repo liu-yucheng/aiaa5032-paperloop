@@ -1,4 +1,3 @@
-/** Deterministic artifact inspection and metric computation. */
 import type { PaperLoopLayout } from "./paths.js";
 import type { AuditCheck, AuditMetrics, AuditResult, PaperLoopConfig, RunState, RsiConfig } from "./types.js";
 export interface AuditOptions {
