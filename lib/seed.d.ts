@@ -1,10 +1,3 @@
-/**
- * The canonical default app-data seed.
- *
- * The package ships `default_app_data/` with the only authentic version 0
- * configuration set. The core copies that tree into an app-data directory
- * when the directory is absent or empty. The core never edits the seed.
- */
 /** Return the default app-data root below the user home directory. */
 export declare function defaultAppDataRoot(): string;
 /** Return the packaged directory that holds the authentic version 0 configs. */

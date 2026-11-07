@@ -1,4 +1,3 @@
-/** Seven-stage orchestration with bounded retries and durable state. */
 import type { Agent, PluginContext } from "./dsh.js";
 import type { PaperLoopLayout } from "./paths.js";
 import type { PaperLoopConfig, ParsedStageResult, RunResult, RunState, RsiConfig, StageDefinition, StageId, StageRecord } from "./types.js";

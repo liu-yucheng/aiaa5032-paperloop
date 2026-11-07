@@ -458,6 +458,129 @@ test("a cancelled run releases a stage subagent without waiting for its result",
   assert.ok(Date.now() - started < 3_000);
 });
 
+test("a stage subagent sums the token usage that the child session reports", async () => {
+  const base = await temporaryDirectory();
+  const provider = {
+    name: "token-user",
+    inheritsParentContext: false,
+    capabilities: {
+      agentOptions: true,
+      agentPreset: false,
+      outputSchema: false,
+      depthLimit: true,
+    },
+  };
+  const events = [
+    {
+      type: "assistant/message",
+      data: {
+        turn: 1,
+        step: 1,
+        message: { role: "assistant", content: [] },
+        usage: {
+          inputTokens: 100,
+          outputTokens: 20,
+          cacheReadTokens: 5,
+          cacheWriteTokens: 1,
+          reasoningTokens: 10,
+        },
+      },
+    },
+    { type: "tool/result", data: { callId: "call-1" } },
+    {
+      type: "assistant/message",
+      data: {
+        turn: 1,
+        step: 2,
+        message: { role: "assistant", content: [] },
+        usage: { inputTokens: 10, outputTokens: 2 },
+      },
+    },
+  ];
+  const ctx = {
+    subagents: {
+      list: () => [provider.name],
+      getProvider: () => provider,
+      startActivation: async () => ({
+        childId: "token-child",
+        result: Promise.resolve({
+          output: [{ type: "text", text: "OK" }],
+          stopReason: "completed",
+        }),
+        dispose: async () => {},
+      }),
+    },
+    agents: {
+      get: (id) => (id === "token-child" ? { session: { events } } : undefined),
+    },
+  };
+  const outcome = await runStageSubagent({
+    ctx,
+    parent: agent,
+    stage: { id: "innov_code", number: 4, title: "Innovation code" },
+    config: {
+      llm: { provider: "", model: "", reasoningEffort: "", maxTokens: 0 },
+    },
+    paperloop: { agentProvider: "" },
+    layout: { workspace: base },
+    prompt: "Test prompt.",
+    timeLimitSeconds: 30,
+    signal: new AbortController().signal,
+  });
+  assert.deepEqual(outcome.tokenUsage, {
+    inputTokens: 110,
+    outputTokens: 22,
+    cacheReadTokens: 5,
+    cacheWriteTokens: 1,
+    reasoningTokens: 10,
+    totalTokens: 138,
+    calls: 2,
+  });
+});
+
+test("a stage subagent records no token usage when the host reports none", async () => {
+  const base = await temporaryDirectory();
+  const provider = {
+    name: "token-free",
+    inheritsParentContext: false,
+    capabilities: {
+      agentOptions: true,
+      agentPreset: false,
+      outputSchema: false,
+      depthLimit: true,
+    },
+  };
+  const ctx = {
+    subagents: {
+      list: () => [provider.name],
+      getProvider: () => provider,
+      startActivation: async () => ({
+        childId: "plain-child",
+        result: Promise.resolve({
+          output: [{ type: "text", text: "OK" }],
+          stopReason: "completed",
+        }),
+        dispose: async () => {},
+      }),
+    },
+    agents: { get: () => undefined },
+  };
+  const outcome = await runStageSubagent({
+    ctx,
+    parent: agent,
+    stage: { id: "reprod_code", number: 2, title: "Reproduction code" },
+    config: {
+      llm: { provider: "", model: "", reasoningEffort: "", maxTokens: 0 },
+    },
+    paperloop: { agentProvider: "" },
+    layout: { workspace: base },
+    prompt: "Test prompt.",
+    timeLimitSeconds: 30,
+    signal: new AbortController().signal,
+  });
+  assert.equal(outcome.tokenUsage, undefined);
+});
+
 test("the packaged seed is copied into an empty app data directory", async () => {
   const base = await temporaryDirectory();
   const appData = path.join(base, "seed-target");

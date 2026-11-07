@@ -4,6 +4,18 @@ export type SubagentName = "runtime" | "coder" | "researcher" | "evaluator" | "e
 export type StageStatus = "pending" | "running" | "ok" | "retry" | "blocked" | "skipped" | "failed" | "cancelled";
 export type RunStatus = "running" | "completed" | "blocked" | "cancelled" | "failed";
 export type InterventionKind = "missing_link" | "environment_fault" | "parameter_override" | "agent_crash" | "content_edit" | "rollback";
+/** Token cost of one stage attempt. All counts are non-negative integers. */
+export interface StageTokenUsage {
+    readonly inputTokens: number;
+    readonly outputTokens: number;
+    readonly cacheReadTokens: number;
+    readonly cacheWriteTokens: number;
+    readonly reasoningTokens: number;
+    /** Input, cache read, cache write, and output tokens. Reasoning is a subset of output. */
+    readonly totalTokens: number;
+    /** Number of model calls that reported a token count. */
+    readonly calls: number;
+}
 export interface StageAttempt {
     readonly attempt: number;
     readonly status: StageStatus;
@@ -15,6 +27,8 @@ export interface StageAttempt {
     readonly summary: string;
     readonly error: string;
     readonly resultText: string;
+    /** Absent when the host reported no token count for this attempt. */
+    readonly tokenUsage?: StageTokenUsage;
 }
 export interface StageRecord {
     readonly id: StageId;
@@ -133,6 +147,8 @@ export interface SubagentRunOutcome {
     readonly timedOut: boolean;
     readonly durationMilliseconds: number;
     readonly error: string;
+    /** Absent when the host reported no token count for this attempt. */
+    readonly tokenUsage?: StageTokenUsage;
 }
 export interface ParsedStageResult {
     readonly status: "OK" | "RETRY" | "BLOCKED";
