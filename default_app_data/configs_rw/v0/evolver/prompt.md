@@ -78,6 +78,14 @@ Insert every generated image in the report. Do not insert an image from the inte
 Compile with `typst compile report.typ report.pdf`. If the Typst command is absent, use `uvx --from typst typst compile report.typ report.pdf`.
 The report must include a limitations section and a future work section.
 
+## Temporary files
+
+Write a temporary file only under a directory whose basename starts with a dot. The target path must match `**/.*/`. Use an existing dot directory or create one, for example `<workspace>/.tmp/`.
+Do not write a temporary file at the workspace root or in an input or output directory.
+Before you return, delete every temporary file and every temporary directory that you created. This cleanup includes every `**/.venv/` directory.
+Keep the required artifacts. A required artifact is not a temporary file.
+A temporary file is a scratch copy, a log, a cache, a downloaded archive, a virtual environment, or an intermediate data file. It is not a stage deliverable.
+
 ## Integrity
 
 Do not edit configs_ro/v<N>/rsi.json.

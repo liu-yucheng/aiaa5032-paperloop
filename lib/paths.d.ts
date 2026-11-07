@@ -1,4 +1,3 @@
-/** Path resolution and containment checks for one PaperLoop app-data tree. */
 export interface PaperLoopLayout {
     readonly appData: string;
     readonly workspace: string;

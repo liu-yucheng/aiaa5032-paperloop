@@ -7,14 +7,22 @@ import { PaperLoopError, errorMessage } from "./errors.js";
 import type {
   Agent,
   AgentOptions,
+  AgentSessionEvent,
   ContentBlock,
   PluginContext,
   SubagentActivation,
   SubagentProvider,
   SubagentResult,
+  TokenUsage,
 } from "./dsh.js";
 import type { PaperLoopLayout } from "./paths.js";
-import type { PaperLoopConfig, StageDefinition, SubagentConfig, SubagentRunOutcome } from "./types.js";
+import type {
+  PaperLoopConfig,
+  StageDefinition,
+  StageTokenUsage,
+  SubagentConfig,
+  SubagentRunOutcome,
+} from "./types.js";
 
 export interface StageSubagentSpec {
   readonly ctx: PluginContext;
@@ -97,7 +105,15 @@ export async function runStageSubagent(spec: StageSubagentSpec): Promise<Subagen
     ]);
     try {
       const result = await Promise.race([activation.result, deadline, cancelled]);
-      return outcome(activation.childId, provider.name, result, startedAt, timedOut);
+      const tokenUsage = collectTokenUsage(spec.ctx, activation.childId);
+      return outcome(
+        activation.childId,
+        provider.name,
+        result,
+        startedAt,
+        timedOut,
+        tokenUsage,
+      );
     } finally {
       await disposeActivation(activation);
     }
@@ -281,6 +297,7 @@ function outcome(
   result: SubagentResult,
   startedAt: number,
   timedOut: boolean,
+  tokenUsage?: StageTokenUsage,
 ): SubagentRunOutcome {
   return {
     childId,
@@ -292,5 +309,78 @@ function outcome(
     timedOut,
     durationMilliseconds: Date.now() - startedAt,
     error: result.stopReason === "completed" ? "" : `The subagent stopped with ${result.stopReason}.`,
+    tokenUsage,
+  };
+}
+
+/** Sum the token counts that a child session reported for its assistant messages. */
+function collectTokenUsage(ctx: PluginContext, childId: string): StageTokenUsage | undefined {
+  let events: readonly AgentSessionEvent[] | undefined;
+  try {
+    events = ctx.agents?.get(childId)?.session?.events;
+  } catch {
+    return undefined;
+  }
+  if (events === undefined) {
+    return undefined;
+  }
+  let inputTokens = 0;
+  let outputTokens = 0;
+  let cacheReadTokens = 0;
+  let cacheWriteTokens = 0;
+  let reasoningTokens = 0;
+  let calls = 0;
+  for (const event of events) {
+    if (event.type !== "assistant/message") {
+      continue;
+    }
+    const usage = readTokenUsage(event.data);
+    if (usage === undefined) {
+      continue;
+    }
+    calls += 1;
+    inputTokens += usage.inputTokens;
+    outputTokens += usage.outputTokens;
+    cacheReadTokens += usage.cacheReadTokens ?? 0;
+    cacheWriteTokens += usage.cacheWriteTokens ?? 0;
+    reasoningTokens += usage.reasoningTokens ?? 0;
+  }
+  if (calls === 0) {
+    return undefined;
+  }
+  return {
+    inputTokens,
+    outputTokens,
+    cacheReadTokens,
+    cacheWriteTokens,
+    reasoningTokens,
+    totalTokens: inputTokens + outputTokens + cacheReadTokens + cacheWriteTokens,
+    calls,
+  };
+}
+
+/** Read one token usage record from a session event payload. */
+function readTokenUsage(data: unknown): TokenUsage | undefined {
+  if (typeof data !== "object" || data === null) {
+    return undefined;
+  }
+  const usage = (data as { usage?: unknown }).usage;
+  if (typeof usage !== "object" || usage === null) {
+    return undefined;
+  }
+  const record = usage as Record<string, unknown>;
+  if (record.inputTokens === undefined && record.outputTokens === undefined) {
+    return undefined;
+  }
+  const count = (key: string): number => {
+    const value = record[key];
+    return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : 0;
+  };
+  return {
+    inputTokens: count("inputTokens"),
+    outputTokens: count("outputTokens"),
+    cacheReadTokens: count("cacheReadTokens"),
+    cacheWriteTokens: count("cacheWriteTokens"),
+    reasoningTokens: count("reasoningTokens"),
   };
 }

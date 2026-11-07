@@ -29,6 +29,7 @@ export declare function defaultSubagentConfig(name: SubagentName): SubagentConfi
 export declare const NATURAL_LANGUAGE_RULES: string;
 export declare const PYTHON_STYLE_RULES: string;
 export declare const TYPST_FORMAT_RULES: string;
+export declare const TEMPORARY_FILE_RULES: string;
 export declare const INTEGRITY_RULES: string;
 export declare const OUTPUT_CONTRACT: string;
 export declare const CORE_PROMPT: string;
