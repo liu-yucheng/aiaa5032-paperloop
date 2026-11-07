@@ -18,6 +18,24 @@ through five isolated subagents.
   resets the seven limits. A setting value of 0 uses the value in
   `configs_ro/v<N>/rsi.json`.
 
+## For AI agents
+
+Every AI agent that reads, edits, runs, or reviews this repository must follow
+three style guides:
+
+- <a href="natural_language_styles.html">natural_language_styles</a> for
+  documentation, prompts, commit messages, and code comments.
+- <a href="python_code_styles.html">python_code_styles</a> for Python code.
+- <a href="typescript_code_styles.html">typescript_code_styles</a> for
+  TypeScript code, tests, and scripts.
+
+The repository root holds `AGENTS.md` with the binding instructions.
+`CLAUDE.md` points to the same file.
+
+The PaperLoop Team does not recommend an Anthropic AI model or Anthropic
+software for work on this repository. Prefer a model and a tool from another
+provider. This is a recommendation, not a technical restriction.
+
 ## Additional documentation
 
 - <a href="contract.html">Subagent contract</a>: the input, workspace, and output files of
