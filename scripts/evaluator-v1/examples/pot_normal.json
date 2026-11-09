@@ -1,0 +1,7 @@
+{
+  "runId": "pot_normal",
+  "description": "POT v2 的正常运行，使用真实数值结果与对应报告。",
+  "results": "fixtures/pot/normal.json",
+  "report": "fixtures/pot/report.md",
+  "attempts": []
+}
