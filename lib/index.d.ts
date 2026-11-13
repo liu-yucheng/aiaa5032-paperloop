@@ -19,7 +19,7 @@ export declare const name = "dsh-aiaa5032-paperloop";
  */
 export declare const Config: z<Schemastery.ObjectS<NoInfer<{
     appDataRoot: z<string, string, "volatile-defined">;
-    stageRuntimeSeconds: z<number, number, "volatile-defined">;
+    stageRuntimeSetupSeconds: z<number, number, "volatile-defined">;
     stageReproductionCodeSeconds: z<number, number, "volatile-defined">;
     stageReproductionReportSeconds: z<number, number, "volatile-defined">;
     stageInnovationCodeSeconds: z<number, number, "volatile-defined">;
@@ -28,7 +28,7 @@ export declare const Config: z<Schemastery.ObjectS<NoInfer<{
     stageSelfEvolutionSeconds: z<number, number, "volatile-defined">;
 }>>, Schemastery.ObjectT<NoInfer<{
     appDataRoot: z<string, string, "volatile-defined">;
-    stageRuntimeSeconds: z<number, number, "volatile-defined">;
+    stageRuntimeSetupSeconds: z<number, number, "volatile-defined">;
     stageReproductionCodeSeconds: z<number, number, "volatile-defined">;
     stageReproductionReportSeconds: z<number, number, "volatile-defined">;
     stageInnovationCodeSeconds: z<number, number, "volatile-defined">;
@@ -38,5 +38,5 @@ export declare const Config: z<Schemastery.ObjectS<NoInfer<{
 }>>, "plain">;
 /** Host services that the plugin reads. Cordis requires them in `inject`. */
 export declare const inject: string[];
-/** Register the PaperLoop tools and the optional prompt and command. */
+/** Register the PaperLoop tools, commands, and the optional prompt. */
 export declare function apply(ctx: PluginContext, config?: unknown): void;

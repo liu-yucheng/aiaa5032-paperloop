@@ -93,7 +93,9 @@ export function validateRsiConfig(value: unknown): string[] {
     problems.push("self_evolution_enabled requires self_evaluation_enabled.");
   }
   checkInteger(problems, value, "maxRetries", 0, 10);
-  checkInteger(problems, value, "codeTimeLimitSeconds", 30, 3600);
+  checkInteger(problems, value, "minimalScaleSeconds", 1, 30);
+  checkInteger(problems, value, "reducedScaleSeconds", 1, 300);
+  checkInteger(problems, value, "fullScaleSeconds", 0, 86400);
   const stageLimits = readStageLimitObject(value);
   if (stageLimits === undefined) {
     problems.push("stageTimeLimitSeconds must be an object.");
@@ -147,11 +149,23 @@ export function normalizeRsiConfig(value: unknown): ConfigLoadResult<RsiConfig> 
       fallback.self_evolution_enabled,
     ),
     maxRetries: boundedInteger(value["maxRetries"], fallback.maxRetries, 0, 10),
-    codeTimeLimitSeconds: boundedInteger(
-      value["codeTimeLimitSeconds"],
-      fallback.codeTimeLimitSeconds,
+    minimalScaleSeconds: boundedInteger(
+      value["minimalScaleSeconds"],
+      fallback.minimalScaleSeconds,
+      1,
       30,
-      3600,
+    ),
+    reducedScaleSeconds: boundedInteger(
+      value["reducedScaleSeconds"],
+      fallback.reducedScaleSeconds,
+      1,
+      300,
+    ),
+    fullScaleSeconds: boundedInteger(
+      value["fullScaleSeconds"],
+      fallback.fullScaleSeconds,
+      0,
+      86400,
     ),
     stageTimeLimitSeconds,
     evaluation: {
@@ -434,7 +448,7 @@ export async function requireRsiConfig(layout: PaperLoopLayout): Promise<RsiConf
   if (!(await pathExists(layout.rsiConfig))) {
     throw new PaperLoopError(
       "NOT_INITIALIZED",
-      `The RSI configuration is absent: ${layout.rsiConfig}. Call paperloop_setup first.`,
+      `The RSI configuration is absent: ${layout.rsiConfig}. Run /paperloop_forward first.`,
     );
   }
   const loaded = await loadRsiConfig(layout);

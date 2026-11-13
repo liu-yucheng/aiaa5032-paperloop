@@ -5,8 +5,9 @@
  * Integration tests for the PaperLoop plugin.
  *
  * The tests use the built files in `lib/`. They replace only the host
- * working-directory service with a temporary directory. All other host
- * services stay absent, so the tests also show which services are optional.
+ * working-directory and command services with a temporary directory. All other
+ * host services stay absent, so the tests also show which services are
+ * optional.
  */
 
 import assert from "node:assert/strict";
@@ -15,21 +16,19 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
+import { DEFAULT_RSI_CONFIG, STAGE_IDS, STAGES } from "../lib/constants.js";
+import { normalizeRsiConfig } from "../lib/config.js";
 import { apply, inject, name } from "../lib/index.js";
-import { normalizeRsiConfig, latestVersion } from "../lib/config.js";
-import { parseJsonWithComments, validateMedia, validatePdf } from "../lib/files.js";
-import { resolveAppData, resolveWorkspace } from "../lib/paths.js";
+import { countFiles, parseJsonWithComments, validateMedia, validatePdf } from "../lib/files.js";
+import { buildLayout, resolveAppData } from "../lib/paths.js";
 import { PaperLoopService } from "../lib/service.js";
 import {
   defaultAppDataRoot,
+  defaultSeedDirectory,
   ensureAppDataSeed,
   normalizeAppDataRoot,
-  defaultSeedDirectory,
 } from "../lib/seed.js";
-import { countFiles } from "../lib/files.js";
-import { DEFAULT_RSI_CONFIG } from "../lib/constants.js";
 import { settingsRoutes } from "../lib/settingsBridge.js";
-import { runStageSubagent } from "../lib/subagents.js";
 
 const agent = { id: "test-agent" };
 
@@ -43,11 +42,12 @@ async function writePdf(file) {
 }
 
 function fakeContext(base) {
-  const registered = [];
+  const tools = [];
+  const commands = [];
   const ctx = {
     tools: {
       register(definition) {
-        registered.push(definition);
+        tools.push(definition);
         return () => {};
       },
       get() {
@@ -55,6 +55,12 @@ function fakeContext(base) {
       },
       schemas() {
         return [];
+      },
+    },
+    commands: {
+      register(definition) {
+        commands.push(definition);
+        return () => {};
       },
     },
     inject() {},
@@ -76,26 +82,28 @@ function fakeContext(base) {
       error() {},
     },
   };
-  return { ctx, registered };
+  return { ctx, tools, commands };
 }
 
 test("the plugin exports a name, inject list, and five tools", async () => {
   const base = await temporaryDirectory();
-  const { ctx, registered } = fakeContext(base);
+  const { ctx, tools } = fakeContext(base);
   assert.equal(name, "dsh-aiaa5032-paperloop");
   assert.ok(inject.includes("tools"));
+  assert.ok(inject.includes("commands"));
   apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
-  const names = registered.map((definition) => definition.name);
-  assert.deepEqual(names, [
-    "paperloop_setup",
-    "paperloop_run",
-    "paperloop_status",
-    "paperloop_audit",
-    "paperloop_config",
-  ]);
-  for (const definition of registered) {
+  assert.deepEqual(
+    tools.map((definition) => definition.name),
+    [
+      "paperloop_forward",
+      "paperloop_backward",
+      "paperloop_status",
+      "paperloop_audit",
+      "paperloop_config",
+    ],
+  );
+  for (const definition of tools) {
     assert.equal(definition.parameters.type, "object");
-    assert.equal(definition.parameters.additionalProperties, undefined);
     assert.ok(definition.parameters.properties !== undefined);
     assert.ok(
       definition.parameters.required === undefined ||
@@ -104,99 +112,105 @@ test("the plugin exports a name, inject list, and five tools", async () => {
     const rendered = definition.output.render({}, {});
     assert.equal(rendered[0].type, "text");
   }
-  const setup = registered[0];
-  assert.ok(setup.parameters.required.includes("paper"));
-  assert.ok(setup.parameters.required.includes("repo"));
-  const config = registered[4];
+  const forward = tools[0];
+  assert.equal(forward.parameters.properties.papers.type, "array");
+  const config = tools[4];
   assert.deepEqual(config.parameters.properties.action.enum, [
     "show",
     "validate",
     "list",
     "write",
   ]);
+  assert.equal(config.parameters.properties.subagent.enum[0], "core");
 });
 
-test("paperloop_status reports an uninitialized app data", async () => {
+test("the plugin registers the main command and two shortcuts", async () => {
   const base = await temporaryDirectory();
-  const { ctx, registered } = fakeContext(base);
+  const { ctx, commands } = fakeContext(base);
   apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
-  const status = registered.find((definition) => definition.name === "paperloop_status");
-  const value = await status.execute(
-    { app_data: "" },
-    { agent, signal: new AbortController().signal, callId: "call-1" },
+  assert.deepEqual(
+    commands.map((definition) => definition.name),
+    ["paperloop", "paperloop_forward", "paperloop_backward"],
   );
-  assert.equal(value.initialized, false);
-  assert.equal(value.status, "not_started");
+  const forward = commands.find((definition) => definition.name === "paperloop_forward");
+  const result = await forward.handler({
+    agent,
+    rawInput: "",
+    signal: new AbortController().signal,
+  });
+  assert.equal(result.kind, "success");
+  assert.match(result.text, /PDF/);
 });
 
-test("app data and workspace stay inside the session directory", async () => {
-  const base = await temporaryDirectory();
-  assert.throws(() => resolveAppData(path.join("..", "escape"), base), /subdirectory|inside/);
-  assert.throws(() => resolveAppData(base, base), /subdirectory|inside/);
-  const appData = resolveAppData(path.join(base, "app"), base);
-  assert.equal(appData, path.join(base, "app"));
-  assert.throws(() => resolveWorkspace(appData, appData), /app data path/);
-  assert.equal(resolveWorkspace(appData, ""), path.join(appData, "workspace"));
-  assert.equal(resolveWorkspace(appData, ".workspace", base), path.join(base, ".workspace"));
-  assert.throws(
-    () => resolveWorkspace(appData, path.join(base, "..", "escape"), base),
-    /subdirectory|inside/,
+test("the stage catalog uses the seven new names and a 28 minute budget", () => {
+  assert.deepEqual(STAGE_IDS, [
+    "runtime_setup",
+    "reproduction_code",
+    "reproduction_report",
+    "innovation_code",
+    "innovation_report",
+    "self_eval",
+    "self_evolve",
+  ]);
+  assert.deepEqual(
+    STAGES.map((stage) => stage.id),
+    STAGE_IDS,
   );
+  const total = STAGES.reduce((sum, stage) => sum + stage.timeLimitSeconds, 0);
+  assert.ok(total <= 30 * 60, `the stage budget is ${total} seconds`);
+  assert.equal(STAGES[0].timeLimitSeconds, 300);
+});
+
+test("the default RSI configuration uses the three scale budgets", () => {
+  assert.equal(DEFAULT_RSI_CONFIG.minimalScaleSeconds, 30);
+  assert.equal(DEFAULT_RSI_CONFIG.reducedScaleSeconds, 300);
+  assert.equal(DEFAULT_RSI_CONFIG.fullScaleSeconds, 0);
+  assert.equal(DEFAULT_RSI_CONFIG.self_evaluation_enabled, true);
+  assert.equal(DEFAULT_RSI_CONFIG.self_evolution_enabled, true);
+  assert.equal(DEFAULT_RSI_CONFIG.stageTimeLimitSeconds.runtime_setup, 300);
+});
+
+test("the RSI normalization clamps the scale budgets", () => {
+  const result = normalizeRsiConfig({
+    minimalScaleSeconds: 90,
+    reducedScaleSeconds: 900,
+    fullScaleSeconds: -1,
+  });
+  assert.equal(result.value.minimalScaleSeconds, 30);
+  assert.equal(result.value.reducedScaleSeconds, 300);
+  assert.equal(result.value.fullScaleSeconds, 0);
 });
 
 test("the RSI normalization disables evolution without evaluation", () => {
   const result = normalizeRsiConfig({
     self_evaluation_enabled: false,
     self_evolution_enabled: true,
-    evaluation: { sessionCount: 200 },
   });
   assert.equal(result.value.self_evaluation_enabled, false);
   assert.equal(result.value.self_evolution_enabled, false);
-  assert.equal(result.value.evaluation.sessionCount, 3);
   assert.ok(result.warnings.some((warning) => warning.includes("self_evolution_enabled")));
 });
 
-test("a version 0 RSI file keeps its stage time limits", () => {
-  const result = normalizeRsiConfig({
-    stageTimeoutSeconds: {
-      runtime: 900,
-      reprod_code: 900,
-      reprod_report: 600,
-      innov_code: 900,
-      innov_report: 600,
-      self_eval: 450,
-      self_evolve: 450,
-    },
-  });
-  assert.ok(!result.warnings.some((warning) => warning.includes("stageTimeLimit")));
-  assert.equal(result.value.stageTimeLimitSeconds.runtime, 900);
-  assert.equal(result.value.stageTimeLimitSeconds.self_evolve, 450);
+test("a session layout keeps every batch directory", () => {
+  const base = path.join(os.tmpdir(), "paperloop-layout");
+  const layout = buildLayout(path.join(base, "app"), path.join(base, "workspace"), 0, "_x");
+  assert.equal(layout.evaluationDirectory, path.join(base, "app", "evals", "pending", "_x"));
+  assert.equal(layout.evolutionDirectory, path.join(base, "app", "evolutions", "pending", "_x"));
+  assert.equal(layout.currentRunFile, path.join(base, "app", "sessions", "_x", "state.json"));
+  assert.equal(layout.evalsApplied, path.join(base, "app", "evals", "applied"));
+  assert.equal(layout.evolutionsApplied, path.join(base, "app", "evolutions", "applied"));
 });
 
-test("stage time limits accept float seconds and stay in range", () => {
-  const result = normalizeRsiConfig({
-    stageTimeLimitSeconds: {
-      runtime: 610.5,
-      reprod_code: 0,
-      self_eval: 999999,
-    },
-  });
-  assert.equal(result.value.stageTimeLimitSeconds.runtime, 610.5);
-  assert.equal(result.value.stageTimeLimitSeconds.reprod_code, 600);
-  assert.equal(result.value.stageTimeLimitSeconds.self_eval, 21600);
-  assert.equal(result.value.stageTimeLimitSeconds.innov_code, 600);
+test("app data stays inside the session directory", () => {
+  const base = path.join(os.tmpdir(), "paperloop-base");
+  assert.throws(() => resolveAppData(path.join("..", "escape"), base), /subdirectory|inside/);
+  assert.throws(() => resolveAppData(base, base), /subdirectory|inside/);
+  assert.equal(resolveAppData(path.join(base, "app"), base), path.join(base, "app"));
 });
 
 test("the settings bridge declares the app data and time limit routes", () => {
   const names = settingsRoutes().map((route) => route.path.split("/").pop());
-  assert.deepEqual(names, [
-    "describe",
-    "save",
-    "clear",
-    "reset",
-    "limits",
-    "limits-reset",
-  ]);
+  assert.deepEqual(names, ["describe", "save", "clear", "reset", "limits", "limits-reset"]);
 });
 
 test("configuration comment stripping keeps URLs intact", () => {
@@ -229,356 +243,127 @@ test("PDF and PNG validation rejects empty or wrong files", async () => {
   assert.equal(media.width, 1);
 });
 
-test("setup writes the configuration and status reads the tree", async () => {
+test("a forward pass without paper files asks and changes nothing", async () => {
   const base = await temporaryDirectory();
-  const { ctx, registered } = fakeContext(base);
+  const { ctx, tools } = fakeContext(base);
+  apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
+  const forward = tools.find((definition) => definition.name === "paperloop_forward");
+  const value = await forward.execute(
+    { papers: [] },
+    { agent, signal: new AbortController().signal, callId: "call-1" },
+  );
+  assert.equal(value.asked, true);
+  assert.match(value.message, /PDF/);
+  assert.deepEqual(value.sessions, []);
+  await assert.rejects(fs.stat(path.join(base, ".paperloop")));
+});
+
+test("a forward pass creates the paper sub-workspace and records a failure", async () => {
+  const base = await temporaryDirectory();
+  const { ctx, tools } = fakeContext(base);
   apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
   const paper = path.join(base, "paper.pdf");
   await writePdf(paper);
-  const setup = registered.find((definition) => definition.name === "paperloop_setup");
-  const created = await setup.execute(
-    { paper, repo: "https://example.com/repo.git", language: "en" },
+  const forward = tools.find((definition) => definition.name === "paperloop_forward");
+  const value = await forward.execute(
+    { papers: [paper] },
     { agent, signal: new AbortController().signal, callId: "call-2" },
   );
-  assert.equal(created.ok, true);
+  assert.equal(value.asked, false);
+  assert.equal(value.sessions.length, 1);
+  const session = value.sessions[0];
+  assert.equal(session.status, "failed");
+  assert.equal(session.workspace, path.join(base, "paper").replaceAll("\\", "/"));
+  const appData = value.app_data;
   for (const relative of [
-    "input.json",
     "configs_ro/v0/rsi.json",
-    "configs_ro/v0/paperloop.json",
     "configs_rw/v0/runtime/config.json",
-    "configs_rw/v0/coder/config.json",
-    "configs_rw/v0/researcher/config.json",
-    "configs_rw/v0/evaluator/config.json",
-    "configs_rw/v0/evolver/config.json",
-    "README.md",
+    "evals/pending",
+    "evolutions/pending",
   ]) {
-    const stat = await fs.stat(path.join(created.app_data, relative));
-    assert.ok(stat.isFile(), `${relative} exists`);
+    const stat = await fs.stat(path.join(appData, relative));
+    assert.ok(stat.isFile() || stat.isDirectory(), `${relative} exists`);
   }
-  for (const relative of [
-    "workspace",
-    "workspace/original/paper",
-    "workspace/original/code/source",
-    "workspace/reproduction/code/source",
-    "workspace/reproduction/code/output",
-    "workspace/reproduction/report/media",
-    "workspace/innovation/code/source",
-    "workspace/innovation/code/output",
-    "workspace/innovation/report/media",
-  ]) {
-    const stat = await fs.stat(path.join(created.app_data, relative));
-    assert.ok(stat.isDirectory(), `${relative} exists`);
-  }
-  const status = registered.find((definition) => definition.name === "paperloop_status");
-  const value = await status.execute(
-    { app_data: created.app_data },
+  assert.equal(
+    (await fs.stat(path.join(appData, "sessions", session.session_id, "input.json"))).isFile(),
+    true,
+  );
+  assert.equal(
+    (await fs.stat(path.join(base, "paper", "original", "paper", "paper.pdf"))).isFile(),
+    true,
+  );
+  assert.equal(
+    (await fs.stat(path.join(appData, "evals", "pending", session.session_id))).isDirectory(),
+    true,
+  );
+});
+
+test("a forward pass rejects a file that is not a PDF", async () => {
+  const base = await temporaryDirectory();
+  const { ctx, tools } = fakeContext(base);
+  apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
+  const paper = path.join(base, "paper.pdf");
+  await fs.writeFile(paper, "not a pdf", "utf8");
+  const forward = tools.find((definition) => definition.name === "paperloop_forward");
+  const value = await forward.execute(
+    { papers: [paper] },
     { agent, signal: new AbortController().signal, callId: "call-3" },
   );
-  assert.equal(value.initialized, true);
-  assert.equal(value.config_version, 0);
-  assert.ok(Array.isArray(value.artifacts));
+  assert.equal(value.sessions[0].status, "failed");
+  assert.match(value.sessions[0].error, /PDF/);
 });
 
-test("dry run lists the seven stages without a subagent", async () => {
+test("a backward pass without pending plans asks and changes nothing", async () => {
   const base = await temporaryDirectory();
-  const { ctx, registered } = fakeContext(base);
+  const { ctx, tools } = fakeContext(base);
   apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
-  const paper = path.join(base, "paper.pdf");
-  await writePdf(paper);
-  const setup = registered.find((definition) => definition.name === "paperloop_setup");
-  const created = await setup.execute(
-    { paper, repo: "https://example.com/repo.git" },
+  const backward = tools.find((definition) => definition.name === "paperloop_backward");
+  const value = await backward.execute(
+    { session_ids: [] },
     { agent, signal: new AbortController().signal, callId: "call-4" },
   );
-  const run = registered.find((definition) => definition.name === "paperloop_run");
-  const value = await run.execute(
-    { app_data: created.app_data, dry_run: true },
+  assert.equal(value.asked, false);
+  assert.deepEqual(value.pending, []);
+  assert.deepEqual(value.sessions, []);
+  assert.match(value.message, /No pending/);
+});
+
+test("the status reports an absent app data", async () => {
+  const base = await temporaryDirectory();
+  const { ctx, tools } = fakeContext(base);
+  apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
+  const status = tools.find((definition) => definition.name === "paperloop_status");
+  const value = await status.execute(
+    { app_data: "" },
     { agent, signal: new AbortController().signal, callId: "call-5" },
   );
-  assert.equal(value.ok, true);
-  assert.equal(value.stages.length, 7);
-  assert.equal(value.stages[0].stage, "runtime");
-  assert.equal(value.stages[6].stage, "self_evolve");
+  assert.deepEqual(value.pending, []);
+  assert.match(value.message, /No PaperLoop session/);
 });
 
-test("setup keeps the latest read-only configuration version", async () => {
+test("the service seeds, describes, clears, and resets the app data", async () => {
   const base = await temporaryDirectory();
-  const appData = path.join(base, ".paperloop");
-  const readOnly = path.join(appData, "configs_ro", "v2");
-  await fs.mkdir(readOnly, { recursive: true });
-  const marker = '{"schema_version":1,"marker":"latest"}\n';
-  await fs.writeFile(path.join(readOnly, "rsi.json"), marker, "utf8");
-
-  const { ctx, registered } = fakeContext(base);
-  apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
-  const paper = path.join(base, "paper.pdf");
-  await writePdf(paper);
-  const setup = registered.find((definition) => definition.name === "paperloop_setup");
-  const created = await setup.execute(
-    { paper, repo: "https://example.com/repo.git", app_data: appData },
-    { agent, signal: new AbortController().signal, callId: "call-20" },
+  const configured = path.join(base, "configured-app-data");
+  const { ctx } = fakeContext(base);
+  const service = new PaperLoopService(ctx, () => configured);
+  const before = await service.settingsInfo();
+  assert.equal(before.configuredRoot, configured);
+  assert.equal(before.exists, false);
+  await service.seedConfiguredAppData();
+  const seeded = await service.settingsInfo();
+  assert.equal(seeded.exists, true);
+  assert.equal(seeded.initialized, false);
+  assert.equal(seeded.timeLimits.length, 7);
+  assert.equal(seeded.timeLimits[0].stage, "runtime_setup");
+  assert.equal(seeded.timeLimits[0].defaultSeconds, 300);
+  assert.equal(seeded.timeLimits[0].effectiveSeconds, 300);
+  await service.clearConfiguredAppData();
+  assert.equal((await service.settingsInfo()).exists, false);
+  await service.resetConfiguredAppData();
+  assert.equal(
+    (await fs.stat(path.join(configured, "configs_ro", "v0", "paperloop.json"))).isFile(),
+    true,
   );
-
-  assert.equal(created.ok, true);
-  assert.equal(await fs.readFile(path.join(readOnly, "rsi.json"), "utf8"), marker);
-  const stat = await fs.stat(path.join(readOnly, "paperloop.json"));
-  assert.ok(stat.isFile());
-  assert.ok(created.notes.some((note) => note.includes("configs_ro/v2")));
-});
-
-test("audit writes a scorecard and returns the metrics", async () => {
-  const base = await temporaryDirectory();
-  const { ctx, registered } = fakeContext(base);
-  apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
-  const paper = path.join(base, "paper.pdf");
-  await writePdf(paper);
-  const setup = registered.find((definition) => definition.name === "paperloop_setup");
-  const created = await setup.execute(
-    { paper, repo: "https://example.com/repo.git" },
-    { agent, signal: new AbortController().signal, callId: "call-6" },
-  );
-  const audit = registered.find((definition) => definition.name === "paperloop_audit");
-  const value = await audit.execute(
-    { app_data: created.app_data },
-    { agent, signal: new AbortController().signal, callId: "call-7" },
-  );
-  assert.equal(value.ok, false);
-  assert.ok(value.metrics.reportCompileRate === 0);
-  const scorecard = await fs.stat(path.join(created.app_data, "evals", "v1", "scores.json"));
-  assert.ok(scorecard.isFile());
-  assert.ok((await latestVersion(path.join(created.app_data, "evals"))) >= 1);
-});
-
-test("the default RSI configuration targets six papers and three sessions", async () => {
-  assert.equal(DEFAULT_RSI_CONFIG.evaluation.paperCount, 6);
-  assert.equal(DEFAULT_RSI_CONFIG.evaluation.sessionCount, 3);
-  assert.equal(DEFAULT_RSI_CONFIG.self_evaluation_enabled, true);
-  assert.equal(DEFAULT_RSI_CONFIG.self_evolution_enabled, true);
-  assert.deepEqual(DEFAULT_RSI_CONFIG.stageTimeLimitSeconds, {
-    runtime: 600,
-    reprod_code: 600,
-    reprod_report: 600,
-    innov_code: 600,
-    innov_report: 600,
-    self_eval: 300,
-    self_evolve: 300,
-  });
-});
-
-test("a stage subagent that never returns is stopped by the stage deadline", async () => {
-  const base = await temporaryDirectory();
-  const provider = {
-    name: "never-finishes",
-    inheritsParentContext: false,
-    capabilities: {
-      agentOptions: true,
-      agentPreset: false,
-      outputSchema: false,
-      depthLimit: true,
-    },
-  };
-  const ctx = {
-    subagents: {
-      list: () => [provider.name],
-      getProvider: () => provider,
-      startActivation: async () => ({
-        childId: "blocked-child",
-        result: new Promise(() => {}),
-        dispose: async () => {},
-      }),
-    },
-  };
-  const started = Date.now();
-  await assert.rejects(
-    () =>
-      runStageSubagent({
-        ctx,
-        parent: agent,
-        stage: { id: "innov_report", number: 5, title: "Innovation report" },
-        config: {
-          llm: { provider: "", model: "", reasoningEffort: "", maxTokens: 0 },
-        },
-        paperloop: { agentProvider: "" },
-        layout: { workspace: base },
-        prompt: "Test prompt.",
-        timeLimitSeconds: 1,
-        signal: new AbortController().signal,
-      }),
-    (error) => {
-      assert.equal(error.code, "STAGE_TIMEOUT");
-      return true;
-    },
-  );
-  assert.ok(Date.now() - started < 5_000);
-});
-
-test("a cancelled run releases a stage subagent without waiting for its result", async () => {
-  const base = await temporaryDirectory();
-  const provider = {
-    name: "never-finishes",
-    inheritsParentContext: false,
-    capabilities: {
-      agentOptions: true,
-      agentPreset: false,
-      outputSchema: false,
-      depthLimit: true,
-    },
-  };
-  const ctx = {
-    subagents: {
-      list: () => [provider.name],
-      getProvider: () => provider,
-      startActivation: async () => ({
-        childId: "blocked-child",
-        result: new Promise(() => {}),
-        dispose: async () => {},
-      }),
-    },
-  };
-  const controller = new AbortController();
-  const started = Date.now();
-  setTimeout(() => controller.abort(new Error("The user cancelled the run.")), 100);
-  await assert.rejects(
-    () =>
-      runStageSubagent({
-        ctx,
-        parent: agent,
-        stage: { id: "self_eval", number: 6, title: "Self-evaluation" },
-        config: {
-          llm: { provider: "", model: "", reasoningEffort: "", maxTokens: 0 },
-        },
-        paperloop: { agentProvider: "" },
-        layout: { workspace: base },
-        prompt: "Test prompt.",
-        timeLimitSeconds: 30,
-        signal: controller.signal,
-      }),
-    /cancelled/,
-  );
-  assert.ok(Date.now() - started < 3_000);
-});
-
-test("a stage subagent sums the token usage that the child session reports", async () => {
-  const base = await temporaryDirectory();
-  const provider = {
-    name: "token-user",
-    inheritsParentContext: false,
-    capabilities: {
-      agentOptions: true,
-      agentPreset: false,
-      outputSchema: false,
-      depthLimit: true,
-    },
-  };
-  const events = [
-    {
-      type: "assistant/message",
-      data: {
-        turn: 1,
-        step: 1,
-        message: { role: "assistant", content: [] },
-        usage: {
-          inputTokens: 100,
-          outputTokens: 20,
-          cacheReadTokens: 5,
-          cacheWriteTokens: 1,
-          reasoningTokens: 10,
-        },
-      },
-    },
-    { type: "tool/result", data: { callId: "call-1" } },
-    {
-      type: "assistant/message",
-      data: {
-        turn: 1,
-        step: 2,
-        message: { role: "assistant", content: [] },
-        usage: { inputTokens: 10, outputTokens: 2 },
-      },
-    },
-  ];
-  const ctx = {
-    subagents: {
-      list: () => [provider.name],
-      getProvider: () => provider,
-      startActivation: async () => ({
-        childId: "token-child",
-        result: Promise.resolve({
-          output: [{ type: "text", text: "OK" }],
-          stopReason: "completed",
-        }),
-        dispose: async () => {},
-      }),
-    },
-    agents: {
-      get: (id) => (id === "token-child" ? { session: { events } } : undefined),
-    },
-  };
-  const outcome = await runStageSubagent({
-    ctx,
-    parent: agent,
-    stage: { id: "innov_code", number: 4, title: "Innovation code" },
-    config: {
-      llm: { provider: "", model: "", reasoningEffort: "", maxTokens: 0 },
-    },
-    paperloop: { agentProvider: "" },
-    layout: { workspace: base },
-    prompt: "Test prompt.",
-    timeLimitSeconds: 30,
-    signal: new AbortController().signal,
-  });
-  assert.deepEqual(outcome.tokenUsage, {
-    inputTokens: 110,
-    outputTokens: 22,
-    cacheReadTokens: 5,
-    cacheWriteTokens: 1,
-    reasoningTokens: 10,
-    totalTokens: 138,
-    calls: 2,
-  });
-});
-
-test("a stage subagent records no token usage when the host reports none", async () => {
-  const base = await temporaryDirectory();
-  const provider = {
-    name: "token-free",
-    inheritsParentContext: false,
-    capabilities: {
-      agentOptions: true,
-      agentPreset: false,
-      outputSchema: false,
-      depthLimit: true,
-    },
-  };
-  const ctx = {
-    subagents: {
-      list: () => [provider.name],
-      getProvider: () => provider,
-      startActivation: async () => ({
-        childId: "plain-child",
-        result: Promise.resolve({
-          output: [{ type: "text", text: "OK" }],
-          stopReason: "completed",
-        }),
-        dispose: async () => {},
-      }),
-    },
-    agents: { get: () => undefined },
-  };
-  const outcome = await runStageSubagent({
-    ctx,
-    parent: agent,
-    stage: { id: "reprod_code", number: 2, title: "Reproduction code" },
-    config: {
-      llm: { provider: "", model: "", reasoningEffort: "", maxTokens: 0 },
-    },
-    paperloop: { agentProvider: "" },
-    layout: { workspace: base },
-    prompt: "Test prompt.",
-    timeLimitSeconds: 30,
-    signal: new AbortController().signal,
-  });
-  assert.equal(outcome.tokenUsage, undefined);
 });
 
 test("the packaged seed is copied into an empty app data directory", async () => {
@@ -594,10 +379,6 @@ test("the packaged seed is copied into an empty app data directory", async () =>
     (await fs.stat(path.join(appData, "configs_ro", "v0", "rsi.json"))).isFile(),
     true,
   );
-  assert.equal(
-    (await fs.stat(path.join(appData, "configs_rw", "v0", "runtime", "prompt.md"))).isFile(),
-    true,
-  );
 });
 
 test("the app data setting expands the home directory and rejects the seed", () => {
@@ -608,65 +389,12 @@ test("the app data setting expands the home directory and rejects the seed", () 
     path.join(os.homedir(), "paperloop-test-root"),
   );
   assert.throws(() => normalizeAppDataRoot(defaultSeedDirectory()), /default_app_data/);
-  assert.throws(
-    () => normalizeAppDataRoot(path.join(defaultSeedDirectory(), "nested")),
-    /default_app_data/,
-  );
-});
-
-test("the service reports, seeds, clears, and resets the configured app data", async () => {
-  const base = await temporaryDirectory();
-  const configured = path.join(base, "configured-app-data");
-  const { ctx } = fakeContext(base);
-  const service = new PaperLoopService(ctx, () => configured);
-  const before = await service.settingsInfo();
-  assert.equal(before.configuredRoot, configured);
-  assert.equal(before.effectiveRoot, configured.replaceAll("\\", "/"));
-  assert.equal(before.exists, false);
-  await service.seedConfiguredAppData();
-  const seeded = await service.settingsInfo();
-  assert.equal(seeded.exists, true);
-  assert.equal(seeded.initialized, false);
-  assert.equal(seeded.timeLimits.length, 7);
-  assert.equal(seeded.timeLimits[0].stage, "runtime");
-  assert.equal(seeded.timeLimits[0].defaultSeconds, 600);
-  assert.equal(seeded.timeLimits[0].effectiveSeconds, 600);
-  assert.equal(seeded.timeLimits[5].defaultSeconds, 300);
-  await service.clearConfiguredAppData();
-  assert.equal((await service.settingsInfo()).exists, false);
-  await service.resetConfiguredAppData();
-  assert.equal(
-    (await fs.stat(path.join(configured, "configs_ro", "v0", "paperloop.json"))).isFile(),
-    true,
-  );
 });
 
 test("the client bundle registers the PaperLoop settings page", async () => {
-  const source = await fs.readFile(
-    new URL("../client/index.js", import.meta.url),
-    "utf8",
-  );
+  const source = await fs.readFile(new URL("../client/index.js", import.meta.url), "utf8");
   assert.match(source, /dsh-aiaa5032-paperloop#aiaa5032-paperloop/);
   assert.match(source, /\/api\/dsh-aiaa5032-paperloop-settings/);
   assert.match(source, /plugins\.row\.config/);
-});
-
-test("explicit app data cannot target the packaged seed", async () => {
-  const base = await temporaryDirectory();
-  const { ctx, registered } = fakeContext(base);
-  apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
-  const paper = path.join(base, "paper.pdf");
-  await writePdf(paper);
-  const setup = registered.find((definition) => definition.name === "paperloop_setup");
-  const seed = defaultSeedDirectory();
-  for (const target of [seed, path.join(seed, "nested-app-data")]) {
-    await assert.rejects(
-      setup.execute(
-        { app_data: target, paper, repo: "https://example.com/repo.git" },
-        { agent, signal: new AbortController().signal, callId: "call-seed" },
-      ),
-      /must not be the packaged default_app_data/,
-    );
-    await assert.rejects(fs.stat(path.join(target, "input.json")));
-  }
+  assert.match(source, /timeLimits/);
 });

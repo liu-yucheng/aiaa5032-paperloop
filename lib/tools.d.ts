@@ -1,4 +1,4 @@
 import type { PluginContext } from "./dsh.js";
 import { PaperLoopService } from "./service.js";
-/** Register all five PaperLoop tools and return their disposers. */
+/** Register all PaperLoop tools and return their disposers. */
 export declare function registerTools(ctx: PluginContext, service?: PaperLoopService): Array<() => void>;

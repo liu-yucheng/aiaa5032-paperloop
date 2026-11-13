@@ -1,7 +1,7 @@
 // Copyright (C) 2026 The PaperLoop Team. Released under the GNU AGPL 3.0 License.
 // GNU AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt.
 
-/** Seven-stage orchestration with bounded retries and durable state. */
+/** Stage orchestration with bounded retries and durable state. */
 
 import path from "node:path";
 
@@ -20,6 +20,7 @@ import {
   listFiles,
   pathExists,
   readJsonFile,
+  readTextFile,
   validatePdf,
   writeJsonFile,
 } from "./files.js";
@@ -60,44 +61,48 @@ export interface RunnerOptions {
   readonly timeLimitOverrides?: Partial<Record<StageId, number>>;
 }
 
-/** Create the initial record map for a new run. */
+/** Create the initial record map for a new session. */
 export function initialStageRecords(): Record<StageId, StageRecord> {
   const records = {} as Record<StageId, StageRecord>;
   for (const id of STAGE_IDS) {
     records[id] = {
       id,
       status: "pending",
-      attempts: [],
+      attempts: 0,
       startedAt: "",
-      endedAt: "",
+      finishedAt: "",
       summary: "",
       error: "",
+      artifacts: [],
     };
   }
   return records;
 }
 
-/** Build a fresh run state. */
+/** Build a fresh session state. */
 export async function createRunState(
   layout: PaperLoopLayout,
   paper: string,
   repo: string,
-  language: string,
+  language: "en" | "zh",
+  topic: string,
+  paperFileName: string,
 ): Promise<RunState> {
-  const evalVersion = Math.max(1, (await latestVersion(layout.evals)) + 1);
-  const configVersion = Math.max(1, await latestVersion(layout.configsReadWrite));
   const now = new Date().toISOString();
   return {
     schemaVersion: STATE_SCHEMA_VERSION,
-    runId: createRunId(),
+    sessionId: layout.sessionId,
     status: "running",
     appData: layout.appData,
     workspace: layout.workspace,
     paper,
+    paperFileName,
     repo,
+    topic,
     language,
-    evalVersion,
-    configVersion,
+    configVersion: Math.max(1, await latestVersion(layout.configsReadWrite)),
+    evaluationDirectory: layout.evaluationDirectory,
+    evolutionDirectory: layout.evolutionDirectory,
     createdAt: now,
     updatedAt: now,
     currentStage: "",
@@ -107,37 +112,39 @@ export async function createRunState(
   };
 }
 
-/** Read the current run state. Return undefined when the file is absent or invalid. */
+/** Read the session state. Return undefined when the file is absent or invalid. */
 export async function readRunState(layout: PaperLoopLayout): Promise<RunState | undefined> {
   const value = await readJsonFile<RunState>(layout.currentRunFile);
   if (value === undefined || !isRecord(value) || value.schemaVersion !== STATE_SCHEMA_VERSION) {
     return undefined;
   }
-  if (typeof value.runId !== "string" || !isRecord(value.stages)) {
+  if (typeof value.sessionId !== "string" || !isRecord(value.stages)) {
     return undefined;
   }
   return value;
 }
 
-/** Save the current run state. */
+/** Save the session state. */
 export async function saveRunState(layout: PaperLoopLayout, state: RunState): Promise<void> {
   await ensureDir(layout.state);
   await writeJsonFile(layout.currentRunFile, state);
 }
 
-/** Run the paper loop for a list of stages. */
+/** Run a list of stages for one session. */
 export class PaperLoopRunner {
   private readonly options: RunnerOptions;
-  private readonly startedMs: number;
+  private readonly startedMilliseconds: number;
+  private initialConfigVersion = 0;
 
   constructor(options: RunnerOptions) {
     this.options = options;
-    this.startedMs = Date.now();
+    this.startedMilliseconds = Date.now();
   }
 
-  /** Execute the given stages in order and return the run summary. */
+  /** Execute the given stages in order and return the pass summary. */
   async run(stages: readonly StageDefinition[]): Promise<RunResult> {
     const { state } = this.options;
+    this.initialConfigVersion = await latestVersion(this.options.layout.configsReadWrite);
     state.status = "running";
     state.updatedAt = new Date().toISOString();
     await saveRunState(this.options.layout, state);
@@ -152,23 +159,23 @@ export class PaperLoopRunner {
         continue;
       }
       if (isDisabled(stage, this.options.rsi)) {
-        const record: StageRecord = {
+        state.stages[stage.id] = {
           id: stage.id,
           status: "skipped",
-          attempts: [],
+          attempts: 0,
           startedAt: new Date().toISOString(),
-          endedAt: new Date().toISOString(),
+          finishedAt: new Date().toISOString(),
           summary: disabledReason(stage, this.options.rsi),
           error: "",
+          artifacts: [],
         };
-        state.stages[stage.id] = record;
         await saveRunState(this.options.layout, state);
         continue;
       }
       if (this.isBeyondDeadline()) {
         state.status = "failed";
         state.notes.push(
-          `The run exceeded the ${this.options.paperloop.maxRunMinutes}-minute wall-clock budget.`,
+          `The session exceeded the ${this.options.paperloop.maxRunMinutes}-minute wall-clock budget.`,
         );
         break;
       }
@@ -185,70 +192,65 @@ export class PaperLoopRunner {
         state.status = "blocked";
         break;
       }
-      if (record.status === "failed") {
-        state.status = "failed";
-        break;
-      }
-      if (record.status === "cancelled") {
-        state.status = "cancelled";
+      if (record.status === "failed" || record.status === "cancelled") {
+        state.status = record.status;
         break;
       }
     }
 
     state.currentStage = "";
     if (state.status === "running") {
-      state.status = "completed";
+      state.status = "ok";
     }
     state.updatedAt = new Date().toISOString();
     await saveRunState(this.options.layout, state);
 
-    const finalResults = stages.map((stage) => toExecutionResult(state.stages[stage.id]));
-    const completed = STAGE_IDS.filter((id) => state.stages[id].status === "ok").length;
-    const stoppedAt = STAGE_IDS.map((id) => state.stages[id]).find(
-      (record) => record.status === "blocked" || record.status === "failed",
+    const stageResults = stages.map((stage) => toExecutionResult(state.stages[stage.id]));
+    const completed = stageResults.filter((result) => result.status === "ok").length;
+    const stopped = stageResults.find(
+      (result) => result.status === "blocked" || result.status === "failed",
     );
     const summary =
-      state.status === "completed"
-        ? `The run completed ${completed} of ${STAGE_IDS.length} stages.`
-        : `The run ended ${state.status} after ${completed} of ${STAGE_IDS.length} stages. ` +
-          `Stopped stage: ${stoppedAt?.summary ?? "none"}.`;
+      state.status === "ok"
+        ? `The pass completed ${completed} of ${stages.length} stages.`
+        : `The pass ended ${state.status} after ${completed} of ${stages.length} stages. ` +
+          `Stopped stage: ${stopped?.summary ?? "none"}.`;
 
     return {
-      ok: state.status === "completed",
-      runId: state.runId,
+      ok: state.status === "ok",
       status: state.status,
-      appData: state.appData,
+      sessionId: state.sessionId,
       workspace: state.workspace,
-      evalVersion: state.evalVersion,
-      configVersion: state.configVersion,
-      currentStage: stoppedAt?.id ?? "",
-      stages: finalResults,
+      stages: stageResults,
+      currentStage: stopped?.stage ?? "",
       summary,
     };
   }
 
   private isBeyondDeadline(): boolean {
-    return Date.now() - this.startedMs > this.options.paperloop.maxRunMinutes * 60_000;
+    return Date.now() - this.startedMilliseconds > this.options.paperloop.maxRunMinutes * 60_000;
   }
 
   private async runStage(stage: StageDefinition): Promise<StageRecord> {
     const { state, rsi } = this.options;
     const maxAttempts = Math.max(1, rsi.maxRetries + 1);
-    const attempts: StageAttempt[] = [];
     const record: StageRecord = {
       id: stage.id,
       status: "running",
-      attempts,
+      attempts: 0,
       startedAt: new Date().toISOString(),
-      endedAt: "",
+      finishedAt: "",
       summary: "",
       error: "",
+      artifacts: [],
     };
+    const nextConfigVersion =
+      stage.id === "self_evolve" ? await nextVersion(this.options.layout.configsReadWrite) : 0;
 
     for (let attemptNumber = 1; attemptNumber <= maxAttempts; attemptNumber += 1) {
       if (this.options.signal.aborted) {
         record.status = "cancelled";
-        record.error = "The run was cancelled.";
+        record.error = "The session was cancelled.";
         break;
       }
       const loaded = await loadSubagentConfig(this.options.layout, stage.subagent);
@@ -264,8 +266,9 @@ export class PaperLoopRunner {
         rsi,
         paperloop: this.options.paperloop,
         layout: this.options.layout,
-        runId: state.runId,
+        sessionId: state.sessionId,
         configVersion: state.configVersion,
+        nextConfigVersion,
         attempt: attemptNumber,
         maxAttempts,
         timeLimitSeconds,
@@ -279,7 +282,8 @@ export class PaperLoopRunner {
         `${stage.id}: attempt ${attemptNumber}/${maxAttempts} started with ${config.name} configuration.`,
       );
       const startedAt = new Date().toISOString();
-      const startedMs = Date.now();
+      const startedMilliseconds = Date.now();
+      record.attempts = attemptNumber;
       let attempt: StageAttempt;
       try {
         const outcome = await runStageSubagent({
@@ -294,14 +298,14 @@ export class PaperLoopRunner {
           signal: this.options.signal,
         });
         const parsed = parseStageResult(outcome.structured, outcome.resultText);
-        const validation = await this.validateStage(stage, state);
+        const validation = await this.validateStage(stage);
         const status = combineStatus(parsed, validation);
         attempt = {
           attempt: attemptNumber,
           status,
           startedAt,
           endedAt: new Date().toISOString(),
-          durationMilliseconds: Date.now() - startedMs,
+          durationMilliseconds: Date.now() - startedMilliseconds,
           childId: outcome.childId,
           provider: outcome.provider,
           summary: parsed.summary,
@@ -309,9 +313,11 @@ export class PaperLoopRunner {
           resultText: truncate(outcome.resultText, 4000),
           tokenUsage: outcome.tokenUsage,
         };
+        record.artifacts = parsed.artifacts;
         if (status === "ok") {
           record.status = "ok";
           record.summary = validation.passed ? parsed.summary : validation.summary;
+          state.notes.push(...parsed.notes);
         } else if (status === "blocked") {
           record.status = "blocked";
           record.summary = parsed.summary;
@@ -331,7 +337,7 @@ export class PaperLoopRunner {
           status: timedOut || attemptNumber >= maxAttempts ? "failed" : "retry",
           startedAt,
           endedAt: new Date().toISOString(),
-          durationMilliseconds: Date.now() - startedMs,
+          durationMilliseconds: Date.now() - startedMilliseconds,
           childId: "",
           provider: "",
           summary: "",
@@ -345,7 +351,6 @@ export class PaperLoopRunner {
           break;
         }
       }
-      attempts.push(attempt);
       await this.writeHistory(stage, attempt);
       this.log(`${stage.id}: attempt ${attemptNumber} ended ${attempt.status}.`);
       if (record.status === "retry") {
@@ -356,26 +361,36 @@ export class PaperLoopRunner {
       break;
     }
 
-    record.endedAt = new Date().toISOString();
-    if (record.status === "blocked") {
-      this.recordIntervention(stage.id, record.error);
-    } else if (record.status === "failed" && record.error !== "") {
+    record.finishedAt = new Date().toISOString();
+    if (record.status === "blocked" || record.status === "failed") {
       this.recordIntervention(stage.id, record.error);
     }
     return record;
   }
 
-  private async validateStage(stage: StageDefinition, state: RunState): Promise<StageValidation> {
+  private async validateStage(stage: StageDefinition): Promise<StageValidation> {
     const layout = this.options.layout;
     const missing: string[] = [];
     switch (stage.id) {
-      case "runtime": {
-        if (!(await pathExists(layout.originalSource))) {
+      case "runtime_setup": {
+        if (!(await directoryHasFile(layout.originalSource))) {
           missing.push("the original code source directory");
+        }
+        const notes = path.join(layout.originalCode, "RUNTIME_NOTES.md");
+        if (!(await pathExists(notes))) {
+          missing.push("RUNTIME_NOTES.md");
+        }
+        const minimal = await readJsonFile<Record<string, unknown>>(
+          path.join(layout.originalCode, "minimal_run.json"),
+        );
+        if (minimal === undefined) {
+          missing.push("minimal_run.json");
         } else {
-          const notes = path.join(layout.originalCode, "RUNTIME_NOTES.md");
-          if (!(await pathExists(notes))) {
-            missing.push("RUNTIME_NOTES.md");
+          if (minimal["scale"] !== "minimal") {
+            missing.push("a minimal_run.json record with scale \"minimal\"");
+          }
+          if (typeof minimal["seconds"] !== "number" || minimal["seconds"] > 30) {
+            missing.push("a minimal_run.json run time at or below 30 seconds");
           }
         }
         if (!(await hasValidPaper(layout.originalPaper))) {
@@ -383,46 +398,62 @@ export class PaperLoopRunner {
         }
         break;
       }
-      case "reprod_code":
-        await requireNonEmpty(layout.reproductionSource, "reproduction source files", missing);
-        await requireNonEmpty(layout.reproductionOutput, "reproduction output files", missing);
-        await requireFile(
+      case "reproduction_code": {
+        await requirePythonSource(layout.reproductionSource, "reproduction source files", missing);
+        const manifest = await readJsonFile<Record<string, unknown>>(
           path.join(layout.reproductionCode, "run_manifest.json"),
-          "run_manifest.json",
-          missing,
         );
+        if (manifest === undefined) {
+          missing.push("run_manifest.json");
+        } else if (manifest["scale"] !== "minimal") {
+          missing.push("a run_manifest.json record with scale \"minimal\"");
+        }
         break;
-      case "reprod_report":
+      }
+      case "reproduction_report": {
         await requireReport(layout.reproductionReport, "reproduction report", missing);
+        if (!(await reportStatesInnovationDirection(layout.reproductionReport))) {
+          missing.push("an 'Innovation direction' statement in the reproduction report");
+        }
         break;
-      case "innov_code":
-        await requireNonEmpty(layout.innovationSource, "innovation source files", missing);
-        await requireNonEmpty(layout.innovationOutput, "innovation output files", missing);
-        await requireFile(
+      }
+      case "innovation_code": {
+        await requirePythonSource(layout.innovationSource, "innovation source files", missing);
+        const manifest = await readJsonFile<Record<string, unknown>>(
           path.join(layout.innovationCode, "run_manifest.json"),
-          "run_manifest.json",
-          missing,
         );
+        if (manifest === undefined) {
+          missing.push("run_manifest.json");
+        } else {
+          if (manifest["scale"] !== "minimal") {
+            missing.push("a run_manifest.json record with scale \"minimal\"");
+          }
+          if (
+            typeof manifest["innovation_direction"] !== "string" ||
+            manifest["innovation_direction"].trim() === ""
+          ) {
+            missing.push("the innovation_direction in run_manifest.json");
+          }
+        }
         break;
-      case "innov_report":
+      }
+      case "innovation_report":
         await requireReport(layout.innovationReport, "innovation report", missing);
         break;
       case "self_eval":
-        await requireFile(
-          path.join(layout.evals, `v${state.evalVersion}`, "evals.json"),
-          "evals.json",
-          missing,
-        );
+        for (const file of ["evals.json", "evals.md", "rubrics.json", "gradient.json"]) {
+          await requireFile(path.join(layout.evaluationDirectory, file), file, missing);
+        }
         break;
       case "self_evolve": {
-        const revision = path.join(
-          layout.configsReadWrite,
-          `v${state.configVersion + 1}`,
-        );
-        if (!(await pathExists(revision))) {
-          missing.push(`configuration revision v${state.configVersion + 1}`);
+        const latest = await latestVersion(layout.configsReadWrite);
+        if (latest <= this.initialConfigVersion) {
+          missing.push(
+            `a new configuration revision after v${this.initialConfigVersion}`,
+          );
           break;
         }
+        const revision = path.join(layout.configsReadWrite, `v${latest}`);
         if (!(await pathExists(path.join(revision, "EVOLUTION.md")))) {
           missing.push("EVOLUTION.md in the new configuration revision");
         }
@@ -470,13 +501,15 @@ export class PaperLoopRunner {
     }
     if (stage.id === "self_eval") {
       notes.push(
-        `Write the evaluation to \`${toPromptPath(this.options.layout.evals)}/v${this.options.state.evalVersion}\`.`,
+        `Write evals.json, evals.md, rubrics.json, and gradient.json to ` +
+          `\`${toPromptPath(this.options.layout.evaluationDirectory)}\`.`,
       );
     }
     if (stage.id === "self_evolve") {
       notes.push(
-        `Write the next configuration to a new revision ` +
-          `\`${toPromptPath(this.options.layout.configsReadWrite)}/v${this.options.state.configVersion + 1}\`.`,
+        `Read the pending plan in \`${toPromptPath(this.options.layout.evolutionDirectory)}\`. ` +
+          `Write the next configuration to a new revision under ` +
+          `\`${toPromptPath(this.options.layout.configsReadWrite)}\`.`,
       );
     }
     return notes;
@@ -486,27 +519,25 @@ export class PaperLoopRunner {
     const { state } = this.options;
     const kind = inferInterventionKind(reason);
     const event: Intervention = {
-      id: `int-${Date.now()}-${state.interventions.length + 1}`,
       kind,
       stage,
       at: new Date().toISOString(),
-      minutes: 0,
-      note: `${INTERVENTION_LABELS[kind]} at ${stage}: ${truncate(reason, 500)}`,
-      resolved: false,
+      reason: truncate(reason, 500),
+      weight: INTERVENTION_WEIGHTS[kind],
     };
     state.interventions.push(event);
-    state.notes.push(`Weight ${INTERVENTION_WEIGHTS[kind]} recorded for ${kind} at ${stage}.`);
+    state.notes.push(`${INTERVENTION_LABELS[kind]} recorded at ${stage}: ${event.reason}`);
   }
 
   private async writeHistory(stage: StageDefinition, attempt: StageAttempt): Promise<void> {
-    const directory = path.join(this.options.layout.history, historyFolder(this.options.state));
+    const directory = path.join(this.options.layout.history, this.options.state.sessionId);
     await ensureDir(directory);
     const file = path.join(directory, `${stage.historyName}.json`);
     const previous = (await readJsonFile<unknown[]>(file)) ?? [];
     const entries = Array.isArray(previous) ? previous : [];
     entries.push({
       schemaVersion: STATE_SCHEMA_VERSION,
-      runId: this.options.state.runId,
+      sessionId: this.options.state.sessionId,
       stage: stage.id,
       subagent: stage.subagent,
       ...attempt,
@@ -541,24 +572,19 @@ function disabledReason(stage: StageDefinition, rsi: RsiConfig): string {
   return `${stage.id} is disabled.`;
 }
 
-function isBeyondDeadline(state: RunState, maxRunMinutes: number): boolean {
-  const started = Date.parse(state.createdAt);
-  return Number.isFinite(started) && Date.now() - started > maxRunMinutes * 60_000;
-}
-
-async function requireNonEmpty(
-  directory: string,
-  label: string,
-  missing: string[],
-): Promise<void> {
-  const check = await directoryHasFile(directory);
-  if (!check) {
+async function requireFile(file: string, label: string, missing: string[]): Promise<void> {
+  if (!(await pathExists(file))) {
     missing.push(label);
   }
 }
 
-async function requireFile(file: string, label: string, missing: string[]): Promise<void> {
-  if (!(await pathExists(file))) {
+async function requirePythonSource(
+  directory: string,
+  label: string,
+  missing: string[],
+): Promise<void> {
+  const files = await listFiles(directory);
+  if (!files.some((file) => file.relativePath.toLowerCase().endsWith(".py"))) {
     missing.push(label);
   }
 }
@@ -574,6 +600,15 @@ async function requireReport(
   const pdf = await validatePdf(path.join(directory, "report.pdf"));
   if (!pdf.valid) {
     missing.push(`${label} report.pdf`);
+  }
+}
+
+async function reportStatesInnovationDirection(directory: string): Promise<boolean> {
+  try {
+    const text = await readTextFile(path.join(directory, "report.typ"));
+    return /innovation\s+direction/i.test(text);
+  } catch {
+    return false;
   }
 }
 
@@ -644,10 +679,7 @@ function extractJsonBlock(text: string): Record<string, unknown> | undefined {
   return undefined;
 }
 
-function combineStatus(
-  parsed: ParsedStageResult,
-  validation: StageValidation,
-): StageStatus {
+function combineStatus(parsed: ParsedStageResult, validation: StageValidation): StageStatus {
   if (parsed.status === "BLOCKED") {
     return "blocked";
   }
@@ -687,16 +719,6 @@ function toExecutionResult(record: StageRecord): StageExecutionResult {
   };
 }
 
-function createRunId(): string {
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..+$/, "");
-  const random = Math.random().toString(36).slice(2, 8);
-  return `run-${stamp}-${random}`;
-}
-
-function historyFolder(state: RunState): string {
-  return state.createdAt.replace(/[:.]/g, "-").replace("T", "_").replace("Z", "");
-}
-
 function firstLine(text: string): string {
   return text.split("\n").map((line) => line.trim()).find((line) => line !== "") ?? "";
 }
@@ -710,11 +732,6 @@ function stringArray(value: unknown): string[] {
 
 function truncate(text: string, limit: number): string {
   return text.length <= limit ? text : `${text.slice(0, limit - 3)}...`;
-}
-
-/** Return the number of stages that are not skipped or pending. */
-export function isRunFinished(state: RunState): boolean {
-  return state.status !== "running";
 }
 
 /** Return true when self-evolution is requested without self-evaluation. */
