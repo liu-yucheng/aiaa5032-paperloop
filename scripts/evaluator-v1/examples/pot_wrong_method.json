@@ -1,7 +1,0 @@
-{
-  "runId": "pot_wrong_method",
-  "description": "报告错引算法结果的合成负例，真实运行结果与合成报告配对。",
-  "results": "fixtures/pot/normal.json",
-  "report": "wrong_method_report.md",
-  "attempts": []
-}
