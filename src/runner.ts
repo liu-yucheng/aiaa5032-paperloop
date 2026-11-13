@@ -26,6 +26,7 @@ import {
 } from "./files.js";
 import { latestVersion, loadSubagentConfig, nextVersion } from "./config.js";
 import type { Agent, PluginContext } from "./dsh.js";
+import { validateSelfEvaluation } from "./evaluation.js";
 import type { PaperLoopLayout } from "./paths.js";
 import { toPromptPath } from "./paths.js";
 import { renderStagePrompt } from "./prompts.js";
@@ -440,11 +441,21 @@ export class PaperLoopRunner {
       case "innovation_report":
         await requireReport(layout.innovationReport, "innovation report", missing);
         break;
-      case "self_eval":
-        for (const file of ["evals.json", "evals.md", "rubrics.json", "gradient.json"]) {
-          await requireFile(path.join(layout.evaluationDirectory, file), file, missing);
+      case "self_eval": {
+        const evalFiles = ["evals.json", "evals.md", "rubrics.json", "gradient.json"];
+        let complete = true;
+        for (const file of evalFiles) {
+          const candidate = path.join(layout.evaluationDirectory, file);
+          if (!(await pathExists(candidate))) {
+            missing.push(file);
+            complete = false;
+          }
+        }
+        if (complete) {
+          missing.push(...(await validateSelfEvaluation(layout)));
         }
         break;
+      }
       case "self_evolve": {
         const latest = await latestVersion(layout.configsReadWrite);
         if (latest <= this.initialConfigVersion) {

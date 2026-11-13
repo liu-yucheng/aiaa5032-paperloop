@@ -1,7 +1,7 @@
 /** Stable identifiers, defaults, and prompt fragments. */
 import type { InterventionKind, PaperLoopConfig, RsiConfig, ScaleMode, StageDefinition, StageId, SubagentConfig, SubagentName } from "./types.js";
 export declare const PLUGIN_NAME = "dsh-aiaa5032-paperloop";
-export declare const PLUGIN_VERSION = "0.5.0";
+export declare const PLUGIN_VERSION = "0.6.0";
 export declare const CONFIG_SCHEMA_VERSION = 2;
 export declare const STATE_SCHEMA_VERSION = 2;
 export declare const DEFAULT_APP_DATA_DIRECTORY = ".dsh-aiaa5032-paperloop";
@@ -33,6 +33,7 @@ export declare function defaultSubagentConfig(name: SubagentName): SubagentConfi
 export declare const NATURAL_LANGUAGE_RULES: string;
 export declare const PYTHON_STYLE_RULES: string;
 export declare const SCALE_RULES: string;
+export declare const EVALUATION_RECORD_RULES: string;
 export declare const TYPST_FORMAT_RULES: string;
 export declare const TEMPORARY_FILE_RULES: string;
 export declare const INTEGRITY_RULES: string;

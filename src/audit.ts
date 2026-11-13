@@ -8,6 +8,7 @@ import path from "node:path";
 
 import { FORWARD_STAGE_IDS, INTERVENTION_WEIGHTS, STATE_SCHEMA_VERSION } from "./constants.js";
 import { isRecord } from "./errors.js";
+import { SCORED_STAGES, isEvaluationVerdict } from "./evaluation.js";
 import {
   countFiles,
   ensureDir,
@@ -221,7 +222,7 @@ export async function runAudit(
       rubricAgreement,
       rsi.evaluation.rubricAgreementTarget,
       "ratio",
-      "The share of the six agent-task pairs that has a rubric score.",
+      "The share of the five forward agent-task pairs that has a rubric record.",
     ),
   ];
 
@@ -450,11 +451,15 @@ async function rubricCoverage(layout: PaperLoopLayout): Promise<number> {
   if (pairs.length === 0) {
     return 0;
   }
-  const scored = pairs.filter(
+  const assessed = pairs.filter(
     (pair) =>
-      isRecord(pair) && typeof pair["score"] === "number" && Number.isFinite(pair["score"]),
+      isRecord(pair) &&
+      ((typeof pair["rubricId"] === "string" &&
+        pair["rubricId"].trim() !== "" &&
+        isEvaluationVerdict(pair["verdict"])) ||
+        (typeof pair["score"] === "number" && Number.isFinite(pair["score"]))),
   ).length;
-  return Math.min(1, scored / 6);
+  return Math.min(1, assessed / SCORED_STAGES.length);
 }
 
 function findPairs(value: unknown): unknown[] {

@@ -18,8 +18,20 @@ import test from "node:test";
 
 import { DEFAULT_RSI_CONFIG, STAGE_IDS, STAGES } from "../lib/constants.js";
 import { normalizeRsiConfig } from "../lib/config.js";
+import {
+  computeTokenCostEfficiency,
+  mergeRubric,
+  validateSelfEvaluation,
+} from "../lib/evaluation.js";
 import { apply, inject, name } from "../lib/index.js";
-import { countFiles, parseJsonWithComments, validateMedia, validatePdf } from "../lib/files.js";
+import {
+  countFiles,
+  parseJsonWithComments,
+  validateMedia,
+  validatePdf,
+  writeJsonFile,
+  writeTextFile,
+} from "../lib/files.js";
 import { buildLayout, resolveAppData } from "../lib/paths.js";
 import { PaperLoopService } from "../lib/service.js";
 import {
@@ -39,6 +51,88 @@ async function temporaryDirectory() {
 async function writePdf(file) {
   const body = `%PDF-1.4\n${"0 ".repeat(120)}\n%%EOF\n`;
   await fs.writeFile(file, body, "utf8");
+}
+
+const EVALUATION_STAGES = [
+  { stage: "runtime_setup", agent: "runtime" },
+  { stage: "reproduction_code", agent: "coder" },
+  { stage: "reproduction_report", agent: "researcher" },
+  { stage: "innovation_code", agent: "coder" },
+  { stage: "innovation_report", agent: "researcher" },
+];
+
+function rubricEntry(stage) {
+  return {
+    id: `rubric-${stage}`,
+    stage,
+    criterion: `The ${stage} stage has a recorded artifact.`,
+    scores: { supported: 5, contradicted: 1, insufficient: null },
+  };
+}
+
+async function writeEvaluationFixture(layout) {
+  const pairs = [];
+  const attempts = [];
+  for (const [index, { stage, agent }] of EVALUATION_STAGES.entries()) {
+    const tokenTotal = (index + 1) * 1000;
+    const stageDefinition = STAGES.find((item) => item.id === stage);
+    await writeJsonFile(
+      path.join(layout.history, layout.sessionId, `${stageDefinition.historyName}.json`),
+      [
+        {
+          schemaVersion: 2,
+          sessionId: layout.sessionId,
+          stage,
+          subagent: agent,
+          attempt: 1,
+          tokenUsage: { totalTokens: tokenTotal },
+        },
+      ],
+    );
+    const evidence = `evidence/${stage}.txt`;
+    await writeTextFile(path.join(layout.workspace, evidence), `${stage} evidence\n`);
+    pairs.push({
+      agent,
+      stage,
+      rubricId: `rubric-${stage}`,
+      criterion: `The ${stage} stage has a recorded artifact.`,
+      verdict: "supported",
+      score: 5,
+      reason: `The ${stage} artifact is present.`,
+      uncertainty: false,
+      evidence: [{ file: evidence, line: 1 }],
+    });
+    attempts.push({ stage, attempt: 1, totalTokens: tokenTotal });
+  }
+  const evaluation = {
+    schemaVersion: 1,
+    sessionId: layout.sessionId,
+    scope: "The forward pass of this session.",
+    pairs,
+    weakStages: [],
+    unassessedStages: [],
+    tokenCostEfficiency: computeTokenCostEfficiency(pairs, attempts),
+  };
+  const rubric = {
+    schemaVersion: 1,
+    entries: EVALUATION_STAGES.map(({ stage }) => rubricEntry(stage)),
+  };
+  const markdown = [
+    "# Evaluation record",
+    "",
+    ...pairs.flatMap((pair) => [
+      `## ${pair.stage}`,
+      "",
+      `Rubric ${pair.rubricId}. Score ${pair.score}/5.`,
+      "",
+      pair.reason,
+      "",
+    ]),
+  ].join("\n");
+  await writeJsonFile(path.join(layout.evaluationDirectory, "evals.json"), evaluation);
+  await writeJsonFile(path.join(layout.evaluationDirectory, "rubrics.json"), rubric);
+  await writeTextFile(path.join(layout.evaluationDirectory, "evals.md"), markdown);
+  return { evaluation, rubric, pairs, attempts };
 }
 
 function fakeContext(base) {
@@ -397,4 +491,161 @@ test("the client bundle registers the PaperLoop settings page", async () => {
   assert.match(source, /\/api\/dsh-aiaa5032-paperloop-settings/);
   assert.match(source, /plugins\.row\.config/);
   assert.match(source, /timeLimits/);
+});
+
+test("the token cost efficiency follows the recorded attempts", () => {
+  const pairs = [
+    { score: 5 },
+    { score: 3 },
+    { score: 1 },
+    { score: null },
+    { score: 5 },
+  ];
+  const partial = computeTokenCostEfficiency(pairs, [
+    { stage: "runtime_setup", attempt: 1, totalTokens: 1000 },
+    { stage: "reproduction_code", attempt: 1 },
+    { stage: "reproduction_report", attempt: 1, totalTokens: 3000 },
+    { stage: "innovation_code", attempt: 1 },
+    { stage: "innovation_report", attempt: 1 },
+  ]);
+  assert.equal(partial.status, "partial");
+  assert.equal(partial.value, null);
+  assert.equal(partial.tokenTotal, null);
+  assert.equal(partial.observedTokenTotal, 4000);
+  assert.equal(partial.attemptsWithTokenUsage, 2);
+  assert.equal(partial.totalAttempts, 5);
+  assert.equal(partial.completedPairCount, 3);
+
+  const available = computeTokenCostEfficiency(pairs, [
+    { stage: "runtime_setup", attempt: 1, totalTokens: 1000 },
+    { stage: "reproduction_code", attempt: 1, totalTokens: 1000 },
+    { stage: "reproduction_report", attempt: 1, totalTokens: 1000 },
+    { stage: "innovation_code", attempt: 1, totalTokens: 1000 },
+    { stage: "innovation_report", attempt: 1, totalTokens: 1000 },
+  ]);
+  assert.equal(available.status, "available");
+  assert.equal(available.value, 600);
+  assert.equal(available.tokenTotal, 5000);
+
+  const unavailable = computeTokenCostEfficiency(pairs, []);
+  assert.equal(unavailable.status, "unavailable");
+  assert.equal(unavailable.value, null);
+  assert.equal(unavailable.observedTokenTotal, null);
+
+  const zero = computeTokenCostEfficiency(pairs, [
+    { stage: "runtime_setup", attempt: 1, totalTokens: 0 },
+  ]);
+  assert.equal(zero.status, "zero_denominator");
+  assert.equal(zero.value, null);
+  assert.equal(zero.tokenTotal, 0);
+});
+
+test("a new rubric cannot change or remove an earlier entry", () => {
+  const earlier = rubricEntry("runtime_setup");
+  const previous = { schemaVersion: 1, entries: [earlier] };
+  const changed = {
+    schemaVersion: 1,
+    entries: [{ ...earlier, criterion: "A different criterion." }],
+  };
+  assert.equal(mergeRubric(previous, changed).problems.length, 1);
+  const appended = {
+    schemaVersion: 1,
+    entries: [earlier, rubricEntry("reproduction_code")],
+  };
+  assert.deepEqual(mergeRubric(previous, appended).problems, []);
+});
+
+test("a complete self-evaluation record passes the evidence check", async () => {
+  const base = await temporaryDirectory();
+  const layout = buildLayout(
+    path.join(base, "app"),
+    path.join(base, "workspace"),
+    0,
+    "session-eval",
+  );
+  await writeEvaluationFixture(layout);
+  assert.deepEqual(await validateSelfEvaluation(layout), []);
+});
+
+test("the self-evaluation check rejects a score without rubric support", async () => {
+  const base = await temporaryDirectory();
+  const layout = buildLayout(
+    path.join(base, "app"),
+    path.join(base, "workspace"),
+    0,
+    "session-eval",
+  );
+  const { evaluation } = await writeEvaluationFixture(layout);
+  evaluation.pairs[0].score = 3;
+  await writeJsonFile(path.join(layout.evaluationDirectory, "evals.json"), evaluation);
+  const problems = await validateSelfEvaluation(layout);
+  assert.ok(problems.some((problem) => problem.includes("must have 5")));
+});
+
+test("the self-evaluation check rejects a missing evidence file", async () => {
+  const base = await temporaryDirectory();
+  const layout = buildLayout(
+    path.join(base, "app"),
+    path.join(base, "workspace"),
+    0,
+    "session-eval",
+  );
+  await writeEvaluationFixture(layout);
+  await fs.rm(path.join(layout.workspace, "evidence", "runtime_setup.txt"));
+  const problems = await validateSelfEvaluation(layout);
+  assert.ok(problems.some((problem) => problem.includes("missing file")));
+});
+
+test("the self-evaluation check rejects a changed token count", async () => {
+  const base = await temporaryDirectory();
+  const layout = buildLayout(
+    path.join(base, "app"),
+    path.join(base, "workspace"),
+    0,
+    "session-eval",
+  );
+  const { evaluation } = await writeEvaluationFixture(layout);
+  evaluation.tokenCostEfficiency.value = 1;
+  await writeJsonFile(path.join(layout.evaluationDirectory, "evals.json"), evaluation);
+  const problems = await validateSelfEvaluation(layout);
+  assert.ok(problems.some((problem) => problem.includes("token cost value")));
+});
+
+test("the self-evaluation check keeps every applied rubric entry", async () => {
+  const base = await temporaryDirectory();
+  const layout = buildLayout(
+    path.join(base, "app"),
+    path.join(base, "workspace"),
+    0,
+    "session-eval",
+  );
+  const { rubric } = await writeEvaluationFixture(layout);
+  const extra = {
+    id: "rubric-runtime-extra",
+    stage: "runtime_setup",
+    criterion: "A second runtime criterion.",
+    scores: { supported: 5, contradicted: 1, insufficient: null },
+  };
+  await writeJsonFile(
+    path.join(layout.evalsApplied, "session-old", "rubrics.json"),
+    { schemaVersion: 1, entries: [...rubric.entries, extra] },
+  );
+  const problems = await validateSelfEvaluation(layout);
+  assert.ok(problems.some((problem) => problem.includes("does not keep")));
+});
+
+test("the self-evaluation check requires JSON and Markdown parity", async () => {
+  const base = await temporaryDirectory();
+  const layout = buildLayout(
+    path.join(base, "app"),
+    path.join(base, "workspace"),
+    0,
+    "session-eval",
+  );
+  await writeEvaluationFixture(layout);
+  const file = path.join(layout.evaluationDirectory, "evals.md");
+  const markdown = await fs.readFile(file, "utf8");
+  await writeTextFile(file, markdown.replaceAll("5/5", "5 / 5"));
+  const problems = await validateSelfEvaluation(layout);
+  assert.ok(problems.some((problem) => problem.includes("does not show the score")));
 });
