@@ -22,28 +22,16 @@ import {
 import {
   clearAppData,
   defaultAppDataRoot,
-  defaultSeedDirectory,
   ensureAppDataSeed,
   normalizeAppDataRoot,
   resetAppData,
-  seedFileCount,
 } from "./seed.js";
-import { toPromptPath } from "./paths.js";
 import type { PaperLoopService } from "./service.js";
 import type { SettingsInfo } from "./types.js";
 
 const BODY_LIMIT = 64 * 1024;
 
-interface SettingsValue {
-  readonly configuredRoot: string;
-  readonly effectiveRoot: string;
-  readonly defaultRoot: string;
-  readonly seedDirectory: string;
-  readonly seedFiles: number;
-  readonly exists: boolean;
-  readonly initialized: boolean;
-  readonly timeLimits: SettingsInfo["timeLimits"];
-}
+
 
 /** Register the automatic-page suppression and the HTTP bridge. */
 export function registerSettingsBridge(
@@ -284,13 +272,8 @@ async function limitsResetRoute(
   }
 }
 
-async function info(service: PaperLoopService): Promise<SettingsValue> {
-  const value = await service.settingsInfo();
-  return {
-    ...value,
-    seedDirectory: toPromptPath(defaultSeedDirectory()),
-    seedFiles: await seedFileCount(),
-  };
+async function info(service: PaperLoopService): Promise<SettingsInfo> {
+  return service.settingsInfo();
 }
 
 function requireSettings(ctx: PluginContext): SettingsService {
@@ -380,7 +363,7 @@ async function readJson(
   }
 }
 
-function sendValue(response: ServerResponse, value: SettingsValue): void {
+function sendValue(response: ServerResponse, value: SettingsInfo): void {
   sendJson(response, 200, { ok: true, value });
 }
 

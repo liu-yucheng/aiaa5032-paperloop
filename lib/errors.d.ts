@@ -1,5 +1,5 @@
 /** Error helpers with stable machine-readable codes. */
-export type PaperLoopErrorCode = "INVALID_ARGUMENT" | "INVALID_PATH" | "NOT_INITIALIZED" | "ALREADY_INITIALIZED" | "CONFIG_INVALID" | "INTEGRITY_VIOLATION" | "RUN_IN_PROGRESS" | "RUN_NOT_FOUND" | "SUBAGENT_UNAVAILABLE" | "SUBAGENT_FAILED" | "STAGE_TIMEOUT" | "STAGE_BLOCKED" | "FILE_IO" | "AUDIT_FAILED";
+export type PaperLoopErrorCode = "INVALID_ARGUMENT" | "INVALID_PATH" | "NOT_INITIALIZED" | "ALREADY_INITIALIZED" | "CONFIG_INVALID" | "INTEGRITY_VIOLATION" | "RUN_IN_PROGRESS" | "RUN_NOT_FOUND" | "SUBAGENT_UNAVAILABLE" | "SUBAGENT_FAILED" | "STAGE_TIMEOUT" | "STAGE_BLOCKED" | "FILE_IO" | "AUDIT_FAILED" | "SELF_EVOLUTION_DISABLED" | "SELF_EVALUATION_DISABLED";
 /**
  * An error that the plugin can report to the model without losing the cause.
  * The `code` value is stable across releases.

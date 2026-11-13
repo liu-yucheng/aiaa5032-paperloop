@@ -6,7 +6,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
-import { INTERVENTION_WEIGHTS, STATE_SCHEMA_VERSION } from "./constants.js";
+import { FORWARD_STAGE_IDS, INTERVENTION_WEIGHTS, STATE_SCHEMA_VERSION } from "./constants.js";
 import { isRecord } from "./errors.js";
 import {
   countFiles,
@@ -22,14 +22,15 @@ import {
 } from "./files.js";
 import type { PaperLoopLayout } from "./paths.js";
 import { toPromptPath } from "./paths.js";
-import { nextVersion } from "./config.js";
+import { readRunState } from "./runner.js";
 import type {
-  AuditCheck,
-  AuditMetrics,
+  ArtifactCheck,
   AuditResult,
+  MetricValue,
   PaperLoopConfig,
   RunState,
   RsiConfig,
+  Scorecard,
 } from "./types.js";
 
 export interface AuditOptions {
@@ -37,41 +38,30 @@ export interface AuditOptions {
   readonly writeScorecard?: boolean;
 }
 
-/** Inspect every expected artifact under one workspace. */
+/** Inspect every expected artifact under one session workspace. */
 export async function inspectArtifacts(
   layout: PaperLoopLayout,
   maxMediaPixels: number,
-): Promise<AuditCheck[]> {
-  const checks: AuditCheck[] = [];
-  const add = (
-    name: string,
-    kind: AuditCheck["kind"],
-    passed: boolean,
-    detail: string,
-    target: string,
-  ): void => {
-    checks.push({ name, kind, passed, detail, path: toPromptPath(target) });
+): Promise<ArtifactCheck[]> {
+  const checks: ArtifactCheck[] = [];
+  const add = (name: string, ok: boolean, detail: string): void => {
+    checks.push({ name, ok, detail });
   };
 
   add(
     "app_data",
-    "artifact",
     await pathExists(layout.appData),
     "The app data directory exists.",
-    layout.appData,
   );
 
   const input = await readJsonFile<Record<string, unknown>>(layout.inputFile);
   const paper = typeof input?.["paper"] === "string" ? input["paper"].trim() : "";
-  const repo = typeof input?.["repo"] === "string" ? input["repo"].trim() : "";
   add(
     "input",
-    "artifact",
-    paper !== "" && repo !== "",
-    paper !== "" && repo !== ""
-      ? "The input names a paper and a repository."
-      : "The input must name a paper and a repository.",
-    layout.inputFile,
+    paper !== "",
+    paper !== ""
+      ? "The session input names a paper."
+      : "The session input must name a paper.",
   );
 
   await addOriginalPaperCheck(checks, layout.originalPaper);
@@ -98,12 +88,30 @@ export async function inspectArtifacts(
   const reproductionManifest = await readManifest(layout.reproductionCode);
   add(
     "reproduction_manifest",
-    "quality",
     reproductionManifest !== undefined,
     reproductionManifest === undefined
       ? "run_manifest.json is absent from the reproduction code directory."
-      : "run_manifest.json records the command and the result.",
-    path.join(layout.reproductionCode, "run_manifest.json"),
+      : "run_manifest.json records the minimal smoke run.",
+  );
+  const innovationManifest = await readManifest(layout.innovationCode);
+  add(
+    "innovation_manifest",
+    innovationManifest !== undefined,
+    innovationManifest === undefined
+      ? "run_manifest.json is absent from the innovation code directory."
+      : "run_manifest.json records the innovation direction and the minimal smoke run.",
+  );
+  add(
+    "innovation_direction",
+    typeof innovationManifest?.["innovation_direction"] === "string" &&
+      String(innovationManifest["innovation_direction"]).trim() !== "",
+    "The innovation manifest names the innovation direction.",
+  );
+  add(
+    "minimal_scale",
+    reproductionManifest?.["scale"] === "minimal" &&
+      innovationManifest?.["scale"] === "minimal",
+    "Both manifests record the scale \"minimal\".",
   );
 
   const mediaChecks = checks.filter(
@@ -113,24 +121,20 @@ export async function inspectArtifacts(
     (check) => check.name === "reproduction_report" || check.name === "innovation_report",
   );
   const compileRate =
-    compiled.length === 0 ? 0 : compiled.filter((check) => check.passed).length / compiled.length;
-  const mediaRate = mediaChecks.every((check) => check.passed) ? 1 : 0;
+    compiled.length === 0 ? 0 : compiled.filter((check) => check.ok).length / compiled.length;
+  const mediaRate = mediaChecks.every((check) => check.ok) ? 1 : 0;
 
   add(
     "report_compile_rate",
-    "quality",
     compileRate >= 0.95,
     `Compiled reports: ${(compileRate * 100).toFixed(0)} percent.`,
-    layout.workspace,
   );
   add(
     "media_validity_rate",
-    "quality",
     mediaRate >= 0.95,
     mediaRate === 1
       ? "Every image file is readable and within the pixel limit."
       : "At least one image file is invalid or too large.",
-    layout.workspace,
   );
 
   return checks;
@@ -143,24 +147,18 @@ export async function runAudit(
   paperloop: PaperLoopConfig,
   options: AuditOptions = {},
 ): Promise<AuditResult> {
-  const run = options.run ?? (await readJsonFile<RunState>(layout.currentRunFile));
-  const evalVersion = run?.evalVersion ?? (await nextVersion(layout.evals));
+  const run = options.run ?? (await readRunState(layout));
   const checks = await inspectArtifacts(layout, paperloop.audit.maxMediaPixels);
   const reproductionManifest = await readManifest(layout.reproductionCode);
-  const parity = readParity(reproductionManifest);
+  const innovationManifest = await readManifest(layout.innovationCode);
+  const parity = readParity(reproductionManifest) ?? readParity(innovationManifest);
   const interventions = run?.interventions ?? [];
   const hib = interventions.reduce((total, event) => total + INTERVENTION_WEIGHTS[event.kind], 0);
-  const eventMinutes = interventions.map((event) => event.minutes).filter((value) => value > 0);
-  const maxEventMinutes = eventMinutes.length === 0 ? 0 : Math.max(...eventMinutes);
-  const meanEventMinutes =
-    eventMinutes.length === 0
-      ? 0
-      : eventMinutes.reduce((total, value) => total + value, 0) / eventMinutes.length;
+  const durationMinutes = sessionMinutes(run);
   const compileRate = ratio(
     checks.filter(
       (check) =>
-        (check.name === "reproduction_report" || check.name === "innovation_report") &&
-        check.passed,
+        (check.name === "reproduction_report" || check.name === "innovation_report") && check.ok,
     ).length,
     2,
   );
@@ -172,111 +170,172 @@ export async function runAudit(
     mediaFiles.length === 0
       ? 1
       : mediaFiles.filter((check) => check.valid).length / mediaFiles.length;
-  const rubricAgreement = await rubricCoverage(layout, evalVersion);
-  const reproduced =
-    checks.some((check) => check.name === "reproduction_output" && check.passed) &&
-    checks.some((check) => check.name === "reproduction_report" && check.passed);
+  const rubricAgreement = await rubricCoverage(layout);
+  const taskCompletion = forwardStagesComplete(run) ? 1 : 0;
 
-  const metrics: AuditMetrics = {
-    taskCompletionRate: reproduced ? 1 : 0,
-    humanInterventionBurden: round(hib),
-    delegationCompletionCostMinutes: round(meanEventMinutes),
-    maxDelegationEventMinutes: round(maxEventMinutes),
-    outputParityPercent: parity ?? 100,
-    reportCompileRate: round(compileRate),
-    mediaValidityRate: round(mediaValidity),
-    rubricAgreement: round(rubricAgreement),
-  };
+  const metrics: MetricValue[] = [
+    metric(
+      "task_completion_rate",
+      taskCompletion,
+      rsi.evaluation.taskCompletionRateTarget,
+      "ratio",
+      "Stages 1 to 6 finish with an ok status.",
+    ),
+    metric(
+      "human_intervention_burden",
+      hib,
+      0,
+      "count",
+      "The weighted count of recorded human interventions.",
+    ),
+    metric(
+      "delegation_completion_cost_minutes",
+      durationMinutes,
+      30,
+      "count",
+      "The wall-clock minutes from session creation to the last update.",
+    ),
+    metric(
+      "output_parity_percent",
+      parity ?? 100,
+      rsi.evaluation.outputParityTargetPercent,
+      "percent",
+      "The minimal run claims no computational result, so parity defaults to 100.",
+    ),
+    metric(
+      "report_compile_rate",
+      compileRate,
+      rsi.evaluation.reportCompileRateTarget,
+      "ratio",
+      "The share of the two reports that has a Typst source and a valid PDF.",
+    ),
+    metric(
+      "media_validity_rate",
+      mediaValidity,
+      rsi.evaluation.mediaValidityRateTarget,
+      "ratio",
+      "The share of image files that is readable and within the pixel limit.",
+    ),
+    metric(
+      "rubric_agreement",
+      rubricAgreement,
+      rsi.evaluation.rubricAgreementTarget,
+      "ratio",
+      "The share of the six agent-task pairs that has a rubric score.",
+    ),
+  ];
 
-  const required = checks.filter((check) => check.kind === "artifact");
-  const quality = checks.filter((check) => check.kind === "quality");
   const ok =
-    required.every((check) => check.passed) &&
+    checks.every((check) => check.ok) &&
     compileRate >= 0.95 &&
     mediaValidity >= 0.95 &&
-    maxEventMinutes <= 30;
-  const scorecardPath = path.join(layout.evals, `v${evalVersion}`, "scores.json");
+    durationMinutes <= 30;
+  const scorecard: Scorecard = {
+    sessionId: run?.sessionId ?? layout.sessionId,
+    generatedAt: new Date().toISOString(),
+    ok,
+    metrics,
+    artifacts: checks,
+  };
+  const reportPath = path.join(layout.evaluationDirectory, "scores.json");
   if (options.writeScorecard !== false) {
-    await ensureDir(path.dirname(scorecardPath));
-    await writeJsonFile(scorecardPath, {
+    await ensureDir(layout.evaluationDirectory);
+    await writeJsonFile(path.join(layout.evaluationDirectory, "scores.json"), {
       schemaVersion: STATE_SCHEMA_VERSION,
       kind: "deterministic-audit",
-      generatedAt: new Date().toISOString(),
-      runId: run?.runId ?? "",
-      evalVersion,
-      metrics,
-      targets: {
-        taskCompletionRate: rsi.evaluation.taskCompletionRateTarget,
-        reportCompileRate: rsi.evaluation.reportCompileRateTarget,
-        mediaValidityRate: rsi.evaluation.mediaValidityRateTarget,
-        outputParityPercent: rsi.evaluation.outputParityTargetPercent,
-        rubricAgreement: rsi.evaluation.rubricAgreementTarget,
-        maxDelegationEventMinutes: 30,
-      },
-      checks,
+      ...scorecard,
     });
     await writeTextFile(
-      path.join(layout.evals, `v${evalVersion}`, "scores.md"),
-      renderAuditMarkdown(metrics, checks, evalVersion),
+      path.join(layout.evaluationDirectory, "scores.md"),
+      renderAuditMarkdown(scorecard),
     );
   }
 
   return {
     ok,
     appData: layout.appData,
-    evalVersion,
-    checks,
-    metrics,
-    scorecardPath,
+    sessionId: scorecard.sessionId,
+    scorecard,
+    reportPath,
     message: ok
       ? "The required artifacts are present and valid."
-      : `The audit found ${required.filter((check) => !check.passed).length} missing artifact(s) ` +
-        `and ${quality.filter((check) => !check.passed).length} quality issue(s).`,
+      : `The audit found ${checks.filter((check) => !check.ok).length} failing check(s).`,
   };
 }
 
 /** Render a compact Markdown scorecard. */
-export function renderAuditMarkdown(
-  metrics: AuditMetrics,
-  checks: readonly AuditCheck[],
-  evalVersion: number,
-): string {
-  const rows = checks
+export function renderAuditMarkdown(scorecard: Scorecard): string {
+  const rows = scorecard.artifacts
     .map(
       (check) =>
-        `| ${check.name} | ${check.kind} | ${check.passed ? "pass" : "fail"} | ` +
-        `${escapeCell(check.detail)} |`,
+        `| ${check.name} | ${check.ok ? "pass" : "fail"} | ${escapeCell(check.detail)} |`,
+    )
+    .join("\n");
+  const metricRows = scorecard.metrics
+    .map(
+      (entry) =>
+        `| ${entry.name} | ${entry.value.toFixed(3)} | ${entry.target.toFixed(3)} | ` +
+        `${entry.unit} | ${entry.ok ? "pass" : "fail"} |`,
     )
     .join("\n");
   return [
-    `# Deterministic audit v${evalVersion}`,
+    `# Deterministic audit: ${scorecard.sessionId}`,
     "",
     "This file is generated from the files on disk. It does not replace the evaluator report.",
     "",
     "## Metrics",
     "",
-    "| Metric | Value |",
-    "| --- | --- |",
-    `| Task completion rate | ${metrics.taskCompletionRate.toFixed(3)} |`,
-    `| Human intervention burden | ${metrics.humanInterventionBurden.toFixed(2)} |`,
-    `| Delegation completion cost (mean minutes) | ${metrics.delegationCompletionCostMinutes.toFixed(2)} |`,
-    `| Maximum delegation event (minutes) | ${metrics.maxDelegationEventMinutes.toFixed(2)} |`,
-    `| Output parity (percent) | ${metrics.outputParityPercent.toFixed(2)} |`,
-    `| Report compile rate | ${metrics.reportCompileRate.toFixed(3)} |`,
-    `| Media validity rate | ${metrics.mediaValidityRate.toFixed(3)} |`,
-    `| Rubric coverage | ${metrics.rubricAgreement.toFixed(3)} |`,
+    "| Metric | Value | Target | Unit | Result |",
+    "| --- | --- | --- | --- | --- |",
+    metricRows,
     "",
     "## Checks",
     "",
-    "| Check | Kind | Result | Detail |",
-    "| --- | --- | --- | --- |",
+    "| Check | Result | Detail |",
+    "| --- | --- | --- |",
     rows,
     "",
   ].join("\n");
 }
 
+function metric(
+  name: string,
+  value: number,
+  target: number,
+  unit: MetricValue["unit"],
+  detail: string,
+): MetricValue {
+  return {
+    name,
+    value: round(value),
+    target,
+    unit,
+    ok: value >= target,
+    detail,
+  };
+}
+
+function sessionMinutes(run: RunState | undefined): number {
+  if (run === undefined) {
+    return 0;
+  }
+  const start = Date.parse(run.createdAt);
+  const end = Date.parse(run.updatedAt);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
+    return 0;
+  }
+  return round((end - start) / 60_000);
+}
+
+function forwardStagesComplete(run: RunState | undefined): boolean {
+  if (run === undefined) {
+    return false;
+  }
+  return FORWARD_STAGE_IDS.every((id) => run.stages[id]?.status === "ok");
+}
+
 async function addDirectoryCheck(
-  checks: AuditCheck[],
+  checks: ArtifactCheck[],
   name: string,
   directory: string,
   minimumFiles: number,
@@ -284,17 +343,18 @@ async function addDirectoryCheck(
   const count = await countFiles(directory);
   checks.push({
     name,
-    kind: "artifact",
-    passed: count >= minimumFiles,
+    ok: count >= minimumFiles,
     detail:
       count >= minimumFiles
-        ? `${count} file(s) are present.`
-        : `At least ${minimumFiles} file is required; found ${count}.`,
-    path: toPromptPath(directory),
+        ? `${count} file(s) are present in ${toPromptPath(directory)}.`
+        : `At least ${minimumFiles} file is required in ${toPromptPath(directory)}; found ${count}.`,
   });
 }
 
-async function addOriginalPaperCheck(checks: AuditCheck[], directory: string): Promise<void> {
+async function addOriginalPaperCheck(
+  checks: ArtifactCheck[],
+  directory: string,
+): Promise<void> {
   const files = await listFiles(directory);
   const pdfs = files.filter((file) => file.relativePath.toLowerCase().endsWith(".pdf"));
   let passed = false;
@@ -308,17 +368,11 @@ async function addOriginalPaperCheck(checks: AuditCheck[], directory: string): P
     }
     detail = result.reason;
   }
-  checks.push({
-    name: "original_paper",
-    kind: "artifact",
-    passed,
-    detail,
-    path: toPromptPath(directory),
-  });
+  checks.push({ name: "original_paper", ok: passed, detail });
 }
 
 async function addReportChecks(
-  checks: AuditCheck[],
+  checks: ArtifactCheck[],
   prefix: string,
   reportDirectory: string,
   mediaDirectory: string,
@@ -330,25 +384,21 @@ async function addReportChecks(
   const pdfResult = await validatePdf(pdf);
   checks.push({
     name: `${prefix}_report`,
-    kind: "artifact",
-    passed: hasTyp && pdfResult.valid,
+    ok: hasTyp && pdfResult.valid,
     detail: hasTyp
       ? pdfResult.reason
       : "report.typ is absent. The report source is a required artifact.",
-    path: toPromptPath(reportDirectory),
   });
   const media = await mediaChecks(mediaDirectory, maxMediaPixels);
   checks.push({
     name: `${prefix}_media`,
-    kind: "artifact",
-    passed: media.every((check) => check.valid),
+    ok: media.every((check) => check.valid),
     detail:
       media.length === 0
         ? "No media file was generated."
         : media.every((check) => check.valid)
           ? `${media.length} image(s) are valid.`
           : media.find((check) => !check.valid)?.reason ?? "An image is invalid.",
-    path: toPromptPath(mediaDirectory),
   });
 }
 
@@ -384,8 +434,8 @@ function readParity(manifest: Record<string, unknown> | undefined): number | und
   return undefined;
 }
 
-async function rubricCoverage(layout: PaperLoopLayout, evalVersion: number): Promise<number> {
-  const file = path.join(layout.evals, `v${evalVersion}`, "evals.json");
+async function rubricCoverage(layout: PaperLoopLayout): Promise<number> {
+  const file = path.join(layout.evaluationDirectory, "evals.json");
   if (!(await pathExists(file))) {
     return 0;
   }
@@ -401,7 +451,8 @@ async function rubricCoverage(layout: PaperLoopLayout, evalVersion: number): Pro
     return 0;
   }
   const scored = pairs.filter(
-    (pair) => isRecord(pair) && typeof pair["score"] === "number" && Number.isFinite(pair["score"]),
+    (pair) =>
+      isRecord(pair) && typeof pair["score"] === "number" && Number.isFinite(pair["score"]),
   ).length;
   return Math.min(1, scored / 6);
 }

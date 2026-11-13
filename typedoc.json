@@ -15,6 +15,7 @@
   },
   "navigationLinks": {
     "Subagent contract": "contract.html",
+    "Changelog": "changelog.html",
     "Natural language styles": "natural_language_styles.html",
     "Python code styles": "python_code_styles.html",
     "TypeScript code styles": "typescript_code_styles.html"
