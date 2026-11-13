@@ -26,10 +26,35 @@
       <h1>Changelog</h1>
       <p class="lede">
         This page records the user-visible change of each version. Release dates
-        follow the Git tags. The 0.6.0 entry is the current release. The plugin
+        follow the Git tags. The 0.6.1 entry is the current release. The plugin
         version is also in <code>src/constants.ts</code> and
         <code>package.json</code>.
       </p>
+
+      <article class="release">
+        <h2 id="v0-6-1">0.6.1</h2>
+        <p class="release-date">13 November 2026</p>
+        <p>
+          This hot fix removes the obsolete <code>scripts/evaluator-v1/</code>
+          replay prototype. The plugin does not use that directory. The
+          evaluator evidence checks remain in <code>src/evaluation.ts</code>.
+        </p>
+
+        <h3>Compatibility and documentation</h3>
+        <ul>
+          <li>
+            The plugin version is 0.6.1. The configuration schema version and
+            the state schema version stay at 2.
+          </li>
+          <li>
+            The plugin still has seven stages, five tools, and five subagents.
+          </li>
+          <li>
+            The source tree no longer contains the replay prototype. The 0.6.0
+            evaluation record rules are unchanged.
+          </li>
+        </ul>
+      </article>
 
       <article class="release">
         <h2 id="v0-6-0">0.6.0</h2>

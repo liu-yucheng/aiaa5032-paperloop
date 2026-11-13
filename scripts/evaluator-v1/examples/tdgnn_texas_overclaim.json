@@ -1,9 +1,0 @@
-{
-  "profile": "tdgnn-texas",
-  "runId": "tdgnn_texas_overclaim",
-  "description": "合成报告反例，沿用同一次真实 TDGNN 训练证据。",
-  "results": "fixtures/tdgnn-single/results.json",
-  "log": "fixtures/tdgnn-single/accuracy.txt",
-  "report": "fixtures/tdgnn-single/report_overclaim.md",
-  "attempts": []
-}

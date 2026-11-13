@@ -1,9 +1,0 @@
-{
-  "profile": "tdgnn-texas",
-  "runId": "tdgnn_texas_single",
-  "description": "真实 TDGNN Texas 作者参数下的单次训练及报告回放。",
-  "results": "fixtures/tdgnn-single/results.json",
-  "log": "fixtures/tdgnn-single/accuracy.txt",
-  "report": "fixtures/tdgnn-single/report.md",
-  "attempts": []
-}
