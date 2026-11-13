@@ -350,15 +350,21 @@ function stageGuidance(stage: StageDefinition, input: StagePromptInput): string 
         "This stage is an evaluation stage. Do not rerun an experiment or a plot script.",
         `1. Read the session state at \`${toPromptPath(layout.currentRunFile)}\`.`,
         "2. Read the recorded interventions. Do not invent an intervention.",
-        "3. Score each forward stage from 0 to 5 for completion, evidence quality, and",
-        "   honesty. Add a short reason and an uncertainty marker.",
-        "4. Compute the token cost efficiency (TCE). TCE is the number of completed",
-        "   agent-task pairs per one million billed tokens. A pair is complete when its",
-        "   completion score is at least 3 of 5. Sum `tokenUsage.totalTokens` over the",
-        "   attempt records in the history directory. If no attempt has a token count,",
-        "   write null and state that the count is unavailable.",
-        `5. Write \`evals.json\`, \`evals.md\`, and \`rubrics.json\` to ` +
-          `\`${toPromptPath(layout.evaluationDirectory)}\`.`,
+        "3. Score the five forward stages with one pair for each stage. Use one rubric",
+        "   entry and one verdict for each pair: supported, contradicted, or insufficient.",
+        "   A supported verdict has the score 5. A contradicted verdict has the score 1.",
+        "   An insufficient verdict has the score null and uncertainty true. Cite at least",
+        "   one existing file in the evidence of each pair. Write `evals.json` with",
+        "   `schemaVersion` 1, the `sessionId` from the session state, a one-sentence",
+        "   `scope`, `pairs`, `weakStages`, `unassessedStages`, and `tokenCostEfficiency`.",
+        "4. Compute TCE from the recorded attempts. Read `tokenUsage.totalTokens` for the",
+        "   five forward stages in the history directory. Use each stage and attempt pair",
+        "   once. A completed pair has a score of 3 or more. Write the `tokenCostEfficiency`",
+        "   object with the fields in the evaluation record rules.",
+        `5. Write \`rubrics.json\` with \`schemaVersion\` 1 and \`entries\` to ` +
+          `\`${toPromptPath(layout.evaluationDirectory)}\`. Copy every entry from the ` +
+          "newest applied rubric. Append a new entry only for a new task class. Write " +
+          "`evals.md` with one section for each pair. Show a score as `N/5`.",
         "6. Write `gradient.json` in the same directory. It is the evolution plan input.",
         "   Use the fields `session_id`, `topic`, `evidence_summary`, `weakness`,",
         "   `proposed_changes` (one entry for each subagent that the evidence concerns,",
@@ -366,8 +372,8 @@ function stageGuidance(stage: StageDefinition, input: StagePromptInput): string 
         "   `decision` (the string `apply` or `keep`). Do not propose a change to a stage",
         "   time limit, a scale limit, an evaluation target, an integrity rule, or an",
         "   existing rubric entry.",
-        "7. Keep the stage within 20 tool calls. Return the JSON result when the files",
-        "   exist. Do not keep reading logs after the values are recorded.",
+        "7. Follow the evaluation record rules in the subagent configuration. Keep the",
+        "   stage within 20 tool calls. Return the JSON result when the files exist.",
       ].join("\n");
     case "self_evolve":
       return [
@@ -436,6 +442,7 @@ function pathLines(input: StagePromptInput): string[] {
     ],
     self_eval: [
       ["Evaluation directory", layout.evaluationDirectory],
+      ["Applied evaluation records", layout.evalsApplied],
       ["History", layout.history],
     ],
     self_evolve: [
