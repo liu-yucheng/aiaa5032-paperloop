@@ -1,0 +1,7 @@
+{
+  "runId": "pot_timeout",
+  "description": "故障注入超时样例，沿用 v2 原报告以单独检验时限判定。",
+  "results": "fixtures/pot/timeout.json",
+  "report": "fixtures/pot/report.md",
+  "attempts": []
+}

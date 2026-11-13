@@ -1,0 +1,9 @@
+{
+  "profile": "tdgnn-texas",
+  "runId": "tdgnn_texas_smoke",
+  "description": "真实 TDGNN Texas 10 轮短跑及报告回放。",
+  "results": "fixtures/tdgnn-smoke/results.json",
+  "log": "fixtures/tdgnn-smoke/accuracy.txt",
+  "report": "fixtures/tdgnn-smoke/report.md",
+  "attempts": []
+}
