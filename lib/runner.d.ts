@@ -13,20 +13,21 @@ export interface RunnerOptions {
     /** Settings overrides for the stage time limits, in seconds. */
     readonly timeLimitOverrides?: Partial<Record<StageId, number>>;
 }
-/** Create the initial record map for a new run. */
+/** Create the initial record map for a new session. */
 export declare function initialStageRecords(): Record<StageId, StageRecord>;
-/** Build a fresh run state. */
-export declare function createRunState(layout: PaperLoopLayout, paper: string, repo: string, language: string): Promise<RunState>;
-/** Read the current run state. Return undefined when the file is absent or invalid. */
+/** Build a fresh session state. */
+export declare function createRunState(layout: PaperLoopLayout, paper: string, repo: string, language: "en" | "zh", topic: string, paperFileName: string): Promise<RunState>;
+/** Read the session state. Return undefined when the file is absent or invalid. */
 export declare function readRunState(layout: PaperLoopLayout): Promise<RunState | undefined>;
-/** Save the current run state. */
+/** Save the session state. */
 export declare function saveRunState(layout: PaperLoopLayout, state: RunState): Promise<void>;
-/** Run the paper loop for a list of stages. */
+/** Run a list of stages for one session. */
 export declare class PaperLoopRunner {
     private readonly options;
-    private readonly startedMs;
+    private readonly startedMilliseconds;
+    private initialConfigVersion;
     constructor(options: RunnerOptions);
-    /** Execute the given stages in order and return the run summary. */
+    /** Execute the given stages in order and return the pass summary. */
     run(stages: readonly StageDefinition[]): Promise<RunResult>;
     private isBeyondDeadline;
     private runStage;
@@ -39,7 +40,5 @@ export declare class PaperLoopRunner {
 }
 /** Parse the fenced JSON block or the structured result of a stage. */
 export declare function parseStageResult(structured: unknown, text: string): ParsedStageResult;
-/** Return the number of stages that are not skipped or pending. */
-export declare function isRunFinished(state: RunState): boolean;
 /** Return true when self-evolution is requested without self-evaluation. */
 export declare function evolutionNeedsEvaluation(rsi: RsiConfig): boolean;

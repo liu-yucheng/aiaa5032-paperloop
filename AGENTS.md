@@ -45,17 +45,18 @@ code. Do not reformat an existing file in a focused change.
 
 - Use the Google Python Style Guide with the exceptions in the guide.
 - Use 4-space indentation. Align a hanging indent horizontally.
-- Use a soft line length limit of 79 to 119 characters. Hard wrap above 119
-  characters.
-- Use complete and meaningful names. Do not use a cryptic abbreviation.
+- Use a maximum line length of 119 characters. Break a line at the end of a
+  complete docstring sentence.
+- Use complete and meaningful names. Do not use a cryptic abbreviation or a
+  short mathematical notation.
 - Prefer `from ... import ...`. Organize imports with `ruff`.
 
 ### TypeScript
 
 - Use the Google TypeScript Style Guide with the exceptions in the guide.
 - Use 2-space indentation. Align a hanging indent horizontally.
-- Use a soft line length limit of 79 to 119 characters. Hard wrap above 119
-  characters.
+- Use a maximum line length of 119 characters. Break a line at the end of a
+  complete doc comment sentence, not in the middle of an expression.
 - Use `const` by default. Use explicit return types on exported functions.
 - Use `unknown` at an input boundary. Do not use `any`.
 - Use `import type` for a type-only import.

@@ -264,9 +264,7 @@ export function buildAgentOptions(config: SubagentConfig): AgentOptions | undefi
   if (config.llm.model.trim() !== "") {
     options.model = config.llm.model.trim();
   }
-  if (config.llm.reasoningEffort !== "") {
-    options.reasoningEffort = config.llm.reasoningEffort;
-  }
+  options.reasoningEffort = config.llm.reasoningEffort;
   if (config.llm.maxTokens > 0) {
     options.maxTokens = config.llm.maxTokens;
   }

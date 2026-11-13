@@ -17,7 +17,9 @@ export type PaperLoopErrorCode =
   | "STAGE_TIMEOUT"
   | "STAGE_BLOCKED"
   | "FILE_IO"
-  | "AUDIT_FAILED";
+  | "AUDIT_FAILED"
+  | "SELF_EVOLUTION_DISABLED"
+  | "SELF_EVALUATION_DISABLED";
 
 /**
  * An error that the plugin can report to the model without losing the cause.

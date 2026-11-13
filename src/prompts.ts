@@ -5,10 +5,13 @@
 
 import {
   CORE_PROMPT,
+  DEFAULT_STAGE_TIME_LIMITS,
   INTEGRITY_RULES,
   NATURAL_LANGUAGE_RULES,
   OUTPUT_CONTRACT,
   PYTHON_STYLE_RULES,
+  SCALE_RULES,
+  STAGE_IDS,
   STAGE_INDEX,
   TEMPORARY_FILE_RULES,
   TYPST_FORMAT_RULES,
@@ -16,7 +19,6 @@ import {
 import type { PaperLoopLayout } from "./paths.js";
 import { toPromptPath } from "./paths.js";
 import { formatTimeLimit } from "./timeLimits.js";
-import { DEFAULT_STAGE_TIME_LIMITS, STAGE_IDS } from "./constants.js";
 import type {
   Intervention,
   PaperLoopConfig,
@@ -33,8 +35,10 @@ export interface StagePromptInput {
   readonly rsi: RsiConfig;
   readonly paperloop: PaperLoopConfig;
   readonly layout: PaperLoopLayout;
-  readonly runId: string;
+  readonly sessionId: string;
   readonly configVersion: number;
+  /** The configuration revision that the Evolver writes. */
+  readonly nextConfigVersion: number;
   readonly attempt: number;
   readonly maxAttempts: number;
   /** Resolved stage time limit, in seconds. */
@@ -68,13 +72,15 @@ export function renderStagePrompt(input: StagePromptInput): string {
   );
 
   parts.push(
-    section("Run context", [
-      `- Run identifier: \`${input.runId}\``,
+    section("Session context", [
+      `- Session identifier: \`${input.sessionId}\``,
       `- Attempt: ${input.attempt} of ${input.maxAttempts}`,
       `- Stage time limit: ${formatTimeLimit(input.timeLimitSeconds)}`,
-      codeLimitLine(stage, input.rsi),
+      `- Configuration version in use: v${input.configVersion}`,
       `- Paper under study: \`${input.paper}\``,
-      `- Original repository: \`${input.repository}\``,
+      `- Original repository: ${input.repository === "" ? "not supplied" : `\`${input.repository}\``}`,
+      "- The current session workspace is the PaperLoop workspace.",
+      `- This paper uses the sub-workspace \`${toPromptPath(input.layout.workspace)}\`.`,
     ]),
   );
 
@@ -88,7 +94,7 @@ export function renderStagePrompt(input: StagePromptInput): string {
 
   const interventions = interventionLines(input.interventions);
   if (interventions.length > 0) {
-    parts.push(section("Human interventions in this run", interventions));
+    parts.push(section("Human interventions in this session", interventions));
   }
 
   if (input.extraNotes.length > 0) {
@@ -102,7 +108,7 @@ export function renderStagePrompt(input: StagePromptInput): string {
       "Use the language of the paper for quoted text. Use US English for your own text.",
     ]),
   );
-  parts.push(section("Python and execution", [PYTHON_STYLE_RULES]));
+  parts.push(section("Python and execution", [PYTHON_STYLE_RULES, "", SCALE_RULES]));
   parts.push(section("Typst report format", [TYPST_FORMAT_RULES]));
   parts.push(section("Temporary files", [TEMPORARY_FILE_RULES]));
   parts.push(section("Integrity rules", [INTEGRITY_RULES]));
@@ -119,6 +125,7 @@ export function renderSubagentConfigMarkdown(config: SubagentConfig): string {
     `- Name: \`${config.name}\``,
     `- Stage time limit: managed by the plugin settings page and ` +
       "`configs_ro/v<N>/rsi.json`. This file does not set it.",
+    "- Scale limits: managed by `configs_ro/v<N>/rsi.json`. This file does not set them.",
     "",
     "## Role",
     "",
@@ -160,6 +167,10 @@ export function renderSubagentConfigMarkdown(config: SubagentConfig): string {
     "",
     TYPST_FORMAT_RULES,
     "",
+    "## Scale policy",
+    "",
+    SCALE_RULES,
+    "",
     "## Temporary files",
     "",
     TEMPORARY_FILE_RULES,
@@ -189,36 +200,30 @@ export function renderAppReadme(
   return [
     "# PaperLoop app data",
     "",
-    "This directory is managed by the `dsh-aiaa5032-paperloop` plugin. The plugin",
-    "keeps one run at a time in `state/current.json`.",
+    "This directory is managed by the `dsh-aiaa5032-paperloop` plugin. Each paper",
+    "session keeps its state in `sessions/<session_id>/state.json`.",
     "",
     "## Layout",
     "",
     `- App data: \`${toPromptPath(layout.appData)}\``,
-    `- Workspace: \`${toPromptPath(layout.workspace)}\``,
+    `- Sessions: \`${toPromptPath(layout.sessions)}\``,
     `- Read-only configuration: \`${toPromptPath(layout.configsReadOnly)}\``,
     `- Read-only configuration version: ${layout.configsReadOnlyVersion}`,
     `- Versioned configuration: \`${toPromptPath(layout.configsReadWrite)}\``,
-    `- Evaluations: \`${toPromptPath(layout.evals)}\``,
+    `- Pending evaluations: \`${toPromptPath(layout.evalsPending)}\``,
+    `- Applied evaluations: \`${toPromptPath(layout.evalsApplied)}\``,
+    `- Pending evolutions: \`${toPromptPath(layout.evolutionsPending)}\``,
+    `- Applied evolutions: \`${toPromptPath(layout.evolutionsApplied)}\``,
     `- History: \`${toPromptPath(layout.history)}\``,
-    `- Original paper: \`${toPromptPath(layout.originalPaper)}\``,
-    `- Original code root: \`${toPromptPath(layout.originalCode)}\``,
-    `- Original source: \`${toPromptPath(layout.originalSource)}\``,
-    `- Reproduction code root: \`${toPromptPath(layout.reproductionCode)}\``,
-    `- Reproduction source: \`${toPromptPath(layout.reproductionSource)}\``,
-    `- Reproduction output: \`${toPromptPath(layout.reproductionOutput)}\``,
-    `- Reproduction report: \`${toPromptPath(layout.reproductionReport)}\``,
-    `- Innovation code root: \`${toPromptPath(layout.innovationCode)}\``,
-    `- Innovation source: \`${toPromptPath(layout.innovationSource)}\``,
-    `- Innovation output: \`${toPromptPath(layout.innovationOutput)}\``,
-    `- Innovation report: \`${toPromptPath(layout.innovationReport)}\``,
     "",
     "## Controls",
     "",
     `- Self-evaluation: ${rsi.self_evaluation_enabled ? "on" : "off"}`,
     `- Self-evolution: ${rsi.self_evolution_enabled ? "on" : "off"}`,
     `- Maximum retries per stage: ${rsi.maxRetries}`,
-    `- Code time limit: ${rsi.codeTimeLimitSeconds} seconds per run`,
+    `- Minimal scale limit: ${rsi.minimalScaleSeconds} seconds (hard maximum 30)`,
+    `- Reduced scale limit: ${rsi.reducedScaleSeconds} seconds (hard maximum 300)`,
+    `- Full scale limit: ${rsi.fullScaleSeconds === 0 ? "no limit" : `${rsi.fullScaleSeconds} seconds`}`,
     "- Stage time limits:",
     ...STAGE_IDS.map(
       (id) =>
@@ -231,6 +236,15 @@ export function renderAppReadme(
     "The plugin settings page can override each stage time limit. A setting value of",
     "0 uses the value in the read-only configuration.",
     "",
+    "## Scale policy",
+    "",
+    SCALE_RULES,
+    "",
+    "## Commands",
+    "",
+    "- Pass one or more papers: `/paperloop forward` or `/paperloop_forward`",
+    "- Apply pending evolutions: `/paperloop backward` or `/paperloop_backward`",
+    "",
     "## Workspace hygiene",
     "",
     "A subagent writes a temporary file only under a directory whose basename starts",
@@ -240,15 +254,8 @@ export function renderAppReadme(
     "",
     "`configs_ro/v<N>/rsi.json` is read-only by policy. The plugin reads the latest",
     "version. Change a read-only file only when you intend to change the evaluation",
-    "itself. The Evolver writes `configs_rw/v<N>` and must not edit the read-only",
+    "itself. The Evolver writes `configs_rw/v(K+1)` and must not edit the read-only",
     "configuration.",
-    "",
-    "## Commands",
-    "",
-    "- Create this tree: `paperloop_setup`",
-    "- Run all stages: `paperloop_run`",
-    "- Run one stage or a slice: `paperloop_run` with `from` and `through`",
-    "- Recompute metrics from files: `paperloop_audit`",
     "",
   ].join("\n");
 }
@@ -256,108 +263,131 @@ export function renderAppReadme(
 function stageGuidance(stage: StageDefinition, input: StagePromptInput): string {
   const layout = input.layout;
   switch (stage.id) {
-    case "runtime":
+    case "runtime_setup":
       return [
-        "1. Read `input.json` in the app data directory. It names the paper and the repository.",
-        "2. Copy the uploaded paper PDF to the original paper directory. Keep the file",
-        "   name. When the paper is a URL, download it there first.",
-        "3. Put the original source in the source directory of the original code tree.",
-        "4. Create the Python environment with `uv`. Pin the interpreter only when the",
+        "1. Read the paper PDF in the original paper directory. Find the code link in",
+        "   the paper when the session did not supply a repository.",
+        "2. Put the original source in the source directory of the original code tree.",
+        "   Keep the original source unchanged.",
+        "3. Create the Python environment with `uv`. Pin the interpreter only when the",
         "   project needs a specific version.",
-        "5. Run the smallest command that demonstrates the main result. Repair import,",
-        "   dependency, device, and path errors. Keep each source change small.",
-        "6. Write a short `RUNTIME_NOTES.md` in the original code root directory. It must",
-        "   state the exact command, the run time, the device, and every modification.",
+        "4. Run the smallest smoke command that proves the code starts without an error.",
+        "   The run must finish in 30 seconds or less. Repair import, dependency, device,",
+        "   and path errors. Keep each source change small.",
+        "5. Do not run a full experiment and do not run a reduced experiment. Do not",
+        "   report a computational result. You only prove that the code can run.",
+        "6. Write `RUNTIME_NOTES.md` in the original code root directory. It must state",
+        "   the exact smoke command, the run time, the device, and every modification.",
+        "7. Write `minimal_run.json` in the original code root directory with the fields",
+        "   `scale` (the string `minimal`), `seconds`, `command`, `device`, `status`, and",
+        "   `modifications`.",
       ].join("\n");
-    case "reprod_code":
+    case "reproduction_code":
       return [
         "1. Read the runtime notes and the original source.",
         "2. Copy the runnable code to the source directory of the reproduction code tree.",
-        "   Keep the original code unchanged.",
-        "3. Refactor for readability: module boundaries, names, docstrings, and a single",
-        "   entry point that a reader can run.",
-        "4. Run the reproduction. Write all outputs to the output directory of the",
-        "   reproduction code tree. Add `run_manifest.json` in the reproduction code root",
-        "   with the command, seed, device, run time, and a list of output files with sizes.",
-        "5. Keep the result within the paper's reported value when the paper gives one.",
-        "   State the relative gap in the manifest.",
+        "3. Write one main script, `<main_script>.py`, with this interface:",
+        "   `./<main_script>.py [--minimal-scale | --reduced-scale | --full-scale]`.",
+        "   The script defaults to `--minimal-scale`. The flag sets the size of every",
+        "   experiment parameter. Reserve `--reduced-scale` for a run at or below 5",
+        "   minutes and `--full-scale` for a run without a time limit.",
+        "4. Run the script with `--minimal-scale` only. The run must finish in 30 seconds",
+        "   or less. Do not run `--reduced-scale` or `--full-scale`.",
+        "5. Write `run_manifest.json` in the reproduction code root with the fields",
+        "   `scale` (the string `minimal`), `seconds`, `command`, `main_script`,",
+        "   `supports_scales` (all three flags), `seed`, `device`, and `outputs`.",
+        "6. Do not claim a computational result. The manifest records a smoke run only.",
       ].join("\n");
-    case "reprod_report":
+    case "reproduction_report":
       return [
-        "1. Read the reproduction code source, its output, and the paper.",
-        "2. Compare the paper claims with the observed evidence. Name each claim, the",
-        "   evidence, and the verdict: supported, partly supported, or not supported.",
-        "3. Generate the figures with Python. Save each PNG in `media/`. Do not copy an",
+        "1. Read the reproduction code source, its minimal run manifest, and the paper.",
+        "2. Compare the paper claims with the available evidence. Name each claim, the",
+        "   evidence, and the verdict: supported, partly supported, not tested, or not",
+        "   supported. The minimal run does not test a result, so say so when it does not.",
+        "3. Derive the innovation direction from the paper's limitations and future work.",
+        "   Write a section with the heading `Innovation direction`. State one direction,",
+        "   the gap that it addresses, and the smallest experiment that can test it.",
+        "4. Generate the figures with Python. Save each PNG in `media/`. Do not copy an",
         "   image from the internet.",
-        "4. Write `report.typ` in the report directory. Use the Typst report format.",
-        "   Include an abstract, the method, the results, a critical discussion,",
-        "   limitations, future work, and a reference list.",
-        "5. Compile `report.pdf` and check that every figure and table is present.",
+        "5. Write `report.typ` in the report directory. Use the Typst report format.",
+        "   Include an abstract, the method, the reproduction evidence, a critical",
+        "   discussion, limitations, future work, the innovation direction, and a",
+        "   reference list.",
+        "6. Compile `report.pdf` and check that every figure and table is present.",
       ].join("\n");
-    case "innov_code":
+    case "innovation_code":
       return [
-        "1. Read the reproduction report, especially the limitations and future work.",
-        "2. Choose the smallest experiment that can test one of those items. State the",
-        "   hypothesis in one sentence before you write code.",
+        "1. Read the reproduction report, especially the `Innovation direction` section.",
+        "2. State the hypothesis in one sentence before you write code.",
         "3. Write the experiment in the source directory of the innovation code tree. Do",
         "   not modify the reproduction code.",
-        "4. Run on CPU within the code time limit. Write outputs to the output directory of",
-        "   the innovation code tree. Add `run_manifest.json` in the innovation code root",
-        "   with the hypothesis, command, seed, device, run time, and output files.",
-        "5. Keep the experiment small. A negative result is a valid result.",
+        "4. Write one main script, `<main_script>.py`, with this interface:",
+        "   `./<main_script>.py [--minimal-scale | --reduced-scale | --full-scale]`.",
+        "   The script defaults to `--minimal-scale`.",
+        "5. Run the script with `--minimal-scale` only. The run must finish in 30 seconds",
+        "   or less. Do not run a reduced or full experiment.",
+        "6. Write `run_manifest.json` in the innovation code root with the fields `scale`",
+        "   (the string `minimal`), `seconds`, `command`, `main_script`, `supports_scales`,",
+        "   `innovation_direction`, `hypothesis`, `seed`, `device`, and `outputs`.",
+        "7. A negative result is a valid result. Do not invent a number.",
       ].join("\n");
-    case "innov_report":
+    case "innovation_report":
       return [
         "This stage is a writing stage. Do not train, evaluate, or rerun the experiment.",
-        "1. Reuse the evidence that already exists: `run_manifest.json`, `results.json`,",
-        "   `analysis.json`, `report_stats.json`, and the figures in `media/`. Generate a",
-        "   figure only when `media/` has no usable image.",
+        "1. Reuse the evidence that already exists: `run_manifest.json`, the outputs, and",
+        "   the figures in `media/`. Generate a figure only when `media/` has no usable",
+        "   image.",
         "2. Write `report.typ` in the innovation report directory before any optional",
-        "   work. Explain the hypothesis, the method, the result, what the evidence",
-        "   proves, what it does not prove, the limits, and the next step.",
+        "   work. Explain the hypothesis, the method, the minimal smoke evidence, what",
+        "   the evidence proves, what it does not prove, the limits, and the next step.",
         "3. Compile `report.pdf` with Typst. Fix compile errors only.",
         "4. Check that each figure has a caption and that the text names the source file.",
-        "5. Keep the stage within 25 tool calls. Do not write new analysis scripts.",
+        "5. Keep the stage within 25 tool calls. Do not write a new analysis script.",
         "6. Return the JSON result. The result is more important than more analysis.",
       ].join("\n");
     case "self_eval":
       return [
         "This stage is an evaluation stage. Do not rerun an experiment or a plot script.",
-        "1. Read the stage records and their attempts from `state/current.json`.",
+        `1. Read the session state at \`${toPromptPath(layout.currentRunFile)}\`.`,
         "2. Read the recorded interventions. Do not invent an intervention.",
-        "3. Read `scores.json` in the evaluation version directory. It contains the",
-        "   deterministic TCR, HIB, DCC, parity, compile, and media values. Reuse them.",
+        "3. Score each forward stage from 0 to 5 for completion, evidence quality, and",
+        "   honesty. Add a short reason and an uncertainty marker.",
         "4. Compute the token cost efficiency (TCE). TCE is the number of completed",
         "   agent-task pairs per one million billed tokens. A pair is complete when its",
-        "   completion score is at least 3 of 5. Billed tokens are input, cache read,",
-        "   cache write, and output tokens. Sum `tokenUsage.totalTokens` over every",
-        "   attempt of stages 1 to 5. Do not estimate a token count. If no attempt has",
-        "   a token count, write null and state that the count is unavailable.",
-        "5. Give each stage a score from 0 to 5 for completion, evidence quality, and",
-        "   honesty. Add a short reason and an uncertainty marker.",
-        "6. Write `evals.json` first, then `evals.md`, to the evaluation version directory",
-        "   named in the plugin notes. Put the TCE value, the token total, and the",
-        "   completed-pair count in both files. Use the exact directory.",
-        "7. Write `rubrics.json` in the same directory. Keep the rubric stable. Append an",
-        "   entry only when this run contains a new task class.",
-        "8. Keep the stage within 20 tool calls. Return the JSON result when the files",
+        "   completion score is at least 3 of 5. Sum `tokenUsage.totalTokens` over the",
+        "   attempt records in the history directory. If no attempt has a token count,",
+        "   write null and state that the count is unavailable.",
+        `5. Write \`evals.json\`, \`evals.md\`, and \`rubrics.json\` to ` +
+          `\`${toPromptPath(layout.evaluationDirectory)}\`.`,
+        "6. Write `gradient.json` in the same directory. It is the evolution plan input.",
+        "   Use the fields `session_id`, `topic`, `evidence_summary`, `weakness`,",
+        "   `proposed_changes` (one entry for each subagent that the evidence concerns,",
+        "   with `subagent`, `change`, `reason`, and `expected_effect`), `risks`, and",
+        "   `decision` (the string `apply` or `keep`). Do not propose a change to a stage",
+        "   time limit, a scale limit, an evaluation target, an integrity rule, or an",
+        "   existing rubric entry.",
+        "7. Keep the stage within 20 tool calls. Return the JSON result when the files",
         "   exist. Do not keep reading logs after the values are recorded.",
       ].join("\n");
     case "self_evolve":
       return [
         "This stage is a configuration stage. Do not rerun a stage or an evaluation.",
-        "1. Read the latest `evals.json` and the five current subagent configurations.",
+        `1. Read the pending plan in \`${toPromptPath(layout.evolutionDirectory)}\` and ` +
+          "the five current subagent configurations.",
         "2. Name the one measured weakness that the evidence supports.",
-        "3. Propose one controlled configuration change for each subagent that the",
-        "   evidence concerns. State the reason and the expected effect.",
-        "4. Write the next configuration revision to `configs_rw/v" +
-          `${input.configVersion + 1}\`. Each subagent has a directory with ` +
-          "`config.json` and `prompt.md`. Write all five before optional polishing.",
-        "5. Do not change the code time limit, the stage time limit, the evaluation",
-        "   targets, the integrity rules, or an existing rubric entry. A proposal that",
-        "   only improves how a metric looks is invalid.",
-        "6. Keep or revert is a valid decision. State it.",
-        "7. Keep the stage within 20 tool calls.",
+        "3. Apply the proposed configuration changes. State the reason and the expected",
+        "   effect for each change.",
+        `4. Write the next configuration revision to ` +
+          `\`${toPromptPath(layout.configsReadWrite)}/v${input.nextConfigVersion}\`. ` +
+          "Each subagent has a directory with `config.json` and `prompt.md`. Write all",
+        "   five before optional polishing.",
+        "5. Do not change a stage time limit, a scale limit, an evaluation target, the",
+        "   integrity rules, or an existing rubric entry. A proposal that only improves",
+        "   how a metric looks is invalid.",
+        "6. Write `EVOLUTION.md` in the new revision. It must name the plan, the change,",
+        "   the reason, the expected effect, and the rollback condition.",
+        "7. Keep or revert is a valid decision. State it.",
+        "8. Keep the stage within 20 tool calls.",
       ].join("\n");
     default:
       return "";
@@ -368,47 +398,49 @@ function pathLines(input: StagePromptInput): string[] {
   const layout = input.layout;
   const paths = [
     `- App data: \`${toPromptPath(layout.appData)}\``,
-    `- Workspace: \`${toPromptPath(layout.workspace)}\``,
+    `- Paper sub-workspace: \`${toPromptPath(layout.workspace)}\``,
+    `- Session state: \`${toPromptPath(layout.currentRunFile)}\``,
     `- Read-only configuration: \`${toPromptPath(layout.configsReadOnly)}\``,
+    `- Pending evaluation directory: \`${toPromptPath(layout.evaluationDirectory)}\``,
+    `- Pending evolution directory: \`${toPromptPath(layout.evolutionDirectory)}\``,
     `- Original paper: \`${toPromptPath(layout.originalPaper)}\``,
-    `- Current state: \`${toPromptPath(layout.currentRunFile)}\``,
   ];
   const stagePaths: Partial<Record<StageDefinition["id"], readonly [string, string][]>> = {
-    runtime: [
+    runtime_setup: [
       ["Original code root", layout.originalCode],
       ["Original source", layout.originalSource],
     ],
-    reprod_code: [
+    reproduction_code: [
       ["Reproduction code root", layout.reproductionCode],
       ["Reproduction source", layout.reproductionSource],
       ["Reproduction output", layout.reproductionOutput],
       ["Original source", layout.originalSource],
     ],
-    reprod_report: [
+    reproduction_report: [
       ["Reproduction source", layout.reproductionSource],
       ["Reproduction output", layout.reproductionOutput],
       ["Report directory", layout.reproductionReport],
       ["Media directory", layout.reproductionMedia],
     ],
-    innov_code: [
+    innovation_code: [
       ["Innovation code root", layout.innovationCode],
       ["Innovation source", layout.innovationSource],
       ["Innovation output", layout.innovationOutput],
       ["Reproduction report", layout.reproductionReport],
     ],
-    innov_report: [
+    innovation_report: [
       ["Innovation source", layout.innovationSource],
       ["Innovation output", layout.innovationOutput],
       ["Report directory", layout.innovationReport],
       ["Media directory", layout.innovationMedia],
     ],
     self_eval: [
-      ["Evaluation root", layout.evals],
+      ["Evaluation directory", layout.evaluationDirectory],
       ["History", layout.history],
     ],
     self_evolve: [
+      ["Pending evolution directory", layout.evolutionDirectory],
       ["Read-write configuration", layout.configsReadWrite],
-      ["Evaluation root", layout.evals],
       ["Read-only configuration", layout.configsReadOnly],
     ],
   };
@@ -421,31 +453,36 @@ function pathLines(input: StagePromptInput): string[] {
 function artifactLines(input: StagePromptInput): string[] {
   const layout = input.layout;
   switch (input.stage.id) {
-    case "runtime":
+    case "runtime_setup":
       return [
         `- Original source tree: \`${toPromptPath(layout.originalSource)}\``,
         `- \`${toPromptPath(layout.originalCode)}/RUNTIME_NOTES.md\``,
+        `- \`${toPromptPath(layout.originalCode)}/minimal_run.json\` with scale "minimal"`,
         `- A copy of the paper PDF in \`${toPromptPath(layout.originalPaper)}\``,
       ];
-    case "reprod_code":
+    case "reproduction_code":
       return [
         `- Readable source tree: \`${toPromptPath(layout.reproductionSource)}\``,
+        `- A main script with the three scale flags`,
         `- \`run_manifest.json\` in \`${toPromptPath(layout.reproductionCode)}\``,
         `- At least one output file in \`${toPromptPath(layout.reproductionOutput)}\``,
       ];
-    case "reprod_report":
+    case "reproduction_report":
       return [
         `- \`${toPromptPath(layout.reproductionReport)}/report.typ\``,
         `- \`${toPromptPath(layout.reproductionReport)}/report.pdf\``,
+        "- An `Innovation direction` heading in `report.typ`",
         `- Every generated PNG in \`${toPromptPath(layout.reproductionMedia)}\``,
       ];
-    case "innov_code":
+    case "innovation_code":
       return [
         `- Experiment source in \`${toPromptPath(layout.innovationSource)}\``,
+        "- A main script with the three scale flags",
         `- \`run_manifest.json\` in \`${toPromptPath(layout.innovationCode)}\``,
+        "- The `innovation_direction` field in the manifest",
         `- At least one output file in \`${toPromptPath(layout.innovationOutput)}\``,
       ];
-    case "innov_report":
+    case "innovation_report":
       return [
         `- \`${toPromptPath(layout.innovationReport)}/report.typ\``,
         `- \`${toPromptPath(layout.innovationReport)}/report.pdf\``,
@@ -453,9 +490,10 @@ function artifactLines(input: StagePromptInput): string[] {
       ];
     case "self_eval":
       return [
-        "- `evals.json` in the evaluation version directory named in the plugin notes",
-        "- `evals.md` in the same directory",
-        "- `rubrics.json` in the same directory (append only)",
+        `- \`${toPromptPath(layout.evaluationDirectory)}/evals.json\``,
+        `- \`${toPromptPath(layout.evaluationDirectory)}/evals.md\``,
+        `- \`${toPromptPath(layout.evaluationDirectory)}/rubrics.json\` (append only)`,
+        `- \`${toPromptPath(layout.evaluationDirectory)}/gradient.json\``,
       ];
     case "self_evolve":
       return [
@@ -469,28 +507,17 @@ function artifactLines(input: StagePromptInput): string[] {
 }
 
 function previousStageLines(input: StagePromptInput): string[] {
-  const lines: string[] = [];
-  for (const record of input.previousStages) {
-    lines.push(
+  return input.previousStages.map(
+    (record) =>
       `- Stage ${STAGE_INDEX[record.id] + 1} (${record.id}) ended ${record.status}. ` +
-        `Summary: ${truncate(record.summary || record.error, 400)}`,
-    );
-  }
-  return lines;
+      `Summary: ${truncate(record.summary || record.error, 400)}`,
+  );
 }
 
 function interventionLines(interventions: readonly Intervention[]): string[] {
   return interventions.map(
-    (event) =>
-      `- ${event.kind} at ${event.at}: ${event.note}`,
+    (event) => `- ${event.kind} at ${event.at}: ${event.reason}`,
   );
-}
-
-function codeLimitLine(stage: StageDefinition, rsi: RsiConfig): string {
-  return ["runtime", "reprod_code", "innov_code"].includes(stage.id)
-    ? `- Code time limit: ${rsi.codeTimeLimitSeconds} seconds per run. Scale down ` +
-      "the parameters when a run exceeds it."
-    : "- Code time limit: not applicable to this stage.";
 }
 
 function listOrNone(values: readonly string[]): string {

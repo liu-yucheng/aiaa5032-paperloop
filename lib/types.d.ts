@@ -1,21 +1,123 @@
-/** Domain types shared by the PaperLoop service, runner, and tools. */
-export type StageId = "runtime" | "reprod_code" | "reprod_report" | "innov_code" | "innov_report" | "self_eval" | "self_evolve";
+/** Shared domain types for the PaperLoop plugin. */
+import type { TokenUsage } from "./dsh.js";
+import type { PaperLoopLayout } from "./paths.js";
+/** One stage of the PaperLoop workflow. */
+export type StageId = "runtime_setup" | "reproduction_code" | "reproduction_report" | "innovation_code" | "innovation_report" | "self_eval" | "self_evolve";
+/** One subagent that owns a stage. */
 export type SubagentName = "runtime" | "coder" | "researcher" | "evaluator" | "evolver";
+/** The experiment scale that a main script supports. */
+export type ScaleMode = "minimal" | "reduced" | "full";
+/** The state of one stage attempt. */
 export type StageStatus = "pending" | "running" | "ok" | "retry" | "blocked" | "skipped" | "failed" | "cancelled";
-export type RunStatus = "running" | "completed" | "blocked" | "cancelled" | "failed";
+/** The combined state of a session. */
+export type RunStatus = "pending" | "running" | "ok" | "blocked" | "failed" | "cancelled";
+/** A reason for a human intervention. */
 export type InterventionKind = "missing_link" | "environment_fault" | "parameter_override" | "agent_crash" | "content_edit" | "rollback";
-/** Token cost of one stage attempt. All counts are non-negative integers. */
-export interface StageTokenUsage {
-    readonly inputTokens: number;
-    readonly outputTokens: number;
-    readonly cacheReadTokens: number;
-    readonly cacheWriteTokens: number;
-    readonly reasoningTokens: number;
-    /** Input, cache read, cache write, and output tokens. Reasoning is a subset of output. */
-    readonly totalTokens: number;
-    /** Number of model calls that reported a token count. */
-    readonly calls: number;
+/** One stage in the workflow definition. */
+export interface StageDefinition {
+    readonly id: StageId;
+    readonly number: number;
+    readonly title: string;
+    readonly subagent: SubagentName;
+    readonly historyName: string;
+    readonly timeLimitSeconds: number;
+    readonly summary: string;
 }
+/** A language for a report. */
+export type ReportLanguage = "en" | "zh";
+/** The model settings of one subagent. */
+export interface LlmConfig {
+    readonly provider: string;
+    readonly model: string;
+    readonly reasoningEffort: "low" | "medium" | "high";
+    readonly maxTokens: number;
+    readonly temperature: number;
+}
+/** The prompt parts of one subagent configuration. */
+export interface SubagentPromptConfig {
+    readonly role: string;
+    readonly task: string;
+    readonly extra: string;
+}
+/** One versioned subagent configuration. */
+export interface SubagentConfig {
+    readonly schemaVersion: number;
+    readonly name: SubagentName;
+    readonly title: string;
+    readonly description: string;
+    readonly llm: LlmConfig;
+    readonly prompt: SubagentPromptConfig;
+    readonly skills: readonly string[];
+    readonly tools: readonly string[];
+    readonly memories: readonly string[];
+}
+/** The evaluation targets and sample counts. */
+export interface EvaluationConfig {
+    readonly paperCount: number;
+    readonly sessionCount: number;
+    readonly taskCompletionRateTarget: number;
+    readonly reportCompileRateTarget: number;
+    readonly mediaValidityRateTarget: number;
+    readonly outputParityTargetPercent: number;
+    readonly rubricAgreementTarget: number;
+}
+/** The read-only research and self-improvement configuration. */
+export interface RsiConfig {
+    readonly schemaVersion: number;
+    readonly self_evaluation_enabled: boolean;
+    readonly self_evolution_enabled: boolean;
+    readonly maxRetries: number;
+    /** The time budget of one minimal-scale run. The maximum is 30 seconds. */
+    readonly minimalScaleSeconds: number;
+    /** The time budget of one reduced-scale run. The maximum is 300 seconds. */
+    readonly reducedScaleSeconds: number;
+    /** The time budget of a full-scale run. Zero means no limit. */
+    readonly fullScaleSeconds: number;
+    readonly stageTimeLimitSeconds: Readonly<Record<StageId, number>>;
+    readonly evaluation: EvaluationConfig;
+}
+/** The report settings. */
+export interface ReportConfig {
+    readonly paperSize: "a4";
+    readonly marginMillimeters: number;
+    readonly lineSpacing: number;
+    readonly citationStyle: "ieee";
+}
+/** The audit settings. */
+export interface AuditConfig {
+    readonly runTypst: boolean;
+    readonly runMediaScripts: boolean;
+    readonly maxMediaPixels: number;
+}
+/** The read-only runtime configuration of the plugin. */
+export interface PaperLoopConfig {
+    readonly schemaVersion: number;
+    readonly language: ReportLanguage;
+    readonly agentProvider: string;
+    readonly maxRunMinutes: number;
+    readonly audit: AuditConfig;
+    readonly report: ReportConfig;
+}
+/** One stage record inside a session state. */
+export interface StageRecord {
+    readonly id: StageId;
+    status: StageStatus;
+    attempts: number;
+    startedAt: string;
+    finishedAt: string;
+    summary: string;
+    error: string;
+    artifacts: readonly string[];
+}
+/** One human intervention record. */
+export interface Intervention {
+    readonly kind: InterventionKind;
+    readonly stage: StageId;
+    readonly reason: string;
+    readonly at: string;
+    readonly weight: number;
+}
+/** One attempt of one stage. */
 export interface StageAttempt {
     readonly attempt: number;
     readonly status: StageStatus;
@@ -27,116 +129,11 @@ export interface StageAttempt {
     readonly summary: string;
     readonly error: string;
     readonly resultText: string;
-    /** Absent when the host reported no token count for this attempt. */
-    readonly tokenUsage?: StageTokenUsage;
+    readonly tokenUsage?: TokenUsage;
 }
-export interface StageRecord {
-    readonly id: StageId;
-    status: StageStatus;
-    readonly attempts: StageAttempt[];
-    startedAt: string;
-    endedAt: string;
-    summary: string;
-    error: string;
-}
-export interface Intervention {
-    readonly id: string;
-    readonly kind: InterventionKind;
-    readonly stage: StageId;
-    readonly at: string;
-    readonly minutes: number;
-    readonly note: string;
-    resolved: boolean;
-}
-export interface RunState {
-    readonly schemaVersion: number;
-    readonly runId: string;
-    status: RunStatus;
-    readonly appData: string;
-    readonly workspace: string;
-    paper: string;
-    repo: string;
-    readonly language: string;
-    readonly evalVersion: number;
-    readonly configVersion: number;
-    readonly createdAt: string;
-    updatedAt: string;
-    currentStage: string;
-    readonly stages: Record<StageId, StageRecord>;
-    readonly interventions: Intervention[];
-    notes: string[];
-}
-export interface RsiConfig {
-    readonly schemaVersion: number;
-    readonly self_evaluation_enabled: boolean;
-    readonly self_evolution_enabled: boolean;
-    readonly maxRetries: number;
-    readonly codeTimeLimitSeconds: number;
-    /** Default time limit of each stage, in seconds. */
-    readonly stageTimeLimitSeconds: Partial<Record<StageId, number>>;
-    readonly evaluation: {
-        readonly paperCount: number;
-        readonly sessionCount: number;
-        readonly taskCompletionRateTarget: number;
-        readonly reportCompileRateTarget: number;
-        readonly mediaValidityRateTarget: number;
-        readonly outputParityTargetPercent: number;
-        readonly rubricAgreementTarget: number;
-    };
-}
-export interface LlmConfig {
-    readonly provider: string;
-    readonly model: string;
-    readonly reasoningEffort: string;
-    readonly maxTokens: number;
-    readonly temperature: number;
-}
-export interface SubagentConfig {
-    readonly schemaVersion: number;
-    readonly name: SubagentName;
-    readonly title: string;
-    readonly description: string;
-    readonly llm: LlmConfig;
-    readonly prompt: {
-        readonly role: string;
-        readonly task: string;
-        readonly extra: string;
-    };
-    readonly skills: readonly string[];
-    readonly tools: readonly string[];
-    readonly memories: readonly string[];
-}
-export interface PaperLoopConfig {
-    readonly schemaVersion: number;
-    readonly language: string;
-    readonly agentProvider: string;
-    readonly maxRunMinutes: number;
-    readonly audit: {
-        readonly runTypst: boolean;
-        readonly runMediaScripts: boolean;
-        readonly maxMediaPixels: number;
-    };
-    readonly report: {
-        readonly paperSize: string;
-        readonly marginMillimeters: number;
-        readonly lineSpacing: number;
-        readonly citationStyle: string;
-    };
-}
-export interface StageDefinition {
-    readonly id: StageId;
-    readonly number: number;
-    readonly title: string;
-    readonly subagent: SubagentName;
-    readonly historyName: string;
-    readonly timeLimitSeconds: number;
-    readonly summary: string;
-}
-export interface StageValidation {
-    readonly passed: boolean;
-    readonly summary: string;
-    readonly missing: readonly string[];
-}
+/** The token usage of one subagent attempt. */
+export type StageTokenUsage = TokenUsage;
+/** The result of one subagent activation. */
 export interface SubagentRunOutcome {
     readonly childId: string;
     readonly provider: string;
@@ -147,9 +144,15 @@ export interface SubagentRunOutcome {
     readonly timedOut: boolean;
     readonly durationMilliseconds: number;
     readonly error: string;
-    /** Absent when the host reported no token count for this attempt. */
     readonly tokenUsage?: StageTokenUsage;
 }
+/** The artifact validation result of one stage. */
+export interface StageValidation {
+    readonly passed: boolean;
+    readonly summary: string;
+    readonly missing: readonly string[];
+}
+/** The parsed structured result of one stage. */
 export interface ParsedStageResult {
     readonly status: "OK" | "RETRY" | "BLOCKED";
     readonly summary: string;
@@ -157,119 +160,224 @@ export interface ParsedStageResult {
     readonly notes: readonly string[];
     readonly retryReason: string;
 }
+/** The result of one stage in a run summary. */
 export interface StageExecutionResult {
     readonly stage: StageId;
     readonly status: StageStatus;
-    readonly attempts: readonly StageAttempt[];
+    readonly attempts: number;
     readonly summary: string;
     readonly error: string;
 }
-export interface AuditCheck {
+/** The result of one runner pass. */
+export interface RunResult {
+    readonly ok: boolean;
+    readonly status: RunStatus;
+    readonly sessionId: string;
+    readonly workspace: string;
+    readonly stages: readonly StageExecutionResult[];
+    readonly currentStage: StageId | "";
+    readonly summary: string;
+}
+/** The durable state of one forward session. */
+export interface RunState {
+    readonly schemaVersion: number;
+    readonly sessionId: string;
+    status: RunStatus;
+    readonly appData: string;
+    readonly workspace: string;
+    readonly paper: string;
+    readonly paperFileName: string;
+    readonly repo: string;
+    readonly topic: string;
+    readonly language: ReportLanguage;
+    configVersion: number;
+    evaluationDirectory: string;
+    evolutionDirectory: string;
+    readonly createdAt: string;
+    updatedAt: string;
+    currentStage: StageId | "";
+    readonly stages: Record<StageId, StageRecord>;
+    readonly interventions: Intervention[];
+    notes: string[];
+}
+/** The durable record of one completed or blocked session. */
+export interface SessionRecord {
+    readonly schemaVersion: number;
+    readonly sessionId: string;
+    readonly topic: string;
+    readonly paper: string;
+    readonly paperFileName: string;
+    readonly workspace: string;
+    readonly repo: string;
+    readonly status: RunStatus;
+    readonly createdAt: string;
+    readonly updatedAt: string;
+    readonly evaluationDirectory: string;
+    readonly evolutionDirectory: string;
+    readonly stages: readonly {
+        readonly stage: StageId;
+        readonly status: StageStatus;
+        readonly summary: string;
+    }[];
+    readonly summary: string;
+}
+/** One pending evolution plan that the Evolver can apply. */
+export interface PendingEvolution {
+    readonly sessionId: string;
+    readonly topic: string;
+    readonly paper: string;
+    readonly workspace: string;
+    readonly directory: string;
+    readonly evaluationDirectory: string;
+    readonly createdAt: string;
+    readonly proposedChanges: readonly string[];
+}
+/** Options for one forward pass. */
+export interface ForwardOptions {
+    readonly appData?: string;
+    readonly papers: readonly string[];
+    readonly repo?: string;
+    readonly language?: ReportLanguage;
+    readonly force?: boolean;
+}
+/** The result of one paper inside a forward pass. */
+export interface ForwardSessionResult {
+    readonly paper: string;
+    readonly sessionId: string;
+    readonly workspace: string;
+    readonly status: RunStatus;
+    readonly evaluationDirectory: string;
+    readonly evolutionDirectory: string;
+    readonly stages: readonly StageRecord[];
+    readonly summary: string;
+    readonly error: string;
+}
+/** The result of a forward pass. */
+export interface ForwardResult {
+    /** True when the plugin asked for input and made no file change. */
+    readonly asked: boolean;
+    readonly appData: string;
+    readonly sessions: readonly ForwardSessionResult[];
+    readonly message: string;
+}
+/** Options for one backward pass. */
+export interface BackwardOptions {
+    readonly appData?: string;
+    readonly sessionIds: readonly string[];
+    readonly all?: boolean;
+    readonly force?: boolean;
+}
+/** One session that the backward pass applied. */
+export interface BackwardSessionResult {
+    readonly sessionId: string;
+    readonly topic: string;
+    readonly status: RunStatus;
+    readonly configVersion: number;
+    readonly summary: string;
+    readonly error: string;
+}
+/** The result of a backward pass. */
+export interface BackwardResult {
+    /** True when the plugin listed the candidates and made no file change. */
+    readonly asked: boolean;
+    readonly appData: string;
+    readonly pending: readonly PendingEvolution[];
+    readonly sessions: readonly BackwardSessionResult[];
+    readonly message: string;
+}
+/** One artifact check. */
+export interface ArtifactCheck {
     readonly name: string;
-    readonly kind: "artifact" | "quality" | "info";
-    readonly passed: boolean;
+    readonly ok: boolean;
     readonly detail: string;
-    readonly path: string;
 }
-export interface AuditMetrics {
-    readonly taskCompletionRate: number;
-    readonly humanInterventionBurden: number;
-    readonly delegationCompletionCostMinutes: number;
-    readonly maxDelegationEventMinutes: number;
-    readonly outputParityPercent: number;
-    readonly reportCompileRate: number;
-    readonly mediaValidityRate: number;
-    readonly rubricAgreement: number;
+/** One metric value. */
+export interface MetricValue {
+    readonly name: string;
+    readonly value: number;
+    readonly target: number;
+    readonly unit: "percent" | "count" | "ratio";
+    readonly ok: boolean;
+    readonly detail: string;
 }
+/** One scorecard. */
+export interface Scorecard {
+    readonly sessionId: string;
+    readonly generatedAt: string;
+    readonly ok: boolean;
+    readonly metrics: readonly MetricValue[];
+    readonly artifacts: readonly ArtifactCheck[];
+}
+/** The result of an audit. */
 export interface AuditResult {
     readonly ok: boolean;
     readonly appData: string;
-    readonly evalVersion: number;
-    readonly checks: readonly AuditCheck[];
-    readonly metrics: AuditMetrics;
-    readonly scorecardPath: string;
+    readonly sessionId: string;
+    readonly scorecard: Scorecard;
+    readonly reportPath: string;
     readonly message: string;
 }
-export interface SetupResult {
-    readonly ok: boolean;
-    readonly appData: string;
-    readonly workspace: string;
-    readonly configVersion: number;
-    readonly created: readonly string[];
-    readonly notes: readonly string[];
-}
-export interface RunResult {
-    readonly ok: boolean;
-    readonly runId: string;
-    readonly status: RunStatus;
-    readonly appData: string;
-    readonly workspace: string;
-    readonly evalVersion: number;
-    readonly configVersion: number;
-    readonly currentStage: string;
-    readonly stages: readonly StageExecutionResult[];
-    readonly summary: string;
-}
+/** The result of a status query. */
 export interface StatusResult {
-    readonly ok: boolean;
-    readonly initialized: boolean;
     readonly appData: string;
     readonly workspace: string;
-    readonly runId: string;
-    readonly status: RunStatus | "not_started";
-    readonly currentStage: string;
-    readonly evalVersion: number;
-    readonly configVersion: number;
-    readonly stages: readonly StageExecutionResult[];
-    readonly interventions: number;
-    readonly artifacts: readonly AuditCheck[];
+    readonly pendingEvolutions: readonly PendingEvolution[];
+    readonly lastSession?: SessionRecord;
+    readonly message: string;
 }
-export interface StageTimeLimitInfo {
+/** The result of a configuration operation. */
+export interface ConfigResult {
+    readonly subagent: string;
+    readonly version: number;
+    readonly value: unknown;
+    readonly warnings: readonly string[];
+    readonly message: string;
+}
+/** One stage time limit as the settings page shows it. */
+export interface TimeLimitInfo {
     readonly stage: StageId;
-    readonly setting: string;
     readonly label: string;
     readonly overrideSeconds: number;
     readonly defaultSeconds: number;
     readonly effectiveSeconds: number;
 }
+/** The information that the settings page shows. */
 export interface SettingsInfo {
+    readonly appDataRoot: string;
     readonly configuredRoot: string;
     readonly effectiveRoot: string;
     readonly defaultRoot: string;
     readonly exists: boolean;
     readonly initialized: boolean;
-    readonly timeLimits: readonly StageTimeLimitInfo[];
+    readonly seedDirectory: string;
+    readonly seedFiles: number;
+    readonly stageTimeLimits: Readonly<Record<StageId, number>>;
+    readonly timeLimits: readonly TimeLimitInfo[];
 }
-export interface ConfigResult {
-    readonly ok: boolean;
-    readonly action: string;
-    readonly version: number;
-    readonly subagent: string;
-    readonly files: readonly string[];
-    readonly configJson: string;
-    readonly message: string;
-}
-export interface SetupOptions {
-    readonly appData: string;
-    readonly workspace?: string;
-    readonly paper?: string;
-    readonly repo?: string;
-    readonly language?: string;
-    readonly force?: boolean;
-}
-export interface RunOptions {
-    readonly appData: string;
-    readonly from?: StageId;
-    readonly through?: StageId;
-    readonly resume?: boolean;
-    readonly force?: boolean;
-    readonly dryRun?: boolean;
-    readonly paper?: string;
-    readonly repo?: string;
-}
-export interface StageOptions {
-    readonly appData: string;
+/** The prompt input of one stage. */
+export interface StagePromptInput {
     readonly stage: StageId;
-    readonly paper?: string;
+    readonly layout: PaperLoopLayout;
+    readonly rsi: RsiConfig;
+    readonly paperloop: PaperLoopConfig;
+    readonly state: RunState;
+    readonly subagent: SubagentConfig;
+    readonly previousStages: readonly StageRecord[];
+    readonly evaluationDirectory: string;
+    readonly evolutionDirectory: string;
+}
+/** The input of a forward pass that a service method receives. */
+export interface ForwardRequest {
+    readonly papers: readonly string[];
     readonly repo?: string;
+    readonly language?: ReportLanguage;
+    readonly appData?: string;
+    readonly force?: boolean;
+}
+/** The input of a backward pass that a service method receives. */
+export interface BackwardRequest {
+    readonly sessionIds: readonly string[];
+    readonly all?: boolean;
+    readonly appData?: string;
+    readonly force?: boolean;
 }

@@ -1,8 +1,8 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "language": "en",
   "agentProvider": "",
-  "maxRunMinutes": 240,
+  "maxRunMinutes": 30,
   "audit": {
     "runTypst": false,
     "runMediaScripts": false,

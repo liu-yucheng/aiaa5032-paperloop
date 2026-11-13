@@ -29,11 +29,11 @@ export interface StageTimeLimitSetting {
  * default".
  */
 export const STAGE_TIME_LIMIT_SETTING_KEYS: Readonly<Record<StageId, string>> = {
-  runtime: "stageRuntimeSeconds",
-  reprod_code: "stageReproductionCodeSeconds",
-  reprod_report: "stageReproductionReportSeconds",
-  innov_code: "stageInnovationCodeSeconds",
-  innov_report: "stageInnovationReportSeconds",
+  runtime_setup: "stageRuntimeSetupSeconds",
+  reproduction_code: "stageReproductionCodeSeconds",
+  reproduction_report: "stageReproductionReportSeconds",
+  innovation_code: "stageInnovationCodeSeconds",
+  innovation_report: "stageInnovationReportSeconds",
   self_eval: "stageSelfEvaluationSeconds",
   self_evolve: "stageSelfEvolutionSeconds",
 };

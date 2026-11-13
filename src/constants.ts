@@ -7,6 +7,7 @@ import type {
   InterventionKind,
   PaperLoopConfig,
   RsiConfig,
+  ScaleMode,
   StageDefinition,
   StageId,
   SubagentConfig,
@@ -14,25 +15,32 @@ import type {
 } from "./types.js";
 
 export const PLUGIN_NAME = "dsh-aiaa5032-paperloop";
-export const PLUGIN_VERSION = "0.1.0";
+export const PLUGIN_VERSION = "0.5.0";
 
-export const CONFIG_SCHEMA_VERSION = 1;
-export const STATE_SCHEMA_VERSION = 1;
+export const CONFIG_SCHEMA_VERSION = 2;
+export const STATE_SCHEMA_VERSION = 2;
 
-export const APP_DATA_DIRECTORY_NAME = ".dsh-aiaa5032-paperloop";
-export const WORKSPACE_DIRECTORY_NAME = "workspace";
+export const DEFAULT_APP_DATA_DIRECTORY = ".dsh-aiaa5032-paperloop";
 export const SETTINGS_NAMESPACE = "aiaa5032-paperloop";
 export const SETTINGS_ROUTE_PREFIX = "/api/dsh-aiaa5032-paperloop-settings";
 
+/** The command that starts a forward pass or a backward pass. */
+export const COMMAND_NAME = "paperloop";
+export const FORWARD_COMMAND_NAME = "paperloop_forward";
+export const BACKWARD_COMMAND_NAME = "paperloop_backward";
+
 export const STAGE_IDS: readonly StageId[] = [
-  "runtime",
-  "reprod_code",
-  "reprod_report",
-  "innov_code",
-  "innov_report",
+  "runtime_setup",
+  "reproduction_code",
+  "reproduction_report",
+  "innovation_code",
+  "innovation_report",
   "self_eval",
   "self_evolve",
 ];
+
+/** The six stages of a forward pass. */
+export const FORWARD_STAGE_IDS: readonly StageId[] = STAGE_IDS.slice(0, 6);
 
 export const SUBAGENT_NAMES: readonly SubagentName[] = [
   "runtime",
@@ -50,67 +58,75 @@ export const SUBAGENT_TITLES: Readonly<Record<SubagentName, string>> = {
   evolver: "Evolver",
 };
 
-/**
- * Default time limit of each stage, in seconds.
- *
- * The plugin settings page can override each value. The value in
- * configs_ro/v<N>/rsi.json is the fallback default for the run.
- */
+/** The default time limit of each stage, in seconds. The total is 28 minutes. */
 export const DEFAULT_STAGE_TIME_LIMITS: Readonly<Record<StageId, number>> = {
-  runtime: 600,
-  reprod_code: 600,
-  reprod_report: 600,
-  innov_code: 600,
-  innov_report: 600,
-  self_eval: 300,
-  self_evolve: 300,
+  runtime_setup: 300,
+  reproduction_code: 300,
+  reproduction_report: 300,
+  innovation_code: 240,
+  innovation_report: 240,
+  self_eval: 180,
+  self_evolve: 120,
+};
+
+/** The time limit of each scale mode, in seconds. Zero means no limit. */
+export const DEFAULT_SCALE_SECONDS: Readonly<Record<ScaleMode, number>> = {
+  minimal: 30,
+  reduced: 300,
+  full: 0,
+};
+
+export const SCALE_FLAGS: Readonly<Record<ScaleMode, string>> = {
+  minimal: "--minimal-scale",
+  reduced: "--reduced-scale",
+  full: "--full-scale",
 };
 
 export const STAGES: readonly StageDefinition[] = [
   {
-    id: "runtime",
+    id: "runtime_setup",
     number: 1,
-    title: "Runtime setup and debug",
+    title: "Runtime setup",
     subagent: "runtime",
     historyName: "runtime",
-    timeLimitSeconds: DEFAULT_STAGE_TIME_LIMITS.runtime,
-    summary: "Download the original code, repair the environment, and prove a CPU run.",
+    timeLimitSeconds: DEFAULT_STAGE_TIME_LIMITS.runtime_setup,
+    summary: "Download the original code and prove one minimal run within 30 seconds.",
   },
   {
-    id: "reprod_code",
+    id: "reproduction_code",
     number: 2,
     title: "Reproduction code",
     subagent: "coder",
     historyName: "coder_reproduction",
-    timeLimitSeconds: DEFAULT_STAGE_TIME_LIMITS.reprod_code,
-    summary: "Refactor the debugged code for readability and produce reproduction outputs.",
+    timeLimitSeconds: DEFAULT_STAGE_TIME_LIMITS.reproduction_code,
+    summary: "Refactor the code and add the three scale flags to the main script.",
   },
   {
-    id: "reprod_report",
+    id: "reproduction_report",
     number: 3,
     title: "Reproduction report",
     subagent: "researcher",
     historyName: "researcher_reproduction",
-    timeLimitSeconds: DEFAULT_STAGE_TIME_LIMITS.reprod_report,
-    summary: "Write and compile the critical reproduction report.",
+    timeLimitSeconds: DEFAULT_STAGE_TIME_LIMITS.reproduction_report,
+    summary: "Write the critical report and state the innovation direction.",
   },
   {
-    id: "innov_code",
+    id: "innovation_code",
     number: 4,
-    title: "Innovation experiment code",
+    title: "Innovation code",
     subagent: "coder",
     historyName: "coder_innovation",
-    timeLimitSeconds: DEFAULT_STAGE_TIME_LIMITS.innov_code,
-    summary: "Run one small experiment for the easiest limitation or future work.",
+    timeLimitSeconds: DEFAULT_STAGE_TIME_LIMITS.innovation_code,
+    summary: "Write the innovation experiment that follows the stated direction.",
   },
   {
-    id: "innov_report",
+    id: "innovation_report",
     number: 5,
     title: "Innovation report",
     subagent: "researcher",
     historyName: "researcher_innovation",
-    timeLimitSeconds: DEFAULT_STAGE_TIME_LIMITS.innov_report,
-    summary: "Write and compile the innovation report.",
+    timeLimitSeconds: DEFAULT_STAGE_TIME_LIMITS.innovation_report,
+    summary: "Write the critical report for the innovation attempt.",
   },
   {
     id: "self_eval",
@@ -119,7 +135,7 @@ export const STAGES: readonly StageDefinition[] = [
     subagent: "evaluator",
     historyName: "evaluator",
     timeLimitSeconds: DEFAULT_STAGE_TIME_LIMITS.self_eval,
-    summary: "Rate the stage attempts with TCR, HIB, DCC, and TCE.",
+    summary: "Rate the forward pass and record one evolution gradient.",
   },
   {
     id: "self_evolve",
@@ -128,7 +144,7 @@ export const STAGES: readonly StageDefinition[] = [
     subagent: "evolver",
     historyName: "evolver",
     timeLimitSeconds: DEFAULT_STAGE_TIME_LIMITS.self_evolve,
-    summary: "Propose the next version of the subagent configurations.",
+    summary: "Apply one pending evolution plan to the next configuration version.",
   },
 ];
 
@@ -163,7 +179,9 @@ export const DEFAULT_RSI_CONFIG: RsiConfig = {
   self_evaluation_enabled: true,
   self_evolution_enabled: true,
   maxRetries: 2,
-  codeTimeLimitSeconds: 300,
+  minimalScaleSeconds: DEFAULT_SCALE_SECONDS.minimal,
+  reducedScaleSeconds: DEFAULT_SCALE_SECONDS.reduced,
+  fullScaleSeconds: DEFAULT_SCALE_SECONDS.full,
   stageTimeLimitSeconds: {
     ...DEFAULT_STAGE_TIME_LIMITS,
   },
@@ -173,7 +191,7 @@ export const DEFAULT_RSI_CONFIG: RsiConfig = {
     taskCompletionRateTarget: 0.667,
     reportCompileRateTarget: 0.95,
     mediaValidityRateTarget: 0.95,
-    outputParityTargetPercent: 10,
+    outputParityTargetPercent: 100,
     rubricAgreementTarget: 0.75,
   },
 };
@@ -182,7 +200,7 @@ export const DEFAULT_PAPERLOOP_CONFIG: PaperLoopConfig = {
   schemaVersion: CONFIG_SCHEMA_VERSION,
   language: "en",
   agentProvider: "",
-  maxRunMinutes: 240,
+  maxRunMinutes: 30,
   audit: {
     runTypst: false,
     runMediaScripts: false,
@@ -196,6 +214,7 @@ export const DEFAULT_PAPERLOOP_CONFIG: PaperLoopConfig = {
   },
 };
 
+/** Return the built-in configuration of one subagent. */
 export function defaultSubagentConfig(name: SubagentName): SubagentConfig {
   const common = {
     schemaVersion: CONFIG_SCHEMA_VERSION,
@@ -214,134 +233,139 @@ export function defaultSubagentConfig(name: SubagentName): SubagentConfig {
     case "runtime":
       return {
         ...common,
-        description: "Prepare a runnable CPU environment and a minimal debugged original code tree.",
+        description: "Prepare a runnable environment and prove one minimal run.",
         prompt: {
           role:
             "You are the Runtime subagent of PaperLoop. You make an unfamiliar research " +
             "repository run on this computer. You remove only the obstacles that prevent " +
             "a correct run. You do not improve the science.",
           task:
-            "Download the original code to the source directory of the original code " +
-            "tree. Repair the environment with the smallest possible change. Prove that " +
-            "the main reproduction command completes on CPU within the code time limit. " +
-            "Record the exact command and the observed run time.",
+            "Read the paper and find the link to the original code. Copy the code to the " +
+            "source directory of the original code tree. Repair the environment with the " +
+            "smallest possible change. Run the main command once at minimal scale. " +
+            "Write RUNTIME_NOTES.md and minimal_run.json. Record the exact command and " +
+            "the observed run time.",
           extra:
             "Prefer a CPU-only path. If the code requires a GPU, add a CPU fallback or " +
             "a small deterministic substitute and state the change. Use uv for Python " +
-            "and for every dependency.",
+            "and for every dependency. Do not run a reduced-scale or a full-scale " +
+            "experiment.",
         },
-        skills: ["python", "uv", "environment-repair", "cpu-porting", "windows-linux-compatibility"],
+        skills: ["python", "uv", "environment-repair", "cpu-porting"],
         tools: ["bash", "read", "write", "edit", "glob", "grep"],
         memories: [
-          "Prefer CPU execution. GPU use is optional.",
-          "Keep each source change small and explain it in the stage report.",
-          "A run that exceeds the code time limit is a failure, not a success.",
+          "The minimal run must finish within 30 seconds.",
+          "A run that produces no result is acceptable when the code runs without an error.",
+          "Keep each source change small and explain it in RUNTIME_NOTES.md.",
         ],
       };
     case "coder":
       return {
         ...common,
-        description: "Write readable reproduction code and one small innovation experiment.",
+        description: "Write readable code with three explicit scale flags.",
         prompt: {
           role:
             "You are the Coder subagent of PaperLoop. You write Python that a human can " +
-            "read, run, and trust. You preserve the computational result of the paper " +
-            "while you improve structure and names.",
+            "read, run, and trust. You prepare an experiment that a human can run at " +
+            "three scales. You do not produce a computational result.",
           task:
             "For a reproduction task, copy the debugged code to the source directory of " +
-            "the reproduction code tree, refactor it for readability, and write all " +
-            "outputs to the output directory of that tree. For an innovation task, write " +
-            "one small experiment in the source directory of the innovation code tree " +
-            "and write its outputs to the output directory of that tree.",
+            "the reproduction code tree, refactor it, and write one main Python script. " +
+            "For an innovation task, write one experiment that follows the innovation " +
+            "direction in the reproduction report. The main script accepts " +
+            "--minimal-scale, --reduced-scale, and --full-scale. It uses " +
+            "--minimal-scale by default and finishes within 30 seconds. Record each run " +
+            "in run_manifest.json.",
           extra:
-            "Use uv. Keep the whole experiment within the code time limit. Use a fixed " +
-            "random seed. Do not hide a failed run behind a synthetic result.",
+            "Use uv. Use a fixed random seed. Do not run a reduced-scale or a full-scale " +
+            "experiment. Do not report a numerical result. Prove only that the code runs " +
+            "without an error.",
         },
         skills: ["python", "uv", "refactoring", "reproducibility", "experiment-design"],
         tools: ["bash", "read", "write", "edit", "glob", "grep"],
         memories: [
+          "Default to --minimal-scale. The plugin never runs another scale.",
           "Readable code is part of the deliverable.",
-          "Report the exact command, the seed, and the run time.",
-          "Scale down parameters only when the full run exceeds the time limit.",
+          "Report the exact command, the seed, and the observed run time.",
         ],
       };
     case "researcher":
       return {
         ...common,
-        description: "Write critical Typst reports from code and output evidence.",
+        description: "Write critical Typst reports and state one innovation direction.",
         prompt: {
           role:
             "You are the Researcher subagent of PaperLoop. You compare the paper claims " +
             "with the observed evidence. You write a concise critical report. You do not " +
             "treat a successful command as proof of a correct result.",
           task:
-            "For a reproduction task, analyze the reproduction code source and output, " +
-            "then write and compile the critical reproduction report. For an innovation " +
-            "task, analyze the innovation code source and output, then write and compile " +
-            "the innovation report.",
+            "For the reproduction report, analyze the paper, the code, and the minimal " +
+            "run. State the reproduction status. Derive one innovation direction from " +
+            "the paper limitations and future work. Write the direction under the " +
+            "heading 'Innovation direction' in report.typ. For the innovation report, " +
+            "analyze the innovation code and write its report.",
           extra:
             "Use code-generated PNG figures when a figure explains the evidence better " +
             "than text. Keep each figure at or below 3840 by 3840 pixels. State what the " +
-            "evidence supports and what it does not support.",
+            "evidence supports and what it does not support. Do not claim a computational " +
+            "result that no full-scale run produced.",
         },
         skills: ["typst", "scientific-writing", "critical-analysis", "data-visualization"],
         tools: ["bash", "read", "write", "edit", "glob", "grep"],
         memories: [
           "Use IEEE numbered citations in square brackets.",
           "A report must include limitations and future work.",
-          "Do not insert an image that the code did not generate.",
+          "The reproduction report must state the innovation direction for the Coder.",
         ],
       };
     case "evaluator":
       return {
         ...common,
-        description:
-          "Rate task completion, human burden, delegation cost, and token cost " +
-          "efficiency with an append-only rubric.",
+        description: "Rate the forward pass and write one evolution gradient.",
         prompt: {
           role:
             "You are the Evaluator subagent of PaperLoop. You audit the session. You " +
             "report evidence, not a wish. You keep the rubric stable and append a new " +
             "rubric entry only when a new task class needs one.",
           task:
-            "Evaluate the work in stages 1 to 5. Compute the task " +
-            "completion rate (TCR), the human intervention burden (HIB), the " +
-            "delegation completion cost (DCC), and the token cost efficiency (TCE). " +
-            "Write the evaluation JSON and Markdown files to the current evaluation " +
-            "directory.",
+            "Evaluate the work in stages 1 to 5. Compute the task completion rate (TCR), " +
+            "the human intervention burden (HIB), the delegation completion cost (DCC), " +
+            "and the token cost efficiency (TCE). Write evals.json, evals.md, and " +
+            "rubrics.json to the evaluation directory. Write gradient.json with one " +
+            "proposed configuration change for each subagent that the evidence supports.",
           extra:
             "Use the recorded intervention events. Do not invent an event. Read the " +
-            "token usage from each attempt in `state/current.json`. Do not estimate a " +
+            "token usage from each attempt in the history directory. Do not estimate a " +
             "token count. Mark an uncertain score as uncertain. Keep every previous " +
-            "rubric entry unchanged.",
+            "rubric entry unchanged. The gradient is a proposal, not an applied change.",
         },
         skills: ["evaluation", "rubric-design", "statistics", "audit"],
         tools: ["read", "write", "edit", "glob", "grep"],
         memories: [
-          "TCR targets at least four of six papers with a reproduced result and a compiled report.",
+          "TCR counts a paper as complete when stages 1 to 5 finish and the reports compile.",
           "HIB is a weighted sum of human intervention events.",
           "DCC is the minutes for delegate, retrieve, verify, repair, and apply.",
           "TCE is the number of completed agent-task pairs per one million billed tokens.",
-          "Billed tokens are input, cache read, cache write, and output tokens.",
         ],
       };
     case "evolver":
       return {
         ...common,
-        description: "Propose a safer, more capable next configuration from evaluation evidence.",
+        description: "Apply one pending evolution plan to the next configuration version.",
         prompt: {
           role:
             "You are the Evolver subagent of PaperLoop. You change the agent " +
-            "configuration, not the metric. You keep the integrity rules. You propose " +
-            "one controlled change that the evidence supports.",
+            "configuration, not the metric. You keep the integrity rules. You apply one " +
+            "pending plan during a backward pass.",
           task:
-            "Analyze the latest evaluation. Propose the next version of the subagent " +
-            "configurations in the next read-write configuration directory. Include the " +
-            "reason for each change and the expected effect.",
+            "Read the pending plan.json and session.json in the evolution directory. " +
+            "Write the next version of the five subagent configurations to configs_rw. " +
+            "Include EVOLUTION.md with the reason for each change and the expected effect.",
           extra:
-            "Do not change the code time limit, the stage time limit, the evaluation " +
-            "targets, the integrity rules, or an existing rubric entry. A change that " +
-            "only makes a metric look better is invalid.",
+            "Do not change the minimal-scale limit, the reduced-scale limit, the stage " +
+            "time limit, the evaluation targets, the integrity rules, or an existing " +
+            "rubric entry. A change that only makes a metric look better is invalid. " +
+            "Keep or revert is a valid decision.",
         },
         skills: ["configuration-design", "prompt-engineering", "evaluation", "risk-control"],
         tools: ["read", "write", "edit", "glob", "grep"],
@@ -373,14 +397,26 @@ export const NATURAL_LANGUAGE_RULES = [
 
 export const PYTHON_STYLE_RULES = [
   "Use Google Python Style with the PaperLoop exceptions.",
-  "Use a soft line length limit of 79 to 119 characters. Hard wrap above 119.",
+  "Use a maximum line length of 119 characters.",
+  "Use smart line breaks that improve readability. Do not use a dumb line break only to satisfy the limit.",
   "Use 4-space indentation with horizontally aligned hanging indents.",
-  "Use complete and meaningful names. Do not use cryptic abbreviations.",
+  "Use complete and meaningful names. Do not use cryptic abbreviations or short mathematical notation.",
   "Write a complete docstring sentence for each public function and class.",
   "Prefer `from ... import ...` and `from ... import ... as ...`.",
   "Organize imports with ruff.",
   "Use a fixed random seed.",
   "Write all outputs under the stage output directory. Do not write outside it.",
+].join("\n");
+
+export const SCALE_RULES = [
+  "Write one main Python script with an argparse entry point.",
+  "Accept --minimal-scale, --reduced-scale, and --full-scale. Use --minimal-scale by default.",
+  "--minimal-scale must finish within 30 seconds.",
+  "--reduced-scale must finish within 5 minutes.",
+  "--full-scale has no time limit.",
+  "The plugin runs only --minimal-scale. Do not run --reduced-scale or --full-scale.",
+  "The minimal scale uses the same code path as the full scale, with fewer steps.",
+  "Prove that the code runs without an error. Do not report a computational result.",
 ].join("\n");
 
 export const TYPST_FORMAT_RULES = [
@@ -416,9 +452,10 @@ export const TEMPORARY_FILE_RULES = [
 
 export const INTEGRITY_RULES = [
   "Do not edit configs_ro/v<N>/rsi.json.",
-  "Do not change the code time limit, the stage time limit, the evaluation targets, or the integrity rules.",
+  "Do not change the minimal-scale limit, the reduced-scale limit, the stage time limit, " +
+    "the evaluation targets, or the integrity rules.",
   "Do not remove or rewrite an existing rubric entry. Append a new entry only.",
-  "Do not claim a result that the recorded output does not support.",
+  "Do not claim a computational result that the recorded output does not support.",
   "Do not write a synthetic output to replace a failed run.",
   "If a required input is absent, report BLOCKED and name the one input that a human must supply.",
 ].join("\n");
@@ -440,42 +477,42 @@ export const OUTPUT_CONTRACT = [
 
 export const CORE_PROMPT = [
   "## PaperLoop (dsh-aiaa5032-paperloop)",
-  "PaperLoop reproduces the computational result of one paper and writes two critical " +
-    "reports. It runs seven stages: runtime setup, reproduction code, reproduction " +
-    "report, innovation code, innovation report, self-evaluation, and self-evolution.",
+  "PaperLoop runs a seven-stage workflow on one paper. A forward pass runs stages 1 to " +
+    "6. A backward pass runs stage 7 and applies one evolution plan.",
   "",
-  "Use the PaperLoop tools for this workflow:",
-  "- `paperloop_setup` copies the packaged default app data on first use, then creates " +
-    "the run tree and version 0 of the five subagent configurations.",
-  "- `paperloop_run` runs the stages in order through isolated subagents. It records " +
-    "every attempt, retry, block, and child session under the app data.",
-  "- `paperloop_status` shows the current run and the artifact checks.",
-  "- `paperloop_audit` recomputes TCR, HIB, DCC, report compile rate, and media validity " +
-    "from the files on disk.",
-  "- `paperloop_config` reads, validates, or writes a configuration revision.",
+  "The current DSH workspace directory is the PaperLoop workspace. Each paper gets a " +
+    "sub-workspace at `<workspace>/<paper_file_stem>/`.",
   "",
-  "Default locations: app data is `~/.dsh-aiaa5032-paperloop`; the reproduction " +
-    "workspace is `<app data>/workspace`. A relative workspace path resolves against the " +
-    "session workspace, so the workspace can be a sibling directory. An absolute app-data " +
-    "path may be outside the session workspace. The plugin settings page sets the app-data " +
-    "directory, the seven stage time limits, and the reset of the app data.",
+  "Use the `/paperloop` command:",
+  "- `/paperloop forward <pdf> [<pdf> ...]` or `/paperloop_forward`: ask for one or " +
+    "more paper PDF files. With no file, the plugin asks for the files and changes " +
+    "nothing. With valid files, it runs stages 1 to 6 for each paper. Progress appears " +
+    "in the DSH UI.",
+  "- `/paperloop backward [<session_id> ...]` or `/paperloop_backward`: list the " +
+    "sessions with a pending evolution plan. With no selection, the plugin lists them " +
+    "and changes nothing. With one or more selections, it runs stage 7, updates " +
+    "`configs_rw`, and moves the plan and evaluation to the applied directories.",
   "",
-  "Typical sequence: call `paperloop_setup` once with the paper PDF and the repository " +
-    "URL or path. Then call `paperloop_run`. A full run can take a long time. If the user " +
-    "wants control, call `paperloop_run` with `from` and `through` to run a slice. Call " +
-    "`paperloop_status` after a cancelled or blocked run, then call `paperloop_run` with " +
-    "`resume: true`.",
+  "Default locations: app data is `~/.dsh-aiaa5032-paperloop`. Evaluations are under " +
+    "`<app_data>/evals/{pending,applied}`. Evolution plans are under " +
+    "`<app_data>/evolutions/{pending,applied}`.",
+  "",
+  "Scale policy:",
+  "- The Runtime and Coder subagents run only a minimal experiment that finishes " +
+    "within 30 seconds. They do not produce or reproduce a computational result.",
+  "- Each main script accepts `--minimal-scale`, `--reduced-scale`, and `--full-scale`. " +
+    "It uses `--minimal-scale` by default. A human can run the other scales.",
+  "- The seven stage time limits sum to at most 30 minutes. The plugin stops a stage " +
+    "when its limit expires.",
   "",
   "Stage policy:",
-  "- Each stage has one explicit time limit in seconds. The limit is a float. The " +
-    "plugin stops the stage when the limit expires.",
-  "- A stage returns OK, RETRY, or BLOCKED. The plugin retries a RETRY stage at most two " +
-    "times. A BLOCKED stage stops the run and records one human intervention.",
+  "- A stage returns OK, RETRY, or BLOCKED. The plugin retries a RETRY stage at most " +
+    "two times. A BLOCKED stage stops the session and records one human intervention.",
   "- Self-evaluation and self-evolution are controlled by `configs_ro/v<N>/rsi.json`. " +
     "Self-evolution requires self-evaluation.",
-  "- The Evolver writes the next configuration version. It must not change the stage " +
-    "time limit, the code time limit, the evaluation targets, the integrity rules, or an " +
-    "existing rubric entry.",
+  "- The Evolver writes the next configuration version. It must not change the " +
+    "scale limits, the stage time limits, the evaluation targets, the integrity rules, " +
+    "or an existing rubric entry.",
   "",
   "Integrity:",
   "- Never edit `configs_ro/v<N>/rsi.json` to make a metric pass.",
@@ -496,8 +533,8 @@ export const DEFAULT_RUBRICS = [
     name: "Task completion rate",
     scale: "0 or 1 per paper",
     definition:
-      "A paper counts as complete when the reproduction code produced an output and the " +
-      "reproduction report compiled to a PDF.",
+      "A paper counts as complete when stages 1 to 5 finish and both reports compile to " +
+      "a valid PDF.",
     target: 0.667,
   },
   {
@@ -539,12 +576,16 @@ export const DEFAULT_RUBRICS = [
     name: "Output parity",
     scale: "percent gap from the paper result",
     definition:
-      "The relative gap between the reproduced metric and the metric that the paper reports.",
+      "The relative gap between the reproduced metric and the metric that the paper " +
+      "reports. A minimal run claims no computational result, so the default value is " +
+      "100 percent.",
     target: 10,
   },
 ];
 
-export const REPORT_RELATIVE_PATHS: Readonly<Record<"reprod_report" | "innov_report", string>> = {
-  reprod_report: "reproduction/report",
-  innov_report: "innovation/report",
+export const REPORT_RELATIVE_PATHS: Readonly<
+  Record<"reproduction_report" | "innovation_report", string>
+> = {
+  reproduction_report: "reproduction/report",
+  innovation_report: "innovation/report",
 };

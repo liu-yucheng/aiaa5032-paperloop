@@ -14,14 +14,14 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { APP_DATA_DIRECTORY_NAME } from "./constants.js";
+import { DEFAULT_APP_DATA_DIRECTORY } from "./constants.js";
 import { PaperLoopError } from "./errors.js";
 import { countFiles, ensureDir, pathExists } from "./files.js";
 import { isInside, samePath } from "./paths.js";
 
 /** Return the default app-data root below the user home directory. */
 export function defaultAppDataRoot(): string {
-  return path.join(os.homedir(), APP_DATA_DIRECTORY_NAME);
+  return path.join(os.homedir(), DEFAULT_APP_DATA_DIRECTORY);
 }
 
 /** Return the packaged directory that holds the authentic version 0 configs. */

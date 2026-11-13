@@ -41,6 +41,7 @@ const stylePages = [
 const navigation = `        <nav class="site-nav" aria-label="Documentation pages">
           <a href="index.html">API reference</a>
           <a href="contract.html">Subagent contract</a>
+          <a href="changelog.html">Changelog</a>
           <a href="natural_language_styles.html">Natural language</a>
           <a href="python_code_styles.html">Python</a>
           <a href="typescript_code_styles.html">TypeScript</a>
@@ -139,7 +140,10 @@ async function htmlFiles(directory) {
  * one parent segment for each directory below the documentation root.
  */
 async function rewriteNavigationLinks() {
-  const targets = stylePages.map((entry) => entry.output).concat("contract.html");
+  const targets = stylePages.map((entry) => entry.output).concat(
+    "contract.html",
+    "changelog.html",
+  );
   for (const file of await htmlFiles(docsDirectory)) {
     const relative = path.relative(docsDirectory, file);
     const depth = relative.split(path.sep).length - 1;
@@ -157,6 +161,7 @@ async function rewriteNavigationLinks() {
 
 await mkdir(docsDirectory, { recursive: true });
 await copyAsset("contract.html");
+await copyAsset("changelog.html");
 await copyAsset("docs.css");
 for (const entry of stylePages) {
   await renderStyle(entry);
