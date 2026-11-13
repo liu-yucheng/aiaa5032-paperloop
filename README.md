@@ -14,6 +14,7 @@ They prove that the code runs without a bug with one minimal setup that finishes
 The main script also accepts `--reduced-scale` (5 minutes or less) and `--full-scale` (no limit) for a human user.
 All subagents keep temporary files in dot-basename directories and delete them before a stage returns.
 The plugin scores the session with TCR, HIB, DCC, report quality, and rubric agreement.
+The plugin also checks each self-evaluation pair against the evidence before the stage can pass.
 A backward pass turns a pending evolution plan into a new configuration revision.
 This repository is an implementation of AIAA5032 (taught at HKUST (GZ) in the Fall 2026-2027 semester)
 course project PaperLoop.
