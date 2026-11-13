@@ -1,0 +1,12 @@
+{
+  "exit_code": 0,
+  "protocol": {
+    "dataset": "Texas",
+    "model": "TDGNN-w",
+    "split": 0,
+    "epoch_limit": 10,
+    "runs": 1
+  },
+  "test_accuracy": 0.6486486486486487,
+  "paper_comparison": "未评估"
+}
