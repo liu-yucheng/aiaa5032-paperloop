@@ -15,7 +15,7 @@ import type {
 } from "./types.js";
 
 export const PLUGIN_NAME = "dsh-aiaa5032-paperloop";
-export const PLUGIN_VERSION = "0.6.0";
+export const PLUGIN_VERSION = "0.6.1";
 
 export const CONFIG_SCHEMA_VERSION = 2;
 export const STATE_SCHEMA_VERSION = 2;
