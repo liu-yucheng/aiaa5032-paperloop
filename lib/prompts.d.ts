@@ -6,8 +6,10 @@ export interface StagePromptInput {
     readonly rsi: RsiConfig;
     readonly paperloop: PaperLoopConfig;
     readonly layout: PaperLoopLayout;
-    readonly runId: string;
+    readonly sessionId: string;
     readonly configVersion: number;
+    /** The configuration revision that the Evolver writes. */
+    readonly nextConfigVersion: number;
     readonly attempt: number;
     readonly maxAttempts: number;
     /** Resolved stage time limit, in seconds. */

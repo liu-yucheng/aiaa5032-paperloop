@@ -49,6 +49,10 @@ export interface TokenUsage {
     readonly cacheReadTokens?: number;
     readonly cacheWriteTokens?: number;
     readonly reasoningTokens?: number;
+    /** The sum that the plugin uses for cost accounting. */
+    readonly totalTokens?: number;
+    /** The number of model calls that produced these counts. */
+    readonly calls?: number;
 }
 /** The part of a session event that the plugin reads. */
 export interface AgentSessionEvent {

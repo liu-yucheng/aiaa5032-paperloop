@@ -275,7 +275,7 @@ window.__ModuleLoader__.load({
           h(
             "p",
             {},
-            "The app data holds every run, report, evaluation, and configuration " +
+            "The app data holds every session, report, evaluation, and configuration " +
               "revision. The packaged default_app_data is the only authentic version 0 " +
               "seed. The plugin copies it into an absent or empty app-data directory.",
           ),
@@ -289,8 +289,8 @@ window.__ModuleLoader__.load({
             "div",
             { className: "dshpl-note" },
             value.initialized
-              ? "This directory has an initialized PaperLoop run."
-              : "This directory holds the seed but has no initialized run.",
+              ? "This directory has at least one PaperLoop session."
+              : "This directory holds the seed but has no session.",
           ),
           h(
             "div",
@@ -426,7 +426,7 @@ window.__ModuleLoader__.load({
             "p",
             {},
             "Clear removes the app-data directory. Reset removes it and copies the " +
-              "packaged default_app_data again. Both actions delete every run and report " +
+              "packaged default_app_data again. Both actions delete every session and report " +
               "under the effective directory.",
           ),
           h(

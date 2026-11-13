@@ -5,8 +5,8 @@
  * Smoke test for the built plugin.
  *
  * It loads the bundle entry, registers the tools against a small stand-in for
- * the host tool and working-directory services, then runs setup, status, a dry
- * run, and an audit in a temporary app-data directory.
+ * the host tool and working-directory services, then runs the forward ask, the
+ * status, and the backward ask in a temporary workspace.
  */
 
 import assert from "node:assert/strict";
@@ -63,26 +63,23 @@ for (const definition of tools.values()) {
 const call = (tool, args) =>
   tool.execute(args, { agent: { id: "smoke" }, signal: new AbortController().signal, callId: "smoke" });
 
-const setup = await call(tools.get("paperloop_setup"), {
-  paper,
-  repo: "https://example.com/repo.git",
-});
-assert.equal(setup.ok, true);
-assert.equal(setup.config_version, 0);
+const forward = await call(tools.get("paperloop_forward"), { papers: [] });
+assert.equal(forward.asked, true);
+assert.match(forward.message, /PDF/);
 
-const status = await call(tools.get("paperloop_status"), { app_data: setup.app_data });
-assert.equal(status.initialized, true);
+const status = await call(tools.get("paperloop_status"), {});
+assert.deepEqual(status.pending, []);
 
-const dryRun = await call(tools.get("paperloop_run"), {
-  app_data: setup.app_data,
-  dry_run: true,
-});
-assert.equal(dryRun.stages.length, 7);
+const backward = await call(tools.get("paperloop_backward"), { session_ids: [] });
+assert.equal(backward.asked, false);
+assert.deepEqual(backward.pending, []);
+assert.match(backward.message, /No pending/);
 
-const audit = await call(tools.get("paperloop_audit"), { app_data: setup.app_data });
-assert.ok(typeof audit.metrics.taskCompletionRate === "number");
+const forwardOne = await call(tools.get("paperloop_forward"), { papers: [paper] });
+assert.equal(forwardOne.sessions.length, 1);
+assert.equal(forwardOne.sessions[0].paper.endsWith("paper.pdf"), true);
 
 console.log(
-  `PaperLoop smoke test passed: ${tools.size} tools, app data ${setup.app_data}, ` +
-    `audit ${audit.ok ? "pass" : "review"}.`,
+  `PaperLoop smoke test passed: ${tools.size} tools, workspace ${base}, ` +
+    `session ${forwardOne.sessions[0].session_id} ${forwardOne.sessions[0].status}.`,
 );

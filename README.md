@@ -4,12 +4,17 @@ A DeepSeek Harness plugin for autonomous paper reproduction, critical analysis, 
 
 ## Introduction
 
-PaperLoop reproduces the computational result of one paper and writes two critical reports.
-It runs seven stages in order through five isolated subagents: runtime setup, reproduction code, reproduction report,
-innovation code, innovation report, self-evaluation, and self-evolution.
-Each stage has one explicit time limit.
+PaperLoop reproduces the experimental setup of one paper and writes two critical reports.
+A forward pass runs six stages in order through isolated subagents: runtime setup, reproduction code,
+reproduction report, innovation code, innovation report, and self-evaluation.
+A backward pass runs the seventh stage, self-evolution.
+Each stage has one explicit time limit, and a forward pass finishes within 30 minutes.
+Runtime and Coder do not produce a computational result.
+They prove that the code runs without a bug with one minimal setup that finishes in 30 seconds or less.
+The main script also accepts `--reduced-scale` (5 minutes or less) and `--full-scale` (no limit) for a human user.
 All subagents keep temporary files in dot-basename directories and delete them before a stage returns.
-The plugin scores the run with TCR, HIB, DCC, and token cost efficiency, then proposes a new configuration for the next session.
+The plugin scores the session with TCR, HIB, DCC, report quality, and rubric agreement.
+A backward pass turns a pending evolution plan into a new configuration revision.
 This repository is an implementation of AIAA5032 (taught at HKUST (GZ) in the Fall 2026-2027 semester)
 course project PaperLoop.
 View the documentations [at this link](https://github.com/liu-yucheng/aiaa5032-paperloop-docs).
@@ -29,7 +34,13 @@ repository. This is a recommendation, not a technical restriction.
 
 ## Usage
 
-The plugin adds five tools and the `/paperloop` command to DeepSeek Harness.
+The plugin adds five tools and three commands to DeepSeek Harness.
+The main command is `/paperloop`. It takes the `forward` or `backward` action.
+The shortcuts are `/paperloop_forward` and `/paperloop_backward`.
+
+The current DeepSeek Harness session workspace is the PaperLoop workspace.
+Each paper gets its own sub-workspace at `<workspace>/<paper_stem>/`.
+The app data holds the sessions, evaluations, evolution plans, and configuration revisions.
 
 ### Requirements
 
@@ -37,7 +48,7 @@ The plugin adds five tools and the `/paperloop` command to DeepSeek Harness.
 - Node.js 22.19 or later, or Node.js 24 or later.
 - `uv` for Python environments and dependencies.
 - Typst, or `uvx --from typst typst` as a fallback. The researcher must compile `report.typ` to `report.pdf`.
-- Git for the original code repository.
+- Git when the paper links a code repository.
 
 The plugin lists optional peer dependencies.
 It does not import them.
@@ -62,8 +73,14 @@ Then add the absolute package directory as a bundle in the DeepSeek Harness prof
 
 Do not edit the profile by hand, because the plugin manager validates the package and the bundle patch.
 
-After the bundle is enabled, call `paperloop_setup` with the paper and the repository, then call `paperloop_run`.
-A dry run shows the planned stages without starting a subagent.
+After the bundle is enabled, run `/paperloop_forward` and give one or more paper PDF files.
+The plugin validates each PDF, creates `<workspace>/<paper_stem>/`, and runs stages 1 to 6.
+A successful pass writes the self-evaluation to `<app_data>/evals/pending/` and the evolution plan to
+`<app_data>/evolutions/pending/`.
+Run `/paperloop_backward` to list the pending plans.
+Select one or more sessions to run stage 7.
+The backward pass updates `configs_rw/` and moves the plan and the evaluation to their `applied/` directories.
+An empty selection exits without a file change.
 
 ## The PaperLoop Team
 

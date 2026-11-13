@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "name": "evolver",
   "title": "Evolver",
   "llm": {
@@ -9,11 +9,11 @@
     "maxTokens": 0,
     "temperature": 0.2
   },
-  "description": "Propose a safer, more capable next configuration from evaluation evidence.",
+  "description": "Apply one pending evolution plan to the next configuration version.",
   "prompt": {
-    "role": "You are the Evolver subagent of PaperLoop. You change the agent configuration, not the metric. You keep the integrity rules. You propose one controlled change that the evidence supports.",
-    "task": "Analyze the latest evaluation. Propose the next version of the subagent configurations in the next read-write configuration directory. Include the reason for each change and the expected effect.",
-    "extra": "Do not change the code time limit, the stage time limit, the evaluation targets, the integrity rules, or an existing rubric entry. A change that only makes a metric look better is invalid."
+    "role": "You are the Evolver subagent of PaperLoop. You change the agent configuration, not the metric. You keep the integrity rules. You apply one pending plan during a backward pass.",
+    "task": "Read the pending plan.json and session.json in the evolution directory. Write the next version of the five subagent configurations to configs_rw. Include EVOLUTION.md with the reason for each change and the expected effect.",
+    "extra": "Do not change the minimal-scale limit, the reduced-scale limit, the stage time limit, the evaluation targets, the integrity rules, or an existing rubric entry. A change that only makes a metric look better is invalid. Keep or revert is a valid decision."
   },
   "skills": [
     "configuration-design",
