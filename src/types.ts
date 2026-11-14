@@ -22,6 +22,18 @@ export type SubagentName = "runtime" | "coder" | "researcher" | "evaluator" | "e
 /** The experiment scale that a main script supports. */
 export type ScaleMode = "minimal" | "reduced" | "full";
 
+/** One data split of the training loop. */
+export type Split = "train" | "validation" | "test";
+
+/** Where a version of the parameters came from. */
+export type CheckpointKind = "seed" | "gradient" | "manual" | "rollback";
+
+/** The outcome of one validation pass. */
+export type ValidationDecision = "baseline" | "keep" | "rollback";
+
+/** The outcome of one test pass. */
+export type TestVerdict = "baseline" | "improved" | "unchanged" | "regressed";
+
 /** The state of one stage attempt. */
 export type StageStatus =
   | "pending"
@@ -286,6 +298,115 @@ export interface PendingEvolution {
   readonly proposedChanges: readonly string[];
 }
 
+/** The loss of one paper in one split. The plugin writes this record as `loss.json`. */
+export interface LossRecord {
+  readonly schemaVersion: number;
+  readonly sessionId: string;
+  readonly split: Split;
+  /** The parameters version that produced the paper output. */
+  readonly configVersion: number;
+  /** The mean stage loss. Zero is perfect and one is the worst result. */
+  readonly loss: number;
+  /** The number of the five scored stages that carry a score. */
+  readonly scoredStages: number;
+  readonly unsupportedStages: readonly string[];
+  readonly at: string;
+}
+
+/** One immutable version of the parameters in `configs_rw`. */
+export interface CheckpointRecord {
+  readonly schemaVersion: number;
+  readonly version: number;
+  /** The version that this version derives from. Null for the seed. */
+  readonly parent: number | null;
+  readonly kind: CheckpointKind;
+  readonly sessionId: string;
+  /** The training loss that produced this version. */
+  readonly trainingLoss: number | null;
+  /** The mean validation loss of this version. Null until a validation pass scores it. */
+  readonly validationLoss: number | null;
+  readonly note: string;
+  readonly at: string;
+}
+
+/** The record of one validation pass. */
+export interface ValidationReport {
+  readonly at: string;
+  readonly configVersion: number;
+  /** The mean loss of this validation pass. */
+  readonly runLoss: number | null;
+  readonly bestVersion: number | null;
+  readonly bestLoss: number | null;
+  readonly decision: ValidationDecision;
+  /** The version that a rollback restored, as a new version number. */
+  readonly rolledBackTo: number | null;
+  readonly sessionIds: readonly string[];
+}
+
+/** The record of one test pass. */
+export interface TestReport {
+  readonly at: string;
+  readonly configVersion: number;
+  readonly runLoss: number | null;
+  /** The mean test loss of every earlier version. */
+  readonly previousLoss: number | null;
+  /** The mean test loss of the lowest recorded version. */
+  readonly baselineLoss: number | null;
+  readonly verdict: TestVerdict;
+  readonly sessionIds: readonly string[];
+}
+
+/** The state of the training loop at the current parameters version. */
+export interface TrainingState {
+  readonly configVersion: number;
+  readonly checkpoints: readonly CheckpointRecord[];
+  readonly bestVersion: number | null;
+  readonly bestValidationLoss: number | null;
+  readonly lastLoss: Readonly<Record<Split, number | null>>;
+}
+
+/** One human feedback record. The plugin writes it as `feedback.json`. */
+export interface FeedbackRecord {
+  readonly schemaVersion: number;
+  /** The feedback identifier. It is unique inside one session. */
+  readonly id: string;
+  readonly sessionId: string;
+  /** The exact text that the human sent. */
+  readonly text: string;
+  readonly at: string;
+}
+
+/** One human feedback for one pending session. */
+export interface FeedbackItem {
+  readonly sessionId: string;
+  readonly feedback: string;
+}
+
+/** The result of one feedback pass on one session. */
+export interface FeedbackSessionResult {
+  readonly sessionId: string;
+  readonly status: RunStatus;
+  /** The identifier of the new feedback record. Empty when the pass failed. */
+  readonly feedbackId: string;
+  /** The loss after the evaluator read the feedback. */
+  readonly loss: number | null;
+  readonly evaluationDirectory: string;
+  readonly evolutionDirectory: string;
+  readonly summary: string;
+  readonly error: string;
+}
+
+/** The result of one feedback pass. */
+export interface FeedbackResult {
+  /** True when the request named no session and no feedback. */
+  readonly asked: boolean;
+  readonly appData: string;
+  readonly sessions: readonly FeedbackSessionResult[];
+  /** The mean loss of the edited sessions. Null when no session produced a loss. */
+  readonly loss: number | null;
+  readonly message: string;
+}
+
 /** Options for one forward pass. */
 export interface ForwardOptions {
   readonly appData?: string;
@@ -303,6 +424,8 @@ export interface ForwardSessionResult {
   readonly status: RunStatus;
   readonly evaluationDirectory: string;
   readonly evolutionDirectory: string;
+  /** The loss of this paper. Null when the evaluation record is absent or invalid. */
+  readonly loss: number | null;
   readonly stages: readonly StageRecord[];
   readonly summary: string;
   readonly error: string;
@@ -313,8 +436,39 @@ export interface ForwardResult {
   /** True when the plugin asked for input and made no file change. */
   readonly asked: boolean;
   readonly appData: string;
+  readonly split: Split;
   readonly sessions: readonly ForwardSessionResult[];
+  /** The mean loss of the papers that carry a loss. */
+  readonly loss: number | null;
   readonly message: string;
+}
+
+/** The result of a validation pass. */
+export interface ValidationResult {
+  readonly asked: boolean;
+  readonly appData: string;
+  readonly sessions: readonly ForwardSessionResult[];
+  readonly loss: number | null;
+  /** Absent when the plugin asked for input. */
+  readonly report?: ValidationReport;
+  readonly message: string;
+}
+
+/** The result of a test pass. */
+export interface TestResult {
+  readonly asked: boolean;
+  readonly appData: string;
+  readonly sessions: readonly ForwardSessionResult[];
+  readonly loss: number | null;
+  /** Absent when the plugin asked for input. */
+  readonly report?: TestReport;
+  readonly message: string;
+}
+
+/** Options for one feedback pass. */
+export interface FeedbackOptions {
+  readonly appData?: string;
+  readonly items: readonly FeedbackItem[];
 }
 
 /** Options for one backward pass. */
@@ -387,6 +541,7 @@ export interface StatusResult {
   readonly workspace: string;
   readonly pendingEvolutions: readonly PendingEvolution[];
   readonly lastSession?: SessionRecord;
+  readonly training: TrainingState;
   readonly message: string;
 }
 

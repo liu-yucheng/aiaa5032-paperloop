@@ -43,6 +43,7 @@ Set value to completedPairCount * 1000000 / observedTokenTotal only when the sta
 Set tokenTotal to observedTokenTotal when the status is available or zero_denominator. Otherwise set tokenTotal to null.
 Write evals.md with one section for each pair. Name the stage and the rubric ID. Show a score as N/5, or the word unassessed when the score is null.
 Keep the JSON record and the Markdown record the same.
+The plugin reduces your five scores to one scalar loss: loss = mean(1 - score / 5) over the five stages. An unscored stage counts as 1.0. Do not write loss.json. The plugin writes it.
 
 ## Sampling parameters
 

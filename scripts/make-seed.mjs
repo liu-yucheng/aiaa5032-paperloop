@@ -13,8 +13,10 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 
 import {
+  CHECKPOINT_FILE_NAME,
   DEFAULT_PAPERLOOP_CONFIG,
   DEFAULT_RSI_CONFIG,
+  STATE_SCHEMA_VERSION,
   SUBAGENT_NAMES,
   defaultSubagentConfig,
 } from "../lib/constants.js";
@@ -33,6 +35,17 @@ await writeJson(
   path.join(root, "configs_ro", "v0", "paperloop.json"),
   DEFAULT_PAPERLOOP_CONFIG,
 );
+await writeJson(path.join(root, "configs_rw", "v0", CHECKPOINT_FILE_NAME), {
+  schemaVersion: STATE_SCHEMA_VERSION,
+  version: 0,
+  parent: -1,
+  kind: "seed",
+  sessionId: "",
+  trainingLoss: null,
+  validationLoss: null,
+  note: "The seed parameters.",
+  at: "2026-01-01T00:00:00.000Z",
+});
 for (const name of SUBAGENT_NAMES) {
   const config = defaultSubagentConfig(name);
   const directory = path.join(root, "configs_rw", "v0", name);
@@ -55,6 +68,7 @@ await fs.writeFile(
     "- `configs_ro/v0/rsi.json` holds the policy, time limits, and evaluation targets.",
     "- `configs_ro/v0/paperloop.json` holds the language, provider, audit, and report settings.",
     "- `configs_rw/v0/<subagent>/` holds the first read-write revision of each subagent.",
+    "- `configs_rw/v0/CHECKPOINT.json` records the seed parameters and their losses.",
     "",
     "Regenerate it with `npm run seed` after a deliberate change to the defaults.",
     "",

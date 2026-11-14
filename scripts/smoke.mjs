@@ -53,7 +53,7 @@ const ctx = {
 assert.equal(name, "dsh-aiaa5032-paperloop");
 assert.ok(inject.includes("tools"));
 apply(ctx, { appDataRoot: path.join(base, "app-data") });
-assert.equal(tools.size, 5);
+assert.equal(tools.size, 8);
 for (const definition of tools.values()) {
   assert.equal(definition.parameters.type, "object");
   const rendered = definition.output.render({}, {});
@@ -75,9 +75,27 @@ assert.equal(backward.asked, false);
 assert.deepEqual(backward.pending, []);
 assert.match(backward.message, /No pending/);
 
+for (const splitTool of ["paperloop_validate", "paperloop_test"]) {
+  const pass = await call(tools.get(splitTool), { papers: [] });
+  assert.equal(pass.asked, true);
+  assert.match(pass.message, /PDF/);
+}
+
 const forwardOne = await call(tools.get("paperloop_forward"), { papers: [paper] });
 assert.equal(forwardOne.sessions.length, 1);
 assert.equal(forwardOne.sessions[0].paper.endsWith("paper.pdf"), true);
+
+const validation = await call(tools.get("paperloop_validate"), { papers: [paper] });
+assert.equal(validation.sessions.length, 1);
+assert.equal(validation.report.decision, "baseline");
+
+const test = await call(tools.get("paperloop_test"), { papers: [paper] });
+assert.equal(test.sessions.length, 1);
+assert.equal(test.report.verdict, "baseline");
+
+const feedback = await call(tools.get("paperloop_feedback"), { items: [] });
+assert.equal(feedback.asked, true);
+assert.match(feedback.message, /--feedback/);
 
 console.log(
   `PaperLoop smoke test passed: ${tools.size} tools, workspace ${base}, ` +

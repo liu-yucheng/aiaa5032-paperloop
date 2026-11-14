@@ -95,7 +95,7 @@ window.__ModuleLoader__.load({
       }
       .dshpl-path {
         overflow-wrap: anywhere;
-        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        font-family: "Cascadia Mono", ui-monospace, monospace;
         font-size: 12px;
       }
       .dshpl-note {
