@@ -11,6 +11,7 @@ import {
   DEFAULT_RSI_CONFIG,
   DEFAULT_STAGE_TIME_LIMITS,
   FORWARD_STAGE_IDS,
+  SPLIT_COMMAND,
   STAGE_BY_ID,
   STAGE_IDS,
   STATE_SCHEMA_VERSION,
@@ -60,6 +61,27 @@ import {
   resetAppData,
   seedFileCount,
 } from "./seed.js";
+import {
+  appendFeedback,
+  appendTestReport,
+  appendValidationReport,
+  baselineLoss,
+  bestCheckpoint,
+  computeLoss,
+  decideTestVerdict,
+  decideValidation,
+  ensureSeedCheckpoint,
+  listCheckpoints,
+  lossBeforeVersion,
+  meanLoss,
+  readFeedbackRecords,
+  readLossRecord,
+  readSplitLosses,
+  recordValidationLoss,
+  rollbackParameters,
+  writeGradientCheckpoint,
+  writeLossRecord,
+} from "./optimizer.js";
 import { renderAppReadme, renderSubagentConfigMarkdown } from "./prompts.js";
 import { PaperLoopRunner, createRunState, readRunState, saveRunState } from "./runner.js";
 import { inspectArtifacts, runAudit } from "./audit.js";
@@ -67,20 +89,31 @@ import { STAGE_TIME_LIMIT_SETTINGS } from "./timeLimits.js";
 import type {
   AuditResult,
   BackwardOptions,
+  FeedbackItem,
+  FeedbackOptions,
+  FeedbackResult,
+  FeedbackSessionResult,
   BackwardResult,
   BackwardSessionResult,
   ConfigResult,
   ForwardOptions,
   ForwardResult,
   ForwardSessionResult,
+  LossRecord,
   PendingEvolution,
   RunState,
   SettingsInfo,
   SessionRecord,
+  Split,
   StageId,
   StageRecord,
   StatusResult,
   SubagentName,
+  TestReport,
+  TestResult,
+  TrainingState,
+  ValidationReport,
+  ValidationResult,
 } from "./types.js";
 
 interface StoredInput {
@@ -93,6 +126,15 @@ interface StoredInput {
   readonly workspace: string;
   readonly language: string;
   readonly createdAt: string;
+}
+
+/** The raw result of one split before the caller builds a report. */
+interface SplitRun {
+  readonly asked: boolean;
+  readonly appDataPath: string;
+  readonly sessions: readonly ForwardSessionResult[];
+  readonly loss: number | null;
+  readonly configVersion: number;
 }
 
 export class PaperLoopService {
@@ -110,46 +152,134 @@ export class PaperLoopService {
     this.readTimeLimits = readTimeLimits;
   }
 
-  /** Run stages 1 to 6 for each paper PDF. */
+  /** Run the training split: stages 1 to 6, one loss, and one gradient. */
   async forward(
     agent: Agent,
     options: ForwardOptions,
     signal: AbortSignal,
   ): Promise<ForwardResult> {
-    const base = await this.requireBaseDirectory(agent);
-    const appData = await this.resolveAppDataPath(base, options.appData);
-    const papers = options.papers.map((paper) => paper.trim()).filter((paper) => paper !== "");
-    if (papers.length === 0) {
+    const pass = await this.runSplit(agent, options, "train", signal);
+    if (pass.asked) {
       return {
         asked: true,
-        appData: toPromptPath(appData),
+        appData: toPromptPath(pass.appDataPath),
+        split: "train",
         sessions: [],
-        message:
-          "PaperLoop forward needs one or more paper PDF files. " +
-          "Run `/paperloop forward <paper.pdf> [...]` with the file paths. " +
-          "Send no paper file to exit without a change.",
+        loss: null,
+        message: noPaperMessage("train"),
       };
     }
-    await ensureAppDataSeed(appData);
-    const layoutRoot = await this.baseLayout(appData, base);
-    await this.ensureDirectories(layoutRoot);
-    const rsi = (await loadRsiConfig(layoutRoot)).value;
-    const paperloop = (await loadPaperLoopConfig(layoutRoot)).value;
-
-    const sessions: ForwardSessionResult[] = [];
-    for (const paperInput of papers) {
-      sessions.push(
-        await this.forwardOne(agent, base, appData, layoutRoot, paperInput, options, signal, rsi),
-      );
-    }
-    const completed = sessions.filter((session) => session.status === "ok").length;
+    const completed = pass.sessions.filter((session) => session.status === "ok").length;
     return {
       asked: false,
-      appData: toPromptPath(appData),
-      sessions,
+      appData: toPromptPath(pass.appDataPath),
+      split: "train",
+      sessions: pass.sessions,
+      loss: pass.loss,
       message:
-        `The forward pass finished ${completed} of ${sessions.length} session(s). ` +
-        "Each pending evaluation and evolution plan is recorded in the app data.",
+        `The training pass finished ${completed} of ${pass.sessions.length} session(s). ` +
+        `Each loss is in ${toPromptPath(pass.appDataPath)}/evals/pending. ` +
+        `Each gradient is in ${toPromptPath(pass.appDataPath)}/evolutions/pending.`,
+    };
+  }
+
+  /**
+   * Run the validation split and keep or roll back the parameters.
+   *
+   * The pass writes no gradient. The plugin compares the mean validation loss
+   * against the best validation loss in the checkpoint history. A loss that is
+   * worse than the best loss by more than the tolerance triggers a rollback to
+   * the best version, as a new version number.
+   */
+  async validate(
+    agent: Agent,
+    options: ForwardOptions,
+    signal: AbortSignal,
+  ): Promise<ValidationResult> {
+    const pass = await this.runSplit(agent, options, "validation", signal);
+    if (pass.asked) {
+      return {
+        asked: true,
+        appData: toPromptPath(pass.appDataPath),
+        sessions: [],
+        loss: null,
+        message: noPaperMessage("validation"),
+      };
+    }
+    const best = bestCheckpoint(await listCheckpoints(pass.appDataPath));
+    const decision = decideValidation(pass.loss, best?.validationLoss ?? null);
+    if (pass.loss !== null) {
+      await recordValidationLoss(pass.appDataPath, pass.configVersion, pass.loss);
+    }
+    let report: ValidationReport = {
+      at: new Date().toISOString(),
+      configVersion: pass.configVersion,
+      runLoss: pass.loss,
+      bestVersion: best?.version ?? null,
+      bestLoss: best?.validationLoss ?? null,
+      decision,
+      rolledBackTo: null,
+      sessionIds: pass.sessions.map((session) => session.sessionId),
+    };
+    if (decision === "rollback" && best !== undefined) {
+      const version = await rollbackParameters(pass.appDataPath, best.version, "validation");
+      report = { ...report, rolledBackTo: version };
+    }
+    await appendValidationReport(pass.appDataPath, report);
+    return {
+      asked: false,
+      appData: toPromptPath(pass.appDataPath),
+      sessions: pass.sessions,
+      loss: pass.loss,
+      report,
+      message: validationMessage(pass, report),
+    };
+  }
+
+  /**
+   * Run the test split and report whether the current parameters improved.
+   *
+   * The pass writes no gradient and changes no parameter. The report compares
+   * the mean test loss against every earlier parameters version.
+   */
+  async test(
+    agent: Agent,
+    options: ForwardOptions,
+    signal: AbortSignal,
+  ): Promise<TestResult> {
+    const pass = await this.runSplit(agent, options, "test", signal);
+    if (pass.asked) {
+      return {
+        asked: true,
+        appData: toPromptPath(pass.appDataPath),
+        sessions: [],
+        loss: null,
+        message: noPaperMessage("test"),
+      };
+    }
+    const sessionIds = pass.sessions.map((session) => session.sessionId);
+    const known = new Set(sessionIds);
+    const earlier = (await readSplitLosses(pass.appDataPath, "test")).filter(
+      (record) => !known.has(record.sessionId),
+    );
+    const previousLoss = lossBeforeVersion(earlier, pass.configVersion);
+    const report: TestReport = {
+      at: new Date().toISOString(),
+      configVersion: pass.configVersion,
+      runLoss: pass.loss,
+      previousLoss,
+      baselineLoss: baselineLoss(earlier),
+      verdict: decideTestVerdict(pass.loss, previousLoss),
+      sessionIds,
+    };
+    await appendTestReport(pass.appDataPath, report);
+    return {
+      asked: false,
+      appData: toPromptPath(pass.appDataPath),
+      sessions: pass.sessions,
+      loss: pass.loss,
+      report,
+      message: testMessage(pass, report),
     };
   }
 
@@ -201,22 +331,68 @@ export class PaperLoopService {
     };
   }
 
+  /**
+   * Inject human feedback into pending sessions and re-plan their gradients.
+   *
+   * The pass appends each feedback record to the evaluation directory and
+   * re-runs the evaluator with the feedback in its prompt. The plugin then
+   * rewrites the plan in `evolutions/pending`. The pass changes no parameter.
+   */
+  async feedback(
+    agent: Agent,
+    options: FeedbackOptions,
+    signal: AbortSignal,
+  ): Promise<FeedbackResult> {
+    const base = await this.requireBaseDirectory(agent);
+    const appData = await this.resolveAppDataPath(base, options.appData);
+    const items = options.items.filter(
+      (item) => item.sessionId.trim() !== "" && item.feedback.trim() !== "",
+    );
+    if (items.length === 0) {
+      return {
+        asked: true,
+        appData: toPromptPath(appData),
+        sessions: [],
+        loss: null,
+        message: noFeedbackMessage(appData),
+      };
+    }
+    const sessions: FeedbackSessionResult[] = [];
+    for (const item of items) {
+      sessions.push(await this.feedbackOne(agent, base, appData, item, signal));
+    }
+    const changed = sessions.filter((session) => session.status === "ok").length;
+    return {
+      asked: false,
+      appData: toPromptPath(appData),
+      sessions,
+      loss: meanLoss(sessions.map((session) => session.loss)),
+      message:
+        `The feedback pass rewrote ${changed} of ${sessions.length} pending plan(s) in ` +
+        `${toPromptPath(appData)}/evolutions/pending. ` +
+        "The pass changed no parameters version.",
+    };
+  }
+
   /** Report the pending evolutions and the latest session. */
   async status(agent: Agent, appDataInput: string): Promise<StatusResult> {
     const base = await this.requireBaseDirectory(agent);
     const appData = await this.resolveAppDataPath(base, appDataInput);
     const pending = await this.listPendingEvolutions(appData);
     const lastSession = await this.lastSession(appData);
+    const training = await this.trainingState(appData);
     const message =
       lastSession === undefined
-        ? "No PaperLoop session exists yet. Run `/paperloop forward` with a paper PDF."
-        : `The last session is ${lastSession.sessionId} with status ${lastSession.status}. ` +
+        ? "No PaperLoop session exists yet. Run `/paperloop_forward` with a paper PDF."
+        : `The parameters are at v${training.configVersion}. ` +
+          `The last session is ${lastSession.sessionId} with status ${lastSession.status}. ` +
           `${pending.length} evolution plan(s) wait for a backward pass.`;
     return {
       appData: toPromptPath(appData),
       workspace: toPromptPath(base),
       pendingEvolutions: pending,
       lastSession,
+      training,
       message,
     };
   }
@@ -382,13 +558,59 @@ export class PaperLoopService {
     await clearAppData(this.configuredAppData());
   }
 
-  private async forwardOne(
+  /** Run one split on every paper and return the mean loss. */
+  private async runSplit(
+    agent: Agent,
+    options: ForwardOptions,
+    split: Split,
+    signal: AbortSignal,
+  ): Promise<SplitRun> {
+    const base = await this.requireBaseDirectory(agent);
+    const appDataPath = await this.resolveAppDataPath(base, options.appData);
+    const papers = options.papers.map((paper) => paper.trim()).filter((paper) => paper !== "");
+    if (papers.length === 0) {
+      return { asked: true, appDataPath, sessions: [], loss: null, configVersion: 0 };
+    }
+    await ensureAppDataSeed(appDataPath);
+    const layoutRoot = await this.baseLayout(appDataPath, base);
+    await this.ensureDirectories(layoutRoot);
+    const rsi = (await loadRsiConfig(layoutRoot)).value;
+
+    const sessions: ForwardSessionResult[] = [];
+    for (const paperInput of papers) {
+      sessions.push(
+        await this.runSplitOne(
+          agent,
+          base,
+          appDataPath,
+          layoutRoot,
+          paperInput,
+          options,
+          split,
+          signal,
+          rsi,
+        ),
+      );
+    }
+    const configVersion = Math.max(0, await latestVersion(layoutRoot.configsReadWrite));
+    return {
+      asked: false,
+      appDataPath,
+      sessions,
+      loss: meanLoss(sessions.map((session) => session.loss)),
+      configVersion,
+    };
+  }
+
+  /** Run one split on one paper. */
+  private async runSplitOne(
     agent: Agent,
     base: string,
-    appData: string,
+    appDataPath: string,
     layoutRoot: PaperLoopLayout,
     paperInput: string,
     options: ForwardOptions,
+    split: Split,
     signal: AbortSignal,
     rsi: Awaited<ReturnType<typeof loadRsiConfig>>["value"],
   ): Promise<ForwardSessionResult> {
@@ -397,17 +619,18 @@ export class PaperLoopService {
     try {
       source = await this.requirePaper(paperInput, base);
     } catch (error) {
-      return failedForward(paperInput, appData, errorMessage(error));
+      return failedPass(paperInput, appDataPath, errorMessage(error));
     }
     const paperFileName = path.basename(source);
     const topic = path.basename(source, path.extname(source));
     const subWorkspace = await uniquePath(path.join(base, topic));
-    const sessionId = await this.uniqueSessionId(appData, topic);
+    const sessionId = await this.uniqueSessionId(appDataPath, topic);
     const layout = buildLayout(
-      appData,
+      appDataPath,
       subWorkspace,
       layoutRoot.configsReadOnlyVersion,
       sessionId,
+      split,
     );
     await this.ensureDirectories(layout);
 
@@ -439,7 +662,7 @@ export class PaperLoopService {
       paperFileName,
     );
     await saveRunState(layout, state);
-    await this.writeSessionRecord(layout, state, "The forward pass started.");
+    await this.writeSessionRecord(layout, state, `The ${split} pass started.`);
 
     try {
       const runner = new PaperLoopRunner({
@@ -458,13 +681,14 @@ export class PaperLoopService {
       state.status = result.status;
       await saveRunState(layout, state);
       const audit = await this.tryAudit(layout, rsi, paperloop, state);
+      const loss = await this.recordLoss(layout, state, split);
       await this.writeSessionRecord(
         layout,
         state,
         audit === undefined ? result.summary : `${result.summary} ${audit.message}`,
       );
-      if (state.status === "ok") {
-        await this.publishEvolution(layout, state, topic);
+      if (split === "train" && state.status === "ok") {
+        await this.publishEvolution(layout, state, topic, loss);
       }
       return {
         paper: toPromptPath(target),
@@ -472,7 +696,9 @@ export class PaperLoopService {
         workspace: toPromptPath(subWorkspace),
         status: state.status,
         evaluationDirectory: toPromptPath(layout.evaluationDirectory),
-        evolutionDirectory: toPromptPath(layout.evolutionDirectory),
+        evolutionDirectory:
+          split === "train" ? toPromptPath(layout.evolutionDirectory) : "",
+        loss,
         stages: STAGE_IDS.map((id) => state.stages[id]),
         summary: result.summary,
         error: "",
@@ -488,9 +714,152 @@ export class PaperLoopService {
         workspace: toPromptPath(subWorkspace),
         status: "failed",
         evaluationDirectory: toPromptPath(layout.evaluationDirectory),
-        evolutionDirectory: toPromptPath(layout.evolutionDirectory),
+        evolutionDirectory: "",
+        loss: null,
         stages: STAGE_IDS.map((id) => state.stages[id]),
-        summary: "The forward pass stopped with an error.",
+        summary: `The ${split} pass stopped with an error.`,
+        error: errorMessage(error),
+      };
+    }
+  }
+
+  /** Reduce the evaluation record to one scalar loss and write it. */
+  private async recordLoss(
+    layout: PaperLoopLayout,
+    state: RunState,
+    split: Split,
+  ): Promise<number | null> {
+    const value = await readJsonFile<unknown>(
+      path.join(layout.evaluationDirectory, "evals.json"),
+    );
+    if (value === undefined) {
+      state.notes.push("The evaluation record is absent, so the pass has no loss.");
+      await saveRunState(layout, state);
+      return null;
+    }
+    const computation = computeLoss(value);
+    const record: LossRecord = {
+      schemaVersion: STATE_SCHEMA_VERSION,
+      sessionId: layout.sessionId,
+      split,
+      configVersion: state.configVersion,
+      loss: computation.loss,
+      scoredStages: computation.scoredStages,
+      unsupportedStages: computation.unsupportedStages,
+      at: new Date().toISOString(),
+    };
+    await writeLossRecord(layout.evaluationDirectory, record);
+    return record.loss;
+  }
+
+  /**
+   * Append one feedback record and re-run the evaluator for one session.
+   *
+   * The evaluator reads `feedback.json` in its prompt. The stage is valid only
+   * when the new gradient names every feedback identifier. The loss is
+   * recomputed from the new evaluation record, and the plan is republished.
+   */
+  private async feedbackOne(
+    agent: Agent,
+    base: string,
+    appData: string,
+    item: FeedbackItem,
+    signal: AbortSignal,
+  ): Promise<FeedbackSessionResult> {
+    const sessionId = item.sessionId.trim();
+    const text = item.feedback.trim();
+    const evaluationDirectory = path.join(appData, "evals", "pending", sessionId);
+    try {
+      if (!(await pathExists(path.join(evaluationDirectory, "evals.json")))) {
+        throw new PaperLoopError(
+          "INVALID_ARGUMENT",
+          `No pending evaluation record exists for ${sessionId}. ` +
+            "Run a training pass first, then send the feedback.",
+        );
+      }
+      const version = await latestVersion(path.join(appData, "configs_ro"));
+      const probe = buildLayout(appData, base, version, sessionId, "train");
+      const state = await readRunState(probe);
+      if (state === undefined) {
+        throw new PaperLoopError(
+          "NOT_INITIALIZED",
+          `The session state is absent: ${probe.currentRunFile}`,
+        );
+      }
+      const layout =
+        samePath(state.workspace, probe.workspace)
+          ? probe
+          : buildLayout(appData, state.workspace, version, sessionId, "train");
+      const rsi = (await loadRsiConfig(layout)).value;
+      if (!rsi.self_evaluation_enabled) {
+        throw new PaperLoopError(
+          "SELF_EVALUATION_DISABLED",
+          "Human feedback needs the evaluator. Enable self-evaluation first.",
+        );
+      }
+      const paperloop = (await loadPaperLoopConfig(layout)).value;
+      const record = await appendFeedback(layout.evaluationDirectory, sessionId, text);
+      const feedback = await readFeedbackRecords(layout.evaluationDirectory);
+      state.notes.push(`Human feedback ${record.id} was recorded for ${sessionId}.`);
+      state.status = "running";
+      state.stages["self_eval"] = emptyRecord("self_eval");
+      await saveRunState(layout, state);
+      const runner = new PaperLoopRunner({
+        ctx: this.ctx,
+        agent,
+        layout,
+        rsi,
+        paperloop,
+        state,
+        signal,
+        force: true,
+        timeLimitOverrides: this.readTimeLimits(),
+        feedback,
+      });
+      const result = await runner.run([STAGE_BY_ID["self_eval"]]);
+      const evaluationPath = toPromptPath(layout.evaluationDirectory);
+      if (result.status !== "ok") {
+        state.status = result.status === "blocked" ? "blocked" : "failed";
+        await saveRunState(layout, state);
+        return {
+          sessionId,
+          status: state.status,
+          feedbackId: record.id,
+          loss: null,
+          evaluationDirectory: evaluationPath,
+          evolutionDirectory: toPromptPath(layout.evolutionDirectory),
+          summary: result.summary,
+          error: result.stages.find((stage) => stage.error !== "")?.error ?? "",
+        };
+      }
+      const loss = await this.recordLoss(layout, state, "train");
+      state.status = "ok";
+      await saveRunState(layout, state);
+      await this.publishEvolution(layout, state, state.topic, loss);
+      await this.writeSessionRecord(
+        layout,
+        state,
+        `The feedback pass added ${record.id} and rewrote the pending plan.`,
+      );
+      return {
+        sessionId,
+        status: "ok",
+        feedbackId: record.id,
+        loss,
+        evaluationDirectory: evaluationPath,
+        evolutionDirectory: toPromptPath(layout.evolutionDirectory),
+        summary: result.summary,
+        error: "",
+      };
+    } catch (error) {
+      return {
+        sessionId,
+        status: "failed",
+        feedbackId: "",
+        loss: null,
+        evaluationDirectory: toPromptPath(evaluationDirectory),
+        evolutionDirectory: "",
+        summary: "The feedback pass stopped with an error.",
         error: errorMessage(error),
       };
     }
@@ -531,6 +900,7 @@ export class PaperLoopService {
           `The session state is absent: ${layout.currentRunFile}`,
         );
       }
+      const parentVersion = state.configVersion;
       state.status = "running";
       state.stages["self_evolve"] = emptyRecord("self_evolve");
       await saveRunState(layout, state);
@@ -556,7 +926,15 @@ export class PaperLoopService {
           error: result.stages.find((stage) => stage.error !== "")?.error ?? "",
         };
       }
+      const trainingLoss = (await readLossRecord(layout.evaluationDirectory))?.loss ?? null;
       const configVersion = Math.max(0, await latestVersion(layout.configsReadWrite));
+      await writeGradientCheckpoint(
+        layout.appData,
+        configVersion,
+        parentVersion,
+        item.sessionId,
+        trainingLoss,
+      );
       state.configVersion = configVersion;
       state.status = "ok";
       const appliedEvaluation = path.join(layout.evalsApplied, item.sessionId);
@@ -587,10 +965,28 @@ export class PaperLoopService {
     }
   }
 
+  /** Read the parameters versions and the latest loss of each split. */
+  private async trainingState(appData: string): Promise<TrainingState> {
+    const checkpoints = await listCheckpoints(appData);
+    const best = bestCheckpoint(checkpoints);
+    return {
+      configVersion: Math.max(0, await latestVersion(path.join(appData, "configs_rw"))),
+      checkpoints,
+      bestVersion: best?.version ?? null,
+      bestValidationLoss: best?.validationLoss ?? null,
+      lastLoss: {
+        train: latestLoss(await readSplitLosses(appData, "train")),
+        validation: latestLoss(await readSplitLosses(appData, "validation")),
+        test: latestLoss(await readSplitLosses(appData, "test")),
+      },
+    };
+  }
+
   private async publishEvolution(
     layout: PaperLoopLayout,
     state: RunState,
     topic: string,
+    loss: number | null,
   ): Promise<void> {
     const gradient = await readJsonFile<Record<string, unknown>>(
       path.join(layout.evaluationDirectory, "gradient.json"),
@@ -606,6 +1002,8 @@ export class PaperLoopService {
       paper: state.paper,
       workspace: state.workspace,
       evaluationDirectory: layout.evaluationDirectory,
+      baseVersion: state.configVersion,
+      loss,
       createdAt: new Date().toISOString(),
       plan: gradient,
     });
@@ -881,12 +1279,15 @@ export class PaperLoopService {
   }
 
   private async uniqueSessionId(appData: string, topic: string): Promise<string> {
-    const base = `_${timestamp()}_${slug(topic)}`;
+    const base = `${timestamp()}_${slug(topic)}`;
     let candidate = base;
     let index = 2;
     while (
       (await pathExists(path.join(appData, "sessions", candidate))) ||
-      (await pathExists(path.join(appData, "evals", "pending", candidate)))
+      (await pathExists(path.join(appData, "evals", "pending", candidate))) ||
+      (await pathExists(path.join(appData, "evals", "applied", candidate))) ||
+      (await pathExists(path.join(appData, "evals", "validated", candidate))) ||
+      (await pathExists(path.join(appData, "evals", "tested", candidate)))
     ) {
       candidate = `${base}-${index}`;
       index += 1;
@@ -911,6 +1312,8 @@ export class PaperLoopService {
       layout.evals,
       layout.evalsPending,
       layout.evalsApplied,
+      layout.evalsValidated,
+      layout.evalsTested,
       layout.evolutions,
       layout.evolutionsPending,
       layout.evolutionsApplied,
@@ -931,8 +1334,10 @@ export class PaperLoopService {
       layout.innovationReport,
       layout.innovationMedia,
       layout.evaluationDirectory,
-      layout.evolutionDirectory,
     ];
+    if (layout.split === "train") {
+      directories.push(layout.evolutionDirectory);
+    }
     for (const directory of directories) {
       await ensureDir(directory);
     }
@@ -955,6 +1360,7 @@ export class PaperLoopService {
         ),
       );
     }
+    await ensureSeedCheckpoint(layout.appData);
     const configVersion = Math.max(0, await latestVersion(layout.configsReadWrite));
     const revision = path.join(layout.configsReadWrite, `v${configVersion}`);
     for (const name of SUBAGENT_NAMES) {
@@ -1043,7 +1449,17 @@ function emptyRecord(id: StageId): StageRecord {
   };
 }
 
-function failedForward(paper: string, appData: string, error: string): ForwardSessionResult {
+/** The message of a feedback request without a session and a text. */
+function noFeedbackMessage(appData: string): string {
+  return (
+    "PaperLoop feedback needs at least one session and one feedback text. " +
+    "Send `/paperloop_feedback --session=<session_id> --feedback=<text>`. " +
+    `Pending sessions are in ${toPromptPath(appData)}/evals/pending. ` +
+    "Send no option to exit without a change."
+  );
+}
+
+function failedPass(paper: string, appData: string, error: string): ForwardSessionResult {
   return {
     paper,
     sessionId: "",
@@ -1051,10 +1467,77 @@ function failedForward(paper: string, appData: string, error: string): ForwardSe
     status: "failed",
     evaluationDirectory: "",
     evolutionDirectory: "",
+    loss: null,
     stages: [],
     summary: "The plugin rejected the paper before the pass.",
     error,
   };
+}
+
+/** Return the message that asks for the paper files of one split. */
+function noPaperMessage(split: Split): string {
+  const name = split === "train" ? "forward" : split === "validation" ? "validate" : "test";
+  return (
+    `PaperLoop ${name} needs one or more paper PDF files. ` +
+    `Run \`${SPLIT_COMMAND[split]} <paper.pdf> [...]\` with the file paths. ` +
+    "Send no paper file to exit without a change."
+  );
+}
+
+/** Return the loss of the newest record. */
+function latestLoss(records: readonly LossRecord[]): number | null {
+  if (records.length === 0) {
+    return null;
+  }
+  return records[records.length - 1].loss;
+}
+
+/** Return the message of one validation pass. */
+function validationMessage(pass: SplitRun, report: ValidationReport): string {
+  const loss = formatLoss(report.runLoss);
+  const scored = `${pass.sessions.length} paper(s) with mean loss ${loss}`;
+  if (report.decision === "rollback") {
+    return (
+      `The validation pass scored ${scored}. ` +
+      `The best validation loss is ${formatLoss(report.bestLoss)} at v${report.bestVersion}. ` +
+      `The plugin rolled the parameters back to a new version v${report.rolledBackTo}.`
+    );
+  }
+  if (report.decision === "baseline") {
+    return (
+      `The validation pass scored ${scored}. ` +
+      `This version is the first scored version, so the plugin keeps it.`
+    );
+  }
+  return (
+    `The validation pass scored ${scored}. ` +
+    `The best validation loss stays ${formatLoss(report.bestLoss)} at v${report.bestVersion}. ` +
+    `The plugin keeps the parameters at v${report.configVersion}.`
+  );
+}
+
+/** Return the message of one test pass. */
+function testMessage(pass: SplitRun, report: TestReport): string {
+  const scored = `${pass.sessions.length} paper(s) with mean loss ${formatLoss(report.runLoss)}`;
+  if (report.verdict === "baseline") {
+    return (
+      `The test pass scored ${scored}. ` +
+      "No earlier version has a test loss, so this pass sets the baseline."
+    );
+  }
+  const comparison = `Earlier versions scored ${formatLoss(report.previousLoss)}.`;
+  const verdict =
+    report.verdict === "improved"
+      ? "The test loss improved."
+      : report.verdict === "regressed"
+        ? "The test loss regressed."
+        : "The test loss did not change beyond the tolerance.";
+  return `The test pass scored ${scored}. ${comparison} ${verdict}`;
+}
+
+/** Format a loss for a message. */
+function formatLoss(value: number | null): string {
+  return value === null ? "no loss" : value.toFixed(4);
 }
 
 function proposedChanges(plan: Record<string, unknown>): string[] {

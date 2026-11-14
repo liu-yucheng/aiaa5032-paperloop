@@ -1,7 +1,9 @@
+import type { Split } from "./types.js";
 /** The resolved paths of one paper sub-workspace and one session. */
 export interface PaperLoopLayout {
     readonly appData: string;
     readonly workspace: string;
+    readonly split: Split;
     readonly sessionId: string;
     readonly inputFile: string;
     readonly sessionFile: string;
@@ -14,6 +16,8 @@ export interface PaperLoopLayout {
     readonly evals: string;
     readonly evalsPending: string;
     readonly evalsApplied: string;
+    readonly evalsValidated: string;
+    readonly evalsTested: string;
     readonly evolutions: string;
     readonly evolutionsPending: string;
     readonly evolutionsApplied: string;
@@ -59,7 +63,7 @@ export declare function defaultAppData(): string;
  * A version of 0 or higher selects `configs_ro/v<N>/`. A negative version
  * selects the legacy `configs_ro/` root.
  */
-export declare function buildLayout(appData: string, workspace: string, configsReadOnlyVersion?: number, sessionId?: string): PaperLoopLayout;
+export declare function buildLayout(appData: string, workspace: string, configsReadOnlyVersion?: number, sessionId?: string, split?: Split): PaperLoopLayout;
 /** Reject a relative path that can escape its base directory. */
 export declare function assertSafeRelativePath(relativePath: string): string;
 /** Join a safe relative path to a base path and verify the result. */

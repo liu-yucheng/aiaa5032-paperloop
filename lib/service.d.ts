@@ -1,14 +1,38 @@
 import type { Agent, PluginContext } from "./dsh.js";
-import type { AuditResult, BackwardOptions, BackwardResult, ConfigResult, ForwardOptions, ForwardResult, SettingsInfo, StageId, StatusResult } from "./types.js";
+import type { AuditResult, BackwardOptions, FeedbackOptions, FeedbackResult, BackwardResult, ConfigResult, ForwardOptions, ForwardResult, SettingsInfo, StageId, StatusResult, TestResult, ValidationResult } from "./types.js";
 export declare class PaperLoopService {
     private readonly ctx;
     private readonly readConfiguredRoot;
     private readonly readTimeLimits;
     constructor(ctx: PluginContext, readConfiguredRoot?: () => string, readTimeLimits?: () => Partial<Record<StageId, number>>);
-    /** Run stages 1 to 6 for each paper PDF. */
+    /** Run the training split: stages 1 to 6, one loss, and one gradient. */
     forward(agent: Agent, options: ForwardOptions, signal: AbortSignal): Promise<ForwardResult>;
+    /**
+     * Run the validation split and keep or roll back the parameters.
+     *
+     * The pass writes no gradient. The plugin compares the mean validation loss
+     * against the best validation loss in the checkpoint history. A loss that is
+     * worse than the best loss by more than the tolerance triggers a rollback to
+     * the best version, as a new version number.
+     */
+    validate(agent: Agent, options: ForwardOptions, signal: AbortSignal): Promise<ValidationResult>;
+    /**
+     * Run the test split and report whether the current parameters improved.
+     *
+     * The pass writes no gradient and changes no parameter. The report compares
+     * the mean test loss against every earlier parameters version.
+     */
+    test(agent: Agent, options: ForwardOptions, signal: AbortSignal): Promise<TestResult>;
     /** Apply pending evolution plans with stage 7. */
     backward(agent: Agent, options: BackwardOptions, signal: AbortSignal): Promise<BackwardResult>;
+    /**
+     * Inject human feedback into pending sessions and re-plan their gradients.
+     *
+     * The pass appends each feedback record to the evaluation directory and
+     * re-runs the evaluator with the feedback in its prompt. The plugin then
+     * rewrites the plan in `evolutions/pending`. The pass changes no parameter.
+     */
+    feedback(agent: Agent, options: FeedbackOptions, signal: AbortSignal): Promise<FeedbackResult>;
     /** Report the pending evolutions and the latest session. */
     status(agent: Agent, appDataInput: string): Promise<StatusResult>;
     /** Recompute the deterministic audit of one session. */
@@ -23,8 +47,23 @@ export declare class PaperLoopService {
     resetConfiguredAppData(): Promise<void>;
     /** Delete the configured app-data directory. The next access copies the seed. */
     clearConfiguredAppData(): Promise<void>;
-    private forwardOne;
+    /** Run one split on every paper and return the mean loss. */
+    private runSplit;
+    /** Run one split on one paper. */
+    private runSplitOne;
+    /** Reduce the evaluation record to one scalar loss and write it. */
+    private recordLoss;
+    /**
+     * Append one feedback record and re-run the evaluator for one session.
+     *
+     * The evaluator reads `feedback.json` in its prompt. The stage is valid only
+     * when the new gradient names every feedback identifier. The loss is
+     * recomputed from the new evaluation record, and the plan is republished.
+     */
+    private feedbackOne;
     private backwardOne;
+    /** Read the parameters versions and the latest loss of each split. */
+    private trainingState;
     private publishEvolution;
     private tryAudit;
     private writeSessionRecord;

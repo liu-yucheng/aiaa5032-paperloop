@@ -45,6 +45,7 @@ const navigation = `        <nav class="site-nav" aria-label="Documentation page
           <a href="natural_language_styles.html">Natural language</a>
           <a href="python_code_styles.html">Python</a>
           <a href="typescript_code_styles.html">TypeScript</a>
+          <a href="fonts.html">Fonts</a>
         </nav>`;
 
 /**
@@ -62,12 +63,15 @@ function page(title, source, body) {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${title} | PaperLoop</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="docs.css" />
   </head>
   <body>
     <header class="site-header">
       <div class="site-header__inner">
-        <a class="site-title" href="index.html">PaperLoop documentation</a>
+        <a class="site-title" href="index.html"
+          ><img src="logo-lockup.svg" alt="PaperLoop documentation"
+        /></a>
 ${navigation}
       </div>
     </header>
@@ -143,15 +147,24 @@ async function rewriteNavigationLinks() {
   const targets = stylePages.map((entry) => entry.output).concat(
     "contract.html",
     "changelog.html",
+    "fonts.html",
   );
   for (const file of await htmlFiles(docsDirectory)) {
     const relative = path.relative(docsDirectory, file);
     const depth = relative.split(path.sep).length - 1;
+    const prefix = "../".repeat(depth);
+    let html = await readFile(file, "utf8");
+    if (!html.includes('rel="icon"')) {
+      html = html.replace(
+        "</head>",
+        `    <link rel="icon" href="${prefix}favicon.svg" type="image/svg+xml" />
+  </head>`,
+      );
+      await writeFile(file, html, "utf8");
+    }
     if (depth === 0) {
       continue;
     }
-    const prefix = "../".repeat(depth);
-    let html = await readFile(file, "utf8");
     for (const target of targets) {
       html = html.split(`href="${target}"`).join(`href="${prefix}${target}"`);
     }
@@ -162,7 +175,13 @@ async function rewriteNavigationLinks() {
 await mkdir(docsDirectory, { recursive: true });
 await copyAsset("contract.html");
 await copyAsset("changelog.html");
+await copyAsset("fonts.html");
 await copyAsset("docs.css");
+await copyAsset("logo.svg");
+await copyAsset("logo-lockup.svg");
+await copyAsset("favicon.svg");
+await copyAsset("self-improvement-loop.svg");
+await copyAsset("subagent-stage-map.svg");
 for (const entry of stylePages) {
   await renderStyle(entry);
 }

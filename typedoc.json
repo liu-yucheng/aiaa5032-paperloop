@@ -6,6 +6,7 @@
   "out": "docs",
   "readme": "typedoc-readme.md",
   "includeVersion": true,
+  "customCss": ["docs-src/api-fonts.css"],
   "excludePrivate": true,
   "excludeInternal": true,
   "excludeExternals": true,
@@ -18,6 +19,7 @@
     "Changelog": "changelog.html",
     "Natural language styles": "natural_language_styles.html",
     "Python code styles": "python_code_styles.html",
-    "TypeScript code styles": "typescript_code_styles.html"
+    "TypeScript code styles": "typescript_code_styles.html",
+    "Font regulation": "fonts.html"
   }
 }

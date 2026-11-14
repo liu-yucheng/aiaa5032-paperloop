@@ -6,8 +6,10 @@
 import {
   CORE_PROMPT,
   DEFAULT_STAGE_TIME_LIMITS,
+  FEEDBACK_RULES,
   INTEGRITY_RULES,
   NATURAL_LANGUAGE_RULES,
+  LOSS_RULES,
   OUTPUT_CONTRACT,
   PYTHON_STYLE_RULES,
   SCALE_RULES,
@@ -20,10 +22,12 @@ import type { PaperLoopLayout } from "./paths.js";
 import { toPromptPath } from "./paths.js";
 import { formatTimeLimit } from "./timeLimits.js";
 import type {
+  FeedbackRecord,
   Intervention,
   PaperLoopConfig,
   RsiConfig,
   StageDefinition,
+  Split,
   StageRecord,
   SubagentConfig,
   SubagentName,
@@ -44,6 +48,10 @@ export interface StagePromptInput {
   /** Resolved stage time limit, in seconds. */
   readonly timeLimitSeconds: number;
   readonly paper: string;
+  /** The data split of the pass. The split changes no stage contract. */
+  readonly split: Split;
+  /** The human feedback that this pass must address. */
+  readonly feedback: readonly FeedbackRecord[];
   readonly repository: string;
   readonly previousStages: readonly StageRecord[];
   readonly interventions: readonly Intervention[];
@@ -77,12 +85,22 @@ export function renderStagePrompt(input: StagePromptInput): string {
       `- Attempt: ${input.attempt} of ${input.maxAttempts}`,
       `- Stage time limit: ${formatTimeLimit(input.timeLimitSeconds)}`,
       `- Configuration version in use: v${input.configVersion}`,
+      `- Data split: ${input.split}`,
       `- Paper under study: \`${input.paper}\``,
       `- Original repository: ${input.repository === "" ? "not supplied" : `\`${input.repository}\``}`,
       "- The current session workspace is the PaperLoop workspace.",
       `- This paper uses the sub-workspace \`${toPromptPath(input.layout.workspace)}\`.`,
     ]),
   );
+
+  if (stage.id === "self_eval") {
+    parts.push(section("Loss and gradient", [LOSS_RULES]));
+    const feedback = input.feedback;
+    if (feedback.length > 0) {
+      const lines = feedback.map((record) => `- ${record.id} (${record.at}): ${record.text}`);
+      parts.push(section("Human feedback", [...lines, "", FEEDBACK_RULES]));
+    }
+  }
 
   parts.push(section("Paths", pathLines(input)));
   parts.push(section("Required artifacts", artifactLines(input)));
@@ -200,8 +218,8 @@ export function renderAppReadme(
   return [
     "# PaperLoop app data",
     "",
-    "This directory is managed by the `dsh-aiaa5032-paperloop` plugin. Each paper",
-    "session keeps its state in `sessions/<session_id>/state.json`.",
+    "This directory is managed by the `dsh-aiaa5032-paperloop` plugin. The plugin runs a",
+    "training loop, and each paper pass plays the role of one data item.",
     "",
     "## Layout",
     "",
@@ -209,12 +227,32 @@ export function renderAppReadme(
     `- Sessions: \`${toPromptPath(layout.sessions)}\``,
     `- Read-only configuration: \`${toPromptPath(layout.configsReadOnly)}\``,
     `- Read-only configuration version: ${layout.configsReadOnlyVersion}`,
-    `- Versioned configuration: \`${toPromptPath(layout.configsReadWrite)}\``,
-    `- Pending evaluations: \`${toPromptPath(layout.evalsPending)}\``,
-    `- Applied evaluations: \`${toPromptPath(layout.evalsApplied)}\``,
-    `- Pending evolutions: \`${toPromptPath(layout.evolutionsPending)}\``,
-    `- Applied evolutions: \`${toPromptPath(layout.evolutionsApplied)}\``,
+    `- Parameters (read-write configuration): \`${toPromptPath(layout.configsReadWrite)}\``,
+    `- Training losses: \`${toPromptPath(layout.evalsPending)}\``,
+    `- Applied training losses: \`${toPromptPath(layout.evalsApplied)}\``,
+    `- Validation losses: \`${toPromptPath(layout.evalsValidated)}\``,
+    `- Test losses: \`${toPromptPath(layout.evalsTested)}\``,
+    `- Pending gradients: \`${toPromptPath(layout.evolutionsPending)}\``,
+    `- Applied gradients: \`${toPromptPath(layout.evolutionsApplied)}\``,
     `- History: \`${toPromptPath(layout.history)}\``,
+    "",
+    "## Training loop",
+    "",
+    "`/paperloop_forward` is a training forward pass. It writes one `loss.json` per paper to",
+    "`evals/pending/` and one gradient to `evolutions/pending/`.",
+    "",
+    "`/paperloop_backward` applies a gradient. It writes the next parameters version and one",
+    "`CHECKPOINT.json` in `configs_rw/v<N>/`.",
+    "",
+    "`/paperloop_validate` writes one `loss.json` per paper to `evals/validated/` and one",
+    "decision to `evals/validated/decisions.json`. A validation loss that is worse than the",
+    "best validation loss by more than the tolerance copies the best version to a new version.",
+    "",
+    "`/paperloop_test` writes one `loss.json` per paper to `evals/tested/` and one report to",
+    "`evals/tested/reports.json`. It changes no parameter.",
+    "",
+    "`/paperloop_feedback` appends human feedback to `evals/pending/<session>/feedback.json`,",
+    "runs the evaluator again, and rewrites the pending gradient. It changes no parameter.",
     "",
     "## Controls",
     "",
@@ -242,8 +280,11 @@ export function renderAppReadme(
     "",
     "## Commands",
     "",
-    "- Pass one or more papers: `/paperloop forward` or `/paperloop_forward`",
-    "- Apply pending evolutions: `/paperloop backward` or `/paperloop_backward`",
+    "- Train: `/paperloop_forward <paper.pdf ...>`",
+    "- Apply one gradient: `/paperloop_backward [<session_id> ... | --all]`",
+    "- Validate: `/paperloop_validate <paper.pdf ...>`",
+    "- Test: `/paperloop_test <paper.pdf ...>`",
+    "- Inspect: `/paperloop_status`",
     "",
     "## Workspace hygiene",
     "",
