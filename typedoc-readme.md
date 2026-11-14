@@ -6,10 +6,16 @@ through isolated subagents. A backward pass runs the seventh stage.
 
 ## Start here
 
-- **Commands**: `/paperloop forward` and `/paperloop backward`. The shortcuts
-  are `/paperloop_forward` and `/paperloop_backward`.
-- **Tools**: `paperloop_forward`, `paperloop_backward`, `paperloop_status`,
+- **Commands**: `/paperloop forward`, `/paperloop validate`, `/paperloop test`,
+  and `/paperloop backward`, plus `/paperloop feedback`. The shortcuts are
+  `/paperloop_forward`, `/paperloop_validate`, `/paperloop_test`,
+  `/paperloop_backward`, and `/paperloop_feedback`.
+- **Tools**: `paperloop_forward`, `paperloop_validate`, `paperloop_test`,
+  `paperloop_backward`, `paperloop_feedback`, `paperloop_status`,
   `paperloop_audit`, and `paperloop_config`.
+- **Training loop**: `configs_rw/` holds the parameters, one paper is one data
+  item, and the evaluator is the loss function. A loss is the mean of
+  `1 - score / 5` over the five scored stages. The evolver writes the gradient.
 - **Stage order**: `runtime_setup`, `reproduction_code`,
   `reproduction_report`, `innovation_code`, `innovation_report`, `self_eval`,
   and `self_evolve`.
@@ -27,10 +33,12 @@ through isolated subagents. A backward pass runs the seventh stage.
   seconds or less. The main script accepts `--minimal-scale` (default),
   `--reduced-scale` (5 minutes or less), and `--full-scale` (no limit). A human
   user runs the last two flags after the session ends.
-- **Pending directories**: a successful forward pass writes the evaluation to
-  `<app_data>/evals/pending/<session>/` and the evolution plan to
-  `<app_data>/evolutions/pending/<session>/`. A successful backward pass moves
-  both directories to `applied/`.
+- **Loss directories**: a training pass writes the loss to
+  `<app_data>/evals/pending/<session>/` and the gradient to
+  `<app_data>/evolutions/pending/<session>/`. A validation pass writes to
+  `evals/validated/` and appends one decision. A test pass writes to
+  `evals/tested/` and appends one report. A successful backward pass moves both
+  training directories to `applied/`.
 
 ## For AI agents
 

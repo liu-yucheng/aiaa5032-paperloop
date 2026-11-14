@@ -1,16 +1,46 @@
 /** Stable identifiers, defaults, and prompt fragments. */
-import type { InterventionKind, PaperLoopConfig, RsiConfig, ScaleMode, StageDefinition, StageId, SubagentConfig, SubagentName } from "./types.js";
+import type { InterventionKind, PaperLoopConfig, RsiConfig, ScaleMode, Split, StageDefinition, StageId, SubagentConfig, SubagentName } from "./types.js";
 export declare const PLUGIN_NAME = "dsh-aiaa5032-paperloop";
-export declare const PLUGIN_VERSION = "0.6.1";
+export declare const PLUGIN_VERSION = "0.7.0";
 export declare const CONFIG_SCHEMA_VERSION = 2;
 export declare const STATE_SCHEMA_VERSION = 2;
 export declare const DEFAULT_APP_DATA_DIRECTORY = ".dsh-aiaa5032-paperloop";
 export declare const SETTINGS_NAMESPACE = "aiaa5032-paperloop";
 export declare const SETTINGS_ROUTE_PREFIX = "/api/dsh-aiaa5032-paperloop-settings";
-/** The command that starts a forward pass or a backward pass. */
+/** The command that starts any pass of the training loop. */
 export declare const COMMAND_NAME = "paperloop";
 export declare const FORWARD_COMMAND_NAME = "paperloop_forward";
 export declare const BACKWARD_COMMAND_NAME = "paperloop_backward";
+export declare const VALIDATE_COMMAND_NAME = "paperloop_validate";
+export declare const TEST_COMMAND_NAME = "paperloop_test";
+/** The command that injects human feedback into a pending gradient. */
+export declare const FEEDBACK_COMMAND_NAME = "paperloop_feedback";
+/** The three data splits. A training loop names each split by its purpose. */
+export declare const SPLIT_IDS: readonly Split[];
+/** The evaluation directory of each split, relative to `evals/`. */
+export declare const SPLIT_EVAL_DIRECTORY: Readonly<Record<Split, string>>;
+/** The name and the purpose of the command of one split. */
+export interface SplitCommandSpec {
+    readonly name: string;
+    readonly command: string;
+    readonly description: string;
+}
+/** The command of each split. */
+export declare const SPLIT_COMMAND_SPEC: Readonly<Record<Split, SplitCommandSpec>>;
+/** The command that runs each split. */
+export declare const SPLIT_COMMAND: Readonly<Record<Split, string>>;
+/** The file that holds the loss of one paper in one split. */
+export declare const LOSS_FILE_NAME = "loss.json";
+/** The file that holds the parameters metadata of one version. */
+export declare const CHECKPOINT_FILE_NAME = "CHECKPOINT.json";
+/** The file that holds the validation decisions of one app data directory. */
+export declare const VALIDATION_HISTORY_FILE_NAME = "decisions.json";
+/** The file that holds the test reports of one app data directory. */
+export declare const TEST_HISTORY_FILE_NAME = "reports.json";
+/** The file that holds the human feedback of one session. */
+export declare const FEEDBACK_FILE_NAME = "feedback.json";
+/** A validation pass accepts a change that is no worse than this. */
+export declare const VALIDATION_TOLERANCE = 0.02;
 export declare const STAGE_IDS: readonly StageId[];
 /** The six stages of a forward pass. */
 export declare const FORWARD_STAGE_IDS: readonly StageId[];
@@ -38,6 +68,8 @@ export declare const TYPST_FORMAT_RULES: string;
 export declare const TEMPORARY_FILE_RULES: string;
 export declare const INTEGRITY_RULES: string;
 export declare const OUTPUT_CONTRACT: string;
+export declare const LOSS_RULES: string;
+export declare const FEEDBACK_RULES: string;
 export declare const CORE_PROMPT: string;
 export declare const DEFAULT_RUBRICS: {
     id: string;

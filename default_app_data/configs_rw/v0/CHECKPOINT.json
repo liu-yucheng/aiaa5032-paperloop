@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 2,
+  "version": 0,
+  "parent": -1,
+  "kind": "seed",
+  "sessionId": "",
+  "trainingLoss": null,
+  "validationLoss": null,
+  "note": "The seed parameters.",
+  "at": "2026-01-01T00:00:00.000Z"
+}

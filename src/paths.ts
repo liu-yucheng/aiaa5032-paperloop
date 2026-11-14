@@ -6,13 +6,15 @@
 import os from "node:os";
 import path from "node:path";
 
-import { DEFAULT_APP_DATA_DIRECTORY } from "./constants.js";
+import { DEFAULT_APP_DATA_DIRECTORY, SPLIT_EVAL_DIRECTORY } from "./constants.js";
 import { PaperLoopError } from "./errors.js";
+import type { Split } from "./types.js";
 
 /** The resolved paths of one paper sub-workspace and one session. */
 export interface PaperLoopLayout {
   readonly appData: string;
   readonly workspace: string;
+  readonly split: Split;
   readonly sessionId: string;
   readonly inputFile: string;
   readonly sessionFile: string;
@@ -25,6 +27,8 @@ export interface PaperLoopLayout {
   readonly evals: string;
   readonly evalsPending: string;
   readonly evalsApplied: string;
+  readonly evalsValidated: string;
+  readonly evalsTested: string;
   readonly evolutions: string;
   readonly evolutionsPending: string;
   readonly evolutionsApplied: string;
@@ -120,6 +124,7 @@ export function buildLayout(
   workspace: string,
   configsReadOnlyVersion = 0,
   sessionId = "_session",
+  split: Split = "train",
 ): PaperLoopLayout {
   const configsReadOnlyRoot = path.join(appData, "configs_ro");
   const configsReadOnly =
@@ -133,6 +138,7 @@ export function buildLayout(
   return {
     appData,
     workspace,
+    split,
     sessionId,
     inputFile: path.join(sessionDirectory, "input.json"),
     sessionFile: path.join(sessionDirectory, "session.json"),
@@ -145,10 +151,12 @@ export function buildLayout(
     evals,
     evalsPending: path.join(evals, "pending"),
     evalsApplied: path.join(evals, "applied"),
+    evalsValidated: path.join(evals, "validated"),
+    evalsTested: path.join(evals, "tested"),
     evolutions,
     evolutionsPending: path.join(evolutions, "pending"),
     evolutionsApplied: path.join(evolutions, "applied"),
-    evaluationDirectory: path.join(evals, "pending", sessionId),
+    evaluationDirectory: path.join(evals, SPLIT_EVAL_DIRECTORY[split], sessionId),
     evolutionDirectory: path.join(evolutions, "pending", sessionId),
     sessions,
     sessionDirectory,

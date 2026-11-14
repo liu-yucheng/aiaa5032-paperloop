@@ -32,6 +32,18 @@ import {
   writeJsonFile,
   writeTextFile,
 } from "../lib/files.js";
+import {
+  computeLoss,
+  decideTestVerdict,
+  decideValidation,
+  ensureSeedCheckpoint,
+  listCheckpoints,
+  meanLoss,
+  readLossRecord,
+  readSplitLosses,
+  rollbackParameters,
+  writeLossRecord,
+} from "../lib/optimizer.js";
 import { buildLayout, resolveAppData } from "../lib/paths.js";
 import { PaperLoopService } from "../lib/service.js";
 import {
@@ -46,6 +58,15 @@ const agent = { id: "test-agent" };
 
 async function temporaryDirectory() {
   return fs.mkdtemp(path.join(os.tmpdir(), "paperloop-test-"));
+}
+
+async function exists(file) {
+  try {
+    await fs.stat(file);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 async function writePdf(file) {
@@ -179,7 +200,7 @@ function fakeContext(base) {
   return { ctx, tools, commands };
 }
 
-test("the plugin exports a name, inject list, and five tools", async () => {
+test("the plugin exports a name, inject list, and eight tools", async () => {
   const base = await temporaryDirectory();
   const { ctx, tools } = fakeContext(base);
   assert.equal(name, "dsh-aiaa5032-paperloop");
@@ -190,7 +211,10 @@ test("the plugin exports a name, inject list, and five tools", async () => {
     tools.map((definition) => definition.name),
     [
       "paperloop_forward",
+      "paperloop_validate",
+      "paperloop_test",
       "paperloop_backward",
+      "paperloop_feedback",
       "paperloop_status",
       "paperloop_audit",
       "paperloop_config",
@@ -208,7 +232,10 @@ test("the plugin exports a name, inject list, and five tools", async () => {
   }
   const forward = tools[0];
   assert.equal(forward.parameters.properties.papers.type, "array");
-  const config = tools[4];
+  const feedback = tools[4];
+  assert.equal(feedback.parameters.properties.items.type, "array");
+  assert.equal(feedback.parameters.properties.items.items.properties.feedback.type, "string");
+  const config = tools[7];
   assert.deepEqual(config.parameters.properties.action.enum, [
     "show",
     "validate",
@@ -218,22 +245,89 @@ test("the plugin exports a name, inject list, and five tools", async () => {
   assert.equal(config.parameters.properties.subagent.enum[0], "core");
 });
 
-test("the plugin registers the main command and two shortcuts", async () => {
+test("the plugin registers the main command and five shortcuts", async () => {
   const base = await temporaryDirectory();
   const { ctx, commands } = fakeContext(base);
   apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
   assert.deepEqual(
     commands.map((definition) => definition.name),
-    ["paperloop", "paperloop_forward", "paperloop_backward"],
+    [
+      "paperloop",
+      "paperloop_forward",
+      "paperloop_validate",
+      "paperloop_test",
+      "paperloop_feedback",
+      "paperloop_backward",
+    ],
   );
-  const forward = commands.find((definition) => definition.name === "paperloop_forward");
-  const result = await forward.handler({
-    agent,
-    rawInput: "",
-    signal: new AbortController().signal,
-  });
-  assert.equal(result.kind, "success");
-  assert.match(result.text, /PDF/);
+  for (const name of ["paperloop_forward", "paperloop_validate", "paperloop_test"]) {
+    const shortcut = commands.find((definition) => definition.name === name);
+    const result = await shortcut.handler({
+      agent,
+      rawInput: "",
+      signal: new AbortController().signal,
+    });
+    assert.equal(result.kind, "success");
+    assert.match(result.text, /PDF/);
+  }
+  const main = commands.find((definition) => definition.name === "paperloop");
+  for (const action of ["forward", "validate", "test"]) {
+    const result = await main.handler({
+      agent,
+      rawInput: action,
+      signal: new AbortController().signal,
+    });
+    assert.equal(result.kind, "success");
+    assert.match(result.text, /PDF/);
+  }
+});
+
+test("the loss reduces five stage scores to one scalar", () => {
+  const document = {
+    pairs: EVALUATION_STAGES.map((entry, index) => ({
+      stage: entry.stage,
+      score: index === 4 ? 3 : 5,
+    })),
+  };
+  const computation = computeLoss(document);
+  assert.equal(computation.scoredStages, 5);
+  assert.deepEqual(computation.unsupportedStages, []);
+  assert.equal(computation.loss, 0.08);
+  const absent = computeLoss({ pairs: [] });
+  assert.equal(absent.loss, 1);
+  assert.equal(absent.scoredStages, 0);
+  assert.equal(meanLoss([0.2, null]), 0.2);
+  assert.equal(meanLoss([null]), null);
+});
+
+test("a validation decision keeps a better version and rolls back a worse one", async () => {
+  assert.equal(decideValidation(0.3, null), "baseline");
+  assert.equal(decideValidation(0.3, 0.35), "keep");
+  assert.equal(decideValidation(0.5, 0.35), "rollback");
+  assert.equal(decideValidation(0.36, 0.35), "keep");
+  assert.equal(decideTestVerdict(0.2, 0.3), "improved");
+  assert.equal(decideTestVerdict(0.4, 0.3), "regressed");
+  assert.equal(decideTestVerdict(0.3001, 0.3), "unchanged");
+  assert.equal(decideTestVerdict(0.3, null), "baseline");
+
+  const appData = await temporaryDirectory();
+  const seedRevision = path.join(appData, "configs_rw", "v0", "runtime");
+  await fs.mkdir(seedRevision, { recursive: true });
+  await fs.writeFile(path.join(seedRevision, "config.json"), "{}\n", "utf8");
+  await ensureSeedCheckpoint(appData);
+  const checkpoints = await listCheckpoints(appData);
+  assert.equal(checkpoints.length, 1);
+  assert.equal(checkpoints[0].kind, "seed");
+  const version = await rollbackParameters(appData, 0, "session-1");
+  assert.equal(version, 1);
+  assert.equal(
+    (await fs.stat(path.join(appData, "configs_rw", "v1", "runtime", "config.json"))).isFile(),
+    true,
+  );
+  const after = await listCheckpoints(appData);
+  assert.equal(after.length, 2);
+  assert.equal(after[1].kind, "rollback");
+  assert.equal(after[1].parent, 0);
 });
 
 test("the stage catalog uses the seven new names and a 28 minute budget", () => {
@@ -392,6 +486,53 @@ test("a forward pass creates the paper sub-workspace and records a failure", asy
   );
 });
 
+test("one forward pass writes one session for each paper", async () => {
+  const base = await temporaryDirectory();
+  const { ctx, tools } = fakeContext(base);
+  apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
+  const first = path.join(base, "alpha.pdf");
+  const second = path.join(base, "beta.pdf");
+  await writePdf(first);
+  await writePdf(second);
+  const forward = tools.find((definition) => definition.name === "paperloop_forward");
+  const value = await forward.execute(
+    { papers: [first, second] },
+    { agent, signal: new AbortController().signal, callId: "call-pair" },
+  );
+  assert.equal(value.asked, false);
+  assert.equal(value.sessions.length, 2);
+  const identifiers = value.sessions.map((session) => session.session_id);
+  assert.notEqual(identifiers[0], identifiers[1]);
+  const appData = value.app_data;
+  for (const identifier of identifiers) {
+    assert.equal(await exists(path.join(appData, "evals", "pending", identifier)), true);
+    assert.equal(await exists(path.join(appData, "evolutions", "pending", identifier)), true);
+  }
+  assert.equal(await exists(path.join(base, "alpha", "original", "paper", "alpha.pdf")), true);
+  assert.equal(await exists(path.join(base, "beta", "original", "paper", "beta.pdf")), true);
+
+  const backward = tools.find((definition) => definition.name === "paperloop_backward");
+  for (const identifier of identifiers) {
+    await writeJsonFile(path.join(appData, "evolutions", "pending", identifier, "plan.json"), {
+      schemaVersion: 2,
+      sessionId: identifier,
+      baseVersion: 0,
+      loss: null,
+      proposedChanges: [],
+    });
+  }
+  const applied = await backward.execute(
+    { session_ids: identifiers },
+    { agent, signal: new AbortController().signal, callId: "call-pair-backward" },
+  );
+  assert.equal(applied.asked, false);
+  assert.equal(applied.sessions.length, 2);
+  assert.deepEqual(
+    applied.sessions.map((session) => session.session_id).sort(),
+    [...identifiers].sort(),
+  );
+});
+
 test("a forward pass rejects a file that is not a PDF", async () => {
   const base = await temporaryDirectory();
   const { ctx, tools } = fakeContext(base);
@@ -405,6 +546,132 @@ test("a forward pass rejects a file that is not a PDF", async () => {
   );
   assert.equal(value.sessions[0].status, "failed");
   assert.match(value.sessions[0].error, /PDF/);
+});
+
+test("a validation pass writes one decision and no gradient", async () => {
+  const base = await temporaryDirectory();
+  const { ctx, tools } = fakeContext(base);
+  apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
+  const paper = path.join(base, "paper.pdf");
+  await writePdf(paper);
+  const validate = tools.find((definition) => definition.name === "paperloop_validate");
+  const value = await validate.execute(
+    { papers: [paper] },
+    { agent, signal: new AbortController().signal, callId: "call-3" },
+  );
+  const appData = value.app_data;
+  const sessionId = value.sessions[0].session_id;
+  assert.equal(await exists(path.join(appData, "evals", "validated", sessionId)), true);
+  assert.equal(await exists(path.join(appData, "evals", "pending", sessionId)), false);
+  assert.equal(await exists(path.join(appData, "evolutions", "pending", sessionId)), false);
+  const decisions = JSON.parse(
+    await fs.readFile(path.join(appData, "evals", "validated", "decisions.json"), "utf8"),
+  );
+  assert.equal(decisions.length, 1);
+  assert.equal(decisions[0].decision, "baseline");
+  assert.equal(decisions[0].runLoss, null);
+  assert.deepEqual(decisions[0].sessionIds, [sessionId]);
+});
+
+test("a test pass writes one report and changes no parameter", async () => {
+  const base = await temporaryDirectory();
+  const { ctx, tools } = fakeContext(base);
+  apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
+  const paper = path.join(base, "paper.pdf");
+  await writePdf(paper);
+  const check = tools.find((definition) => definition.name === "paperloop_test");
+  const value = await check.execute(
+    { papers: [paper] },
+    { agent, signal: new AbortController().signal, callId: "call-4" },
+  );
+  const appData = value.app_data;
+  assert.equal(
+    await exists(path.join(appData, "evals", "tested", value.sessions[0].session_id)),
+    true,
+  );
+  assert.equal(await exists(path.join(appData, "configs_rw", "v1")), false);
+  const reports = JSON.parse(
+    await fs.readFile(path.join(appData, "evals", "tested", "reports.json"), "utf8"),
+  );
+  assert.equal(reports.length, 1);
+  assert.equal(reports[0].verdict, "baseline");
+});
+
+test("a feedback pass records the text and changes no parameter", async () => {
+  const base = await temporaryDirectory();
+  const { ctx, tools, commands } = fakeContext(base);
+  apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
+  const paper = path.join(base, "paper.pdf");
+  await writePdf(paper);
+  const forward = tools.find((definition) => definition.name === "paperloop_forward");
+  const first = await forward.execute(
+    { papers: [paper] },
+    { agent, signal: new AbortController().signal, callId: "call-feedback-1" },
+  );
+  const appData = first.app_data;
+  const sessionId = first.sessions[0].session_id;
+  const evaluationDirectory = path.join(appData, "evals", "pending", sessionId);
+  assert.equal(await exists(path.join(evaluationDirectory, "evals.json")), false);
+
+  // The failed pass never reached the evaluator, so the test writes the record.
+  const layout = buildLayout(appData, first.sessions[0].workspace, 0, sessionId, "train");
+  await writeEvaluationFixture(layout);
+
+  const tool = tools.find((definition) => definition.name === "paperloop_feedback");
+  const value = await tool.execute(
+    {
+      items: [
+        { session_id: sessionId, feedback: "The runtime stage ignored the paper code link." },
+      ],
+    },
+    { agent, signal: new AbortController().signal, callId: "call-feedback-2" },
+  );
+  assert.equal(value.asked, false);
+  const records = JSON.parse(
+    await fs.readFile(path.join(evaluationDirectory, "feedback.json"), "utf8"),
+  );
+  assert.equal(records.length, 1);
+  assert.equal(records[0].id, "fb001");
+  assert.equal(records[0].sessionId, sessionId);
+  assert.equal(records[0].text, "The runtime stage ignored the paper code link.");
+  assert.equal(await exists(path.join(appData, "configs_rw", "v1")), false);
+
+  const shortcut = commands.find((definition) => definition.name === "paperloop_feedback");
+  const malformed = await shortcut.handler({
+    agent,
+    rawInput: "--feedback=No session.",
+    signal: new AbortController().signal,
+  });
+  assert.equal(malformed.kind, "error");
+  assert.match(malformed.text, /--session/);
+});
+
+test("the loss history keeps each split apart", async () => {
+  const appData = await temporaryDirectory();
+  const layout = buildLayout(appData, await temporaryDirectory());
+  await fs.mkdir(layout.evaluationDirectory, { recursive: true });
+  const validated = buildLayout(appData, layout.workspace, 0, "other", "validation");
+  await fs.mkdir(validated.evaluationDirectory, { recursive: true });
+  const record = {
+    schemaVersion: 2,
+    sessionId: layout.sessionId,
+    split: "train",
+    configVersion: 0,
+    loss: 0.4,
+    scoredStages: 5,
+    unsupportedStages: [],
+    at: "2026-01-02T00:00:00.000Z",
+  };
+  await writeLossRecord(layout.evaluationDirectory, record);
+  await writeLossRecord(validated.evaluationDirectory, { ...record, split: "validation" });
+  const train = await readSplitLosses(appData, "train");
+  const validation = await readSplitLosses(appData, "validation");
+  const tested = await readSplitLosses(appData, "test");
+  assert.equal(train.length, 1);
+  assert.equal(validation.length, 1);
+  assert.equal(tested.length, 0);
+  assert.equal(train[0].loss, 0.4);
+  assert.equal((await readLossRecord(layout.evaluationDirectory)).split, "train");
 });
 
 test("a backward pass without pending plans asks and changes nothing", async () => {
