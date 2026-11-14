@@ -1,6 +1,6 @@
 import type { Agent, PluginContext } from "./dsh.js";
 import type { PaperLoopLayout } from "./paths.js";
-import type { PaperLoopConfig, ParsedStageResult, RunResult, RunState, RsiConfig, StageDefinition, StageId, StageRecord } from "./types.js";
+import type { FeedbackRecord, PaperLoopConfig, ParsedStageResult, RunResult, RunState, RsiConfig, StageDefinition, StageId, StageRecord } from "./types.js";
 export interface RunnerOptions {
     readonly ctx: PluginContext;
     readonly agent: Agent;
@@ -12,6 +12,8 @@ export interface RunnerOptions {
     readonly force: boolean;
     /** Settings overrides for the stage time limits, in seconds. */
     readonly timeLimitOverrides?: Partial<Record<StageId, number>>;
+    /** Human feedback that the evaluator must address in this pass. */
+    readonly feedback?: readonly FeedbackRecord[];
 }
 /** Create the initial record map for a new session. */
 export declare function initialStageRecords(): Record<StageId, StageRecord>;

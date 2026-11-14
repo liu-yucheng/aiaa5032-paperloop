@@ -4,8 +4,8 @@
 /**
  * DeepSeek Harness entry point for the AIAA5032 PaperLoop plugin.
  *
- * The plugin adds five tools, a short system-prompt section, and the
- * `/paperloop` command. Cordis needs every host service that the plugin reads
+ * The plugin adds seven tools, a short system-prompt section, and the
+ * `/paperloop` command family. Cordis needs every host service that the plugin reads
  * to appear in `inject`.
  */
 
@@ -13,17 +13,21 @@ import z from "@deepseek-ai/schemastery";
 
 import {
   BACKWARD_COMMAND_NAME,
+  COMMAND_NAME,
+  FEEDBACK_COMMAND_NAME,
   CORE_PROMPT,
-  FORWARD_COMMAND_NAME,
   PLUGIN_NAME,
   PLUGIN_VERSION,
+  SPLIT_COMMAND_SPEC,
+  SPLIT_IDS,
 } from "./constants.js";
 import type {
   CommandInvocation,
   CommandResult,
   PluginContext,
 } from "./dsh.js";
-import { isRecord } from "./errors.js";
+import type { FeedbackItem, Split } from "./types.js";
+import { PaperLoopError, isRecord } from "./errors.js";
 import { PaperLoopService } from "./service.js";
 import { registerSettingsBridge } from "./settingsBridge.js";
 import { readStageTimeLimitOverrides } from "./timeLimits.js";
@@ -95,28 +99,42 @@ export function apply(ctx: PluginContext, config?: unknown): void {
     ctx.effect(() => {
       const disposers = [
         commands.register({
-          name: "paperloop",
+          name: COMMAND_NAME,
           description:
-            "Run a PaperLoop forward pass or backward pass. Usage: /paperloop forward " +
-            "<paper.pdf ...> or /paperloop backward [session ...].",
-          input: { hint: "forward <paper.pdf ...> | backward [session ...]", attachments: true },
+            "Run a PaperLoop pass. Usage: /paperloop forward|validate|test <paper.pdf ...>, " +
+            "/paperloop feedback --session=<id> --feedback=<text>, or " +
+            "/paperloop backward [session ...].",
+          input: {
+            hint: "forward|validate|test <pdf ...> | feedback ... | backward [session ...]",
+            attachments: true,
+          },
           handler: (invocation: CommandInvocation) =>
             handleMainCommand(service, invocation),
         }),
+        ...SPLIT_IDS.map((split) =>
+          commands.register({
+            name: SPLIT_COMMAND_SPEC[split].name,
+            description: SPLIT_COMMAND_SPEC[split].description,
+            input: { hint: "<paper.pdf ...>", attachments: true },
+            handler: (invocation: CommandInvocation) =>
+              handleSplit(service, split, invocation.rawInput, invocation),
+          }),
+        ),
         commands.register({
-          name: FORWARD_COMMAND_NAME,
+          name: FEEDBACK_COMMAND_NAME,
           description:
-            "Run PaperLoop stages 1 to 6 for one or more paper PDF files. Run it without " +
-            "arguments to see the file request.",
-          input: { hint: "<paper.pdf ...>", attachments: true },
+            "Inject human feedback into pending sessions. The pass appends each feedback to " +
+            "evals/pending/<session>/feedback.json, re-runs the evaluator, and rewrites " +
+            "evolutions/pending/<session>/plan.json. It changes no parameter.",
+          input: { hint: "--session=<id> --feedback=<text> [...]" },
           handler: (invocation: CommandInvocation) =>
-            handleForward(service, invocation.rawInput, invocation),
+            handleFeedback(service, invocation.rawInput, invocation),
         }),
         commands.register({
           name: BACKWARD_COMMAND_NAME,
           description:
-            "Apply pending PaperLoop evolution plans with stage 7. Run it without arguments " +
-            "to list the pending sessions.",
+            "Run the training backward pass: apply pending evolution plans with stage 7. " +
+            "Run it without arguments to list the pending sessions.",
           input: { hint: "[session ... | --all]" },
           handler: (invocation: CommandInvocation) =>
             handleBackward(service, invocation.rawInput, invocation),
@@ -142,33 +160,57 @@ async function handleMainCommand(
   const tokens = splitArguments(invocation.rawInput);
   const action = tokens[0] ?? "";
   const rest = tokens.slice(1);
-  if (action === "forward" || action === "f" || action === "") {
-    return handleForward(service, rest.join(" "), invocation);
+  const split = MAIN_ACTION[action];
+  if (split !== undefined) {
+    return handleSplit(service, split, rest.join(" "), invocation);
   }
   if (action === "backward" || action === "b") {
     return handleBackward(service, rest.join(" "), invocation);
   }
+  if (action === "feedback" || action === "fb") {
+    return handleFeedback(service, rest.join(" "), invocation);
+  }
   return {
     kind: "error",
     text:
-      `Unknown action: ${action}. Use "/paperloop forward <paper.pdf ...>" or ` +
+      `Unknown action: ${action}. Use "/paperloop forward <paper.pdf ...>", ` +
+      `"/paperloop validate <paper.pdf ...>", "/paperloop test <paper.pdf ...>", ` +
+      `"/paperloop feedback --session=<id> --feedback=<text>", or ` +
       `"/paperloop backward [session ...]".`,
   };
 }
 
-async function handleForward(
+/** The main-command action of each split. An empty action selects the training split. */
+const MAIN_ACTION: Readonly<Record<string, Split>> = {
+  "": "train",
+  f: "train",
+  forward: "train",
+  validate: "validation",
+  validation: "validation",
+  v: "validation",
+  test: "test",
+  t: "test",
+};
+
+async function handleSplit(
   service: PaperLoopService,
+  split: Split,
   rawInput: string,
   invocation: CommandInvocation,
 ): Promise<CommandResult> {
   const papers = splitArguments(rawInput);
   try {
-    const result = await service.forward(
-      invocation.agent,
-      { papers },
-      invocation.signal,
-    );
+    const options = { papers };
+    const result =
+      split === "train"
+        ? await service.forward(invocation.agent, options, invocation.signal)
+        : split === "validation"
+          ? await service.validate(invocation.agent, options, invocation.signal)
+          : await service.test(invocation.agent, options, invocation.signal);
     const lines: string[] = [result.message];
+    if (result.loss !== null) {
+      lines.push(`Loss: ${result.loss.toFixed(4)}`);
+    }
     for (const session of result.sessions) {
       lines.push(
         `${session.sessionId}: ${session.status}. Workspace: ${session.workspace}`,
@@ -220,6 +262,85 @@ async function handleBackward(
   } catch (error) {
     return { kind: "error", text: errorMessage(error) };
   }
+}
+
+async function handleFeedback(
+  service: PaperLoopService,
+  rawInput: string,
+  invocation: CommandInvocation,
+): Promise<CommandResult> {
+  try {
+    const items = parseFeedbackPairs(splitArguments(rawInput));
+    const result = await service.feedback(invocation.agent, { items }, invocation.signal);
+    const lines: string[] = [result.message];
+    if (result.asked) {
+      lines.push(
+        "Usage: /paperloop_feedback --session=<session_id> --feedback=<text> " +
+          "[--session=<session_id> --feedback=<text> ...].",
+      );
+    }
+    for (const session of result.sessions) {
+      lines.push(
+        `${session.sessionId}: ${session.status}. Feedback ${session.feedbackId || "(none)"}. ` +
+          `Loss ${session.loss === null ? "none" : session.loss.toFixed(4)}.`,
+      );
+      if (session.error !== "") {
+        lines.push(`Error: ${session.error}`);
+      }
+    }
+    lines.push(`App data: ${result.appData}`);
+    return { kind: "success", text: lines.join("\n") };
+  } catch (error) {
+    return { kind: "error", text: errorMessage(error) };
+  }
+}
+
+/**
+ * Pair each `--session=<id>` option with the `--feedback=<text>` that follows.
+ *
+ * A feedback text without a session is an error, because the plugin must know
+ * which pending gradient the feedback edits.
+ */
+function parseFeedbackPairs(tokens: readonly string[]): FeedbackItem[] {
+  const items: FeedbackItem[] = [];
+  let sessionId = "";
+  for (const token of tokens) {
+    if (token.startsWith("--session=")) {
+      sessionId = token.slice("--session=".length).trim();
+      if (sessionId === "") {
+        throw new PaperLoopError("INVALID_ARGUMENT", "A --session option needs an identifier.");
+      }
+      items.push({ sessionId, feedback: "" });
+      continue;
+    }
+    if (token.startsWith("--feedback=")) {
+      const feedback = token.slice("--feedback=".length).trim();
+      if (feedback === "") {
+        throw new PaperLoopError("INVALID_ARGUMENT", "A --feedback option needs a text.");
+      }
+      if (sessionId === "") {
+        throw new PaperLoopError(
+          "INVALID_ARGUMENT",
+          "A --feedback option needs a --session option before it.",
+        );
+      }
+      const index = items.length - 1;
+      items[index] = { sessionId, feedback };
+      continue;
+    }
+    throw new PaperLoopError(
+      "INVALID_ARGUMENT",
+      `Unknown feedback option: ${token}. Use --session=<id> and --feedback=<text>.`,
+    );
+  }
+  const empty = items.find((item) => item.feedback === "");
+  if (empty !== undefined) {
+    throw new PaperLoopError(
+      "INVALID_ARGUMENT",
+      `The session ${empty.sessionId} has no --feedback option.`,
+    );
+  }
+  return items;
 }
 
 /**

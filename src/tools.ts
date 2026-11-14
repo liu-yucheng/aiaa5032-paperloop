@@ -5,8 +5,9 @@
 
 import { defineTool } from "@deepseek-ai/dsh-tools";
 
-import { SUBAGENT_NAMES } from "./constants.js";
+import { FEEDBACK_COMMAND_NAME, SUBAGENT_NAMES } from "./constants.js";
 import { isRecord } from "./errors.js";
+import type { FeedbackItem, Split } from "./types.js";
 import type {
   Agent,
   JsonValue,
@@ -18,28 +19,69 @@ import { PaperLoopService } from "./service.js";
 
 const SUBAGENT_ENUM = ["core", ...SUBAGENT_NAMES];
 
+/** The identity of one split tool. */
+interface SplitToolSpec {
+  readonly name: string;
+  readonly title: string;
+  readonly description: string;
+}
+
+/** The tool identity of each split. */
+const SPLIT_TOOL_SPEC: Readonly<Record<Split, SplitToolSpec>> = {
+  train: {
+    name: "paperloop_forward",
+    title: "PaperLoop training forward pass",
+    description:
+      "Run the training split: PaperLoop stages 1 to 6 for one or more paper PDF files. " +
+      "Each paper gets the sub-workspace <workspace>/<paper_basename>/. The plugin saves the " +
+      "loss to <app_data>/evals/pending/ and the gradient to <app_data>/evolutions/pending/. " +
+      "The pass uses minimal-scale smoke runs only.",
+  },
+  validation: {
+    name: "paperloop_validate",
+    title: "PaperLoop validation forward pass",
+    description:
+      "Run the validation split: PaperLoop stages 1 to 6 for one or more paper PDF files, " +
+      "without a gradient. The plugin saves the loss to <app_data>/evals/validated/ and then " +
+      "keeps or rolls back <app_data>/configs_rw/ against the best checkpoint.",
+  },
+  test: {
+    name: "paperloop_test",
+    title: "PaperLoop test forward pass",
+    description:
+      "Run the test split: PaperLoop stages 1 to 6 for one or more paper PDF files, without " +
+      "a gradient. The plugin saves the loss to <app_data>/evals/tested/ and reports whether " +
+      "the current parameters improved.",
+  },
+};
+
 /** Register all PaperLoop tools and return their disposers. */
 export function registerTools(
   ctx: PluginContext,
   service: PaperLoopService = new PaperLoopService(ctx),
 ): Array<() => void> {
   return [
-    ctx.tools.register(forwardTool(service)),
+    ctx.tools.register(splitTool(service, "train")),
+    ctx.tools.register(splitTool(service, "validation")),
+    ctx.tools.register(splitTool(service, "test")),
     ctx.tools.register(backwardTool(service)),
+    ctx.tools.register(feedbackTool(service)),
     ctx.tools.register(statusTool(service)),
     ctx.tools.register(auditTool(service)),
     ctx.tools.register(configTool(service)),
   ];
 }
 
-function forwardTool(service: PaperLoopService) {
+/** Format one loss for a tool render. */
+function lossText(value: unknown): string {
+  return typeof value === "number" ? value.toFixed(4) : "none";
+}
+
+function splitTool(service: PaperLoopService, split: Split) {
+  const spec = SPLIT_TOOL_SPEC[split];
   return defineTool({
-    name: "paperloop_forward",
-    description:
-      "Run PaperLoop stages 1 to 6 for one or more paper PDF files. Each paper gets the " +
-      "sub-workspace <workspace>/<paper_basename>/. The plugin saves the self-evaluation to " +
-      "<app_data>/evals/pending/ and the evolution plan to <app_data>/evolutions/pending/. " +
-      "The pass uses minimal-scale smoke runs only.",
+    name: spec.name,
+    description: spec.description,
     parameters: {
       papers: {
         type: "array",
@@ -76,14 +118,22 @@ function forwardTool(service: PaperLoopService) {
         properties: {
           asked: { type: "boolean" },
           app_data: { type: "string" },
+          split: { type: "string" },
+          loss: { type: "number" },
           sessions: { type: "array", items: { type: "object", additionalProperties: false } },
+          report: { type: "object", additionalProperties: true },
           message: { type: "string" },
         },
       },
       render: (_args: unknown, value: JsonValue) => {
         const record = asRecord(value);
         const sessions = asArray(record["sessions"]);
-        const lines = [stringArg(record, "message", "The forward pass finished.")];
+        const report = isRecord(record["report"]) ? record["report"] : undefined;
+        const loss = record["loss"];
+        const lines = [stringArg(record, "message", `The ${split} pass finished.`)];
+        if (typeof loss === "number") {
+          lines.push(`Loss: ${loss.toFixed(4)}`);
+        }
         for (const session of sessions) {
           if (!isRecord(session)) {
             continue;
@@ -97,22 +147,34 @@ function forwardTool(service: PaperLoopService) {
             lines.push(`  Error: ${stringArg(session, "error", "")}`);
           }
         }
+        if (report !== undefined) {
+          lines.push(`Decision: ${stringArg(report, "decision", stringArg(report, "verdict", ""))}`);
+        }
         return [text(lines.join("\n"))];
       },
     },
     timeoutMs: 1_800_000,
     execute: async (args: unknown, exec: ToolRunContext): Promise<unknown> => {
       const record = requireRecord(args);
-      const result = await service.forward(requireAgent(exec), {
+      const agent = requireAgent(exec);
+      const options = {
         papers: stringList(record["papers"]),
         repo: optionalString(record, "repo"),
         language: languageArg(record, "language"),
         appData: optionalString(record, "app_data"),
         force: booleanArg(record, "force", false),
-      }, exec.signal);
+      };
+      const result =
+        split === "train"
+          ? await service.forward(agent, options, exec.signal)
+          : split === "validation"
+            ? await service.validate(agent, options, exec.signal)
+            : await service.test(agent, options, exec.signal);
       return {
         asked: result.asked,
         app_data: result.appData,
+        split,
+        loss: result.loss ?? undefined,
         sessions: result.sessions.map((session) => ({
           paper: session.paper,
           session_id: session.sessionId,
@@ -120,6 +182,7 @@ function forwardTool(service: PaperLoopService) {
           status: session.status,
           evaluation_directory: session.evaluationDirectory,
           evolution_directory: session.evolutionDirectory,
+          loss: session.loss ?? undefined,
           stages: session.stages.map((stage) => ({
             stage: stage.id,
             status: stage.status,
@@ -128,12 +191,13 @@ function forwardTool(service: PaperLoopService) {
           summary: session.summary,
           error: session.error,
         })),
+        report: "report" in result ? (result.report ?? {}) : {},
         message: result.message,
       };
     },
     presentCall: (args: unknown): ToolCallView | undefined => ({
       card: "generic",
-      title: "PaperLoop forward pass",
+      title: spec.title,
       kind: "execute",
       rawInput: args,
     }),
@@ -242,12 +306,127 @@ function backwardTool(service: PaperLoopService) {
   });
 }
 
+function feedbackTool(service: PaperLoopService) {
+  return defineTool({
+    name: FEEDBACK_COMMAND_NAME,
+    description:
+      "Inject human feedback into pending sessions. The pass appends each feedback to " +
+      "evals/pending/<session>/feedback.json, re-runs the evaluator, and rewrites the plan in " +
+      "evolutions/pending/<session>/. The pass changes no parameters version.",
+    parameters: {
+      items: {
+        type: "array",
+        required: true,
+        description:
+          "One entry per session. Each entry names a pending session and one feedback text.",
+        items: {
+          type: "object",
+          additionalProperties: false,
+          properties: {
+            session_id: {
+              type: "string",
+              required: true,
+              description: "A session identifier in evals/pending.",
+            },
+            feedback: {
+              type: "string",
+              required: true,
+              description: "The human feedback text. The evaluator reads it as supervision.",
+            },
+          },
+        },
+      },
+      app_data: {
+        type: "string",
+        description: "The app-data directory. Default: the plugin setting.",
+      },
+    },
+    output: {
+      schema: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          asked: { type: "boolean" },
+          app_data: { type: "string" },
+          loss: { type: "number" },
+          sessions: { type: "array", items: { type: "object", additionalProperties: false } },
+          message: { type: "string" },
+        },
+      },
+      render: (_args: unknown, value: JsonValue) => {
+        const record = asRecord(value);
+        const lines = [stringArg(record, "message", "The feedback pass finished.")];
+        const loss = record["loss"];
+        if (typeof loss === "number") {
+          lines.push(`Loss: ${loss.toFixed(4)}`);
+        }
+        for (const session of asArray(record["sessions"])) {
+          if (!isRecord(session)) {
+            continue;
+          }
+          lines.push(
+            `- ${stringArg(session, "session_id", "(no session)")}: ` +
+              `${stringArg(session, "status", "unknown")}, ` +
+              `feedback ${stringArg(session, "feedback_id", "(none)")}, ` +
+              `loss ${lossText(session["loss"])}`,
+          );
+          if (stringArg(session, "error", "") !== "") {
+            lines.push(`  Error: ${stringArg(session, "error", "")}`);
+          }
+        }
+        return [text(lines.join("\n"))];
+      },
+    },
+    timeoutMs: 1_800_000,
+    execute: async (args: unknown, exec: ToolRunContext): Promise<unknown> => {
+      const record = requireRecord(args);
+      const items: FeedbackItem[] = [];
+      for (const entry of asArray(record["items"])) {
+        if (!isRecord(entry)) {
+          continue;
+        }
+        items.push({
+          sessionId: stringArg(entry, "session_id", ""),
+          feedback: stringArg(entry, "feedback", ""),
+        });
+      }
+      const result = await service.feedback(
+        requireAgent(exec),
+        { items, appData: stringArg(record, "app_data", "") },
+        exec.signal,
+      );
+      return {
+        asked: result.asked,
+        app_data: result.appData,
+        loss: result.loss ?? undefined,
+        sessions: result.sessions.map((session) => ({
+          session_id: session.sessionId,
+          status: session.status,
+          feedback_id: session.feedbackId,
+          loss: session.loss ?? undefined,
+          evaluation_directory: session.evaluationDirectory,
+          evolution_directory: session.evolutionDirectory,
+          summary: session.summary,
+          error: session.error,
+        })),
+        message: result.message,
+      };
+    },
+    presentCall: (args: unknown): ToolCallView | undefined => ({
+      card: "generic",
+      title: "PaperLoop feedback",
+      kind: "execute",
+      rawInput: args,
+    }),
+  });
+}
+
 function statusTool(service: PaperLoopService) {
   return defineTool({
     name: "paperloop_status",
     description:
-      "Show the pending evolution plans and the latest PaperLoop session. This tool does not " +
-      "start a subagent.",
+      "Show the parameters version, the best validation loss, the latest loss of each split, " +
+      "the pending gradients, and the latest PaperLoop session. This tool starts no subagent.",
     parameters: {
       app_data: {
         type: "string",
@@ -263,13 +442,43 @@ function statusTool(service: PaperLoopService) {
           workspace: { type: "string" },
           pending: { type: "array", items: { type: "object", additionalProperties: false } },
           last_session: { type: "object", additionalProperties: true },
+          training: { type: "object", additionalProperties: true },
           message: { type: "string" },
         },
       },
       render: (_args: unknown, value: JsonValue) => {
         const record = asRecord(value);
         const last = isRecord(record["last_session"]) ? record["last_session"] : undefined;
+        const training = isRecord(record["training"]) ? record["training"] : undefined;
         const lines = [stringArg(record, "message", "")];
+        if (training !== undefined) {
+          lines.push(`Parameters: v${numberArg(training, "config_version", 0)}`);
+          lines.push(`Best validation loss: ${lossText(training["best_validation_loss"])}`);
+          const lastLoss = isRecord(training["last_loss"]) ? training["last_loss"] : undefined;
+          if (lastLoss !== undefined) {
+            lines.push(
+              `Last loss: train ${lossText(lastLoss["train"])}, ` +
+                `validation ${lossText(lastLoss["validation"])}, ` +
+                `test ${lossText(lastLoss["test"])}`,
+            );
+          }
+          const checkpoints: Record<string, unknown>[] = [];
+          for (const entry of asArray(training["checkpoints"])) {
+            if (isRecord(entry)) {
+              checkpoints.push(entry);
+            }
+          }
+          if (checkpoints.length > 0) {
+            lines.push("Checkpoints:");
+            for (const checkpoint of checkpoints.slice(-8)) {
+              lines.push(
+                `- v${numberArg(checkpoint, "version", 0)} (${stringArg(checkpoint, "kind", "")}): ` +
+                  `train ${lossText(checkpoint["training_loss"])}, ` +
+                  `validation ${lossText(checkpoint["validation_loss"])}`,
+              );
+            }
+          }
+        }
         if (last !== undefined) {
           lines.push(`Last session: ${stringArg(last, "session_id", "")}`);
           lines.push(`Status: ${stringArg(last, "status", "")}`);
@@ -295,6 +504,17 @@ function statusTool(service: PaperLoopService) {
           proposed_changes: item.proposedChanges,
         })),
         last_session: result.lastSession ?? {},
+        training: {
+          config_version: result.training.configVersion,
+          best_version: result.training.bestVersion ?? undefined,
+          best_validation_loss: result.training.bestValidationLoss ?? undefined,
+          last_loss: {
+            train: result.training.lastLoss.train ?? undefined,
+            validation: result.training.lastLoss.validation ?? undefined,
+            test: result.training.lastLoss.test ?? undefined,
+          },
+          checkpoints: result.training.checkpoints,
+        },
         message: result.message,
       };
     },

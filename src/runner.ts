@@ -33,6 +33,7 @@ import { renderStagePrompt } from "./prompts.js";
 import { runStageSubagent } from "./subagents.js";
 import { resolveStageTimeLimit } from "./timeLimits.js";
 import type {
+  FeedbackRecord,
   Intervention,
   InterventionKind,
   PaperLoopConfig,
@@ -60,6 +61,8 @@ export interface RunnerOptions {
   readonly force: boolean;
   /** Settings overrides for the stage time limits, in seconds. */
   readonly timeLimitOverrides?: Partial<Record<StageId, number>>;
+  /** Human feedback that the evaluator must address in this pass. */
+  readonly feedback?: readonly FeedbackRecord[];
 }
 
 /** Create the initial record map for a new session. */
@@ -274,6 +277,8 @@ export class PaperLoopRunner {
         maxAttempts,
         timeLimitSeconds,
         paper: state.paper,
+        split: this.options.layout.split,
+        feedback: this.options.feedback ?? [],
         repository: state.repo,
         previousStages: this.previousStages(stage.id),
         interventions: state.interventions,
@@ -453,6 +458,7 @@ export class PaperLoopRunner {
         }
         if (complete) {
           missing.push(...(await validateSelfEvaluation(layout)));
+          missing.push(...(await requireFeedbackCoverage(layout, this.options.feedback ?? [])));
         }
         break;
       }
@@ -515,6 +521,14 @@ export class PaperLoopRunner {
         `Write evals.json, evals.md, rubrics.json, and gradient.json to ` +
           `\`${toPromptPath(this.options.layout.evaluationDirectory)}\`.`,
       );
+      const feedback = this.options.feedback ?? [];
+      if (feedback.length > 0) {
+        notes.push(
+          `This pass must answer ${feedback.length} human feedback record(s): ` +
+            `${feedback.map((record) => record.id).join(", ")}. ` +
+            "Name each identifier in the feedback array of gradient.json.",
+        );
+      }
     }
     if (stage.id === "self_evolve") {
       notes.push(
@@ -581,6 +595,36 @@ function disabledReason(stage: StageDefinition, rsi: RsiConfig): string {
       : "Self-evolution requires self-evaluation.";
   }
   return `${stage.id} is disabled.`;
+}
+
+/**
+ * Check that the gradient answers every human feedback record.
+ *
+ * The rule keeps human feedback inside the loop. A feedback record without an
+ * entry in the gradient is a lost signal, so the stage fails instead.
+ */
+async function requireFeedbackCoverage(
+  layout: PaperLoopLayout,
+  feedback: readonly FeedbackRecord[],
+): Promise<string[]> {
+  if (feedback.length === 0) {
+    return [];
+  }
+  const value = await readJsonFile<unknown>(path.join(layout.evaluationDirectory, "gradient.json"));
+  const entries = isRecord(value) && Array.isArray(value["feedback"]) ? value["feedback"] : [];
+  const named = new Set<string>();
+  for (const entry of entries) {
+    if (isRecord(entry) && typeof entry["feedback_id"] === "string") {
+      named.add(entry["feedback_id"]);
+    }
+  }
+  const problems: string[] = [];
+  for (const record of feedback) {
+    if (!named.has(record.id)) {
+      problems.push(`a gradient.json feedback entry for ${record.id}`);
+    }
+  }
+  return problems;
 }
 
 async function requireFile(file: string, label: string, missing: string[]): Promise<void> {

@@ -1,5 +1,5 @@
 import type { PaperLoopLayout } from "./paths.js";
-import type { Intervention, PaperLoopConfig, RsiConfig, StageDefinition, StageRecord, SubagentConfig, SubagentName } from "./types.js";
+import type { FeedbackRecord, Intervention, PaperLoopConfig, RsiConfig, StageDefinition, Split, StageRecord, SubagentConfig, SubagentName } from "./types.js";
 export interface StagePromptInput {
     readonly stage: StageDefinition;
     readonly config: SubagentConfig;
@@ -15,6 +15,10 @@ export interface StagePromptInput {
     /** Resolved stage time limit, in seconds. */
     readonly timeLimitSeconds: number;
     readonly paper: string;
+    /** The data split of the pass. The split changes no stage contract. */
+    readonly split: Split;
+    /** The human feedback that this pass must address. */
+    readonly feedback: readonly FeedbackRecord[];
     readonly repository: string;
     readonly previousStages: readonly StageRecord[];
     readonly interventions: readonly Intervention[];
