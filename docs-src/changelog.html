@@ -29,10 +29,45 @@
       <h1>Changelog</h1>
       <p class="lede">
         This page records the user-visible change of each version. Release dates
-        follow the Git tags. The 0.9.1 entry is the current release. The plugin
+        follow the Git tags. The 0.9.2 entry is the current release. The plugin
         version is also in <code>src/constants.ts</code> and
         <code>package.json</code>.
       </p>
+
+      <article class="release">
+        <h2 id="v0-9-2">0.9.2</h2>
+        <p class="release-date">15 November 2026</p>
+        <p>
+          This release keeps the workspace root clean. One pass writes one paper
+          sub-workspace and no other plugin directory. The seven stages, the
+          five subagents, the eight tools, the stage time limits, and the
+          read-only policy are unchanged.
+        </p>
+
+        <h3>Workspace root</h3>
+        <ul>
+          <li>
+            One paper pass writes one directory
+            <code>&lt;workspace&gt;/&lt;timestamp&gt;_&lt;paper_stem&gt;_&lt;rerun_count&gt;/</code>
+            in the workspace root, also when the pass names one paper.
+          </li>
+          <li>
+            The plugin no longer writes an empty <code>original/</code>,
+            <code>reproduction/</code>, or <code>innovation/</code> directory
+            into the workspace root. A paper workspace directory holds only the
+            stages of its own session.
+          </li>
+          <li>
+            The plugin removes an empty placeholder directory, and an empty
+            <code>_session</code> directory of the app data, that an earlier
+            version wrote. A directory that holds a file is never removed.
+          </li>
+          <li>
+            The app data directories hold the configuration and the record of a
+            session. One session writes one record in each app data directory.
+          </li>
+        </ul>
+      </article>
 
       <article class="release">
         <h2 id="v0-9-1">0.9.1</h2>
@@ -65,12 +100,6 @@
             The paper stem keeps its letters. Only a character that a directory
             name rejects becomes a hyphen. The former <code>-2</code> and
             <code>-3</code> suffix is gone.
-          </li>
-          <li>
-            The workspace root holds one sub-workspace for each pass and no
-            other plugin directory, also when the pass names one paper. The
-            plugin removes the empty placeholder directory that an earlier
-            version wrote into the workspace root.
           </li>
         </ul>
 
