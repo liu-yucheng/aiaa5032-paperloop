@@ -40,6 +40,8 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       "Each paper pass gets the sub-workspace",
       "`<workspace>/<timestamp>_<paper_stem>_<rerun_count>/`. The same name identifies the",
       "session in the app data. A rerun of one paper in one workspace counts up: 0, 1, 2.",
+      "The workspace root holds one sub-workspace for each pass and no other plugin",
+      "directory.",
       "",
       "Ask this manual a question at any time: `/paperloop_help <question>`.",
     ],

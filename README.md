@@ -75,6 +75,7 @@ The shortcuts are `/paperloop_forward`, `/paperloop_validate`, `/paperloop_test`
 Each paper pass uses the sub-workspace `<workspace>/<timestamp>_<paper_stem>_<rerun_count>/`.
 The same name is the session identifier in the app data.
 The rerun count starts at `0` and counts the earlier passes on the same paper and workspace.
+The workspace root holds one sub-workspace for each pass and no other plugin directory.
 The app data holds the sessions, evaluations, evolution plans, and configuration revisions.
 
 ## Develop

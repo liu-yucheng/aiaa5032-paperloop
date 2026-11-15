@@ -110,8 +110,34 @@ export declare class PaperLoopService {
     private sessionIdentifierExists;
     /** Return the 1-based index of every session in creation order. */
     private sessionIndexes;
+    /**
+     * Build the layout of the app data and the workspace root.
+     *
+     * The layout holds no real session, so its directory methods describe the
+     * root only. Use the layout to read the configuration files.
+     */
     private baseLayout;
+    /** Create every directory of one session and the app data directories. */
     private ensureDirectories;
+    /**
+     * Create the app data directories and the configuration files of a split.
+     *
+     * The method creates no paper workspace directory and no session directory.
+     * The workspace root therefore holds only the sub-workspaces of the passes.
+     */
+    private ensureAppDataDirectories;
+    /**
+     * Create the paper workspace directories and the record directories of one
+     * session.
+     */
+    private ensureSessionDirectories;
+    /**
+     * Remove the placeholder directories that an earlier plugin version wrote
+     * into the workspace root.
+     *
+     * The method removes a directory only when the directory tree holds no file.
+     */
+    private removeWorkspacePlaceholders;
     private resolveAppDataPath;
     private configuredAppData;
     private stageTimeLimitDefaults;
