@@ -16,7 +16,7 @@ import type {
 } from "./types.js";
 
 export const PLUGIN_NAME = "dsh-aiaa5032-paperloop";
-export const PLUGIN_VERSION = "0.9.0";
+export const PLUGIN_VERSION = "0.9.1";
 
 export const CONFIG_SCHEMA_VERSION = 2;
 export const STATE_SCHEMA_VERSION = 2;
@@ -811,16 +811,16 @@ export const CORE_PROMPT = [
   "Use these commands:",
   "- `/paperloop_forward <pdf> [<pdf> ...]`: run stages 1 to 6, write the loss to " +
     "`evals/pending/<session>/`, and publish the gradient to `evolutions/pending/<session>/`.",
-  "- `/paperloop_backward [<session_id> ...]`: run stage 7, write the next parameters " +
-    "version, and move the record to `applied/`.",
+  "- `/paperloop_backward [<index|session_id> ...]`: run stage 7 on the named sessions, " +
+    "write the next parameters version, and move the record to `applied/`.",
   "- `/paperloop_validate <pdf> [<pdf> ...]`: run stages 1 to 6, write the loss to " +
     "`evals/validated/<session>/`, and publish no gradient. The plugin then keeps or " +
     "rolls back `configs_rw` from the validation loss history.",
   "- `/paperloop_test <pdf> [<pdf> ...]`: run stages 1 to 6, write the loss to " +
     "`evals/tested/<session>/`, and report whether the test loss improved.",
-  "- `/paperloop_feedback --session=<id> --feedback=<text> [...]`: append human feedback " +
-    "to `evals/pending/<session>/feedback.json`, re-run the evaluator, and rewrite " +
-    "`evolutions/pending/<session>/plan.json`. The pass changes no parameter.",
+  "- `/paperloop_feedback --session=<index|session_id> --feedback=<text> [...]`: append " +
+    "human feedback to `evals/pending/<session>/feedback.json`, re-run the evaluator, " +
+    "and rewrite `evolutions/pending/<session>/plan.json`. The pass changes no parameter.",
   "- `/paperloop_help [<question> ...]`: print the help manual. No question prints every " +
     "topic and the live state of this machine.",
   "- `/paperloop_clear_appdata [--yes]`: delete the app data and restore the packaged " +
@@ -828,8 +828,10 @@ export const CORE_PROMPT = [
   "- `/paperloop` alone prints the syntax. A pass without a paper file asks for the " +
     "files and changes nothing.",
   "",
-  "The current DSH workspace directory is the PaperLoop workspace. Each paper gets a " +
-    "sub-workspace at `<workspace>/<paper_file_stem>/`.",
+  "The current DSH workspace directory is the PaperLoop workspace. Each paper pass gets " +
+    "a sub-workspace at `<workspace>/<timestamp>_<paper_stem>_<rerun_count>/`. The plugin " +
+    "uses `<timestamp>_<paper_stem>_<rerun_count>` as the session identifier. A session " +
+    "index is the 1-based position of the session in creation order.",
   "",
   "Scale policy:",
   "- The Runtime and Coder subagents run only a minimal experiment that finishes " +

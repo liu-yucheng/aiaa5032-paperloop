@@ -288,6 +288,8 @@ export interface SessionRecord {
 
 /** One pending evolution plan that the Evolver can apply. */
 export interface PendingEvolution {
+  /** The 1-based position of the session in creation order. Zero means unknown. */
+  readonly index: number;
   readonly sessionId: string;
   readonly topic: string;
   readonly paper: string;
@@ -296,6 +298,14 @@ export interface PendingEvolution {
   readonly evaluationDirectory: string;
   readonly createdAt: string;
   readonly proposedChanges: readonly string[];
+}
+
+/** The result of selecting pending plans from the selectors of one command. */
+export interface PendingSelection {
+  /** The plans that exactly one selector named. */
+  readonly selected: readonly PendingEvolution[];
+  /** One message for each selector that named no plan or more than one plan. */
+  readonly problems: readonly string[];
 }
 
 /** The loss of one paper in one split. The plugin writes this record as `loss.json`. */

@@ -23,7 +23,7 @@ through isolated subagents. A backward pass runs the seventh stage.
   `reproduction_report`, `innovation_code`, `innovation_report`, `self_eval`,
   and `self_evolve`.
 - **Workspace**: the current DeepSeek Harness session workspace. One paper uses
-  the sub-workspace `<workspace>/<paper_stem>/`.
+  the sub-workspace `<workspace>/<timestamp>_<paper_stem>_<rerun_count>/`.
 - **App data**: `~/.dsh-aiaa5032-paperloop` by default. The plugin settings page
   sets the directory and clears or resets it from the packaged
   `default_app_data` seed.
