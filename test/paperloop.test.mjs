@@ -734,6 +734,38 @@ test("a repeated pass on one paper counts the rerun count up", async () => {
   assert.equal(await exists(path.join(first.app_data, "sessions", secondId)), true);
 });
 
+test("one paper pass leaves one sub-workspace in the workspace root", async () => {
+  const base = await temporaryDirectory();
+  const { ctx, tools } = fakeContext(base);
+  const appData = path.join(base, ".paperloop");
+  apply(ctx, { appDataRoot: appData });
+  // A workspace of an earlier version holds empty placeholder directories.
+  for (const legacy of ["original/paper", "reproduction/code", "innovation/report"]) {
+    await fs.mkdir(path.join(base, legacy), { recursive: true });
+  }
+  await fs.mkdir(path.join(appData, "evals", "pending", "_session"), { recursive: true });
+  const paper = path.join(base, "attention.pdf");
+  await writePdf(paper);
+  const forward = tools.find((definition) => definition.name === "paperloop_forward");
+  const value = await forward.execute(
+    { papers: [paper] },
+    { agent, signal: new AbortController().signal, callId: "call-single" },
+  );
+  const identifier = value.sessions[0].session_id;
+  const workspaceDirectories = (await fs.readdir(base, { withFileTypes: true }))
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .filter((name) => !name.startsWith("."))
+    .sort();
+  assert.deepEqual(workspaceDirectories, [identifier]);
+  assert.equal(await exists(path.join(appData, "evals", "pending", "_session")), false);
+  assert.equal(await exists(path.join(appData, "sessions", "_session")), false);
+  assert.equal(
+    await exists(path.join(base, identifier, "original", "paper", "attention.pdf")),
+    true,
+  );
+});
+
 test("the backward pass selects a pending plan by its session index", async () => {
   const base = await temporaryDirectory();
   const { ctx, tools } = fakeContext(base);

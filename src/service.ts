@@ -657,7 +657,8 @@ export class PaperLoopService {
     }
     await ensureAppDataSeed(appDataPath);
     const layoutRoot = await this.baseLayout(appDataPath, base);
-    await this.ensureDirectories(layoutRoot);
+    await this.ensureAppDataDirectories(layoutRoot);
+    await this.removeWorkspacePlaceholders(layoutRoot);
     const rsi = (await loadRsiConfig(layoutRoot)).value;
 
     const sessions: ForwardSessionResult[] = [];
@@ -1478,18 +1479,35 @@ export class PaperLoopService {
     return indexes;
   }
 
+  /**
+   * Build the layout of the app data and the workspace root.
+   *
+   * The layout holds no real session, so its directory methods describe the
+   * root only. Use the layout to read the configuration files.
+   */
   private async baseLayout(appData: string, base: string): Promise<PaperLoopLayout> {
     const readOnlyVersion = Math.max(
       0,
       await latestVersion(path.join(appData, "configs_ro")),
     );
-    return buildLayout(appData, base, readOnlyVersion, "_session");
+    return buildLayout(appData, base, readOnlyVersion, PLACEHOLDER_SESSION_ID);
   }
 
+  /** Create every directory of one session and the app data directories. */
   private async ensureDirectories(layout: PaperLoopLayout): Promise<void> {
+    await this.ensureAppDataDirectories(layout);
+    await this.ensureSessionDirectories(layout);
+  }
+
+  /**
+   * Create the app data directories and the configuration files of a split.
+   *
+   * The method creates no paper workspace directory and no session directory.
+   * The workspace root therefore holds only the sub-workspaces of the passes.
+   */
+  private async ensureAppDataDirectories(layout: PaperLoopLayout): Promise<void> {
     const directories = [
       layout.appData,
-      layout.workspace,
       layout.configsReadOnlyRoot,
       layout.configsReadWrite,
       layout.evals,
@@ -1501,28 +1519,8 @@ export class PaperLoopService {
       layout.evolutionsPending,
       layout.evolutionsApplied,
       layout.sessions,
-      layout.sessionDirectory,
       layout.history,
-      layout.originalPaper,
-      layout.originalCode,
-      layout.originalSource,
-      layout.reproductionCode,
-      layout.reproductionSource,
-      layout.reproductionOutput,
-      layout.reproductionDocs,
-      layout.reproductionReport,
-      layout.reproductionMedia,
-      layout.innovationCode,
-      layout.innovationSource,
-      layout.innovationOutput,
-      layout.innovationDocs,
-      layout.innovationReport,
-      layout.innovationMedia,
-      layout.evaluationDirectory,
     ];
-    if (layout.split === "train") {
-      directories.push(layout.evolutionDirectory);
-    }
     for (const directory of directories) {
       await ensureDir(directory);
     }
@@ -1557,6 +1555,64 @@ export class PaperLoopService {
           config,
           renderSubagentConfigMarkdown(config),
         );
+      }
+    }
+  }
+
+  /**
+   * Create the paper workspace directories and the record directories of one
+   * session.
+   */
+  private async ensureSessionDirectories(layout: PaperLoopLayout): Promise<void> {
+    const directories = [
+      layout.workspace,
+      layout.sessionDirectory,
+      layout.originalPaper,
+      layout.originalCode,
+      layout.originalSource,
+      layout.reproductionCode,
+      layout.reproductionSource,
+      layout.reproductionOutput,
+      layout.reproductionDocs,
+      layout.reproductionReport,
+      layout.reproductionMedia,
+      layout.innovationCode,
+      layout.innovationSource,
+      layout.innovationOutput,
+      layout.innovationDocs,
+      layout.innovationReport,
+      layout.innovationMedia,
+      layout.evaluationDirectory,
+    ];
+    if (layout.split === "train") {
+      directories.push(layout.evolutionDirectory);
+    }
+    for (const directory of directories) {
+      await ensureDir(directory);
+    }
+  }
+
+  /**
+   * Remove the placeholder directories that an earlier plugin version wrote
+   * into the workspace root.
+   *
+   * The method removes a directory only when the directory tree holds no file.
+   */
+  private async removeWorkspacePlaceholders(layout: PaperLoopLayout): Promise<void> {
+    const candidates = [
+      path.join(layout.workspace, "original"),
+      path.join(layout.workspace, "reproduction"),
+      path.join(layout.workspace, "innovation"),
+      path.join(layout.sessions, PLACEHOLDER_SESSION_ID),
+      ...Object.values(SPLIT_EVAL_DIRECTORY).map((name) =>
+        path.join(layout.evals, name, PLACEHOLDER_SESSION_ID),
+      ),
+      path.join(layout.evolutionsPending, PLACEHOLDER_SESSION_ID),
+      path.join(layout.evolutionsApplied, PLACEHOLDER_SESSION_ID),
+    ];
+    for (const candidate of candidates) {
+      if (await isFileFreeTree(candidate)) {
+        await fs.rm(candidate, { force: true, recursive: true });
       }
     }
   }
@@ -1744,6 +1800,14 @@ function proposedChanges(plan: Record<string, unknown>): string[] {
   });
 }
 
+/** Report whether a directory tree holds no file. A missing directory counts as file-free. */
+async function isFileFreeTree(directory: string): Promise<boolean> {
+  if (!(await pathExists(directory))) {
+    return true;
+  }
+  return (await listFiles(directory)).length === 0;
+}
+
 async function listDirectories(directory: string): Promise<string[]> {
   try {
     const entries = await fs.readdir(directory, { withFileTypes: true });
@@ -1863,3 +1927,11 @@ function stringArray(value: unknown): string[] {
 
 /** Return the app-data directory name for documentation and tests. */
 export const APP_DATA_NAME = ".dsh-aiaa5032-paperloop";
+
+/**
+ * Name the session that a root layout uses.
+ *
+ * A root layout reads the configuration files only. The plugin creates no
+ * directory with this name.
+ */
+const PLACEHOLDER_SESSION_ID = "_session";
