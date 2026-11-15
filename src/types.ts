@@ -606,3 +606,39 @@ export interface BackwardRequest {
   readonly appData?: string;
   readonly force?: boolean;
 }
+
+/** One topic of the PaperLoop help manual. */
+export interface HelpTopic {
+  readonly id: string;
+  readonly title: string;
+  readonly question: string;
+  readonly keywords: readonly string[];
+  readonly related: readonly string[];
+  readonly lines: readonly string[];
+}
+
+/** The live app-data facts that the help manual reports to the user. */
+export interface HelpSnapshot {
+  readonly appData: string;
+  readonly exists: boolean;
+  readonly initialized: boolean;
+  readonly parameterVersion: number;
+  readonly sessions: number;
+  readonly pendingEvolutions: number;
+  readonly lastSessionId: string;
+  readonly lastSessionStatus: string;
+  readonly configuredRoot: string;
+  readonly stageTimeLimitSeconds: Readonly<Record<StageId, number>>;
+}
+
+/** The content of an app-data directory that a reset would delete. */
+export interface AppDataInventory {
+  readonly appData: string;
+  readonly exists: boolean;
+  readonly sessions: number;
+  readonly evaluations: number;
+  readonly pendingEvolutions: number;
+  readonly appliedEvolutions: number;
+  readonly parameterVersions: number;
+  readonly lastSessionId: string;
+}

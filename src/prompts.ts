@@ -4,6 +4,7 @@
 /** Prompt construction for stages, configuration revisions, and the host agent. */
 
 import {
+  CODE_STYLE_RULES,
   CORE_PROMPT,
   DEFAULT_STAGE_TIME_LIMITS,
   FEEDBACK_RULES,
@@ -126,7 +127,9 @@ export function renderStagePrompt(input: StagePromptInput): string {
       "Use the language of the paper for quoted text. Use US English for your own text.",
     ]),
   );
-  parts.push(section("Python and execution", [PYTHON_STYLE_RULES, "", SCALE_RULES]));
+  parts.push(
+    section("Code style and execution", [CODE_STYLE_RULES, "", PYTHON_STYLE_RULES, "", SCALE_RULES]),
+  );
   parts.push(section("Typst report format", [TYPST_FORMAT_RULES]));
   parts.push(section("Temporary files", [TEMPORARY_FILE_RULES]));
   parts.push(section("Integrity rules", [INTEGRITY_RULES]));
@@ -180,6 +183,8 @@ export function renderSubagentConfigMarkdown(config: SubagentConfig): string {
     "## Style",
     "",
     NATURAL_LANGUAGE_RULES,
+    "",
+    CODE_STYLE_RULES,
     "",
     PYTHON_STYLE_RULES,
     "",
@@ -284,7 +289,10 @@ export function renderAppReadme(
     "- Apply one gradient: `/paperloop_backward [<session_id> ... | --all]`",
     "- Validate: `/paperloop_validate <paper.pdf ...>`",
     "- Test: `/paperloop_test <paper.pdf ...>`",
-    "- Inspect: `/paperloop_status`",
+    "- Send feedback: `/paperloop_feedback --session=<id> --feedback=<text>`",
+    "- Help: `/paperloop_help [<question> ...]`",
+    "- Factory reset: `/paperloop_clear_appdata --yes`",
+    "- Inspect: the `paperloop_status`, `paperloop_audit`, and `paperloop_config` tools",
     "",
     "## Workspace hygiene",
     "",

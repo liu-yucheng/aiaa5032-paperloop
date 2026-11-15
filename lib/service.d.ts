@@ -1,5 +1,5 @@
 import type { Agent, PluginContext } from "./dsh.js";
-import type { AuditResult, BackwardOptions, FeedbackOptions, FeedbackResult, BackwardResult, ConfigResult, ForwardOptions, ForwardResult, SettingsInfo, StageId, StatusResult, TestResult, ValidationResult } from "./types.js";
+import type { AppDataInventory, AuditResult, BackwardOptions, FeedbackOptions, FeedbackResult, BackwardResult, HelpSnapshot, ConfigResult, ForwardOptions, ForwardResult, SettingsInfo, StageId, StatusResult, TestResult, ValidationResult } from "./types.js";
 export declare class PaperLoopService {
     private readonly ctx;
     private readonly readConfiguredRoot;
@@ -47,6 +47,12 @@ export declare class PaperLoopService {
     resetConfiguredAppData(): Promise<void>;
     /** Delete the configured app-data directory. The next access copies the seed. */
     clearConfiguredAppData(): Promise<void>;
+    /** Return the app-data content that a factory reset would delete. */
+    appDataInventory(): Promise<AppDataInventory>;
+    /** Delete the app data and copy the packaged seed into its place. */
+    factoryResetAppData(): Promise<AppDataInventory>;
+    /** Return the live facts that the help manual reports. */
+    helpSnapshot(): Promise<HelpSnapshot>;
     /** Run one split on every paper and return the mean loss. */
     private runSplit;
     /** Run one split on one paper. */
