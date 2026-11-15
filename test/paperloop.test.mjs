@@ -245,7 +245,7 @@ test("the plugin exports a name, inject list, and eight tools", async () => {
   assert.equal(config.parameters.properties.subagent.enum[0], "core");
 });
 
-test("the plugin registers the main command and five shortcuts", async () => {
+test("the plugin registers the main command, five shortcuts, and two utilities", async () => {
   const base = await temporaryDirectory();
   const { ctx, commands } = fakeContext(base);
   apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
@@ -258,6 +258,8 @@ test("the plugin registers the main command and five shortcuts", async () => {
       "paperloop_test",
       "paperloop_feedback",
       "paperloop_backward",
+      "paperloop_help",
+      "paperloop_clear_appdata",
     ],
   );
   for (const name of ["paperloop_forward", "paperloop_validate", "paperloop_test"]) {
@@ -280,6 +282,84 @@ test("the plugin registers the main command and five shortcuts", async () => {
     assert.equal(result.kind, "success");
     assert.match(result.text, /PDF/);
   }
+});
+
+test("the help command answers a question and reports the live state", async () => {
+  const base = await temporaryDirectory();
+  const { ctx, commands } = fakeContext(base);
+  const appData = path.join(base, ".paperloop");
+  apply(ctx, { appDataRoot: appData });
+  const help = commands.find((definition) => definition.name === "paperloop_help");
+  const signal = new AbortController().signal;
+
+  const index = await help.handler({ agent, rawInput: "", signal });
+  assert.equal(index.kind, "success");
+  assert.match(index.text, /PaperLoop help/);
+  assert.match(index.text, /Topics/);
+  assert.match(index.text, /\/paperloop_forward/);
+  assert.match(index.text, /Next:/);
+
+  const topic = await help.handler({ agent, rawInput: "backward", signal });
+  assert.equal(topic.kind, "success");
+  assert.match(topic.text, /PaperLoop help: /);
+  assert.match(topic.text, /\/paperloop_backward/);
+  assert.match(topic.text, /Related topics:/);
+
+  const question = await help.handler({
+    agent,
+    rawInput: "how do I start again with an empty app data",
+    signal,
+  });
+  assert.equal(question.kind, "success");
+  assert.match(question.text, /PaperLoop help: Factory reset/);
+  assert.match(question.text, /--yes/);
+
+  const unknown = await help.handler({ agent, rawInput: "zzzz", signal });
+  assert.equal(unknown.kind, "success");
+  assert.match(unknown.text, /No topic matches/);
+
+  const main = commands.find((definition) => definition.name === "paperloop");
+  const fromMain = await main.handler({ agent, rawInput: "help scale", signal });
+  assert.equal(fromMain.kind, "success");
+  assert.match(fromMain.text, /time limits/i);
+});
+
+test("the clear command previews the app data and then resets it", async () => {
+  const base = await temporaryDirectory();
+  const { ctx, commands } = fakeContext(base);
+  const appData = path.join(base, ".paperloop");
+  apply(ctx, { appDataRoot: appData });
+  const service = new PaperLoopService(ctx, () => appData);
+  await service.seedConfiguredAppData();
+  const sessionDirectory = path.join(appData, "sessions", "session-one");
+  await fs.mkdir(sessionDirectory, { recursive: true });
+  await fs.writeFile(
+    path.join(sessionDirectory, "session.json"),
+    JSON.stringify({ sessionId: "session-one", status: "ok", updatedAt: "2026-01-01T00:00:00.000Z" }),
+    "utf8",
+  );
+
+  const clear = commands.find(
+    (definition) => definition.name === "paperloop_clear_appdata",
+  );
+  const signal = new AbortController().signal;
+
+  const preview = await clear.handler({ agent, rawInput: "", signal });
+  assert.equal(preview.kind, "success");
+  assert.match(preview.text, /factory reset preview/);
+  assert.match(preview.text, /1 sessions/);
+  assert.match(preview.text, /No file changed yet/);
+  assert.equal(await exists(sessionDirectory), true);
+
+  const rejected = await clear.handler({ agent, rawInput: "--force", signal });
+  assert.equal(rejected.kind, "error");
+  assert.match(rejected.text, /--yes/);
+
+  const done = await clear.handler({ agent, rawInput: "--yes", signal });
+  assert.equal(done.kind, "success");
+  assert.match(done.text, /factory reset is complete/);
+  assert.equal(await exists(sessionDirectory), false);
+  assert.equal(await exists(path.join(appData, "configs_ro", "v0", "rsi.json")), true);
 });
 
 test("the loss reduces five stage scores to one scalar", () => {

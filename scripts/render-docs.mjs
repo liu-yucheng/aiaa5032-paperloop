@@ -5,10 +5,10 @@
  * Render the hand-written documentation pages into the TypeDoc output.
  *
  * The script copies the contract page and the stylesheet, then converts the
- * three reference style guides from Markdown to HTML. Run it after TypeDoc.
+ * two reference style guides from Markdown to HTML. Run it after TypeDoc.
  */
 
-import { copyFile, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -27,14 +27,9 @@ const stylePages = [
     title: "Natural language style",
   },
   {
-    source: "python-code-styles.md",
-    output: "python_code_styles.html",
-    title: "Python code style",
-  },
-  {
-    source: "typescript-code-styles.md",
-    output: "typescript_code_styles.html",
-    title: "TypeScript code style",
+    source: "code-styles.md",
+    output: "code_styles.html",
+    title: "Code style",
   },
 ];
 
@@ -43,8 +38,7 @@ const navigation = `        <nav class="site-nav" aria-label="Documentation page
           <a href="contract.html">Subagent contract</a>
           <a href="changelog.html">Changelog</a>
           <a href="natural_language_styles.html">Natural language</a>
-          <a href="python_code_styles.html">Python</a>
-          <a href="typescript_code_styles.html">TypeScript</a>
+          <a href="code_styles.html">Code styles</a>
           <a href="fonts.html">Fonts</a>
         </nav>`;
 
@@ -184,6 +178,9 @@ await copyAsset("self-improvement-loop.svg");
 await copyAsset("subagent-stage-map.svg");
 for (const entry of stylePages) {
   await renderStyle(entry);
+}
+for (const stale of ["python_code_styles.html", "typescript_code_styles.html"]) {
+  await rm(path.join(docsDirectory, stale), { force: true });
 }
 await rewriteNavigationLinks();
 

@@ -1,7 +1,7 @@
 /** Stable identifiers, defaults, and prompt fragments. */
 import type { InterventionKind, PaperLoopConfig, RsiConfig, ScaleMode, Split, StageDefinition, StageId, SubagentConfig, SubagentName } from "./types.js";
 export declare const PLUGIN_NAME = "dsh-aiaa5032-paperloop";
-export declare const PLUGIN_VERSION = "0.7.0";
+export declare const PLUGIN_VERSION = "0.8.0";
 export declare const CONFIG_SCHEMA_VERSION = 2;
 export declare const STATE_SCHEMA_VERSION = 2;
 export declare const DEFAULT_APP_DATA_DIRECTORY = ".dsh-aiaa5032-paperloop";
@@ -15,6 +15,10 @@ export declare const VALIDATE_COMMAND_NAME = "paperloop_validate";
 export declare const TEST_COMMAND_NAME = "paperloop_test";
 /** The command that injects human feedback into a pending gradient. */
 export declare const FEEDBACK_COMMAND_NAME = "paperloop_feedback";
+/** The command that prints the help manual. */
+export declare const HELP_COMMAND_NAME = "paperloop_help";
+/** The command that deletes the app data and restores the packaged seed. */
+export declare const CLEAR_APPDATA_COMMAND_NAME = "paperloop_clear_appdata";
 /** The three data splits. A training loop names each split by its purpose. */
 export declare const SPLIT_IDS: readonly Split[];
 /** The evaluation directory of each split, relative to `evals/`. */
@@ -61,6 +65,8 @@ export declare const DEFAULT_PAPERLOOP_CONFIG: PaperLoopConfig;
 /** Return the built-in configuration of one subagent. */
 export declare function defaultSubagentConfig(name: SubagentName): SubagentConfig;
 export declare const NATURAL_LANGUAGE_RULES: string;
+/** The general code rules that apply to every language. */
+export declare const CODE_STYLE_RULES: string;
 export declare const PYTHON_STYLE_RULES: string;
 export declare const SCALE_RULES: string;
 export declare const EVALUATION_RECORD_RULES: string;

@@ -49,23 +49,27 @@ Use uv. Use a fixed random seed. Do not run a reduced-scale or a full-scale expe
 
 ## Style
 
-Use ASD-STE100 non-strict mode with academic US English fallback.
-Write one idea in one sentence. Keep a sentence below 25 words when possible.
-Use the active voice. Name the actor.
-Use the same word for the same thing. Do not rotate synonyms.
-Define an abbreviation at its first use.
-Do not use a marketing adjective. State the measured fact.
-Do not use em dashes, rhetorical questions, or a dramatic contrast.
-Use US spelling.
+English: ASD-STE100 non-strict mode with academic US English fallback.
+Chinese: Simplified Technical Chinese non-strict mode.
+Write one idea in one sentence. Use one term for one concept.
 
-Use Google Python Style with the PaperLoop exceptions.
+Readability is the first priority.
+Use meaningful full words for every name. Do not use an abbreviation.
+Write a documentation string for every function, type, module, and constant.
+In documentation, put one complete sentence on one or more complete lines. This rule applies to `README.md` and every other document.
 Use a maximum line length of 119 characters.
-Use smart line breaks that improve readability. Do not use a dumb line break only to satisfy the limit.
-Use 4-space indentation with horizontally aligned hanging indents.
-Use complete and meaningful names. Do not use cryptic abbreviations or short mathematical notation.
-Write a complete docstring sentence for each public function and class.
-Prefer `from ... import ...` and `from ... import ... as ...`.
-Organize imports with ruff.
+Use line breaks to improve readability and to satisfy the line length limit.
+Write human-understandable, minimal, and necessary tests.
+Put input data in the read-only `inputs/` directory. Put output data in the read-write and temporary `.outputs/` directory. Record the tool versions and the random seed of each reported result.
+Use UTF-8 and LF. End every file with a newline.
+
+Use the Google Python Style Guide.
+Use 4-space indentation.
+Use `snake_case` for a function and a variable.
+Use type hints on public functions.
+Use a Google-style docstring.
+Use `ruff` for formatting and imports.
+Use `pytest` with `pytest.approx` for a numeric test.
 Use a fixed random seed.
 Write all outputs under the stage output directory. Do not write outside it.
 

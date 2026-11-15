@@ -13,14 +13,13 @@ provider. This is a recommendation, not a technical restriction.
 
 ## Required style guides
 
-Follow these three guides. They are mandatory. The companion file `CLAUDE.md`
+Follow these two guides. They are mandatory. The companion file `CLAUDE.md`
 points to this file.
 
 | Guide | Applies to | Page |
 | --- | --- | --- |
 | `natural_language_styles` | Documentation, README, prompts, configuration Markdown, commit messages, and code comments. | [docs/natural_language_styles.html](docs/natural_language_styles.html) |
-| `python_code_styles` | Python code in this repository and Python code that a PaperLoop subagent writes for a paper. | [docs/python_code_styles.html](docs/python_code_styles.html) |
-| `typescript_code_styles` | TypeScript source, JavaScript scripts, tests, and the client bundle. | [docs/typescript_code_styles.html](docs/typescript_code_styles.html) |
+| `code_styles` | Every source file in this repository and every file that a PaperLoop subagent writes for a paper. | [docs/code_styles.html](docs/code_styles.html) |
 
 A development checkout keeps the Markdown source of each guide in
 `.refs/<name>.md`. A clone does not contain the `.refs/` directory. Read the
@@ -33,36 +32,50 @@ code. Do not reformat an existing file in a focused change.
 
 ### Natural language
 
-- Use ASD-STE100 non-strict mode with academic US English fallback.
-- Use Simplified Technical Chinese non-strict mode for Chinese text.
-- Write one idea in one sentence. Keep a sentence below 25 words when you can.
-- Use the active voice. Name the actor.
-- Use one term for one concept. Do not rotate synonyms.
-- Use US spelling. Do not use em dashes, rhetorical questions, or marketing
-  adjectives.
+- English: ASD-STE100 non-strict mode with academic US English fallback.
+- Chinese: Simplified Technical Chinese non-strict mode.
+- Write one term for one concept. Do not rotate synonyms.
+
+### Code in every language
+
+- Readability is the first priority.
+- Use meaningful full words for every name. Do not use an abbreviation.
+- Write a documentation string for every function, type, module, and constant.
+- In documentation, put one complete sentence on one or more complete lines.
+  This rule applies to `README.md` and every other document.
+- Use a maximum line length of 119 characters. Use line breaks to improve
+  readability and to satisfy the limit.
+- Write human-understandable, minimal, and necessary tests.
+- Put input data in the read-only `inputs/` directory. Put output data in the
+  read-write and temporary `.outputs/` directory. Record the tool versions and
+  the random seed of a reported result.
+- Use UTF-8 and LF. End every file with a newline.
 
 ### Python
 
-- Use the Google Python Style Guide with the exceptions in the guide.
-- Use 4-space indentation. Align a hanging indent horizontally.
-- Use a maximum line length of 119 characters. Break a line at the end of a
-  complete docstring sentence.
-- Use complete and meaningful names. Do not use a cryptic abbreviation or a
-  short mathematical notation.
-- Prefer `from ... import ...`. Organize imports with `ruff`.
+- Use the Google Python Style Guide. Use 4-space indentation and `snake_case`
+  for a function and a variable.
+- Use type hints on public functions and a Google-style docstring.
+- Use `ruff` for formatting and imports. Use `pytest` with `pytest.approx` for
+  a numeric test.
 
-### TypeScript
+### TypeScript and JavaScript
 
-- Use the Google TypeScript Style Guide with the exceptions in the guide.
-- Use 2-space indentation. Align a hanging indent horizontally.
-- Use a maximum line length of 119 characters. Break a line at the end of a
-  complete doc comment sentence, not in the middle of an expression.
-- Use `const` by default. Use explicit return types on exported functions.
-- Use `unknown` at an input boundary. Do not use `any`.
-- Use `import type` for a type-only import.
-- Use `node:test` and `node:assert/strict` for a test.
-- Do not use `enum` or `namespace`. Use a union of string literals.
+- Use the Google TypeScript Style Guide and the Google JavaScript Style Guide.
+  Use 2-space indentation.
+- Use `camelCase` for a function and a variable. Use `PascalCase` for a type or
+  a class.
+- Use `const` by default. Do not use `any`. Use explicit return types on
+  exported functions.
+- Use a JSDoc comment and `node:test`. Use `===` and `!==` in JavaScript.
+- Use `unknown` at an input boundary, `import type` for a type-only import, and
+  a union of string literals instead of `enum` or `namespace`.
 - Do not use `console.log` in library code. Use the injected logger.
+
+### Other languages
+
+The code-style page also covers C, C++, R, MATLAB, Fortran, and SQL. A subagent
+that writes one of those languages follows that section of the page.
 
 ## Repository conventions
 
