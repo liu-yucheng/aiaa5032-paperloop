@@ -63,16 +63,18 @@ The shortcuts are `/paperloop_forward`, `/paperloop_validate`, `/paperloop_test`
 
 - `/paperloop_forward <pdf> [...]` runs stages 1 to 6 and writes the evaluation and the evolution plan
   to `evals/pending/` and `evolutions/pending/`.
-- `/paperloop_backward [<session> ... | --all]` runs stage 7 and writes the next `configs_rw/v<N+1>/` revision.
+- `/paperloop_backward [<index|session> ... | --all]` runs stage 7 and writes the next `configs_rw/v<N+1>/` revision.
 - `/paperloop_validate <pdf> [...]` writes the loss to `evals/validated/` and one decision.
 - `/paperloop_test <pdf> [...]` writes the loss to `evals/tested/` and one report.
-- `/paperloop_feedback --session=<id> --feedback=<text> [...]` injects human feedback into one pending session.
+- `/paperloop_feedback --session=<index|session> --feedback=<text> [...]` injects human feedback into one pending session.
 - `/paperloop_help [<question> ...]` prints the help manual with the live state and the next step.
   With no question it lists every topic.
 - `/paperloop_clear_appdata [--yes]` deletes the app data and restores the packaged seed.
   With no option it prints what a reset would delete and changes nothing.
 
-Each paper uses the sub-workspace `<workspace>/<paper_stem>/`.
+Each paper pass uses the sub-workspace `<workspace>/<timestamp>_<paper_stem>_<rerun_count>/`.
+The same name is the session identifier in the app data.
+The rerun count starts at `0` and counts the earlier passes on the same paper and workspace.
 The app data holds the sessions, evaluations, evolution plans, and configuration revisions.
 
 ## Develop

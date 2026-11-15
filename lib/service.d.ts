@@ -55,7 +55,13 @@ export declare class PaperLoopService {
     helpSnapshot(): Promise<HelpSnapshot>;
     /** Run one split on every paper and return the mean loss. */
     private runSplit;
-    /** Run one split on one paper. */
+    /**
+     * Run one split on one paper.
+     *
+     * The paper workspace is `<workspace>/<session_id>/`. The reserved set holds
+     * the identifiers of the earlier papers in the same pass, so two papers with
+     * the same file name stem never share one identifier.
+     */
     private runSplitOne;
     /** Reduce the evaluation record to one scalar loss and write it. */
     private recordLoss;
@@ -75,14 +81,35 @@ export declare class PaperLoopService {
     private writeSessionRecord;
     private showConfig;
     private validateAll;
+    /** List the pending evolution plans with their 1-based session index. */
     private listPendingEvolutions;
+    /**
+     * Select the pending plans that the selectors name.
+     *
+     * A selector is a 1-based session index, a full identifier, or the start of
+     * an identifier. A selector that names no plan or more than one plan adds one
+     * problem message and selects nothing.
+     */
     private selectPending;
     private lastSession;
     private requireSession;
     private layoutForSession;
     private requirePaper;
     private resolveRepository;
-    private uniqueSessionId;
+    /**
+     * Choose the unique identifier of one paper session.
+     *
+     * The identifier is `<timestamp>_<paper_stem>_<rerun_count>`. The count
+     * continues the sequence of the same paper stem in the same workspace, so a
+     * repeated pass on one paper never reuses the identifier of an earlier pass.
+     */
+    private identifySession;
+    /** Return the rerun counts of one paper stem in one workspace. */
+    private rerunCounts;
+    /** Report whether one session identifier already exists in the app data. */
+    private sessionIdentifierExists;
+    /** Return the 1-based index of every session in creation order. */
+    private sessionIndexes;
     private baseLayout;
     private ensureDirectories;
     private resolveAppDataPath;
