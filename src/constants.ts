@@ -831,7 +831,8 @@ export const CORE_PROMPT = [
   "The current DSH workspace directory is the PaperLoop workspace. Each paper pass gets " +
     "a sub-workspace at `<workspace>/<timestamp>_<paper_stem>_<rerun_count>/`. The plugin " +
     "uses `<timestamp>_<paper_stem>_<rerun_count>` as the session identifier. A session " +
-    "index is the 1-based position of the session in creation order.",
+    "index is the 1-based position of the session in creation order. The workspace root " +
+    "holds one sub-workspace for each pass and no other plugin directory.",
   "",
   "Scale policy:",
   "- The Runtime and Coder subagents run only a minimal experiment that finishes " +

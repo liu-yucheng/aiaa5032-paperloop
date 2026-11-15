@@ -89,7 +89,9 @@
             <td><code>&lt;workspace&gt;</code></td>
             <td>
               The current DeepSeek Harness session workspace. The plugin never
-              selects a second workspace root.
+              selects a second workspace root. The root holds one
+              <code>&lt;paper&gt;</code> directory for each pass and no other
+              plugin directory.
             </td>
           </tr>
           <tr>
@@ -97,7 +99,8 @@
             <td>
               One paper sub-workspace:
               <code>&lt;workspace&gt;/&lt;session&gt;</code>. The sub-workspace
-              name and the session identifier are the same string.
+              name and the session identifier are the same string. One pass
+              writes one sub-workspace, also when the pass names one paper.
             </td>
           </tr>
           <tr>
