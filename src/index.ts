@@ -4,8 +4,8 @@
 /**
  * DeepSeek Harness entry point for the AIAA5032 PaperLoop plugin.
  *
- * The plugin adds seven tools, a short system-prompt section, and the
- * `/paperloop` command family. Cordis needs every host service that the plugin reads
+ * The plugin adds eight tools, a short system-prompt section, and the
+ * `/paperloop` command family with eight commands. Cordis needs every host service that the plugin reads
  * to appear in `inject`.
  */
 
@@ -13,8 +13,10 @@ import z from "@deepseek-ai/schemastery";
 
 import {
   BACKWARD_COMMAND_NAME,
+  CLEAR_APPDATA_COMMAND_NAME,
   COMMAND_NAME,
   FEEDBACK_COMMAND_NAME,
+  HELP_COMMAND_NAME,
   CORE_PROMPT,
   PLUGIN_NAME,
   PLUGIN_VERSION,
@@ -26,8 +28,14 @@ import type {
   CommandResult,
   PluginContext,
 } from "./dsh.js";
-import type { FeedbackItem, Split } from "./types.js";
+import type { AppDataInventory, FeedbackItem, Split } from "./types.js";
 import { PaperLoopError, isRecord } from "./errors.js";
+import { splitArguments, splitFlags } from "./arguments.js";
+import {
+  CLEAR_APPDATA_COMMAND_USAGE,
+  answerHelpQuestion,
+  renderHelpIndex,
+} from "./help.js";
 import { PaperLoopService } from "./service.js";
 import { registerSettingsBridge } from "./settingsBridge.js";
 import { readStageTimeLimitOverrides } from "./timeLimits.js";
@@ -139,6 +147,24 @@ export function apply(ctx: PluginContext, config?: unknown): void {
           handler: (invocation: CommandInvocation) =>
             handleBackward(service, invocation.rawInput, invocation),
         }),
+        commands.register({
+          name: HELP_COMMAND_NAME,
+          description:
+            "Print the PaperLoop help manual. Pass a question or a topic identifier for one " +
+            "answer. The answer states the live app-data state and the next step.",
+          input: { hint: "[<question> ... | <topic_id>]" },
+          handler: (invocation: CommandInvocation) =>
+            handleHelp(service, invocation.rawInput),
+        }),
+        commands.register({
+          name: CLEAR_APPDATA_COMMAND_NAME,
+          description:
+            "Delete the PaperLoop app data and copy the packaged seed back into it. No option " +
+            "prints what a reset would delete. Add --yes to run the reset.",
+          input: { hint: "[--yes]" },
+          handler: (invocation: CommandInvocation) =>
+            handleClearAppData(service, invocation.rawInput),
+        }),
       ];
       return () => {
         for (const dispose of disposers) {
@@ -170,13 +196,20 @@ async function handleMainCommand(
   if (action === "feedback" || action === "fb") {
     return handleFeedback(service, rest.join(" "), invocation);
   }
+  if (action === "help" || action === "h" || action === "?") {
+    return handleHelp(service, rest.join(" "));
+  }
+  if (action === "clear" || action === "clear_appdata" || action === "reset") {
+    return handleClearAppData(service, rest.join(" "));
+  }
   return {
     kind: "error",
     text:
       `Unknown action: ${action}. Use "/paperloop forward <paper.pdf ...>", ` +
       `"/paperloop validate <paper.pdf ...>", "/paperloop test <paper.pdf ...>", ` +
-      `"/paperloop feedback --session=<id> --feedback=<text>", or ` +
-      `"/paperloop backward [session ...]".`,
+      `"/paperloop feedback --session=<id> --feedback=<text>", ` +
+      `"/paperloop backward [session ...]", "/paperloop help [<question>]", or ` +
+      `"/paperloop clear [--yes]".`,
   };
 }
 
@@ -244,10 +277,11 @@ async function handleBackward(
     if (result.asked && result.pending.length > 0) {
       lines.push("Pending evolution plans:");
       for (const item of result.pending) {
-        lines.push(`- ${item.sessionId}: ${item.topic}`);
+        lines.push(`- ${item.index}: ${item.sessionId}: ${item.topic}`);
       }
       lines.push(
-        `Run "/paperloop_backward <session ...>" or "/paperloop_backward --all" to apply one.`,
+        `Run "/paperloop_backward <index|session_id> ..." or "/paperloop_backward --all" ` +
+          "to apply one.",
       );
     }
     for (const session of result.sessions) {
@@ -275,8 +309,8 @@ async function handleFeedback(
     const lines: string[] = [result.message];
     if (result.asked) {
       lines.push(
-        "Usage: /paperloop_feedback --session=<session_id> --feedback=<text> " +
-          "[--session=<session_id> --feedback=<text> ...].",
+        "Usage: /paperloop_feedback --session=<index|session_id> --feedback=<text> " +
+          "[--session=<index|session_id> --feedback=<text> ...].",
       );
     }
     for (const session of result.sessions) {
@@ -343,42 +377,84 @@ function parseFeedbackPairs(tokens: readonly string[]): FeedbackItem[] {
   return items;
 }
 
+/** Answer one `/paperloop_help` input with the live app-data state. */
+async function handleHelp(
+  service: PaperLoopService,
+  rawInput: string,
+): Promise<CommandResult> {
+  try {
+    const snapshot = await service.helpSnapshot();
+    return { kind: "success", text: answerHelpQuestion(rawInput, snapshot) };
+  } catch (error) {
+    return { kind: "error", text: errorMessage(error) };
+  }
+}
+
 /**
- * Split command input into arguments.
+ * Answer one `/paperloop_clear_appdata` input.
  *
- * A double-quoted or single-quoted segment is one argument. This keeps a PDF
- * path with spaces intact.
+ * No option prints what a reset would delete and changes nothing. `--yes` deletes the
+ * app-data directory and copies the packaged seed back into it.
  */
-function splitArguments(rawInput: string): string[] {
-  const tokens: string[] = [];
-  let current = "";
-  let quote = "";
-  for (const character of rawInput.trim()) {
-    if (quote !== "") {
-      if (character === quote) {
-        quote = "";
-      } else {
-        current += character;
-      }
-      continue;
-    }
-    if (character === '"' || character === "'") {
-      quote = character;
-      continue;
-    }
-    if (/\s/.test(character)) {
-      if (current !== "") {
-        tokens.push(current);
-        current = "";
-      }
-      continue;
-    }
-    current += character;
+async function handleClearAppData(
+  service: PaperLoopService,
+  rawInput: string,
+): Promise<CommandResult> {
+  const { flags } = splitFlags(splitArguments(rawInput));
+  const unknown = flags.filter((flag) => flag !== "--yes");
+  if (unknown.length > 0) {
+    return {
+      kind: "error",
+      text: `Unknown option: ${unknown[0]}. ${CLEAR_APPDATA_COMMAND_USAGE}`,
+    };
   }
-  if (current !== "") {
-    tokens.push(current);
+  const confirmed = flags.includes("--yes");
+  try {
+    if (!confirmed) {
+      const inventory = await service.appDataInventory();
+      return { kind: "success", text: renderAppDataPreview(inventory) };
+    }
+    const inventory = await service.factoryResetAppData();
+    return {
+      kind: "success",
+      text: [
+        "PaperLoop factory reset is complete.",
+        `App data: ${inventory.appData}`,
+        `Parameters: v0. Sessions: ${inventory.sessions}. ` +
+          `Pending gradients: ${inventory.pendingEvolutions}.`,
+        "Start a new pass with `/paperloop_forward <paper.pdf>`.",
+      ].join("\n"),
+    };
+  } catch (error) {
+    return { kind: "error", text: errorMessage(error) };
   }
-  return tokens;
+}
+
+/** Render the preview of a factory reset. */
+function renderAppDataPreview(inventory: AppDataInventory): string {
+  if (!inventory.exists) {
+    return [
+      "PaperLoop factory reset preview",
+      "",
+      `App data: ${inventory.appData}`,
+      "The directory does not exist. A reset creates it from the packaged seed.",
+      "",
+      "Run `/paperloop_clear_appdata --yes` to confirm. No file changed yet.",
+    ].join("\n");
+  }
+  return [
+    "PaperLoop factory reset preview",
+    "",
+    `App data: ${inventory.appData}`,
+    `Delete: ${inventory.sessions} sessions, ${inventory.evaluations} evaluation records, ` +
+      `${inventory.pendingEvolutions} pending gradients, ` +
+      `${inventory.appliedEvolutions} applied gradients, ` +
+      `${inventory.parameterVersions} parameter versions.`,
+    "The reset copies the packaged seed back into the directory. It leaves no session,",
+    "loss, gradient, or parameter history.",
+    "",
+    "Run `/paperloop_clear_appdata --yes` to confirm. No file changed yet.",
+  ].join("\n");
 }
 
 function errorMessage(error: unknown): string {

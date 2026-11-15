@@ -231,6 +231,8 @@ export interface SessionRecord {
 }
 /** One pending evolution plan that the Evolver can apply. */
 export interface PendingEvolution {
+    /** The 1-based position of the session in creation order. Zero means unknown. */
+    readonly index: number;
     readonly sessionId: string;
     readonly topic: string;
     readonly paper: string;
@@ -239,6 +241,13 @@ export interface PendingEvolution {
     readonly evaluationDirectory: string;
     readonly createdAt: string;
     readonly proposedChanges: readonly string[];
+}
+/** The result of selecting pending plans from the selectors of one command. */
+export interface PendingSelection {
+    /** The plans that exactly one selector named. */
+    readonly selected: readonly PendingEvolution[];
+    /** One message for each selector that named no plan or more than one plan. */
+    readonly problems: readonly string[];
 }
 /** The loss of one paper in one split. The plugin writes this record as `loss.json`. */
 export interface LossRecord {
@@ -519,4 +528,37 @@ export interface BackwardRequest {
     readonly all?: boolean;
     readonly appData?: string;
     readonly force?: boolean;
+}
+/** One topic of the PaperLoop help manual. */
+export interface HelpTopic {
+    readonly id: string;
+    readonly title: string;
+    readonly question: string;
+    readonly keywords: readonly string[];
+    readonly related: readonly string[];
+    readonly lines: readonly string[];
+}
+/** The live app-data facts that the help manual reports to the user. */
+export interface HelpSnapshot {
+    readonly appData: string;
+    readonly exists: boolean;
+    readonly initialized: boolean;
+    readonly parameterVersion: number;
+    readonly sessions: number;
+    readonly pendingEvolutions: number;
+    readonly lastSessionId: string;
+    readonly lastSessionStatus: string;
+    readonly configuredRoot: string;
+    readonly stageTimeLimitSeconds: Readonly<Record<StageId, number>>;
+}
+/** The content of an app-data directory that a reset would delete. */
+export interface AppDataInventory {
+    readonly appData: string;
+    readonly exists: boolean;
+    readonly sessions: number;
+    readonly evaluations: number;
+    readonly pendingEvolutions: number;
+    readonly appliedEvolutions: number;
+    readonly parameterVersions: number;
+    readonly lastSessionId: string;
 }

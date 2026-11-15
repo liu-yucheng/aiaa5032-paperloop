@@ -16,7 +16,17 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
-import { DEFAULT_RSI_CONFIG, STAGE_IDS, STAGES } from "../lib/constants.js";
+import {
+  CODER_LANGUAGES,
+  CODER_SOURCE_EXTENSIONS,
+  DEFAULT_PAPERLOOP_CONFIG,
+  DEFAULT_RSI_CONFIG,
+  STAGE_BY_ID,
+  STAGE_IDS,
+  STAGES,
+  defaultSubagentConfig,
+  isCoderSourcePath,
+} from "../lib/constants.js";
 import { normalizeRsiConfig } from "../lib/config.js";
 import {
   computeTokenCostEfficiency,
@@ -45,6 +55,7 @@ import {
   writeLossRecord,
 } from "../lib/optimizer.js";
 import { buildLayout, resolveAppData } from "../lib/paths.js";
+import { renderStagePrompt, renderSubagentConfigMarkdown } from "../lib/prompts.js";
 import { PaperLoopService } from "../lib/service.js";
 import {
   defaultAppDataRoot,
@@ -245,7 +256,7 @@ test("the plugin exports a name, inject list, and eight tools", async () => {
   assert.equal(config.parameters.properties.subagent.enum[0], "core");
 });
 
-test("the plugin registers the main command and five shortcuts", async () => {
+test("the plugin registers the main command, five shortcuts, and two utilities", async () => {
   const base = await temporaryDirectory();
   const { ctx, commands } = fakeContext(base);
   apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
@@ -258,6 +269,8 @@ test("the plugin registers the main command and five shortcuts", async () => {
       "paperloop_test",
       "paperloop_feedback",
       "paperloop_backward",
+      "paperloop_help",
+      "paperloop_clear_appdata",
     ],
   );
   for (const name of ["paperloop_forward", "paperloop_validate", "paperloop_test"]) {
@@ -280,6 +293,84 @@ test("the plugin registers the main command and five shortcuts", async () => {
     assert.equal(result.kind, "success");
     assert.match(result.text, /PDF/);
   }
+});
+
+test("the help command answers a question and reports the live state", async () => {
+  const base = await temporaryDirectory();
+  const { ctx, commands } = fakeContext(base);
+  const appData = path.join(base, ".paperloop");
+  apply(ctx, { appDataRoot: appData });
+  const help = commands.find((definition) => definition.name === "paperloop_help");
+  const signal = new AbortController().signal;
+
+  const index = await help.handler({ agent, rawInput: "", signal });
+  assert.equal(index.kind, "success");
+  assert.match(index.text, /PaperLoop help/);
+  assert.match(index.text, /Topics/);
+  assert.match(index.text, /\/paperloop_forward/);
+  assert.match(index.text, /Next:/);
+
+  const topic = await help.handler({ agent, rawInput: "backward", signal });
+  assert.equal(topic.kind, "success");
+  assert.match(topic.text, /PaperLoop help: /);
+  assert.match(topic.text, /\/paperloop_backward/);
+  assert.match(topic.text, /Related topics:/);
+
+  const question = await help.handler({
+    agent,
+    rawInput: "how do I start again with an empty app data",
+    signal,
+  });
+  assert.equal(question.kind, "success");
+  assert.match(question.text, /PaperLoop help: Factory reset/);
+  assert.match(question.text, /--yes/);
+
+  const unknown = await help.handler({ agent, rawInput: "zzzz", signal });
+  assert.equal(unknown.kind, "success");
+  assert.match(unknown.text, /No topic matches/);
+
+  const main = commands.find((definition) => definition.name === "paperloop");
+  const fromMain = await main.handler({ agent, rawInput: "help scale", signal });
+  assert.equal(fromMain.kind, "success");
+  assert.match(fromMain.text, /time limits/i);
+});
+
+test("the clear command previews the app data and then resets it", async () => {
+  const base = await temporaryDirectory();
+  const { ctx, commands } = fakeContext(base);
+  const appData = path.join(base, ".paperloop");
+  apply(ctx, { appDataRoot: appData });
+  const service = new PaperLoopService(ctx, () => appData);
+  await service.seedConfiguredAppData();
+  const sessionDirectory = path.join(appData, "sessions", "session-one");
+  await fs.mkdir(sessionDirectory, { recursive: true });
+  await fs.writeFile(
+    path.join(sessionDirectory, "session.json"),
+    JSON.stringify({ sessionId: "session-one", status: "ok", updatedAt: "2026-01-01T00:00:00.000Z" }),
+    "utf8",
+  );
+
+  const clear = commands.find(
+    (definition) => definition.name === "paperloop_clear_appdata",
+  );
+  const signal = new AbortController().signal;
+
+  const preview = await clear.handler({ agent, rawInput: "", signal });
+  assert.equal(preview.kind, "success");
+  assert.match(preview.text, /factory reset preview/);
+  assert.match(preview.text, /1 sessions/);
+  assert.match(preview.text, /No file changed yet/);
+  assert.equal(await exists(sessionDirectory), true);
+
+  const rejected = await clear.handler({ agent, rawInput: "--force", signal });
+  assert.equal(rejected.kind, "error");
+  assert.match(rejected.text, /--yes/);
+
+  const done = await clear.handler({ agent, rawInput: "--yes", signal });
+  assert.equal(done.kind, "success");
+  assert.match(done.text, /factory reset is complete/);
+  assert.equal(await exists(sessionDirectory), false);
+  assert.equal(await exists(path.join(appData, "configs_ro", "v0", "rsi.json")), true);
 });
 
 test("the loss reduces five stage scores to one scalar", () => {
@@ -347,6 +438,72 @@ test("the stage catalog uses the seven new names and a 28 minute budget", () => 
   const total = STAGES.reduce((sum, stage) => sum + stage.timeLimitSeconds, 0);
   assert.ok(total <= 30 * 60, `the stage budget is ${total} seconds`);
   assert.equal(STAGES[0].timeLimitSeconds, 300);
+});
+
+test("the coder subagent supports the nine languages of the code guide", () => {
+  const coder = defaultSubagentConfig("coder");
+  const text = [coder.prompt.role, coder.prompt.task, coder.prompt.extra].join("\n");
+  assert.equal(CODER_LANGUAGES.length, 9);
+  for (const language of CODER_LANGUAGES) {
+    assert.ok(text.includes(language), `the coder prompt omits ${language}`);
+  }
+  assert.ok(coder.skills.includes("documentation-generation"));
+});
+
+test("the coder configuration states the library layout and both documentation websites", () => {
+  const markdown = renderSubagentConfigMarkdown(defaultSubagentConfig("coder"));
+  assert.ok(markdown.includes("source/<package_name>/"));
+  assert.ok(markdown.includes("reproduction/code/docs/"));
+  assert.ok(markdown.includes("innovation/code/docs/"));
+  assert.ok(markdown.includes("docs/index.html"));
+  assert.ok(markdown.includes("## Supported languages"));
+  assert.ok(markdown.includes("## Reusable library"));
+  assert.ok(markdown.includes("## Documentation website"));
+});
+
+test("the researcher configuration states no language scope", () => {
+  const markdown = renderSubagentConfigMarkdown(defaultSubagentConfig("researcher"));
+  assert.ok(!markdown.includes("## Supported languages"));
+  assert.ok(!markdown.includes("## Documentation website"));
+});
+
+test("the coder source gate accepts each supported extension", () => {
+  for (const extension of CODER_SOURCE_EXTENSIONS) {
+    assert.equal(isCoderSourcePath(`source/main${extension}`), true, extension);
+  }
+  assert.equal(isCoderSourcePath("source/main.PY"), true);
+  assert.equal(isCoderSourcePath("README.md"), false);
+  assert.equal(isCoderSourcePath("notes.txt"), false);
+});
+
+test("a reproduction code stage prompt names the library and the documentation website", () => {
+  const base = path.join(os.tmpdir(), "paperloop-coder-prompt");
+  const layout = buildLayout(path.join(base, "app"), path.join(base, "workspace"), 0, "_x");
+  const prompt = renderStagePrompt({
+    stage: STAGE_BY_ID.reproduction_code,
+    config: defaultSubagentConfig("coder"),
+    rsi: DEFAULT_RSI_CONFIG,
+    paperloop: DEFAULT_PAPERLOOP_CONFIG,
+    layout: { ...layout, reproductionDocs: path.join(base, "docs") },
+    sessionId: "_x",
+    configVersion: 0,
+    nextConfigVersion: 1,
+    attempt: 1,
+    maxAttempts: 3,
+    timeLimitSeconds: 300,
+    paper: "paper.pdf",
+    split: "train",
+    feedback: [],
+    repository: "",
+    previousStages: [],
+    interventions: [],
+    extraNotes: [],
+  });
+  assert.ok(prompt.includes("## Supported languages"));
+  assert.ok(prompt.includes("## Reusable library"));
+  assert.ok(prompt.includes("## Documentation website"));
+  assert.ok(prompt.includes("docs/index.html"));
+  assert.ok(prompt.includes("`language`"));
 });
 
 test("the default RSI configuration uses the three scale budgets", () => {
@@ -461,7 +618,11 @@ test("a forward pass creates the paper sub-workspace and records a failure", asy
   assert.equal(value.sessions.length, 1);
   const session = value.sessions[0];
   assert.equal(session.status, "failed");
-  assert.equal(session.workspace, path.join(base, "paper").replaceAll("\\", "/"));
+  assert.match(session.session_id, /^\d{8}T\d{6}_paper_0$/);
+  assert.equal(
+    session.workspace,
+    path.join(base, session.session_id).replaceAll("\\", "/"),
+  );
   const appData = value.app_data;
   for (const relative of [
     "configs_ro/v0/rsi.json",
@@ -477,7 +638,9 @@ test("a forward pass creates the paper sub-workspace and records a failure", asy
     true,
   );
   assert.equal(
-    (await fs.stat(path.join(base, "paper", "original", "paper", "paper.pdf"))).isFile(),
+    (await fs.stat(
+      path.join(base, session.session_id, "original", "paper", "paper.pdf"),
+    )).isFile(),
     true,
   );
   assert.equal(
@@ -503,13 +666,21 @@ test("one forward pass writes one session for each paper", async () => {
   assert.equal(value.sessions.length, 2);
   const identifiers = value.sessions.map((session) => session.session_id);
   assert.notEqual(identifiers[0], identifiers[1]);
+  assert.match(identifiers[0], /^\d{8}T\d{6}_alpha_0$/);
+  assert.match(identifiers[1], /^\d{8}T\d{6}_beta_0$/);
   const appData = value.app_data;
   for (const identifier of identifiers) {
     assert.equal(await exists(path.join(appData, "evals", "pending", identifier)), true);
     assert.equal(await exists(path.join(appData, "evolutions", "pending", identifier)), true);
   }
-  assert.equal(await exists(path.join(base, "alpha", "original", "paper", "alpha.pdf")), true);
-  assert.equal(await exists(path.join(base, "beta", "original", "paper", "beta.pdf")), true);
+  assert.equal(
+    await exists(path.join(base, identifiers[0], "original", "paper", "alpha.pdf")),
+    true,
+  );
+  assert.equal(
+    await exists(path.join(base, identifiers[1], "original", "paper", "beta.pdf")),
+    true,
+  );
 
   const backward = tools.find((definition) => definition.name === "paperloop_backward");
   for (const identifier of identifiers) {
@@ -531,6 +702,121 @@ test("one forward pass writes one session for each paper", async () => {
     applied.sessions.map((session) => session.session_id).sort(),
     [...identifiers].sort(),
   );
+});
+
+test("a repeated pass on one paper counts the rerun count up", async () => {
+  const base = await temporaryDirectory();
+  const { ctx, tools } = fakeContext(base);
+  apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
+  const paper = path.join(base, "paper.pdf");
+  await writePdf(paper);
+  const forward = tools.find((definition) => definition.name === "paperloop_forward");
+  const first = await forward.execute(
+    { papers: [paper] },
+    { agent, signal: new AbortController().signal, callId: "call-rerun-1" },
+  );
+  const second = await forward.execute(
+    { papers: [paper] },
+    { agent, signal: new AbortController().signal, callId: "call-rerun-2" },
+  );
+  const firstId = first.sessions[0].session_id;
+  const secondId = second.sessions[0].session_id;
+  assert.match(firstId, /^\d{8}T\d{6}_paper_0$/);
+  assert.match(secondId, /^\d{8}T\d{6}_paper_1$/);
+  assert.equal(
+    await exists(path.join(base, firstId, "original", "paper", "paper.pdf")),
+    true,
+  );
+  assert.equal(
+    await exists(path.join(base, secondId, "original", "paper", "paper.pdf")),
+    true,
+  );
+  assert.equal(await exists(path.join(first.app_data, "sessions", secondId)), true);
+});
+
+test("the backward pass selects a pending plan by its session index", async () => {
+  const base = await temporaryDirectory();
+  const { ctx, tools } = fakeContext(base);
+  apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
+  const first = path.join(base, "alpha.pdf");
+  const second = path.join(base, "beta.pdf");
+  await writePdf(first);
+  await writePdf(second);
+  const forward = tools.find((definition) => definition.name === "paperloop_forward");
+  const value = await forward.execute(
+    { papers: [first, second] },
+    { agent, signal: new AbortController().signal, callId: "call-index-forward" },
+  );
+  const appData = value.app_data;
+  const identifiers = value.sessions.map((session) => session.session_id);
+  for (const identifier of identifiers) {
+    await writeJsonFile(path.join(appData, "evolutions", "pending", identifier, "plan.json"), {
+      schemaVersion: 2,
+      sessionId: identifier,
+      baseVersion: 0,
+      loss: null,
+      proposedChanges: [],
+    });
+  }
+
+  const backward = tools.find((definition) => definition.name === "paperloop_backward");
+  const missing = await backward.execute(
+    { session_ids: ["9"] },
+    { agent, signal: new AbortController().signal, callId: "call-index-missing" },
+  );
+  assert.equal(missing.asked, true);
+  assert.match(missing.message, /index 9/);
+  assert.deepEqual(
+    missing.pending.map((item) => item.index).sort(),
+    [1, 2],
+  );
+
+  const applied = await backward.execute(
+    { session_ids: ["2"] },
+    { agent, signal: new AbortController().signal, callId: "call-index-2" },
+  );
+  assert.equal(applied.asked, false);
+  assert.deepEqual(
+    applied.sessions.map((session) => session.session_id),
+    [identifiers[1]],
+  );
+  assert.equal(
+    await exists(path.join(appData, "evolutions", "pending", identifiers[0], "plan.json")),
+    true,
+  );
+});
+
+test("the feedback pass selects a pending session by its session index", async () => {
+  const base = await temporaryDirectory();
+  const { ctx, tools } = fakeContext(base);
+  apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
+  const paper = path.join(base, "paper.pdf");
+  await writePdf(paper);
+  const forward = tools.find((definition) => definition.name === "paperloop_forward");
+  const first = await forward.execute(
+    { papers: [paper] },
+    { agent, signal: new AbortController().signal, callId: "call-index-feedback-1" },
+  );
+  const appData = first.app_data;
+  const sessionId = first.sessions[0].session_id;
+  const layout = buildLayout(appData, first.sessions[0].workspace, 0, sessionId, "train");
+  await writeEvaluationFixture(layout);
+
+  const tool = tools.find((definition) => definition.name === "paperloop_feedback");
+  const value = await tool.execute(
+    { items: [{ session_id: "1", feedback: "The report omits the loss curve." }] },
+    { agent, signal: new AbortController().signal, callId: "call-index-feedback-2" },
+  );
+  assert.equal(value.asked, false);
+  assert.equal(value.sessions[0].session_id, sessionId);
+  const records = JSON.parse(
+    await fs.readFile(
+      path.join(appData, "evals", "pending", sessionId, "feedback.json"),
+      "utf8",
+    ),
+  );
+  assert.equal(records.length, 1);
+  assert.equal(records[0].text, "The report omits the loss curve.");
 });
 
 test("a forward pass rejects a file that is not a PDF", async () => {

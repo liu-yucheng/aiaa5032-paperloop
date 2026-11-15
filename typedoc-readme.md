@@ -7,9 +7,12 @@ through isolated subagents. A backward pass runs the seventh stage.
 ## Start here
 
 - **Commands**: `/paperloop forward`, `/paperloop validate`, `/paperloop test`,
-  and `/paperloop backward`, plus `/paperloop feedback`. The shortcuts are
-  `/paperloop_forward`, `/paperloop_validate`, `/paperloop_test`,
-  `/paperloop_backward`, and `/paperloop_feedback`.
+  `/paperloop backward`, `/paperloop feedback`, `/paperloop help`, and
+  `/paperloop clear`. The shortcuts are `/paperloop_forward`,
+  `/paperloop_validate`, `/paperloop_test`, `/paperloop_backward`,
+  `/paperloop_feedback`, `/paperloop_help`, and `/paperloop_clear_appdata`.
+  `/paperloop_help` prints the manual with the live state, and
+  `/paperloop_clear_appdata --yes` restores the packaged seed.
 - **Tools**: `paperloop_forward`, `paperloop_validate`, `paperloop_test`,
   `paperloop_backward`, `paperloop_feedback`, `paperloop_status`,
   `paperloop_audit`, and `paperloop_config`.
@@ -20,7 +23,7 @@ through isolated subagents. A backward pass runs the seventh stage.
   `reproduction_report`, `innovation_code`, `innovation_report`, `self_eval`,
   and `self_evolve`.
 - **Workspace**: the current DeepSeek Harness session workspace. One paper uses
-  the sub-workspace `<workspace>/<paper_stem>/`.
+  the sub-workspace `<workspace>/<timestamp>_<paper_stem>_<rerun_count>/`.
 - **App data**: `~/.dsh-aiaa5032-paperloop` by default. The plugin settings page
   sets the directory and clears or resets it from the packaged
   `default_app_data` seed.
@@ -30,9 +33,15 @@ through isolated subagents. A backward pass runs the seventh stage.
   limits. A setting value of 0 uses the value in
   `configs_ro/v<N>/rsi.json`.
 - **Scale policy**: Runtime and Coder run one minimal setup that finishes in 30
-  seconds or less. The main script accepts `--minimal-scale` (default),
+  seconds or less. The main entry script accepts `--minimal-scale` (default),
   `--reduced-scale` (5 minutes or less), and `--full-scale` (no limit). A human
   user runs the last two flags after the session ends.
+- **Coder languages**: Python, C, C++, R, MATLAB, Fortran, TypeScript,
+  JavaScript, and SQL. These nine languages cover more than 93 percent of the
+  academic papers that publish a code repository.
+- **Coder deliverables**: a reusable library at `code/source/<package_name>/`
+  and a generated documentation website with an `index.html` entry at
+  `code/docs/`.
 - **Loss directories**: a training pass writes the loss to
   `<app_data>/evals/pending/<session>/` and the gradient to
   `<app_data>/evolutions/pending/<session>/`. A validation pass writes to
@@ -43,13 +52,12 @@ through isolated subagents. A backward pass runs the seventh stage.
 ## For AI agents
 
 Every AI agent that reads, edits, runs, or reviews this repository must follow
-three style guides:
+two style guides:
 
 - <a href="natural_language_styles.html">natural_language_styles</a> for
   documentation, prompts, commit messages, and code comments.
-- <a href="python_code_styles.html">python_code_styles</a> for Python code.
-- <a href="typescript_code_styles.html">typescript_code_styles</a> for
-  TypeScript code, tests, and scripts.
+- <a href="code_styles.html">code_styles</a> for Python, C, C++, R, MATLAB,
+  Fortran, TypeScript, JavaScript, and SQL.
 
 The repository root holds `AGENTS.md` with the binding instructions.
 `CLAUDE.md` points to the same file.
@@ -66,10 +74,8 @@ provider. This is a recommendation, not a technical restriction.
   plugin version.
 - <a href="natural_language_styles.html">Natural language styles</a>: the style rules for
   every subagent.
-- <a href="python_code_styles.html">Python code styles</a>: the Python rules for code
-  stages.
-- <a href="typescript_code_styles.html">TypeScript code styles</a>: the TypeScript rules
-  for this plugin.
+- <a href="code_styles.html">Code styles</a>: the general rules and the rules of each
+  language.
 
 The API pages in the sidebar describe the exported modules, classes, and
 functions. Use the search box to find a symbol.
