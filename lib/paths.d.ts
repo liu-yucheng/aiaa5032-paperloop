@@ -34,11 +34,15 @@ export interface PaperLoopLayout {
     readonly reproductionCode: string;
     readonly reproductionSource: string;
     readonly reproductionOutput: string;
+    /** The documentation website of the refactored reproduction code. */
+    readonly reproductionDocs: string;
     readonly reproductionReport: string;
     readonly reproductionMedia: string;
     readonly innovationCode: string;
     readonly innovationSource: string;
     readonly innovationOutput: string;
+    /** The documentation website of the refactored innovation code. */
+    readonly innovationDocs: string;
     readonly innovationReport: string;
     readonly innovationMedia: string;
     readonly appReadme: string;

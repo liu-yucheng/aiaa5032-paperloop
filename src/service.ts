@@ -87,6 +87,7 @@ import { PaperLoopRunner, createRunState, readRunState, saveRunState } from "./r
 import { inspectArtifacts, runAudit } from "./audit.js";
 import { STAGE_TIME_LIMIT_SETTINGS } from "./timeLimits.js";
 import type {
+  AppDataInventory,
   AuditResult,
   BackwardOptions,
   FeedbackItem,
@@ -94,6 +95,7 @@ import type {
   FeedbackResult,
   FeedbackSessionResult,
   BackwardResult,
+  HelpSnapshot,
   BackwardSessionResult,
   ConfigResult,
   ForwardOptions,
@@ -556,6 +558,68 @@ export class PaperLoopService {
   /** Delete the configured app-data directory. The next access copies the seed. */
   async clearConfiguredAppData(): Promise<void> {
     await clearAppData(this.configuredAppData());
+  }
+
+  /** Return the app-data content that a factory reset would delete. */
+  async appDataInventory(): Promise<AppDataInventory> {
+    const appData = this.configuredAppData();
+    const exists = await pathExists(appData);
+    const sessions = await listDirectories(path.join(appData, "sessions"));
+    const evaluations =
+      (await listDirectories(path.join(appData, "evals", "pending"))).length +
+      (await listDirectories(path.join(appData, "evals", "applied"))).length +
+      (await listDirectories(path.join(appData, "evals", "validated"))).length +
+      (await listDirectories(path.join(appData, "evals", "tested"))).length;
+    const pendingEvolutions = (
+      await listDirectories(path.join(appData, "evolutions", "pending"))
+    ).length;
+    const appliedEvolutions = (
+      await listDirectories(path.join(appData, "evolutions", "applied"))
+    ).length;
+    const parameterVersions = await latestVersion(path.join(appData, "configs_rw"));
+    const last = await this.lastSession(appData);
+    return {
+      appData: toPromptPath(appData),
+      exists,
+      sessions: sessions.length,
+      evaluations,
+      pendingEvolutions,
+      appliedEvolutions,
+      parameterVersions: exists ? Math.max(1, parameterVersions) : 0,
+      lastSessionId: last?.sessionId ?? "",
+    };
+  }
+
+  /** Delete the app data and copy the packaged seed into its place. */
+  async factoryResetAppData(): Promise<AppDataInventory> {
+    await this.resetConfiguredAppData();
+    return this.appDataInventory();
+  }
+
+  /** Return the live facts that the help manual reports. */
+  async helpSnapshot(): Promise<HelpSnapshot> {
+    const appData = this.configuredAppData();
+    const exists = await pathExists(appData);
+    const sessions = await listDirectories(path.join(appData, "sessions"));
+    const initialized = exists && (await pathExists(path.join(appData, "sessions")));
+    const pending = await this.listPendingEvolutions(appData);
+    const last = await this.lastSession(appData);
+    const parameterVersion = Math.max(
+      0,
+      await latestVersion(path.join(appData, "configs_rw")),
+    );
+    return {
+      appData: toPromptPath(appData),
+      exists,
+      initialized,
+      parameterVersion,
+      sessions: sessions.length,
+      pendingEvolutions: pending.length,
+      lastSessionId: last?.sessionId ?? "",
+      lastSessionStatus: last?.status ?? "",
+      configuredRoot: this.readConfiguredRoot().trim(),
+      stageTimeLimitSeconds: await this.stageTimeLimitDefaults(appData),
+    };
   }
 
   /** Run one split on every paper and return the mean loss. */
@@ -1326,11 +1390,13 @@ export class PaperLoopService {
       layout.reproductionCode,
       layout.reproductionSource,
       layout.reproductionOutput,
+      layout.reproductionDocs,
       layout.reproductionReport,
       layout.reproductionMedia,
       layout.innovationCode,
       layout.innovationSource,
       layout.innovationOutput,
+      layout.innovationDocs,
       layout.innovationReport,
       layout.innovationMedia,
       layout.evaluationDirectory,
