@@ -5,6 +5,9 @@
 
 import {
   CODE_STYLE_RULES,
+  CODER_DOCUMENTATION_RULES,
+  CODER_LANGUAGE_RULES,
+  CODER_LIBRARY_RULES,
   CORE_PROMPT,
   DEFAULT_STAGE_TIME_LIMITS,
   FEEDBACK_RULES,
@@ -130,6 +133,11 @@ export function renderStagePrompt(input: StagePromptInput): string {
   parts.push(
     section("Code style and execution", [CODE_STYLE_RULES, "", PYTHON_STYLE_RULES, "", SCALE_RULES]),
   );
+  if (stage.subagent === "coder") {
+    parts.push(section("Supported languages", [CODER_LANGUAGE_RULES]));
+    parts.push(section("Reusable library", [CODER_LIBRARY_RULES]));
+    parts.push(section("Documentation website", [CODER_DOCUMENTATION_RULES]));
+  }
   parts.push(section("Typst report format", [TYPST_FORMAT_RULES]));
   parts.push(section("Temporary files", [TEMPORARY_FILE_RULES]));
   parts.push(section("Integrity rules", [INTEGRITY_RULES]));
@@ -194,6 +202,22 @@ export function renderSubagentConfigMarkdown(config: SubagentConfig): string {
     "",
     SCALE_RULES,
     "",
+    ...(config.name === "coder"
+      ? [
+          "## Supported languages",
+          "",
+          CODER_LANGUAGE_RULES,
+          "",
+          "## Reusable library",
+          "",
+          CODER_LIBRARY_RULES,
+          "",
+          "## Documentation website",
+          "",
+          CODER_DOCUMENTATION_RULES,
+          "",
+        ]
+      : []),
     "## Temporary files",
     "",
     TEMPORARY_FILE_RULES,
@@ -318,8 +342,10 @@ function stageGuidance(stage: StageDefinition, input: StagePromptInput): string 
         "   the paper when the session did not supply a repository.",
         "2. Put the original source in the source directory of the original code tree.",
         "   Keep the original source unchanged.",
-        "3. Create the Python environment with `uv`. Pin the interpreter only when the",
-        "   project needs a specific version.",
+        "3. Create the run environment for the language of the original source. Use `uv`",
+        "   for a Python project and the native package manager of another language. Pin",
+        "   the interpreter or the compiler only when the project needs a specific",
+        "   version.",
         "4. Run the smallest smoke command that proves the code starts without an error.",
         "   The run must finish in 30 seconds or less. Repair import, dependency, device,",
         "   and path errors. Keep each source change small.",
@@ -334,18 +360,27 @@ function stageGuidance(stage: StageDefinition, input: StagePromptInput): string 
     case "reproduction_code":
       return [
         "1. Read the runtime notes and the original source.",
-        "2. Copy the runnable code to the source directory of the reproduction code tree.",
-        "3. Write one main script, `<main_script>.py`, with this interface:",
-        "   `./<main_script>.py [--minimal-scale | --reduced-scale | --full-scale]`.",
+        "2. Keep the language of the original source. Copy the runnable code to the source",
+        "   directory of the reproduction code tree.",
+        "3. Refactor each reusable part into the library `source/<package_name>/`. Write",
+        "   one documentation string for every public function, type, module, and constant.",
+        "4. Write one main entry script, `<main_script>`, outside the library directory,",
+        "   with this interface:",
+        "   `./<main_script> [--minimal-scale | --reduced-scale | --full-scale]`.",
         "   The script defaults to `--minimal-scale`. The flag sets the size of every",
         "   experiment parameter. Reserve `--reduced-scale` for a run at or below 5",
         "   minutes and `--full-scale` for a run without a time limit.",
-        "4. Run the script with `--minimal-scale` only. The run must finish in 30 seconds",
-        "   or less. Do not run `--reduced-scale` or `--full-scale`.",
-        "5. Write `run_manifest.json` in the reproduction code root with the fields",
+        "5. Generate the documentation website in the documentation directory with an",
+        "   `index.html` entry. Use a documentation generator. Do not hand-write the pages",
+        "   unless the generator is absent or it fails on this project.",
+        "6. Run the entry script with `--minimal-scale` only. The run must finish in 30",
+        "   seconds or less. Do not run `--reduced-scale` or `--full-scale`.",
+        "7. Write `run_manifest.json` in the reproduction code root with the fields",
         "   `scale` (the string `minimal`), `seconds`, `command`, `main_script`,",
-        "   `supports_scales` (all three flags), `seed`, `device`, and `outputs`.",
-        "6. Do not claim a computational result. The manifest records a smoke run only.",
+        "   `supports_scales` (all three flags), `language`, `library`, `documentation`",
+        "   (an object with `generator`, `command`, and `index`), `seed`, `device`, and",
+        "   `outputs`.",
+        "8. Do not claim a computational result. The manifest records a smoke run only.",
       ].join("\n");
     case "reproduction_report":
       return [
@@ -369,16 +404,24 @@ function stageGuidance(stage: StageDefinition, input: StagePromptInput): string 
         "1. Read the reproduction report, especially the `Innovation direction` section.",
         "2. State the hypothesis in one sentence before you write code.",
         "3. Write the experiment in the source directory of the innovation code tree. Do",
-        "   not modify the reproduction code.",
-        "4. Write one main script, `<main_script>.py`, with this interface:",
-        "   `./<main_script>.py [--minimal-scale | --reduced-scale | --full-scale]`.",
+        "   not modify the reproduction code. Keep the language of the reproduction code.",
+        "4. Refactor each reusable part into the library `source/<package_name>/`. Write",
+        "   one documentation string for every public function, type, module, and constant.",
+        "5. Write one main entry script, `<main_script>`, outside the library directory,",
+        "   with this interface:",
+        "   `./<main_script> [--minimal-scale | --reduced-scale | --full-scale]`.",
         "   The script defaults to `--minimal-scale`.",
-        "5. Run the script with `--minimal-scale` only. The run must finish in 30 seconds",
-        "   or less. Do not run a reduced or full experiment.",
-        "6. Write `run_manifest.json` in the innovation code root with the fields `scale`",
+        "6. Generate the documentation website in the documentation directory with an",
+        "   `index.html` entry. Use a documentation generator. Do not hand-write the pages",
+        "   unless the generator is absent or it fails on this project.",
+        "7. Run the entry script with `--minimal-scale` only. The run must finish in 30",
+        "   seconds or less. Do not run a reduced or full experiment.",
+        "8. Write `run_manifest.json` in the innovation code root with the fields `scale`",
         "   (the string `minimal`), `seconds`, `command`, `main_script`, `supports_scales`,",
-        "   `innovation_direction`, `hypothesis`, `seed`, `device`, and `outputs`.",
-        "7. A negative result is a valid result. Do not invent a number.",
+        "   `innovation_direction`, `hypothesis`, `language`, `library`, `documentation`",
+        "   (an object with `generator`, `command`, and `index`), `seed`, `device`, and",
+        "   `outputs`.",
+        "9. A negative result is a valid result. Do not invent a number.",
       ].join("\n");
     case "innovation_report":
       return [
@@ -469,6 +512,7 @@ function pathLines(input: StagePromptInput): string[] {
       ["Reproduction code root", layout.reproductionCode],
       ["Reproduction source", layout.reproductionSource],
       ["Reproduction output", layout.reproductionOutput],
+      ["Reproduction documentation", layout.reproductionDocs],
       ["Original source", layout.originalSource],
     ],
     reproduction_report: [
@@ -481,6 +525,7 @@ function pathLines(input: StagePromptInput): string[] {
       ["Innovation code root", layout.innovationCode],
       ["Innovation source", layout.innovationSource],
       ["Innovation output", layout.innovationOutput],
+      ["Innovation documentation", layout.innovationDocs],
       ["Reproduction report", layout.reproductionReport],
     ],
     innovation_report: [
@@ -519,7 +564,9 @@ function artifactLines(input: StagePromptInput): string[] {
     case "reproduction_code":
       return [
         `- Readable source tree: \`${toPromptPath(layout.reproductionSource)}\``,
-        `- A main script with the three scale flags`,
+        `- A main entry script with the three scale flags`,
+        `- The reusable library in \`${toPromptPath(layout.reproductionSource)}/<package_name>/\``,
+        `- The documentation website with its entry at \`${toPromptPath(layout.reproductionDocs)}/index.html\``,
         `- \`run_manifest.json\` in \`${toPromptPath(layout.reproductionCode)}\``,
         `- At least one output file in \`${toPromptPath(layout.reproductionOutput)}\``,
       ];
@@ -533,7 +580,9 @@ function artifactLines(input: StagePromptInput): string[] {
     case "innovation_code":
       return [
         `- Experiment source in \`${toPromptPath(layout.innovationSource)}\``,
-        "- A main script with the three scale flags",
+        `- A main entry script with the three scale flags`,
+        `- The reusable library in \`${toPromptPath(layout.innovationSource)}/<package_name>/\``,
+        `- The documentation website with its entry at \`${toPromptPath(layout.innovationDocs)}/index.html\``,
         `- \`run_manifest.json\` in \`${toPromptPath(layout.innovationCode)}\``,
         "- The `innovation_direction` field in the manifest",
         `- At least one output file in \`${toPromptPath(layout.innovationOutput)}\``,

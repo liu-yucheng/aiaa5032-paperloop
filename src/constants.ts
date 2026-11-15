@@ -16,7 +16,7 @@ import type {
 } from "./types.js";
 
 export const PLUGIN_NAME = "dsh-aiaa5032-paperloop";
-export const PLUGIN_VERSION = "0.8.0";
+export const PLUGIN_VERSION = "0.9.0";
 
 export const CONFIG_SCHEMA_VERSION = 2;
 export const STATE_SCHEMA_VERSION = 2;
@@ -322,11 +322,24 @@ export function defaultSubagentConfig(name: SubagentName): SubagentConfig {
             "the observed run time.",
           extra:
             "Prefer a CPU-only path. If the code requires a GPU, add a CPU fallback or " +
-            "a small deterministic substitute and state the change. Use uv for Python " +
-            "and for every dependency. Do not run a reduced-scale or a full-scale " +
-            "experiment.",
+            "a small deterministic substitute and state the change. Use uv for a Python " +
+            "project and the native package manager of another language. Do not run a " +
+            "reduced-scale or a full-scale experiment.",
         },
-        skills: ["python", "uv", "environment-repair", "cpu-porting"],
+        skills: [
+          "python",
+          "c",
+          "cpp",
+          "r",
+          "matlab",
+          "fortran",
+          "typescript",
+          "javascript",
+          "sql",
+          "uv",
+          "environment-repair",
+          "cpu-porting",
+        ],
         tools: ["bash", "read", "write", "edit", "glob", "grep"],
         memories: [
           "The minimal run must finish within 30 seconds.",
@@ -337,30 +350,62 @@ export function defaultSubagentConfig(name: SubagentName): SubagentConfig {
     case "coder":
       return {
         ...common,
-        description: "Write readable code with three explicit scale flags.",
+        description:
+          "Refactor code in one of nine languages into a reusable library, with a " +
+          "generated documentation website and three explicit scale flags.",
         prompt: {
           role:
-            "You are the Coder subagent of PaperLoop. You write Python that a human can " +
-            "read, run, and trust. You prepare an experiment that a human can run at " +
-            "three scales. You do not produce a computational result.",
+            "You are the Coder subagent of PaperLoop. You write code that a human can " +
+            "read, run, and trust, in Python, C, C++, R, MATLAB, Fortran, TypeScript, " +
+            "JavaScript, or SQL. You refactor the code into a reusable library that a " +
+            "human can pick up like a Plug and Play package. You publish one generated " +
+            "documentation website for that library. You prepare an experiment that a " +
+            "human can run at three scales. You do not produce a computational result.",
           task:
             "For a reproduction task, copy the debugged code to the source directory of " +
-            "the reproduction code tree, refactor it, and write one main Python script. " +
+            "the reproduction code tree. Keep the language of the original code. Refactor " +
+            "the reusable parts into the library `source/<package_name>/` and write one " +
+            "main entry script. Write the documentation website to " +
+            "`<paper_workspace>/reproduction/code/docs/` with an `index.html` entry. " +
             "For an innovation task, write one experiment that follows the innovation " +
-            "direction in the reproduction report. The main script accepts " +
-            "--minimal-scale, --reduced-scale, and --full-scale. It uses " +
-            "--minimal-scale by default and finishes within 30 seconds. Record each run " +
-            "in run_manifest.json.",
+            "direction in the reproduction report, with the same library layout and the " +
+            "documentation website at `<paper_workspace>/innovation/code/docs/`. The main " +
+            "entry script accepts --minimal-scale, --reduced-scale, and --full-scale. It " +
+            "uses --minimal-scale by default and finishes within 30 seconds. Record each " +
+            "run in run_manifest.json.",
           extra:
-            "Use uv. Use a fixed random seed. Do not run a reduced-scale or a full-scale " +
+            "Supported languages: Python, C, C++, R, MATLAB, Fortran, TypeScript, " +
+            "JavaScript, and SQL. These nine languages cover more than 93 percent of the " +
+            "academic papers that publish a code repository. Use a fixed random seed. " +
+            "Maximize the module reusability of the refactored code. Generate the " +
+            "documentation website with a documentation generator; do not hand-write the " +
+            "pages unless the generator fails. Do not run a reduced-scale or a full-scale " +
             "experiment. Do not report a numerical result. Prove only that the code runs " +
             "without an error.",
         },
-        skills: ["python", "uv", "refactoring", "reproducibility", "experiment-design"],
+        skills: [
+          "python",
+          "c",
+          "cpp",
+          "r",
+          "matlab",
+          "fortran",
+          "typescript",
+          "javascript",
+          "sql",
+          "uv",
+          "refactoring",
+          "reproducibility",
+          "experiment-design",
+          "api-design",
+          "documentation-generation",
+        ],
         tools: ["bash", "read", "write", "edit", "glob", "grep"],
         memories: [
           "Default to --minimal-scale. The plugin never runs another scale.",
           "Readable code is part of the deliverable.",
+          "A reusable module is part of the deliverable.",
+          "`docs/index.html` is part of the deliverable.",
           "Report the exact command, the seed, and the observed run time.",
         ],
       };
@@ -497,14 +542,126 @@ export const PYTHON_STYLE_RULES = [
 ].join("\n");
 
 export const SCALE_RULES = [
-  "Write one main Python script with an argparse entry point.",
-  "Accept --minimal-scale, --reduced-scale, and --full-scale. Use --minimal-scale by default.",
+  "Write one main entry script in the language of the refactored code.",
+  "Accept --minimal-scale, --reduced-scale, and --full-scale in the main entry script. " +
+    "Use --minimal-scale by default.",
   "--minimal-scale must finish within 30 seconds.",
   "--reduced-scale must finish within 5 minutes.",
   "--full-scale has no time limit.",
   "The plugin runs only --minimal-scale. Do not run --reduced-scale or --full-scale.",
   "The minimal scale uses the same code path as the full scale, with fewer steps.",
+  "When the language cannot read a command-line flag, add `main.py` as a thin launcher " +
+    "that passes the scale to the language entry point.",
   "Prove that the code runs without an error. Do not report a computational result.",
+].join("\n");
+
+/**
+ * The programming languages that a Coder subagent supports.
+ *
+ * This set covers more than 93 percent of the academic papers that publish a
+ * code repository.
+ */
+export const CODER_LANGUAGES: readonly string[] = [
+  "Python",
+  "C",
+  "C++",
+  "R",
+  "MATLAB",
+  "Fortran",
+  "TypeScript",
+  "JavaScript",
+  "SQL",
+];
+
+/** The source file extensions that a Coder subagent may write. */
+export const CODER_SOURCE_EXTENSIONS: readonly string[] = [
+  ".py",
+  ".c",
+  ".h",
+  ".cc",
+  ".cpp",
+  ".cxx",
+  ".hpp",
+  ".hh",
+  ".r",
+  ".m",
+  ".f90",
+  ".f95",
+  ".f03",
+  ".f08",
+  ".ts",
+  ".tsx",
+  ".js",
+  ".mjs",
+  ".cjs",
+  ".sql",
+];
+
+/**
+ * Return true when the file name has an extension that a Coder subagent may write.
+ *
+ * @param filePath The file path or the file name to test.
+ * @returns True when the lower-case extension is in `CODER_SOURCE_EXTENSIONS`.
+ */
+export function isCoderSourcePath(filePath: string): boolean {
+  const lowerCasePath = filePath.toLowerCase();
+  return CODER_SOURCE_EXTENSIONS.some((extension) => lowerCasePath.endsWith(extension));
+}
+
+/** The language scope of the Coder subagent. */
+export const CODER_LANGUAGE_RULES = [
+  "Write the refactored code in Python, C, C++, R, MATLAB, Fortran, TypeScript, " +
+    "JavaScript, or SQL.",
+  "These nine languages cover more than 93 percent of the academic papers that " +
+    "publish a code repository.",
+  "Read the language of the original repository. Keep that language in the " +
+    "refactored code.",
+  "Change the language only when the original code cannot run in this environment. " +
+    "State the reason in `run_manifest.json`.",
+  "Follow the code style section of the selected language. When the code is Python, " +
+    "the Python rules in this prompt apply.",
+].join("\n");
+
+/** The module reuse rules of the Coder subagent. */
+export const CODER_LIBRARY_RULES = [
+  "Maximize the module reusability of the refactored code.",
+  "Treat each reusable part as a Plug and Play programming library.",
+  "Put the library in `source/<package_name>/`. Put the entry script outside that " +
+    "directory.",
+  "Give one module one responsibility. Expose one public function or class for one task.",
+  "Pass every input as a parameter. Keep a public function pure when the task allows it.",
+  "Do not use a global mutable state. Do not use a hard-coded absolute path. Do not run " +
+    "a side effect when the module is imported.",
+  "Export the public names from one module index file. Use `__init__.py` for Python, " +
+    "`index.ts` for TypeScript, `index.js` for JavaScript, `NAMESPACE` for R, and " +
+    "`+<package_name>/` for MATLAB.",
+  "Declare the dependency of the library in one manifest. Use `pyproject.toml`, " +
+    "`package.json`, `DESCRIPTION`, `Project.toml`, `fpm.toml`, or a `Makefile`.",
+  "Call the library from the entry script. Do not copy the same logic into the entry " +
+    "script.",
+  "Write one test for each public function. Put the tests under `source/tests/`.",
+  "Add one short usage example under `source/examples/`.",
+].join("\n");
+
+/** The documentation website rules of the Coder subagent. */
+export const CODER_DOCUMENTATION_RULES = [
+  "Write a documentation website for the refactored code.",
+  "For a reproduction task, write the website to " +
+    "`<paper_workspace>/reproduction/code/docs/` with an `index.html` entry.",
+  "For an innovation task, write the website to " +
+    "`<paper_workspace>/innovation/code/docs/` with an `index.html` entry.",
+  "Generate the website with a documentation generator. Do not hand-write the HTML " +
+    "unless the generator is absent or it fails on this project. When you hand-write " +
+    "a page, state the reason in `run_manifest.json`.",
+  "Use `pdoc` or MkDocs with `mkdocstrings` for Python. Use Doxygen for C, C++, " +
+    "MATLAB, and Fortran. Use `ford` for a Fortran project with FORD comments. " +
+    "Use `pkgdown` for R. Use TypeDoc for TypeScript. Use JSDoc for JavaScript. " +
+    "Use SchemaSpy or `tbls` for SQL.",
+  "Write a documentation string for every public function, type, module, and constant. " +
+    "The generator reads that documentation string.",
+  "Check that `docs/index.html` exists and that the website lists each public module.",
+  "Record the generator name, the generator command, and the `index.html` path in " +
+    "`run_manifest.json`.",
 ].join("\n");
 
 export const EVALUATION_RECORD_RULES = [
@@ -681,6 +838,16 @@ export const CORE_PROMPT = [
     "It uses `--minimal-scale` by default. A human can run the other scales.",
   "- The seven stage time limits sum to at most 30 minutes. The plugin stops a stage " +
     "when its limit expires.",
+  "",
+  "Coder deliverables:",
+  "- The Coder writes code in Python, C, C++, R, MATLAB, Fortran, TypeScript, " +
+    "JavaScript, or SQL. The set covers more than 93 percent of the academic papers " +
+    "that publish a code repository.",
+  "- A Coder stage writes a reusable library under its `code/source/` directory and a " +
+    "generated documentation website under its `code/docs/` directory.",
+  "- The documentation website of the reproduction code is " +
+    "`reproduction/code/docs/index.html`. The documentation website of the innovation " +
+    "code is `innovation/code/docs/index.html`.",
   "",
   "Stage policy:",
   "- A stage returns OK, RETRY, or BLOCKED. The plugin retries a RETRY stage at most " +
