@@ -45,11 +45,15 @@ export interface PaperLoopLayout {
   readonly reproductionCode: string;
   readonly reproductionSource: string;
   readonly reproductionOutput: string;
+  /** The documentation website of the refactored reproduction code. */
+  readonly reproductionDocs: string;
   readonly reproductionReport: string;
   readonly reproductionMedia: string;
   readonly innovationCode: string;
   readonly innovationSource: string;
   readonly innovationOutput: string;
+  /** The documentation website of the refactored innovation code. */
+  readonly innovationDocs: string;
   readonly innovationReport: string;
   readonly innovationMedia: string;
   readonly appReadme: string;
@@ -169,11 +173,13 @@ export function buildLayout(
     reproductionCode: path.join(workspace, "reproduction", "code"),
     reproductionSource: path.join(workspace, "reproduction", "code", "source"),
     reproductionOutput: path.join(workspace, "reproduction", "code", "output"),
+    reproductionDocs: path.join(workspace, "reproduction", "code", "docs"),
     reproductionReport: path.join(workspace, "reproduction", "report"),
     reproductionMedia: path.join(workspace, "reproduction", "report", "media"),
     innovationCode: path.join(workspace, "innovation", "code"),
     innovationSource: path.join(workspace, "innovation", "code", "source"),
     innovationOutput: path.join(workspace, "innovation", "code", "output"),
+    innovationDocs: path.join(workspace, "innovation", "code", "docs"),
     innovationReport: path.join(workspace, "innovation", "report"),
     innovationMedia: path.join(workspace, "innovation", "report", "media"),
     appReadme: path.join(appData, "README.md"),

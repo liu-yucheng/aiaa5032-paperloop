@@ -69,6 +69,7 @@ export async function inspectArtifacts(
   await addDirectoryCheck(checks, "original_code", layout.originalSource, 1);
   await addDirectoryCheck(checks, "reproduction_code", layout.reproductionSource, 1);
   await addDirectoryCheck(checks, "reproduction_output", layout.reproductionOutput, 1);
+  await addDocsCheck(checks, "reproduction_docs", layout.reproductionDocs);
   await addReportChecks(
     checks,
     "reproduction",
@@ -78,6 +79,7 @@ export async function inspectArtifacts(
   );
   await addDirectoryCheck(checks, "innovation_code", layout.innovationSource, 1);
   await addDirectoryCheck(checks, "innovation_output", layout.innovationOutput, 1);
+  await addDocsCheck(checks, "innovation_docs", layout.innovationDocs);
   await addReportChecks(
     checks,
     "innovation",
@@ -349,6 +351,27 @@ async function addDirectoryCheck(
       count >= minimumFiles
         ? `${count} file(s) are present in ${toPromptPath(directory)}.`
         : `At least ${minimumFiles} file is required in ${toPromptPath(directory)}; found ${count}.`,
+  });
+}
+
+/**
+ * Add one check for a generated documentation website.
+ *
+ * The check passes when the website has an `index.html` entry.
+ */
+async function addDocsCheck(
+  checks: ArtifactCheck[],
+  name: string,
+  directory: string,
+): Promise<void> {
+  const entry = path.join(directory, "index.html");
+  const present = await pathExists(entry);
+  checks.push({
+    name,
+    ok: present,
+    detail: present
+      ? `The documentation website has an entry at ${toPromptPath(entry)}.`
+      : `The documentation website needs an entry at ${toPromptPath(entry)}.`,
   });
 }
 

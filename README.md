@@ -15,6 +15,12 @@ A backward pass runs stage 7, self-evolution, and writes the next configuration 
 The plugin treats one paper as one data item and the evaluator as the loss function.
 Each stage has one time limit, and a forward pass finishes within 30 minutes.
 
+The Coder subagent writes Python, C, C++, R, MATLAB, Fortran, TypeScript, JavaScript, and SQL.
+These nine languages cover more than 93 percent of the academic papers that publish a code
+repository.
+The Coder refactors the reusable parts into a library under `code/source/` and generates a
+documentation website with an `index.html` entry under `code/docs/`.
+
 Read the full documentation at https://github.com/liu-yucheng/aiaa5032-paperloop-docs.
 
 ## Requirements
@@ -22,6 +28,11 @@ Read the full documentation at https://github.com/liu-yucheng/aiaa5032-paperloop
 - DeepSeek Harness 0.2.0 or later.
 - Node.js 22.19 or later, or Node.js 24 or later.
 - `uv` for Python environments and dependencies.
+- The native toolchain that the reproduced paper needs: a C, C++, or Fortran compiler, or
+  an R, MATLAB, or Node.js runtime.
+- At least one documentation generator: `pdoc` or MkDocs for Python, Doxygen for C, C++,
+  MATLAB, and Fortran, `pkgdown` for R, TypeDoc or JSDoc for TypeScript and JavaScript, and
+  SchemaSpy or `tbls` for SQL.
 - Typst, or `uvx --from typst typst` as a fallback.
 - Git when the paper links a code repository.
 

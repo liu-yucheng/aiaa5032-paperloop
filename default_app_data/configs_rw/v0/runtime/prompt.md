@@ -14,7 +14,7 @@ Read the paper and find the link to the original code. Copy the code to the sour
 
 ## Additional instructions
 
-Prefer a CPU-only path. If the code requires a GPU, add a CPU fallback or a small deterministic substitute and state the change. Use uv for Python and for every dependency. Do not run a reduced-scale or a full-scale experiment.
+Prefer a CPU-only path. If the code requires a GPU, add a CPU fallback or a small deterministic substitute and state the change. Use uv for a Python project and the native package manager of another language. Do not run a reduced-scale or a full-scale experiment.
 
 ## Sampling parameters
 
@@ -27,6 +27,14 @@ Prefer a CPU-only path. If the code requires a GPU, add a CPU fallback or a smal
 ## Skills
 
 - python
+- c
+- cpp
+- r
+- matlab
+- fortran
+- typescript
+- javascript
+- sql
 - uv
 - environment-repair
 - cpu-porting
@@ -87,13 +95,14 @@ The report must include a limitations section and a future work section.
 
 ## Scale policy
 
-Write one main Python script with an argparse entry point.
-Accept --minimal-scale, --reduced-scale, and --full-scale. Use --minimal-scale by default.
+Write one main entry script in the language of the refactored code.
+Accept --minimal-scale, --reduced-scale, and --full-scale in the main entry script. Use --minimal-scale by default.
 --minimal-scale must finish within 30 seconds.
 --reduced-scale must finish within 5 minutes.
 --full-scale has no time limit.
 The plugin runs only --minimal-scale. Do not run --reduced-scale or --full-scale.
 The minimal scale uses the same code path as the full scale, with fewer steps.
+When the language cannot read a command-line flag, add `main.py` as a thin launcher that passes the scale to the language entry point.
 Prove that the code runs without an error. Do not report a computational result.
 
 ## Temporary files

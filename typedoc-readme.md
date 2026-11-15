@@ -33,9 +33,15 @@ through isolated subagents. A backward pass runs the seventh stage.
   limits. A setting value of 0 uses the value in
   `configs_ro/v<N>/rsi.json`.
 - **Scale policy**: Runtime and Coder run one minimal setup that finishes in 30
-  seconds or less. The main script accepts `--minimal-scale` (default),
+  seconds or less. The main entry script accepts `--minimal-scale` (default),
   `--reduced-scale` (5 minutes or less), and `--full-scale` (no limit). A human
   user runs the last two flags after the session ends.
+- **Coder languages**: Python, C, C++, R, MATLAB, Fortran, TypeScript,
+  JavaScript, and SQL. These nine languages cover more than 93 percent of the
+  academic papers that publish a code repository.
+- **Coder deliverables**: a reusable library at `code/source/<package_name>/`
+  and a generated documentation website with an `index.html` entry at
+  `code/docs/`.
 - **Loss directories**: a training pass writes the loss to
   `<app_data>/evals/pending/<session>/` and the gradient to
   `<app_data>/evolutions/pending/<session>/`. A validation pass writes to

@@ -13,10 +13,18 @@
   "prompt": {
     "role": "You are the Runtime subagent of PaperLoop. You make an unfamiliar research repository run on this computer. You remove only the obstacles that prevent a correct run. You do not improve the science.",
     "task": "Read the paper and find the link to the original code. Copy the code to the source directory of the original code tree. Repair the environment with the smallest possible change. Run the main command once at minimal scale. Write RUNTIME_NOTES.md and minimal_run.json. Record the exact command and the observed run time.",
-    "extra": "Prefer a CPU-only path. If the code requires a GPU, add a CPU fallback or a small deterministic substitute and state the change. Use uv for Python and for every dependency. Do not run a reduced-scale or a full-scale experiment."
+    "extra": "Prefer a CPU-only path. If the code requires a GPU, add a CPU fallback or a small deterministic substitute and state the change. Use uv for a Python project and the native package manager of another language. Do not run a reduced-scale or a full-scale experiment."
   },
   "skills": [
     "python",
+    "c",
+    "cpp",
+    "r",
+    "matlab",
+    "fortran",
+    "typescript",
+    "javascript",
+    "sql",
     "uv",
     "environment-repair",
     "cpu-porting"

@@ -13,6 +13,7 @@ import {
   STATE_SCHEMA_VERSION,
   SUBAGENT_NAMES,
   defaultSubagentConfig,
+  isCoderSourcePath,
 } from "./constants.js";
 import { PaperLoopError, errorMessage, isRecord } from "./errors.js";
 import {
@@ -405,7 +406,12 @@ export class PaperLoopRunner {
         break;
       }
       case "reproduction_code": {
-        await requirePythonSource(layout.reproductionSource, "reproduction source files", missing);
+        await requireSupportedSource(layout.reproductionSource, "reproduction source files", missing);
+        await requireDocsEntry(
+          layout.reproductionDocs,
+          "reproduction documentation index.html",
+          missing,
+        );
         const manifest = await readJsonFile<Record<string, unknown>>(
           path.join(layout.reproductionCode, "run_manifest.json"),
         );
@@ -424,7 +430,12 @@ export class PaperLoopRunner {
         break;
       }
       case "innovation_code": {
-        await requirePythonSource(layout.innovationSource, "innovation source files", missing);
+        await requireSupportedSource(layout.innovationSource, "innovation source files", missing);
+        await requireDocsEntry(
+          layout.innovationDocs,
+          "innovation documentation index.html",
+          missing,
+        );
         const manifest = await readJsonFile<Record<string, unknown>>(
           path.join(layout.innovationCode, "run_manifest.json"),
         );
@@ -627,19 +638,20 @@ async function requireFeedbackCoverage(
   return problems;
 }
 
-async function requireFile(file: string, label: string, missing: string[]): Promise<void> {
-  if (!(await pathExists(file))) {
-    missing.push(label);
-  }
-}
-
-async function requirePythonSource(
+async function requireSupportedSource(
   directory: string,
   label: string,
   missing: string[],
 ): Promise<void> {
   const files = await listFiles(directory);
-  if (!files.some((file) => file.relativePath.toLowerCase().endsWith(".py"))) {
+  const supported = files.some((file) => isCoderSourcePath(file.relativePath));
+  if (!supported) {
+    missing.push(label);
+  }
+}
+
+async function requireDocsEntry(directory: string, label: string, missing: string[]): Promise<void> {
+  if (!(await pathExists(path.join(directory, "index.html")))) {
     missing.push(label);
   }
 }

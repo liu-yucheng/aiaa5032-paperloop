@@ -16,7 +16,17 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
-import { DEFAULT_RSI_CONFIG, STAGE_IDS, STAGES } from "../lib/constants.js";
+import {
+  CODER_LANGUAGES,
+  CODER_SOURCE_EXTENSIONS,
+  DEFAULT_PAPERLOOP_CONFIG,
+  DEFAULT_RSI_CONFIG,
+  STAGE_BY_ID,
+  STAGE_IDS,
+  STAGES,
+  defaultSubagentConfig,
+  isCoderSourcePath,
+} from "../lib/constants.js";
 import { normalizeRsiConfig } from "../lib/config.js";
 import {
   computeTokenCostEfficiency,
@@ -45,6 +55,7 @@ import {
   writeLossRecord,
 } from "../lib/optimizer.js";
 import { buildLayout, resolveAppData } from "../lib/paths.js";
+import { renderStagePrompt, renderSubagentConfigMarkdown } from "../lib/prompts.js";
 import { PaperLoopService } from "../lib/service.js";
 import {
   defaultAppDataRoot,
@@ -427,6 +438,72 @@ test("the stage catalog uses the seven new names and a 28 minute budget", () => 
   const total = STAGES.reduce((sum, stage) => sum + stage.timeLimitSeconds, 0);
   assert.ok(total <= 30 * 60, `the stage budget is ${total} seconds`);
   assert.equal(STAGES[0].timeLimitSeconds, 300);
+});
+
+test("the coder subagent supports the nine languages of the code guide", () => {
+  const coder = defaultSubagentConfig("coder");
+  const text = [coder.prompt.role, coder.prompt.task, coder.prompt.extra].join("\n");
+  assert.equal(CODER_LANGUAGES.length, 9);
+  for (const language of CODER_LANGUAGES) {
+    assert.ok(text.includes(language), `the coder prompt omits ${language}`);
+  }
+  assert.ok(coder.skills.includes("documentation-generation"));
+});
+
+test("the coder configuration states the library layout and both documentation websites", () => {
+  const markdown = renderSubagentConfigMarkdown(defaultSubagentConfig("coder"));
+  assert.ok(markdown.includes("source/<package_name>/"));
+  assert.ok(markdown.includes("reproduction/code/docs/"));
+  assert.ok(markdown.includes("innovation/code/docs/"));
+  assert.ok(markdown.includes("docs/index.html"));
+  assert.ok(markdown.includes("## Supported languages"));
+  assert.ok(markdown.includes("## Reusable library"));
+  assert.ok(markdown.includes("## Documentation website"));
+});
+
+test("the researcher configuration states no language scope", () => {
+  const markdown = renderSubagentConfigMarkdown(defaultSubagentConfig("researcher"));
+  assert.ok(!markdown.includes("## Supported languages"));
+  assert.ok(!markdown.includes("## Documentation website"));
+});
+
+test("the coder source gate accepts each supported extension", () => {
+  for (const extension of CODER_SOURCE_EXTENSIONS) {
+    assert.equal(isCoderSourcePath(`source/main${extension}`), true, extension);
+  }
+  assert.equal(isCoderSourcePath("source/main.PY"), true);
+  assert.equal(isCoderSourcePath("README.md"), false);
+  assert.equal(isCoderSourcePath("notes.txt"), false);
+});
+
+test("a reproduction code stage prompt names the library and the documentation website", () => {
+  const base = path.join(os.tmpdir(), "paperloop-coder-prompt");
+  const layout = buildLayout(path.join(base, "app"), path.join(base, "workspace"), 0, "_x");
+  const prompt = renderStagePrompt({
+    stage: STAGE_BY_ID.reproduction_code,
+    config: defaultSubagentConfig("coder"),
+    rsi: DEFAULT_RSI_CONFIG,
+    paperloop: DEFAULT_PAPERLOOP_CONFIG,
+    layout: { ...layout, reproductionDocs: path.join(base, "docs") },
+    sessionId: "_x",
+    configVersion: 0,
+    nextConfigVersion: 1,
+    attempt: 1,
+    maxAttempts: 3,
+    timeLimitSeconds: 300,
+    paper: "paper.pdf",
+    split: "train",
+    feedback: [],
+    repository: "",
+    previousStages: [],
+    interventions: [],
+    extraNotes: [],
+  });
+  assert.ok(prompt.includes("## Supported languages"));
+  assert.ok(prompt.includes("## Reusable library"));
+  assert.ok(prompt.includes("## Documentation website"));
+  assert.ok(prompt.includes("docs/index.html"));
+  assert.ok(prompt.includes("`language`"));
 });
 
 test("the default RSI configuration uses the three scale budgets", () => {

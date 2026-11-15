@@ -1,7 +1,7 @@
 /** Stable identifiers, defaults, and prompt fragments. */
 import type { InterventionKind, PaperLoopConfig, RsiConfig, ScaleMode, Split, StageDefinition, StageId, SubagentConfig, SubagentName } from "./types.js";
 export declare const PLUGIN_NAME = "dsh-aiaa5032-paperloop";
-export declare const PLUGIN_VERSION = "0.8.0";
+export declare const PLUGIN_VERSION = "0.9.0";
 export declare const CONFIG_SCHEMA_VERSION = 2;
 export declare const STATE_SCHEMA_VERSION = 2;
 export declare const DEFAULT_APP_DATA_DIRECTORY = ".dsh-aiaa5032-paperloop";
@@ -69,6 +69,28 @@ export declare const NATURAL_LANGUAGE_RULES: string;
 export declare const CODE_STYLE_RULES: string;
 export declare const PYTHON_STYLE_RULES: string;
 export declare const SCALE_RULES: string;
+/**
+ * The programming languages that a Coder subagent supports.
+ *
+ * This set covers more than 93 percent of the academic papers that publish a
+ * code repository.
+ */
+export declare const CODER_LANGUAGES: readonly string[];
+/** The source file extensions that a Coder subagent may write. */
+export declare const CODER_SOURCE_EXTENSIONS: readonly string[];
+/**
+ * Return true when the file name has an extension that a Coder subagent may write.
+ *
+ * @param filePath The file path or the file name to test.
+ * @returns True when the lower-case extension is in `CODER_SOURCE_EXTENSIONS`.
+ */
+export declare function isCoderSourcePath(filePath: string): boolean;
+/** The language scope of the Coder subagent. */
+export declare const CODER_LANGUAGE_RULES: string;
+/** The module reuse rules of the Coder subagent. */
+export declare const CODER_LIBRARY_RULES: string;
+/** The documentation website rules of the Coder subagent. */
+export declare const CODER_DOCUMENTATION_RULES: string;
 export declare const EVALUATION_RECORD_RULES: string;
 export declare const TYPST_FORMAT_RULES: string;
 export declare const TEMPORARY_FILE_RULES: string;
