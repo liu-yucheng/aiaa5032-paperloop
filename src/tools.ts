@@ -33,9 +33,9 @@ const SPLIT_TOOL_SPEC: Readonly<Record<Split, SplitToolSpec>> = {
     title: "PaperLoop training forward pass",
     description:
       "Run the training split: PaperLoop stages 1 to 6 for one or more paper PDF files. " +
-      "Each paper gets the sub-workspace <workspace>/<paper_basename>/. The plugin saves the " +
-      "loss to <app_data>/evals/pending/ and the gradient to <app_data>/evolutions/pending/. " +
-      "The pass uses minimal-scale smoke runs only.",
+      "Each paper gets the sub-workspace <workspace>/<timestamp>_<paper_stem>_<rerun_count>/. " +
+      "The same names identify the session in <app_data>/evals/pending/ and " +
+      "<app_data>/evolutions/pending/. The pass uses minimal-scale smoke runs only.",
   },
   validation: {
     name: "paperloop_validate",
@@ -209,13 +209,15 @@ function backwardTool(service: PaperLoopService) {
     name: "paperloop_backward",
     description:
       "Apply pending evolution plans with stage 7. The plugin lists the sessions in " +
-      "<app_data>/evolutions/pending/ when no identifier is given. A successful pass " +
-      "updates <app_data>/configs_rw/ and moves the plan and the evaluation to applied/.",
+      "<app_data>/evolutions/pending/ when no selector is given. A selector is a 1-based " +
+      "session index or a session identifier. A successful pass updates " +
+      "<app_data>/configs_rw/ and moves the plan and the evaluation to applied/.",
     parameters: {
       session_ids: {
         type: "array",
         items: { type: "string" },
-        description: "The session identifiers to apply. Send none to list the candidates.",
+        description:
+          "The session indexes or identifiers to apply. Send none to list the candidates.",
       },
       all: {
         type: "boolean",
@@ -248,7 +250,8 @@ function backwardTool(service: PaperLoopService) {
           for (const item of pending) {
             if (isRecord(item)) {
               lines.push(
-                `- ${stringArg(item, "session_id", "")}: ${stringArg(item, "topic", "")}`,
+                `- ${numberArg(item, "index", 0)}: ` +
+                  `${stringArg(item, "session_id", "")}: ${stringArg(item, "topic", "")}`,
               );
             }
           }
@@ -277,6 +280,7 @@ function backwardTool(service: PaperLoopService) {
         asked: result.asked,
         app_data: result.appData,
         pending: result.pending.map((item) => ({
+          index: item.index,
           session_id: item.sessionId,
           topic: item.topic,
           paper: item.paper,
@@ -326,7 +330,7 @@ function feedbackTool(service: PaperLoopService) {
             session_id: {
               type: "string",
               required: true,
-              description: "A session identifier in evals/pending.",
+              description: "A 1-based session index or a session identifier in evals/pending.",
             },
             feedback: {
               type: "string",

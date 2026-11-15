@@ -12,6 +12,7 @@ import {
   DEFAULT_STAGE_TIME_LIMITS,
   FORWARD_STAGE_IDS,
   SPLIT_COMMAND,
+  SPLIT_EVAL_DIRECTORY,
   STAGE_BY_ID,
   STAGE_IDS,
   STATE_SCHEMA_VERSION,
@@ -103,6 +104,7 @@ import type {
   ForwardSessionResult,
   LossRecord,
   PendingEvolution,
+  PendingSelection,
   RunState,
   SettingsInfo,
   SessionRecord,
@@ -303,33 +305,41 @@ export class PaperLoopService {
         message: "No pending evolution plan exists. Run a forward pass first.",
       };
     }
-    const selected = options.all
-      ? pending
-      : this.selectPending(pending, options.sessionIds);
-    if (selected.length === 0) {
+    const indexes = await this.sessionIndexes(appData);
+    const selection: PendingSelection = options.all
+      ? { selected: pending, problems: [] }
+      : this.selectPending(pending, options.sessionIds, indexes);
+    if (selection.selected.length === 0) {
+      const problems =
+        selection.problems.length === 0 ? "" : `${selection.problems.join(" ")} `;
       return {
         asked: true,
         appData: toPromptPath(appData),
         pending,
         sessions: [],
         message:
-          "PaperLoop backward needs one or more pending session identifiers. " +
-          `Available identifiers: ${pending.map((item) => item.sessionId).join(", ")}. ` +
-          "Send no identifier to exit without a change.",
+          "PaperLoop backward needs one or more pending session indexes or identifiers. " +
+          problems +
+          `Available selections: ${pending.map(describePending).join("; ")}. ` +
+          "Send no selector to exit without a change.",
       };
     }
 
     const sessions: BackwardSessionResult[] = [];
-    for (const item of selected) {
+    for (const item of selection.selected) {
       sessions.push(await this.backwardOne(agent, base, appData, item, signal));
     }
     const applied = sessions.filter((session) => session.status === "ok").length;
+    const skipped =
+      selection.problems.length === 0 ? "" : ` ${selection.problems.join(" ")}`;
     return {
       asked: false,
       appData: toPromptPath(appData),
       pending,
       sessions,
-      message: `The backward pass applied ${applied} of ${sessions.length} evolution plan(s).`,
+      message:
+        `The backward pass applied ${applied} of ${sessions.length} evolution plan(s).` +
+        skipped,
     };
   }
 
@@ -360,8 +370,18 @@ export class PaperLoopService {
       };
     }
     const sessions: FeedbackSessionResult[] = [];
+    const indexes = await this.sessionIndexes(appData);
     for (const item of items) {
-      sessions.push(await this.feedbackOne(agent, base, appData, item, signal));
+      let sessionId: string;
+      try {
+        sessionId = resolveSessionSelector(item.sessionId, indexes);
+      } catch (error) {
+        sessions.push(failedFeedback(item.sessionId.trim(), errorMessage(error)));
+        continue;
+      }
+      sessions.push(
+        await this.feedbackOne(agent, base, appData, { sessionId, feedback: item.feedback }, signal),
+      );
     }
     const changed = sessions.filter((session) => session.status === "ok").length;
     return {
@@ -641,20 +661,24 @@ export class PaperLoopService {
     const rsi = (await loadRsiConfig(layoutRoot)).value;
 
     const sessions: ForwardSessionResult[] = [];
+    const reserved = new Set<string>();
     for (const paperInput of papers) {
-      sessions.push(
-        await this.runSplitOne(
-          agent,
-          base,
-          appDataPath,
-          layoutRoot,
-          paperInput,
-          options,
-          split,
-          signal,
-          rsi,
-        ),
+      const result = await this.runSplitOne(
+        agent,
+        base,
+        appDataPath,
+        layoutRoot,
+        paperInput,
+        options,
+        split,
+        signal,
+        rsi,
+        reserved,
       );
+      if (result.sessionId !== "") {
+        reserved.add(result.sessionId);
+      }
+      sessions.push(result);
     }
     const configVersion = Math.max(0, await latestVersion(layoutRoot.configsReadWrite));
     return {
@@ -666,7 +690,13 @@ export class PaperLoopService {
     };
   }
 
-  /** Run one split on one paper. */
+  /**
+   * Run one split on one paper.
+   *
+   * The paper workspace is `<workspace>/<session_id>/`. The reserved set holds
+   * the identifiers of the earlier papers in the same pass, so two papers with
+   * the same file name stem never share one identifier.
+   */
   private async runSplitOne(
     agent: Agent,
     base: string,
@@ -677,6 +707,7 @@ export class PaperLoopService {
     split: Split,
     signal: AbortSignal,
     rsi: Awaited<ReturnType<typeof loadRsiConfig>>["value"],
+    reserved: ReadonlySet<string>,
   ): Promise<ForwardSessionResult> {
     const paperloop = (await loadPaperLoopConfig(layoutRoot)).value;
     let source: string;
@@ -687,8 +718,8 @@ export class PaperLoopService {
     }
     const paperFileName = path.basename(source);
     const topic = path.basename(source, path.extname(source));
-    const subWorkspace = await uniquePath(path.join(base, topic));
-    const sessionId = await this.uniqueSessionId(appDataPath, topic);
+    const sessionId = await this.identifySession(appDataPath, base, paperFileName, reserved);
+    const subWorkspace = path.join(base, sessionId);
     const layout = buildLayout(
       appDataPath,
       subWorkspace,
@@ -1195,9 +1226,11 @@ export class PaperLoopService {
     return messages;
   }
 
+  /** List the pending evolution plans with their 1-based session index. */
   private async listPendingEvolutions(appData: string): Promise<PendingEvolution[]> {
     const directory = path.join(appData, "evolutions", "pending");
     const entries = await listDirectories(directory);
+    const indexes = await this.sessionIndexes(appData);
     const pending: PendingEvolution[] = [];
     for (const entry of entries) {
       const planFile = path.join(directory, entry, "plan.json");
@@ -1213,11 +1246,11 @@ export class PaperLoopService {
       const inner = isRecord(plan["plan"]) ? plan["plan"] : plan;
       const proposed =
         session !== undefined ? stringArray(session["proposedChanges"]) : proposedChanges(inner);
+      const sessionId =
+        stringValue(session?.["sessionId"]) || stringValue(plan?.["sessionId"]) || entry;
       pending.push({
-        sessionId:
-          stringValue(session?.["sessionId"]) ||
-          stringValue(plan?.["sessionId"]) ||
-          entry,
+        index: indexes.get(sessionId) ?? indexes.get(entry) ?? 0,
+        sessionId,
         topic: stringValue(session?.["topic"]) || stringValue(plan?.["topic"]) || entry,
         paper: stringValue(session?.["paper"]) || stringValue(plan?.["paper"]) || "",
         workspace:
@@ -1235,19 +1268,53 @@ export class PaperLoopService {
     return pending.sort((left, right) => right.createdAt.localeCompare(left.createdAt));
   }
 
+  /**
+   * Select the pending plans that the selectors name.
+   *
+   * A selector is a 1-based session index, a full identifier, or the start of
+   * an identifier. A selector that names no plan or more than one plan adds one
+   * problem message and selects nothing.
+   */
   private selectPending(
     pending: readonly PendingEvolution[],
-    sessionIds: readonly string[],
-  ): PendingEvolution[] {
-    const wanted = sessionIds.map((id) => id.trim()).filter((id) => id !== "");
-    return pending.filter((item) =>
-      wanted.some(
-        (id) =>
-          id === item.sessionId ||
-          id === path.basename(item.directory) ||
-          item.sessionId.startsWith(id),
-      ),
-    );
+    selectors: readonly string[],
+    indexes: ReadonlyMap<string, number>,
+  ): PendingSelection {
+    const selected: PendingEvolution[] = [];
+    const problems: string[] = [];
+    const wanted = selectors.map((value) => value.trim()).filter((value) => value !== "");
+    for (const selector of wanted) {
+      let identifier: string;
+      try {
+        identifier = resolveSessionSelector(selector, indexes);
+      } catch (error) {
+        problems.push(errorMessage(error));
+        continue;
+      }
+      let matches = pending.filter(
+        (item) =>
+          item.sessionId === identifier || path.basename(item.directory) === identifier,
+      );
+      if (matches.length === 0) {
+        matches = pending.filter((item) => item.sessionId.startsWith(identifier));
+      }
+      if (matches.length === 0) {
+        problems.push(`No pending evolution plan matches ${selector}.`);
+        continue;
+      }
+      if (matches.length > 1) {
+        problems.push(
+          `${selector} matches ${matches.length} pending evolution plans: ` +
+            `${matches.map((item) => item.sessionId).join(", ")}.`,
+        );
+        continue;
+      }
+      const match = matches[0];
+      if (match !== undefined && !selected.includes(match)) {
+        selected.push(match);
+      }
+    }
+    return { selected, problems };
   }
 
   private async lastSession(appData: string): Promise<SessionRecord | undefined> {
@@ -1342,21 +1409,73 @@ export class PaperLoopService {
     return resolved;
   }
 
-  private async uniqueSessionId(appData: string, topic: string): Promise<string> {
-    const base = `${timestamp()}_${slug(topic)}`;
-    let candidate = base;
-    let index = 2;
-    while (
-      (await pathExists(path.join(appData, "sessions", candidate))) ||
-      (await pathExists(path.join(appData, "evals", "pending", candidate))) ||
-      (await pathExists(path.join(appData, "evals", "applied", candidate))) ||
-      (await pathExists(path.join(appData, "evals", "validated", candidate))) ||
-      (await pathExists(path.join(appData, "evals", "tested", candidate)))
-    ) {
-      candidate = `${base}-${index}`;
-      index += 1;
+  /**
+   * Choose the unique identifier of one paper session.
+   *
+   * The identifier is `<timestamp>_<paper_stem>_<rerun_count>`. The count
+   * continues the sequence of the same paper stem in the same workspace, so a
+   * repeated pass on one paper never reuses the identifier of an earlier pass.
+   */
+  private async identifySession(
+    appData: string,
+    workspace: string,
+    paperFileName: string,
+    reserved: ReadonlySet<string>,
+  ): Promise<string> {
+    const stem = paperStem(paperFileName);
+    const prefix = timestamp();
+    const counts = await this.rerunCounts(workspace, stem);
+    let count = counts.length === 0 ? 0 : Math.max(...counts) + 1;
+    for (;;) {
+      const candidate = `${prefix}_${stem}_${count}`;
+      const taken = await this.sessionIdentifierExists(appData, workspace, candidate);
+      if (!reserved.has(candidate) && !taken) {
+        return candidate;
+      }
+      count += 1;
     }
-    return candidate;
+  }
+
+  /** Return the rerun counts of one paper stem in one workspace. */
+  private async rerunCounts(workspace: string, stem: string): Promise<number[]> {
+    const counts: number[] = [];
+    for (const entry of await listDirectories(workspace)) {
+      const parts = parseSessionIdentifier(entry);
+      if (parts !== undefined && parts.stem === stem) {
+        counts.push(parts.rerunCount);
+      }
+    }
+    return counts;
+  }
+
+  /** Report whether one session identifier already exists in the app data. */
+  private async sessionIdentifierExists(
+    appData: string,
+    workspace: string,
+    identifier: string,
+  ): Promise<boolean> {
+    const directories = [
+      workspace,
+      path.join(appData, "sessions"),
+      ...Object.values(SPLIT_EVAL_DIRECTORY).map((name) =>
+        path.join(appData, "evals", name),
+      ),
+      path.join(appData, "evolutions", "pending"),
+    ];
+    for (const directory of directories) {
+      if (await pathExists(path.join(directory, identifier))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** Return the 1-based index of every session in creation order. */
+  private async sessionIndexes(appData: string): Promise<Map<string, number>> {
+    const entries = await listDirectories(path.join(appData, "sessions"));
+    const indexes = new Map<string, number>();
+    entries.forEach((entry, position) => indexes.set(entry, position + 1));
+    return indexes;
   }
 
   private async baseLayout(appData: string, base: string): Promise<PaperLoopLayout> {
@@ -1516,10 +1635,11 @@ function emptyRecord(id: StageId): StageRecord {
 }
 
 /** The message of a feedback request without a session and a text. */
+/** Return the message of a feedback pass that named no session. */
 function noFeedbackMessage(appData: string): string {
   return (
     "PaperLoop feedback needs at least one session and one feedback text. " +
-    "Send `/paperloop_feedback --session=<session_id> --feedback=<text>`. " +
+    "Send `/paperloop_feedback --session=<index|session_id> --feedback=<text>`. " +
     `Pending sessions are in ${toPromptPath(appData)}/evals/pending. ` +
     "Send no option to exit without a change."
   );
@@ -1606,6 +1726,11 @@ function formatLoss(value: number | null): string {
   return value === null ? "no loss" : value.toFixed(4);
 }
 
+/** Format one pending plan as `<index>: <identifier>` for a message. */
+function describePending(item: PendingEvolution): string {
+  return `${item.index}: ${item.sessionId}`;
+}
+
 function proposedChanges(plan: Record<string, unknown>): string[] {
   const changes = plan["proposed_changes"];
   if (!Array.isArray(changes)) {
@@ -1631,16 +1756,6 @@ async function listDirectories(directory: string): Promise<string[]> {
   }
 }
 
-async function uniquePath(candidate: string): Promise<string> {
-  let current = candidate;
-  let index = 2;
-  while (await pathExists(current)) {
-    current = `${candidate}-${index}`;
-    index += 1;
-  }
-  return current;
-}
-
 async function moveDirectory(source: string, target: string): Promise<void> {
   if (!(await pathExists(source))) {
     return;
@@ -1657,17 +1772,82 @@ async function moveDirectory(source: string, target: string): Promise<void> {
   }
 }
 
+/** Return the current time as `YYYYMMDDTHHMMSS`. */
 function timestamp(): string {
   return new Date().toISOString().replace(/[-:]/g, "").slice(0, 15);
 }
 
-function slug(text: string): string {
-  const value = text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
+/** One parsed session identifier: the timestamp, the paper stem, and the rerun count. */
+interface SessionIdentifierParts {
+  readonly timestamp: string;
+  readonly stem: string;
+  readonly rerunCount: number;
+}
+
+/** The shape of a session identifier: `<timestamp>_<paper_stem>_<rerun_count>`. */
+const SESSION_IDENTIFIER_PATTERN = /^(?<timestamp>\d{8}T\d{6})_(?<stem>.+)_(?<rerunCount>\d+)$/;
+
+/** Split a session identifier into its three parts. Undefined when the name does not match. */
+function parseSessionIdentifier(identifier: string): SessionIdentifierParts | undefined {
+  const groups = SESSION_IDENTIFIER_PATTERN.exec(identifier)?.groups;
+  const time = groups?.["timestamp"];
+  const stem = groups?.["stem"];
+  const count = groups?.["rerunCount"];
+  if (time === undefined || stem === undefined || count === undefined) {
+    return undefined;
+  }
+  return { timestamp: time, stem, rerunCount: Number(count) };
+}
+
+/** Return the file name stem of one paper in a form that a directory name accepts. */
+function paperStem(paperFileName: string): string {
+  const stem = path.basename(paperFileName, path.extname(paperFileName));
+  const value = stem
+    .replace(/[^A-Za-z0-9_-]+/g, "-")
     .replace(/^-+|-+$/g, "")
-    .slice(0, 40);
+    .slice(0, 60);
   return value === "" ? "paper" : value;
+}
+
+/**
+ * Resolve one session selector to an exact session identifier.
+ *
+ * A selector is a 1-based session index or an identifier. An identifier passes
+ * through unchanged.
+ */
+function resolveSessionSelector(
+  selector: string,
+  indexes: ReadonlyMap<string, number>,
+): string {
+  const value = selector.trim();
+  if (!/^\d+$/.test(value)) {
+    return value;
+  }
+  const wanted = Number(value);
+  for (const [identifier, index] of indexes) {
+    if (index === wanted) {
+      return identifier;
+    }
+  }
+  throw new PaperLoopError(
+    "INVALID_ARGUMENT",
+    `No PaperLoop session has the index ${wanted}. ` +
+      `The indexes run from 1 to ${indexes.size}.`,
+  );
+}
+
+/** Return the result of one feedback item that the plugin rejected before a run. */
+function failedFeedback(sessionId: string, error: string): FeedbackSessionResult {
+  return {
+    sessionId,
+    status: "failed",
+    feedbackId: "",
+    loss: null,
+    evaluationDirectory: "",
+    evolutionDirectory: "",
+    summary: "The feedback pass rejected the session selector.",
+    error,
+  };
 }
 
 function stringValue(value: unknown): string {

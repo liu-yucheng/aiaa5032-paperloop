@@ -277,10 +277,11 @@ async function handleBackward(
     if (result.asked && result.pending.length > 0) {
       lines.push("Pending evolution plans:");
       for (const item of result.pending) {
-        lines.push(`- ${item.sessionId}: ${item.topic}`);
+        lines.push(`- ${item.index}: ${item.sessionId}: ${item.topic}`);
       }
       lines.push(
-        `Run "/paperloop_backward <session ...>" or "/paperloop_backward --all" to apply one.`,
+        `Run "/paperloop_backward <index|session_id> ..." or "/paperloop_backward --all" ` +
+          "to apply one.",
       );
     }
     for (const session of result.sessions) {
@@ -308,8 +309,8 @@ async function handleFeedback(
     const lines: string[] = [result.message];
     if (result.asked) {
       lines.push(
-        "Usage: /paperloop_feedback --session=<session_id> --feedback=<text> " +
-          "[--session=<session_id> --feedback=<text> ...].",
+        "Usage: /paperloop_feedback --session=<index|session_id> --feedback=<text> " +
+          "[--session=<index|session_id> --feedback=<text> ...].",
       );
     }
     for (const session of result.sessions) {

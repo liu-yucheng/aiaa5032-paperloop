@@ -618,7 +618,11 @@ test("a forward pass creates the paper sub-workspace and records a failure", asy
   assert.equal(value.sessions.length, 1);
   const session = value.sessions[0];
   assert.equal(session.status, "failed");
-  assert.equal(session.workspace, path.join(base, "paper").replaceAll("\\", "/"));
+  assert.match(session.session_id, /^\d{8}T\d{6}_paper_0$/);
+  assert.equal(
+    session.workspace,
+    path.join(base, session.session_id).replaceAll("\\", "/"),
+  );
   const appData = value.app_data;
   for (const relative of [
     "configs_ro/v0/rsi.json",
@@ -634,7 +638,9 @@ test("a forward pass creates the paper sub-workspace and records a failure", asy
     true,
   );
   assert.equal(
-    (await fs.stat(path.join(base, "paper", "original", "paper", "paper.pdf"))).isFile(),
+    (await fs.stat(
+      path.join(base, session.session_id, "original", "paper", "paper.pdf"),
+    )).isFile(),
     true,
   );
   assert.equal(
@@ -660,13 +666,21 @@ test("one forward pass writes one session for each paper", async () => {
   assert.equal(value.sessions.length, 2);
   const identifiers = value.sessions.map((session) => session.session_id);
   assert.notEqual(identifiers[0], identifiers[1]);
+  assert.match(identifiers[0], /^\d{8}T\d{6}_alpha_0$/);
+  assert.match(identifiers[1], /^\d{8}T\d{6}_beta_0$/);
   const appData = value.app_data;
   for (const identifier of identifiers) {
     assert.equal(await exists(path.join(appData, "evals", "pending", identifier)), true);
     assert.equal(await exists(path.join(appData, "evolutions", "pending", identifier)), true);
   }
-  assert.equal(await exists(path.join(base, "alpha", "original", "paper", "alpha.pdf")), true);
-  assert.equal(await exists(path.join(base, "beta", "original", "paper", "beta.pdf")), true);
+  assert.equal(
+    await exists(path.join(base, identifiers[0], "original", "paper", "alpha.pdf")),
+    true,
+  );
+  assert.equal(
+    await exists(path.join(base, identifiers[1], "original", "paper", "beta.pdf")),
+    true,
+  );
 
   const backward = tools.find((definition) => definition.name === "paperloop_backward");
   for (const identifier of identifiers) {
@@ -688,6 +702,121 @@ test("one forward pass writes one session for each paper", async () => {
     applied.sessions.map((session) => session.session_id).sort(),
     [...identifiers].sort(),
   );
+});
+
+test("a repeated pass on one paper counts the rerun count up", async () => {
+  const base = await temporaryDirectory();
+  const { ctx, tools } = fakeContext(base);
+  apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
+  const paper = path.join(base, "paper.pdf");
+  await writePdf(paper);
+  const forward = tools.find((definition) => definition.name === "paperloop_forward");
+  const first = await forward.execute(
+    { papers: [paper] },
+    { agent, signal: new AbortController().signal, callId: "call-rerun-1" },
+  );
+  const second = await forward.execute(
+    { papers: [paper] },
+    { agent, signal: new AbortController().signal, callId: "call-rerun-2" },
+  );
+  const firstId = first.sessions[0].session_id;
+  const secondId = second.sessions[0].session_id;
+  assert.match(firstId, /^\d{8}T\d{6}_paper_0$/);
+  assert.match(secondId, /^\d{8}T\d{6}_paper_1$/);
+  assert.equal(
+    await exists(path.join(base, firstId, "original", "paper", "paper.pdf")),
+    true,
+  );
+  assert.equal(
+    await exists(path.join(base, secondId, "original", "paper", "paper.pdf")),
+    true,
+  );
+  assert.equal(await exists(path.join(first.app_data, "sessions", secondId)), true);
+});
+
+test("the backward pass selects a pending plan by its session index", async () => {
+  const base = await temporaryDirectory();
+  const { ctx, tools } = fakeContext(base);
+  apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
+  const first = path.join(base, "alpha.pdf");
+  const second = path.join(base, "beta.pdf");
+  await writePdf(first);
+  await writePdf(second);
+  const forward = tools.find((definition) => definition.name === "paperloop_forward");
+  const value = await forward.execute(
+    { papers: [first, second] },
+    { agent, signal: new AbortController().signal, callId: "call-index-forward" },
+  );
+  const appData = value.app_data;
+  const identifiers = value.sessions.map((session) => session.session_id);
+  for (const identifier of identifiers) {
+    await writeJsonFile(path.join(appData, "evolutions", "pending", identifier, "plan.json"), {
+      schemaVersion: 2,
+      sessionId: identifier,
+      baseVersion: 0,
+      loss: null,
+      proposedChanges: [],
+    });
+  }
+
+  const backward = tools.find((definition) => definition.name === "paperloop_backward");
+  const missing = await backward.execute(
+    { session_ids: ["9"] },
+    { agent, signal: new AbortController().signal, callId: "call-index-missing" },
+  );
+  assert.equal(missing.asked, true);
+  assert.match(missing.message, /index 9/);
+  assert.deepEqual(
+    missing.pending.map((item) => item.index).sort(),
+    [1, 2],
+  );
+
+  const applied = await backward.execute(
+    { session_ids: ["2"] },
+    { agent, signal: new AbortController().signal, callId: "call-index-2" },
+  );
+  assert.equal(applied.asked, false);
+  assert.deepEqual(
+    applied.sessions.map((session) => session.session_id),
+    [identifiers[1]],
+  );
+  assert.equal(
+    await exists(path.join(appData, "evolutions", "pending", identifiers[0], "plan.json")),
+    true,
+  );
+});
+
+test("the feedback pass selects a pending session by its session index", async () => {
+  const base = await temporaryDirectory();
+  const { ctx, tools } = fakeContext(base);
+  apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
+  const paper = path.join(base, "paper.pdf");
+  await writePdf(paper);
+  const forward = tools.find((definition) => definition.name === "paperloop_forward");
+  const first = await forward.execute(
+    { papers: [paper] },
+    { agent, signal: new AbortController().signal, callId: "call-index-feedback-1" },
+  );
+  const appData = first.app_data;
+  const sessionId = first.sessions[0].session_id;
+  const layout = buildLayout(appData, first.sessions[0].workspace, 0, sessionId, "train");
+  await writeEvaluationFixture(layout);
+
+  const tool = tools.find((definition) => definition.name === "paperloop_feedback");
+  const value = await tool.execute(
+    { items: [{ session_id: "1", feedback: "The report omits the loss curve." }] },
+    { agent, signal: new AbortController().signal, callId: "call-index-feedback-2" },
+  );
+  assert.equal(value.asked, false);
+  assert.equal(value.sessions[0].session_id, sessionId);
+  const records = JSON.parse(
+    await fs.readFile(
+      path.join(appData, "evals", "pending", sessionId, "feedback.json"),
+      "utf8",
+    ),
+  );
+  assert.equal(records.length, 1);
+  assert.equal(records[0].text, "The report omits the loss curve.");
 });
 
 test("a forward pass rejects a file that is not a PDF", async () => {
