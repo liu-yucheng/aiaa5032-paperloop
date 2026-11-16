@@ -54,7 +54,7 @@ The bundle patch adds this row:
 
 ## Use
 
-The plugin adds eight tools and eight commands.
+The plugin adds ten tools and eight commands.
 The main command is `/paperloop` with the `forward`, `validate`, `test`, `feedback`, `backward`,
 `help`, or `clear` action.
 The shortcuts are `/paperloop_forward`, `/paperloop_validate`, `/paperloop_test`,
@@ -71,6 +71,39 @@ The shortcuts are `/paperloop_forward`, `/paperloop_validate`, `/paperloop_test`
   With no question it lists every topic.
 - `/paperloop_clear_appdata [--yes]` deletes the app data and restores the packaged seed.
   With no option it prints what a reset would delete and changes nothing.
+
+The ten tools are the tool form of the eight commands:
+`paperloop_forward`, `paperloop_validate`, `paperloop_test`, `paperloop_feedback`,
+`paperloop_backward`, `paperloop_help`, `paperloop_clear_appdata`, `paperloop_status`,
+`paperloop_audit`, and `paperloop_config`.
+The last three have no command.
+
+## Chat and user interface
+
+A PaperLoop line runs in every chat session, including a new empty session.
+The plugin registers its own `/` input source for the eight names, so the line does not
+depend on the Harness command catalogue.
+The plugin removes one leading `@` from each argument, because the composer writes a file
+reference in that form.
+`/paperloop`, `/paperloop_forward`, `/paperloop_validate`, and `/paperloop_test` also accept
+a paper PDF that the user attaches to the command.
+
+A command writes one command row in the transcript.
+The row carries the state, the elapsed time, the loss, one row for each session with the
+session identifier and the workspace path, and the app data path.
+The first PaperLoop command of a session that has no turn starts the first turn, so the row,
+the context line, and the sidebar entry appear at once, and the session becomes persistent.
+A command in a session that already has a turn appends one notice of at most 120 characters.
+
+The first PaperLoop command of a session writes the title
+`PaperLoop: <command> <paper stem>` once, and later commands keep it.
+
+The plugin adds one `PaperLoop` tab next to Chat, Trajectory, and Git Graph.
+The tab shows the parameters version, the loss of each split, the checkpoint table, the
+rubric heatmap, and the sessions with the artifact paths.
+It reads one projection from the read-only route
+`GET /api/dsh-aiaa5032-paperloop-settings/state`, and it reports only what the files on disk
+support.
 
 Each paper pass uses the sub-workspace `<workspace>/<timestamp>_<paper_stem>_<rerun_count>/`.
 The same name is the session identifier in the app data.

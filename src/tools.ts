@@ -5,7 +5,13 @@
 
 import { defineTool } from "@deepseek-ai/dsh-tools";
 
-import { FEEDBACK_COMMAND_NAME, SUBAGENT_NAMES } from "./constants.js";
+import {
+  CLEAR_APPDATA_COMMAND_NAME,
+  FEEDBACK_COMMAND_NAME,
+  HELP_COMMAND_NAME,
+  SUBAGENT_NAMES,
+} from "./constants.js";
+import { answerHelpQuestion } from "./help.js";
 import { isRecord } from "./errors.js";
 import type { FeedbackItem, Split } from "./types.js";
 import type {
@@ -69,6 +75,8 @@ export function registerTools(
     ctx.tools.register(statusTool(service)),
     ctx.tools.register(auditTool(service)),
     ctx.tools.register(configTool(service)),
+    ctx.tools.register(helpTool(service)),
+    ctx.tools.register(clearAppDataTool(service)),
   ];
 }
 
@@ -174,7 +182,7 @@ function splitTool(service: PaperLoopService, split: Split) {
         asked: result.asked,
         app_data: result.appData,
         split,
-        loss: result.loss ?? undefined,
+        ...optionalNumber("loss", result.loss),
         sessions: result.sessions.map((session) => ({
           paper: session.paper,
           session_id: session.sessionId,
@@ -182,7 +190,7 @@ function splitTool(service: PaperLoopService, split: Split) {
           status: session.status,
           evaluation_directory: session.evaluationDirectory,
           evolution_directory: session.evolutionDirectory,
-          loss: session.loss ?? undefined,
+          ...optionalNumber("loss", session.loss),
           stages: session.stages.map((stage) => ({
             stage: stage.id,
             status: stage.status,
@@ -402,12 +410,12 @@ function feedbackTool(service: PaperLoopService) {
       return {
         asked: result.asked,
         app_data: result.appData,
-        loss: result.loss ?? undefined,
+        ...optionalNumber("loss", result.loss),
         sessions: result.sessions.map((session) => ({
           session_id: session.sessionId,
           status: session.status,
           feedback_id: session.feedbackId,
-          loss: session.loss ?? undefined,
+          ...optionalNumber("loss", session.loss),
           evaluation_directory: session.evaluationDirectory,
           evolution_directory: session.evolutionDirectory,
           summary: session.summary,
@@ -510,12 +518,12 @@ function statusTool(service: PaperLoopService) {
         last_session: result.lastSession ?? {},
         training: {
           config_version: result.training.configVersion,
-          best_version: result.training.bestVersion ?? undefined,
-          best_validation_loss: result.training.bestValidationLoss ?? undefined,
+          ...optionalNumber("best_version", result.training.bestVersion),
+          ...optionalNumber("best_validation_loss", result.training.bestValidationLoss),
           last_loss: {
-            train: result.training.lastLoss.train ?? undefined,
-            validation: result.training.lastLoss.validation ?? undefined,
-            test: result.training.lastLoss.test ?? undefined,
+            ...optionalNumber("train", result.training.lastLoss.train),
+            ...optionalNumber("validation", result.training.lastLoss.validation),
+            ...optionalNumber("test", result.training.lastLoss.test),
           },
           checkpoints: result.training.checkpoints,
         },
@@ -692,6 +700,118 @@ function configTool(service: PaperLoopService) {
   });
 }
 
+function helpTool(service: PaperLoopService) {
+  return defineTool({
+    name: HELP_COMMAND_NAME,
+    description:
+      "Print the PaperLoop help manual. One question selects one topic. No question prints " +
+      "every topic and the live state of this machine. Use this tool when the /paperloop_help " +
+      "command is not available in the chat session.",
+    parameters: {
+      question: {
+        type: "string",
+        description:
+          "One topic, such as forward, backward, validate, test, feedback, inspect, appdata, " +
+          "reset, scale, metrics, or troubleshoot. Empty: every topic.",
+      },
+    },
+    output: {
+      schema: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          text: { type: "string" },
+        },
+      },
+      render: (_args: unknown, value: JsonValue) => {
+        const record = asRecord(value);
+        return [text(stringArg(record, "text", ""))];
+      },
+    },
+    timeoutMs: 60_000,
+    execute: async (args: unknown): Promise<unknown> => {
+      const record = requireRecord(args);
+      const snapshot = await service.helpSnapshot();
+      return { text: answerHelpQuestion(stringArg(record, "question", ""), snapshot) };
+    },
+    presentCall: (args: unknown): ToolCallView | undefined => ({
+      card: "generic",
+      title: "PaperLoop help",
+      kind: "read",
+      rawInput: args,
+    }),
+  });
+}
+
+function clearAppDataTool(service: PaperLoopService) {
+  return defineTool({
+    name: CLEAR_APPDATA_COMMAND_NAME,
+    description:
+      "Delete the PaperLoop app data and restore the packaged seed. Without confirm, the " +
+      "tool reports what a reset would delete and changes nothing. Use this tool when the " +
+      "/paperloop_clear_appdata command is not available in the chat session.",
+    parameters: {
+      confirm: {
+        type: "boolean",
+        description: "Delete the app data and restore the packaged seed.",
+      },
+    },
+    output: {
+      schema: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          app_data: { type: "string" },
+          confirmed: { type: "boolean" },
+          sessions: { type: "number" },
+          pending_evolutions: { type: "number" },
+          message: { type: "string" },
+        },
+      },
+      render: (_args: unknown, value: JsonValue) => {
+        const record = asRecord(value);
+        return [
+          text(
+            [
+              stringArg(record, "message", ""),
+              `App data: ${stringArg(record, "app_data", "")}`,
+            ].join("\n"),
+          ),
+        ];
+      },
+    },
+    timeoutMs: 60_000,
+    execute: async (args: unknown): Promise<unknown> => {
+      const record = requireRecord(args);
+      const confirmed = record["confirm"] === true;
+      if (!confirmed) {
+        const inventory = await service.appDataInventory();
+        return {
+          app_data: inventory.appData,
+          confirmed: false,
+          sessions: inventory.sessions,
+          pending_evolutions: inventory.pendingEvolutions,
+          message: "No file changed. Call this tool with confirm true to reset the app data.",
+        };
+      }
+      const inventory = await service.factoryResetAppData();
+      return {
+        app_data: inventory.appData,
+        confirmed: true,
+        sessions: inventory.sessions,
+        pending_evolutions: inventory.pendingEvolutions,
+        message: "PaperLoop factory reset is complete.",
+      };
+    },
+    presentCall: (args: unknown): ToolCallView | undefined => ({
+      card: "generic",
+      title: "PaperLoop factory reset",
+      kind: "edit",
+      rawInput: args,
+    }),
+  });
+}
+
 function requireRecord(args: unknown): Record<string, unknown> {
   if (!isRecord(args)) {
     throw new Error("The tool arguments must be an object.");
@@ -704,6 +824,17 @@ function requireAgent(exec: ToolRunContext): Agent {
     throw new Error("This PaperLoop tool needs an active agent session.");
   }
   return exec.agent;
+}
+
+/**
+ * One optional numeric output field.
+ *
+ * The host accepts lossless JSON only, and an `undefined` property is not lossless JSON. The
+ * function returns a fragment with the key when the value is a number, and an empty fragment
+ * otherwise, so an absent value omits the key.
+ */
+function optionalNumber(key: string, value: number | null | undefined): Record<string, number> {
+  return typeof value === "number" ? { [key]: value } : {};
 }
 
 function optionalString(record: Record<string, unknown>, key: string): string {
