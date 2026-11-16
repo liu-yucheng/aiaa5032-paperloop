@@ -31,3 +31,39 @@ export declare function splitFlags(tokens: readonly string[]): {
     flags: string[];
     words: string[];
 };
+/**
+ * Remove the optional language specification from an argument list.
+ *
+ * The function accepts `--language=<specification>` and `--language <specification>`. The
+ * specification is free text, so the function keeps every word that does not belong to the flag.
+ *
+ * @param tokens The argument tokens of one split command.
+ * @returns The specification, when the caller names one, and the remaining words.
+ */
+export declare function extractLanguageSpecification(tokens: readonly string[]): {
+    language?: string;
+    words: string[];
+};
+/**
+ * Split one topic list into names.
+ *
+ * The list accepts a comma, a space, or both as the separator. `--topics=a,b` and
+ * `--topics a b` name the same two topics.
+ *
+ * @param raw The topic text of one `--topics` value.
+ * @returns The topic names, without an empty entry and without a repeat.
+ */
+export declare function extractTopicNames(raw: string): string[];
+/**
+ * Remove the optional topic list from an argument list.
+ *
+ * The function accepts `--topics=<topics>` and `--topics <topics>`. It returns the topic text
+ * and the remaining words.
+ *
+ * @param tokens The argument tokens of one help command.
+ * @returns The topic text, when the caller names one, and the remaining words.
+ */
+export declare function extractTopicsArgument(tokens: readonly string[]): {
+    topics?: string;
+    words: string[];
+};

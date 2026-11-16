@@ -93,8 +93,10 @@ export function validateRsiConfig(value: unknown): string[] {
     problems.push("self_evolution_enabled requires self_evaluation_enabled.");
   }
   checkInteger(problems, value, "maxRetries", 0, 10);
+  checkInteger(problems, value, "maxExplorationRounds", 1, 10);
+  checkInteger(problems, value, "explorationBudgetSeconds", 0, 21600);
   checkInteger(problems, value, "minimalScaleSeconds", 1, 30);
-  checkInteger(problems, value, "reducedScaleSeconds", 1, 300);
+  checkInteger(problems, value, "reducedScaleSeconds", 1, 120);
   checkInteger(problems, value, "fullScaleSeconds", 0, 86400);
   const stageLimits = readStageLimitObject(value);
   if (stageLimits === undefined) {
@@ -120,7 +122,6 @@ export function validateRsiConfig(value: unknown): string[] {
     checkNumber(problems, evaluation, "reportCompileRateTarget", 0, 1);
     checkNumber(problems, evaluation, "mediaValidityRateTarget", 0, 1);
     checkNumber(problems, evaluation, "outputParityTargetPercent", 0, 100);
-    checkNumber(problems, evaluation, "rubricAgreementTarget", 0, 1);
   }
   return problems;
 }
@@ -159,7 +160,19 @@ export function normalizeRsiConfig(value: unknown): ConfigLoadResult<RsiConfig> 
       value["reducedScaleSeconds"],
       fallback.reducedScaleSeconds,
       1,
-      300,
+      120,
+    ),
+    maxExplorationRounds: boundedInteger(
+      value["maxExplorationRounds"],
+      fallback.maxExplorationRounds,
+      1,
+      10,
+    ),
+    explorationBudgetSeconds: boundedInteger(
+      value["explorationBudgetSeconds"],
+      fallback.explorationBudgetSeconds,
+      0,
+      21600,
     ),
     fullScaleSeconds: boundedInteger(
       value["fullScaleSeconds"],
@@ -200,12 +213,6 @@ export function normalizeRsiConfig(value: unknown): ConfigLoadResult<RsiConfig> 
         0,
         100,
       ),
-      rubricAgreementTarget: boundedNumber(
-        evaluation["rubricAgreementTarget"],
-        fallback.evaluation.rubricAgreementTarget,
-        0,
-        1,
-      ),
     },
   };
   if (config.self_evolution_enabled && !config.self_evaluation_enabled) {
@@ -225,17 +232,21 @@ export function validatePaperLoopConfig(value: unknown): string[] {
   if (!isRecord(value)) {
     return ["paperloop.json must contain a JSON object."];
   }
-  if (value["language"] !== "en" && value["language"] !== "zh") {
-    problems.push("language must be \"en\" or \"zh\".");
-  }
   if (typeof value["agentProvider"] !== "string") {
     problems.push("agentProvider must be a string. Use an empty string to select automatically.");
   }
   checkInteger(problems, value, "maxRunMinutes", 1, 2880);
+  if (typeof value["language"] !== "string" || value["language"].trim().length === 0) {
+    problems.push(
+      "language must be a non-empty string. It is the default language specification of the " +
+        "files under the paper workspace.",
+    );
+  }
   if (!isRecord(value["audit"])) {
     problems.push("audit must be an object.");
   } else {
     checkInteger(problems, value["audit"], "maxMediaPixels", 256, 8192);
+    checkInteger(problems, value["audit"], "maxMediaHeight", 256, 8192);
   }
   if (!isRecord(value["report"])) {
     problems.push("report must be an object.");
@@ -255,18 +266,27 @@ export function normalizePaperLoopConfig(value: unknown): ConfigLoadResult<Paper
   return {
     value: {
       schemaVersion: CONFIG_SCHEMA_VERSION,
-      language: value["language"] === "zh" ? "zh" : "en",
       agentProvider:
         typeof value["agentProvider"] === "string"
           ? value["agentProvider"].trim()
           : fallback.agentProvider,
       maxRunMinutes: boundedInteger(value["maxRunMinutes"], fallback.maxRunMinutes, 1, 2880),
+      language:
+        typeof value["language"] === "string" && value["language"].trim().length > 0
+          ? value["language"].trim()
+          : fallback.language,
       audit: {
         runTypst: booleanOr(audit["runTypst"], fallback.audit.runTypst),
         runMediaScripts: booleanOr(audit["runMediaScripts"], fallback.audit.runMediaScripts),
         maxMediaPixels: boundedInteger(
           audit["maxMediaPixels"],
           fallback.audit.maxMediaPixels,
+          256,
+          8192,
+        ),
+        maxMediaHeight: boundedInteger(
+          audit["maxMediaHeight"],
+          fallback.audit.maxMediaHeight,
           256,
           8192,
         ),

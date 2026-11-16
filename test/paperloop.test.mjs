@@ -29,22 +29,28 @@ import {
   isCoderSourcePath,
 } from "../lib/constants.js";
 import {
+  extractLanguageSpecification,
+  extractTopicsArgument,
   splitArguments,
   splitCommandArguments,
   stripReferenceMarker,
 } from "../lib/arguments.js";
-import { normalizeRsiConfig } from "../lib/config.js";
+import { normalizeRsiConfig, validatePaperLoopConfig } from "../lib/config.js";
 import {
-  computeTokenCostEfficiency,
-  mergeRubric,
-  validateSelfEvaluation,
-} from "../lib/evaluation.js";
+  HELP_COMMANDS,
+  HELP_TOPIC_IDS,
+  helpCacheFile,
+  helpCacheKey,
+  normalizeHelpTopics,
+} from "../lib/help.js";
+import { validateEvaluationDocument, validateSelfEvaluation } from "../lib/evaluation.js";
 import { apply, inject, name } from "../lib/index.js";
 import {
   countFiles,
   parseJsonWithComments,
   validateMedia,
   validatePdf,
+  validateVideo,
   writeJsonFile,
   writeTextFile,
 } from "../lib/files.js";
@@ -63,6 +69,13 @@ import {
 import { buildLayout, resolveAppData } from "../lib/paths.js";
 import { renderStagePrompt, renderSubagentConfigMarkdown } from "../lib/prompts.js";
 import { PaperLoopService } from "../lib/service.js";
+import { inspectMp4 } from "../lib/media.js";
+import {
+  isExplorationStage,
+  readExplorationDecision,
+  reproductionChanges,
+  reproductionFingerprint,
+} from "../lib/runner.js";
 import {
   defaultAppDataRoot,
   defaultSeedDirectory,
@@ -91,86 +104,90 @@ async function writePdf(file) {
   await fs.writeFile(file, body, "utf8");
 }
 
-const EVALUATION_STAGES = [
-  { stage: "runtime_setup", agent: "runtime" },
-  { stage: "reproduction_code", agent: "coder" },
-  { stage: "reproduction_report", agent: "researcher" },
-  { stage: "innovation_code", agent: "coder" },
-  { stage: "innovation_report", agent: "researcher" },
-];
-
-function rubricEntry(stage) {
-  return {
-    id: `rubric-${stage}`,
-    stage,
-    criterion: `The ${stage} stage has a recorded artifact.`,
-    scores: { supported: 5, contradicted: 1, insufficient: null },
+/**
+ * Build one small MP4 file with a movie header and one track header.
+ *
+ * The plugin reads only the two headers, so the fixture holds no media data.
+ */
+function mp4Fixture(durationSeconds, width, height) {
+  const box = (type, payload) => {
+    const header = Buffer.alloc(8);
+    header.writeUInt32BE(payload.length + 8, 0);
+    header.write(type, 4, "latin1");
+    return Buffer.concat([header, payload]);
   };
+  const mvhdPayload = Buffer.alloc(100);
+  mvhdPayload.writeUInt32BE(1, 12);
+  mvhdPayload.writeUInt32BE(durationSeconds, 16);
+  const tkhdPayload = Buffer.alloc(84);
+  tkhdPayload.writeUInt32BE(1, 12);
+  tkhdPayload.writeUInt32BE(durationSeconds, 20);
+  tkhdPayload.writeUInt32BE(width * 65536, 76);
+  tkhdPayload.writeUInt32BE(height * 65536, 80);
+  const ftyp = box("ftyp", Buffer.from("isom0000isommp41", "latin1"));
+  const mvhd = box("mvhd", mvhdPayload);
+  const tkhd = box("tkhd", tkhdPayload);
+  const trak = box("trak", tkhd);
+  return Buffer.concat([ftyp, box("moov", Buffer.concat([mvhd, trak]))]);
 }
 
+const EVALUATION_TASKS = [
+  { task: 1, stage: "runtime_setup" },
+  { task: 2, stage: "reproduction_code" },
+  { task: 3, stage: "reproduction_report" },
+  { task: 4, stage: "innovation_code" },
+  { task: 5, stage: "innovation_report" },
+];
+
 async function writeEvaluationFixture(layout) {
-  const pairs = [];
-  const attempts = [];
-  for (const [index, { stage, agent }] of EVALUATION_STAGES.entries()) {
-    const tokenTotal = (index + 1) * 1000;
-    const stageDefinition = STAGES.find((item) => item.id === stage);
-    await writeJsonFile(
-      path.join(layout.history, layout.sessionId, `${stageDefinition.historyName}.json`),
-      [
-        {
-          schemaVersion: 2,
-          sessionId: layout.sessionId,
-          stage,
-          subagent: agent,
-          attempt: 1,
-          tokenUsage: { totalTokens: tokenTotal },
-        },
-      ],
-    );
-    const evidence = `evidence/${stage}.txt`;
-    await writeTextFile(path.join(layout.workspace, evidence), `${stage} evidence\n`);
-    pairs.push({
-      agent,
-      stage,
-      rubricId: `rubric-${stage}`,
-      criterion: `The ${stage} stage has a recorded artifact.`,
-      verdict: "supported",
-      score: 5,
-      reason: `The ${stage} artifact is present.`,
-      uncertainty: false,
+  const tasks = [];
+  for (const [index, entry] of EVALUATION_TASKS.entries()) {
+    const evidence = `evidence/task-${entry.task}.txt`;
+    await writeTextFile(path.join(layout.workspace, evidence), `task ${entry.task}\n`);
+    tasks.push({
+      task: entry.task,
+      stage: entry.stage,
+      product: `The product of task ${entry.task}.`,
+      qualityScore: index === 4 ? 3 : 5,
+      criticalEvaluation: `The product of task ${entry.task} meets the requirement.`,
+      humanHours: 2 + index,
+      humanHoursReason: "The estimate covers the work of one engineer.",
       evidence: [{ file: evidence, line: 1 }],
     });
-    attempts.push({ stage, attempt: 1, totalTokens: tokenTotal });
   }
+  const total = tasks.reduce((sum, task) => sum + task.humanHours, 0);
   const evaluation = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     sessionId: layout.sessionId,
     scope: "The forward pass of this session.",
-    pairs,
-    weakStages: [],
-    unassessedStages: [],
-    tokenCostEfficiency: computeTokenCostEfficiency(pairs, attempts),
-  };
-  const rubric = {
-    schemaVersion: 1,
-    entries: EVALUATION_STAGES.map(({ stage }) => rubricEntry(stage)),
+    tasks,
+    totals: {
+      humanHours: total,
+      humanHoursMethod: "The sum of the five task estimates.",
+    },
+    metrics: {
+      taskCompletionRate: 1,
+      humanInterventionBurden: 0,
+      delegationCompletionCostMinutes: 12,
+    },
   };
   const markdown = [
     "# Evaluation record",
     "",
-    ...pairs.flatMap((pair) => [
-      `## ${pair.stage}`,
+    ...tasks.flatMap((task) => [
+      `## Task ${task.task}`,
       "",
-      `Rubric ${pair.rubricId}. Score ${pair.score}/5.`,
+      `Score ${task.qualityScore}/5. Human hours ${task.humanHours}.`,
       "",
-      pair.reason,
+      task.criticalEvaluation,
       "",
     ]),
+    `Total human hours ${total}.`,
+    "",
   ].join("\n");
   await writeJsonFile(path.join(layout.evaluationDirectory, "evals.json"), evaluation);
-  await writeJsonFile(path.join(layout.evaluationDirectory, "rubrics.json"), rubric);
   await writeTextFile(path.join(layout.evaluationDirectory, "evals.md"), markdown);
-  return { evaluation, rubric, pairs, attempts };
+  return { evaluation, tasks };
 }
 
 function fakeContext(base, services = {}) {
@@ -303,7 +320,32 @@ test("the plugin registers the main command, five shortcuts, and two utilities",
   }
 });
 
-test("the help command answers a question and reports the live state", async () => {
+test("the help topics accept one comma list and one cache key", () => {
+  assert.ok(HELP_TOPIC_IDS.includes("layout"));
+  assert.ok(HELP_COMMANDS.length >= 7);
+  assert.deepEqual(normalizeHelpTopics("forward, scale layout"), {
+    topics: ["forward", "scale", "layout"],
+    unknown: [],
+  });
+  assert.deepEqual(normalizeHelpTopics("forward,zzzz"), {
+    topics: ["forward"],
+    unknown: ["zzzz"],
+  });
+  assert.equal(helpCacheKey(["scale", "forward"]), helpCacheKey(["forward", "scale"]));
+  const file = helpCacheFile("C:/app", ["scale", "forward"]);
+  assert.equal(path.basename(file), "forward-scale.md");
+  assert.equal(path.basename(path.dirname(file)), "help");
+
+  const tokens = splitCommandArguments("--topics forward,scale --topics=layout");
+  assert.deepEqual(extractTopicsArgument(tokens), { topics: "layout", words: [] });
+  assert.deepEqual(extractTopicsArgument(splitCommandArguments("--topics scale")), {
+    topics: "scale",
+    words: [],
+  });
+  assert.deepEqual(extractTopicsArgument(splitCommandArguments("scale")), { words: ["scale"] });
+});
+
+test("the help command prints the command list and the live state", async () => {
   const base = await temporaryDirectory();
   const { ctx, commands } = fakeContext(base);
   const appData = path.join(base, ".paperloop");
@@ -313,34 +355,49 @@ test("the help command answers a question and reports the live state", async () 
 
   const index = await help.handler({ agent, rawInput: "", signal });
   assert.equal(index.kind, "success");
-  assert.match(index.text, /PaperLoop help/);
-  assert.match(index.text, /Topics/);
-  assert.match(index.text, /\/paperloop_forward/);
+  assert.match(index.text, /^PaperLoop help/);
+  assert.match(index.text, /Commands/);
+  for (const name of [
+    "/paperloop_forward",
+    "/paperloop_backward",
+    "/paperloop_validate",
+    "/paperloop_test",
+    "/paperloop_feedback",
+    "/paperloop_help",
+    "/paperloop_clear_appdata",
+  ]) {
+    assert.ok(index.text.includes(name), `the page omits ${name}`);
+  }
+  assert.match(index.text, /--topics/);
+  assert.match(index.text, /Topics: forward, backward/);
+  assert.match(index.text, /Forward budget: 1140 seconds/);
   assert.match(index.text, /Next:/);
 
-  const topic = await help.handler({ agent, rawInput: "backward", signal });
-  assert.equal(topic.kind, "success");
-  assert.match(topic.text, /PaperLoop help: /);
-  assert.match(topic.text, /\/paperloop_backward/);
-  assert.match(topic.text, /Related topics:/);
-
-  const question = await help.handler({
+  // The detailed page needs a subagent, so the test context prints the static summary.
+  const detailed = await help.handler({
     agent,
-    rawInput: "how do I start again with an empty app data",
+    rawInput: "--topics backward,scale",
     signal,
   });
-  assert.equal(question.kind, "success");
-  assert.match(question.text, /PaperLoop help: Factory reset/);
-  assert.match(question.text, /--yes/);
+  assert.equal(detailed.kind, "success");
+  assert.match(detailed.text, /static summary/);
+  assert.match(detailed.text, /## backward/);
+  assert.match(detailed.text, /## scale/);
+  assert.match(detailed.text, /unavailable/);
 
-  const unknown = await help.handler({ agent, rawInput: "zzzz", signal });
-  assert.equal(unknown.kind, "success");
-  assert.match(unknown.text, /No topic matches/);
+  const unknown = await help.handler({ agent, rawInput: "--topics zzzz", signal });
+  assert.equal(unknown.kind, "error");
+  assert.match(unknown.text, /No accepted topic/);
+
+  // A bare word points at the flag that prints detail.
+  const bare = await help.handler({ agent, rawInput: "backward", signal });
+  assert.equal(bare.kind, "success");
+  assert.match(bare.text, /needs `--topics`/);
 
   const main = commands.find((definition) => definition.name === "paperloop");
-  const fromMain = await main.handler({ agent, rawInput: "help scale", signal });
+  const fromMain = await main.handler({ agent, rawInput: "help --topics scale", signal });
   assert.equal(fromMain.kind, "success");
-  assert.match(fromMain.text, /time limits/i);
+  assert.match(fromMain.text, /## scale/);
 });
 
 test("the clear command previews the app data and then resets it", async () => {
@@ -381,20 +438,20 @@ test("the clear command previews the app data and then resets it", async () => {
   assert.equal(await exists(path.join(appData, "configs_ro", "v0", "rsi.json")), true);
 });
 
-test("the loss reduces five stage scores to one scalar", () => {
+test("the loss reduces five quality scores to one scalar", () => {
   const document = {
-    pairs: EVALUATION_STAGES.map((entry, index) => ({
-      stage: entry.stage,
-      score: index === 4 ? 3 : 5,
+    tasks: EVALUATION_TASKS.map((entry, index) => ({
+      task: entry.task,
+      qualityScore: index === 4 ? 3 : 5,
     })),
   };
   const computation = computeLoss(document);
-  assert.equal(computation.scoredStages, 5);
-  assert.deepEqual(computation.unsupportedStages, []);
+  assert.equal(computation.scoredTasks, 5);
+  assert.deepEqual(computation.unsupportedTasks, []);
   assert.equal(computation.loss, 0.08);
-  const absent = computeLoss({ pairs: [] });
+  const absent = computeLoss({ tasks: [] });
   assert.equal(absent.loss, 1);
-  assert.equal(absent.scoredStages, 0);
+  assert.equal(absent.scoredTasks, 0);
   assert.equal(meanLoss([0.2, null]), 0.2);
   assert.equal(meanLoss([null]), null);
 });
@@ -429,11 +486,12 @@ test("a validation decision keeps a better version and rolls back a worse one", 
   assert.equal(after[1].parent, 0);
 });
 
-test("the stage catalog uses the seven new names and a 28 minute budget", () => {
+test("the stage catalog uses the eight new names and a 30 minute budget", () => {
   assert.deepEqual(STAGE_IDS, [
     "runtime_setup",
     "reproduction_code",
     "reproduction_report",
+    "exploration_code",
     "innovation_code",
     "innovation_report",
     "self_eval",
@@ -443,9 +501,15 @@ test("the stage catalog uses the seven new names and a 28 minute budget", () => 
     STAGES.map((stage) => stage.id),
     STAGE_IDS,
   );
-  const total = STAGES.reduce((sum, stage) => sum + stage.timeLimitSeconds, 0);
-  assert.ok(total <= 30 * 60, `the stage budget is ${total} seconds`);
-  assert.equal(STAGES[0].timeLimitSeconds, 300);
+  const forward = STAGES.filter((stage) => stage.id !== "self_evolve");
+  const total = forward.reduce((sum, stage) => sum + stage.timeLimitSeconds, 0);
+  const budget = total + DEFAULT_RSI_CONFIG.explorationBudgetSeconds;
+  assert.ok(budget <= 30 * 60, `the forward budget is ${budget} seconds`);
+  assert.equal(STAGES[0].timeLimitSeconds, 240);
+  assert.deepEqual(
+    STAGES.map((stage) => stage.timeLimitSeconds),
+    [240, 240, 180, 90, 180, 120, 90, 60],
+  );
 });
 
 test("the coder subagent supports the nine languages of the code guide", () => {
@@ -462,6 +526,7 @@ test("the coder configuration states the library layout and both documentation w
   const markdown = renderSubagentConfigMarkdown(defaultSubagentConfig("coder"));
   assert.ok(markdown.includes("source/<package_name>/"));
   assert.ok(markdown.includes("reproduction/code/docs/"));
+  assert.ok(markdown.includes("exploration/code/docs/"));
   assert.ok(markdown.includes("innovation/code/docs/"));
   assert.ok(markdown.includes("docs/index.html"));
   assert.ok(markdown.includes("## Supported languages"));
@@ -511,16 +576,18 @@ test("a reproduction code stage prompt names the library and the documentation w
   assert.ok(prompt.includes("## Reusable library"));
   assert.ok(prompt.includes("## Documentation website"));
   assert.ok(prompt.includes("docs/index.html"));
-  assert.ok(prompt.includes("`language`"));
+  assert.ok(prompt.includes("run_manifest.json"));
 });
 
 test("the default RSI configuration uses the three scale budgets", () => {
   assert.equal(DEFAULT_RSI_CONFIG.minimalScaleSeconds, 30);
-  assert.equal(DEFAULT_RSI_CONFIG.reducedScaleSeconds, 300);
+  assert.equal(DEFAULT_RSI_CONFIG.reducedScaleSeconds, 120);
   assert.equal(DEFAULT_RSI_CONFIG.fullScaleSeconds, 0);
   assert.equal(DEFAULT_RSI_CONFIG.self_evaluation_enabled, true);
   assert.equal(DEFAULT_RSI_CONFIG.self_evolution_enabled, true);
-  assert.equal(DEFAULT_RSI_CONFIG.stageTimeLimitSeconds.runtime_setup, 300);
+  assert.equal(DEFAULT_RSI_CONFIG.stageTimeLimitSeconds.runtime_setup, 240);
+  assert.equal(DEFAULT_RSI_CONFIG.maxExplorationRounds, 3);
+  assert.equal(DEFAULT_RSI_CONFIG.explorationBudgetSeconds, 480);
 });
 
 test("the RSI normalization clamps the scale budgets", () => {
@@ -530,7 +597,7 @@ test("the RSI normalization clamps the scale budgets", () => {
     fullScaleSeconds: -1,
   });
   assert.equal(result.value.minimalScaleSeconds, 30);
-  assert.equal(result.value.reducedScaleSeconds, 300);
+  assert.equal(result.value.reducedScaleSeconds, 120);
   assert.equal(result.value.fullScaleSeconds, 0);
 });
 
@@ -552,6 +619,13 @@ test("a session layout keeps every batch directory", () => {
   assert.equal(layout.currentRunFile, path.join(base, "app", "sessions", "_x", "state.json"));
   assert.equal(layout.evalsApplied, path.join(base, "app", "evals", "applied"));
   assert.equal(layout.evolutionsApplied, path.join(base, "app", "evolutions", "applied"));
+  const workspace = path.join(base, "workspace");
+  assert.equal(layout.reproductionInputs, path.join(workspace, "reproduction", "code", "inputs"));
+  assert.equal(layout.reproductionOutputs, path.join(workspace, "reproduction", "code", "outputs"));
+  assert.equal(layout.explorationCode, path.join(workspace, "exploration", "code"));
+  assert.equal(layout.explorationDecision, path.join(workspace, "exploration", "directions", "decision.json"));
+  assert.equal(layout.explorationDirectionsFile, path.join(workspace, "exploration", "directions", "directions.md"));
+  assert.equal(layout.innovationOutputs, path.join(workspace, "innovation", "code", "outputs"));
 });
 
 test("app data stays inside the session directory", () => {
@@ -599,9 +673,101 @@ test("PDF and PNG validation rejects empty or wrong files", async () => {
       "hex",
     ),
   );
-  const media = await validateMedia(png, 3840);
+  const media = await validateMedia(png, { maxWidth: 3840, maxHeight: 2160 });
   assert.equal(media.valid, true);
   assert.equal(media.width, 1);
+});
+
+test("the exploration decision drives the round that the plugin runs", async () => {
+  const base = await temporaryDirectory();
+  const layout = buildLayout(
+    path.join(base, "app"),
+    path.join(base, "workspace"),
+    0,
+    "session-explore",
+  );
+  await fs.mkdir(layout.explorationDirections, { recursive: true });
+  assert.equal(await readExplorationDecision(layout), undefined);
+  await writeJsonFile(layout.explorationDecision, {
+    schemaVersion: 1,
+    round: 0,
+    exploreMore: true,
+    selectedDirection: "Test the smallest ablation that the paper omits.",
+    reason: "The direction needs one minimal run only.",
+  });
+  const first = await readExplorationDecision(layout);
+  assert.equal(first.round, 0);
+  assert.equal(first.exploreMore, true);
+  assert.match(first.selectedDirection, /ablation/);
+  await writeJsonFile(layout.explorationDecision, { round: 1, exploreMore: false });
+  const second = await readExplorationDecision(layout);
+  assert.equal(second.round, 1);
+  assert.equal(second.exploreMore, false);
+  await writeJsonFile(layout.explorationDecision, { round: "first" });
+  assert.equal(await readExplorationDecision(layout), undefined);
+  assert.equal(isExplorationStage("exploration_code"), true);
+  assert.equal(isExplorationStage("reproduction_report"), false);
+  assert.equal(isExplorationStage("innovation_code"), false);
+});
+
+test("a later Coder stage must keep the reproduction code unchanged", async () => {
+  const base = await temporaryDirectory();
+  const layout = buildLayout(
+    path.join(base, "app"),
+    path.join(base, "workspace"),
+    0,
+    "session-fingerprint",
+  );
+  await fs.mkdir(path.join(layout.reproductionSource, "package"), { recursive: true });
+  const module = path.join(layout.reproductionSource, "package", "model.py");
+  await writeTextFile(module, "def train() -> None:\n    pass\n");
+  assert.deepEqual(await reproductionChanges(layout), []);
+  const fingerprint = await reproductionFingerprint(layout.reproductionCode);
+  await writeJsonFile(path.join(layout.reproductionCode, "reproduction_fingerprint.json"), {
+    schemaVersion: 1,
+    fingerprint,
+  });
+  assert.deepEqual(await reproductionChanges(layout), []);
+  await writeTextFile(module, "def train(steps: int) -> None:\n    pass\n");
+  assert.deepEqual(await reproductionChanges(layout), ["an unchanged reproduction code tree"]);
+});
+
+test("the video check reads the duration and the frame size of an MP4", async () => {
+  const base = await temporaryDirectory();
+  const file = path.join(base, "clip.mp4");
+  const buffer = mp4Fixture(30, 1920, 1080);
+  await fs.writeFile(file, buffer);
+  const facts = inspectMp4(buffer);
+  assert.equal(facts.durationSeconds, 30);
+  assert.equal(facts.width, 1920);
+  assert.equal(facts.height, 1080);
+  const ok = await validateVideo(file, { maxSeconds: 30, width: 1920, height: 1080 });
+  assert.equal(ok.valid, true);
+  assert.equal(ok.format, "mp4");
+  const long = path.join(base, "long.mp4");
+  await fs.writeFile(long, mp4Fixture(45, 1920, 1080));
+  assert.equal(
+    (await validateVideo(long, { maxSeconds: 30, width: 1920, height: 1080 })).valid,
+    false,
+  );
+  const small = path.join(base, "small.mp4");
+  await fs.writeFile(small, mp4Fixture(10, 1280, 720));
+  assert.equal(
+    (await validateVideo(small, { maxSeconds: 30, width: 1920, height: 1080 })).valid,
+    false,
+  );
+  const empty = path.join(base, "empty.mp4");
+  await fs.writeFile(empty, "not a video");
+  assert.equal(
+    (await validateVideo(empty, { maxSeconds: 30, width: 1920, height: 1080 })).valid,
+    false,
+  );
+  const wrong = path.join(base, "clip.webm");
+  await fs.writeFile(wrong, buffer);
+  assert.equal(
+    (await validateVideo(wrong, { maxSeconds: 30, width: 1920, height: 1080 })).valid,
+    false,
+  );
 });
 
 test("a forward pass without paper files asks and changes nothing", async () => {
@@ -992,8 +1158,8 @@ test("the loss history keeps each split apart", async () => {
     split: "train",
     configVersion: 0,
     loss: 0.4,
-    scoredStages: 5,
-    unsupportedStages: [],
+    scoredTasks: 5,
+    unsupportedTasks: [],
     at: "2026-01-02T00:00:00.000Z",
   };
   await writeLossRecord(layout.evaluationDirectory, record);
@@ -1048,10 +1214,16 @@ test("the service seeds, describes, clears, and resets the app data", async () =
   const seeded = await service.settingsInfo();
   assert.equal(seeded.exists, true);
   assert.equal(seeded.initialized, false);
-  assert.equal(seeded.timeLimits.length, 7);
+  assert.equal(seeded.timeLimits.length, 8);
   assert.equal(seeded.timeLimits[0].stage, "runtime_setup");
-  assert.equal(seeded.timeLimits[0].defaultSeconds, 300);
-  assert.equal(seeded.timeLimits[0].effectiveSeconds, 300);
+  assert.equal(seeded.timeLimits[0].defaultSeconds, 240);
+  assert.equal(seeded.timeLimits[0].effectiveSeconds, 240);
+  assert.equal(seeded.budget.forwardSeconds, 1800);
+  assert.equal(seeded.budget.stageTotalSeconds, 1140);
+  assert.equal(seeded.budget.explorationSeconds, 480);
+  assert.equal(seeded.budget.validationSeconds, 1440);
+  assert.equal(seeded.budget.testSeconds, 1440);
+  assert.equal(seeded.budget.withinForwardBudget, true);
   await service.clearConfiguredAppData();
   assert.equal((await service.settingsInfo()).exists, false);
   await service.resetConfiguredAppData();
@@ -1094,81 +1266,7 @@ test("the client bundle registers the PaperLoop settings page", async () => {
   assert.match(source, /timeLimits/);
 });
 
-test("the token cost efficiency follows the recorded attempts", () => {
-  const pairs = [
-    { score: 5 },
-    { score: 3 },
-    { score: 1 },
-    { score: null },
-    { score: 5 },
-  ];
-  const partial = computeTokenCostEfficiency(pairs, [
-    { stage: "runtime_setup", attempt: 1, totalTokens: 1000 },
-    { stage: "reproduction_code", attempt: 1 },
-    { stage: "reproduction_report", attempt: 1, totalTokens: 3000 },
-    { stage: "innovation_code", attempt: 1 },
-    { stage: "innovation_report", attempt: 1 },
-  ]);
-  assert.equal(partial.status, "partial");
-  assert.equal(partial.value, null);
-  assert.equal(partial.tokenTotal, null);
-  assert.equal(partial.observedTokenTotal, 4000);
-  assert.equal(partial.attemptsWithTokenUsage, 2);
-  assert.equal(partial.totalAttempts, 5);
-  assert.equal(partial.completedPairCount, 3);
-
-  const available = computeTokenCostEfficiency(pairs, [
-    { stage: "runtime_setup", attempt: 1, totalTokens: 1000 },
-    { stage: "reproduction_code", attempt: 1, totalTokens: 1000 },
-    { stage: "reproduction_report", attempt: 1, totalTokens: 1000 },
-    { stage: "innovation_code", attempt: 1, totalTokens: 1000 },
-    { stage: "innovation_report", attempt: 1, totalTokens: 1000 },
-  ]);
-  assert.equal(available.status, "available");
-  assert.equal(available.value, 600);
-  assert.equal(available.tokenTotal, 5000);
-
-  const unavailable = computeTokenCostEfficiency(pairs, []);
-  assert.equal(unavailable.status, "unavailable");
-  assert.equal(unavailable.value, null);
-  assert.equal(unavailable.observedTokenTotal, null);
-
-  const zero = computeTokenCostEfficiency(pairs, [
-    { stage: "runtime_setup", attempt: 1, totalTokens: 0 },
-  ]);
-  assert.equal(zero.status, "zero_denominator");
-  assert.equal(zero.value, null);
-  assert.equal(zero.tokenTotal, 0);
-});
-
-test("a new rubric cannot change or remove an earlier entry", () => {
-  const earlier = rubricEntry("runtime_setup");
-  const previous = { schemaVersion: 1, entries: [earlier] };
-  const changed = {
-    schemaVersion: 1,
-    entries: [{ ...earlier, criterion: "A different criterion." }],
-  };
-  assert.equal(mergeRubric(previous, changed).problems.length, 1);
-  const appended = {
-    schemaVersion: 1,
-    entries: [earlier, rubricEntry("reproduction_code")],
-  };
-  assert.deepEqual(mergeRubric(previous, appended).problems, []);
-});
-
-test("a complete self-evaluation record passes the evidence check", async () => {
-  const base = await temporaryDirectory();
-  const layout = buildLayout(
-    path.join(base, "app"),
-    path.join(base, "workspace"),
-    0,
-    "session-eval",
-  );
-  await writeEvaluationFixture(layout);
-  assert.deepEqual(await validateSelfEvaluation(layout), []);
-});
-
-test("the self-evaluation check rejects a score without rubric support", async () => {
+test("the self-evaluation check rejects a score outside the range", async () => {
   const base = await temporaryDirectory();
   const layout = buildLayout(
     path.join(base, "app"),
@@ -1177,10 +1275,10 @@ test("the self-evaluation check rejects a score without rubric support", async (
     "session-eval",
   );
   const { evaluation } = await writeEvaluationFixture(layout);
-  evaluation.pairs[0].score = 3;
+  evaluation.tasks[0].qualityScore = 7;
   await writeJsonFile(path.join(layout.evaluationDirectory, "evals.json"), evaluation);
   const problems = await validateSelfEvaluation(layout);
-  assert.ok(problems.some((problem) => problem.includes("must have 5")));
+  assert.ok(problems.some((problem) => problem.includes("qualityScore")));
 });
 
 test("the self-evaluation check rejects a missing evidence file", async () => {
@@ -1192,12 +1290,12 @@ test("the self-evaluation check rejects a missing evidence file", async () => {
     "session-eval",
   );
   await writeEvaluationFixture(layout);
-  await fs.rm(path.join(layout.workspace, "evidence", "runtime_setup.txt"));
+  await fs.rm(path.join(layout.workspace, "evidence", "task-1.txt"));
   const problems = await validateSelfEvaluation(layout);
   assert.ok(problems.some((problem) => problem.includes("missing file")));
 });
 
-test("the self-evaluation check rejects a changed token count", async () => {
+test("the self-evaluation check rejects an incomplete task list", async () => {
   const base = await temporaryDirectory();
   const layout = buildLayout(
     path.join(base, "app"),
@@ -1206,13 +1304,13 @@ test("the self-evaluation check rejects a changed token count", async () => {
     "session-eval",
   );
   const { evaluation } = await writeEvaluationFixture(layout);
-  evaluation.tokenCostEfficiency.value = 1;
+  evaluation.tasks.pop();
   await writeJsonFile(path.join(layout.evaluationDirectory, "evals.json"), evaluation);
   const problems = await validateSelfEvaluation(layout);
-  assert.ok(problems.some((problem) => problem.includes("token cost value")));
+  assert.ok(problems.some((problem) => problem.includes("does not score task")));
 });
 
-test("the self-evaluation check keeps every applied rubric entry", async () => {
+test("the self-evaluation check rejects a total that disagrees with the tasks", async () => {
   const base = await temporaryDirectory();
   const layout = buildLayout(
     path.join(base, "app"),
@@ -1220,19 +1318,28 @@ test("the self-evaluation check keeps every applied rubric entry", async () => {
     0,
     "session-eval",
   );
-  const { rubric } = await writeEvaluationFixture(layout);
-  const extra = {
-    id: "rubric-runtime-extra",
-    stage: "runtime_setup",
-    criterion: "A second runtime criterion.",
-    scores: { supported: 5, contradicted: 1, insufficient: null },
-  };
-  await writeJsonFile(
-    path.join(layout.evalsApplied, "session-old", "rubrics.json"),
-    { schemaVersion: 1, entries: [...rubric.entries, extra] },
-  );
+  const { evaluation } = await writeEvaluationFixture(layout);
+  evaluation.totals.humanHours = 4;
+  await writeJsonFile(path.join(layout.evaluationDirectory, "evals.json"), evaluation);
   const problems = await validateSelfEvaluation(layout);
-  assert.ok(problems.some((problem) => problem.includes("does not keep")));
+  assert.ok(problems.some((problem) => problem.includes("does not equal the sum")));
+});
+
+test("the evaluator record names the stage that owns each task", async () => {
+  const base = await temporaryDirectory();
+  const layout = buildLayout(
+    path.join(base, "app"),
+    path.join(base, "workspace"),
+    0,
+    "session-eval",
+  );
+  const { evaluation } = await writeEvaluationFixture(layout);
+  evaluation.tasks[0].stage = "self_eval";
+  const check = await validateEvaluationDocument(evaluation, {
+    sessionId: layout.sessionId,
+    evidenceExists: () => true,
+  });
+  assert.ok(check.problems.some((problem) => problem.includes("must name the stage")));
 });
 
 test("the self-evaluation check requires JSON and Markdown parity", async () => {
@@ -1777,8 +1884,8 @@ async function buildUiAppData() {
     split: "train",
     configVersion: 1,
     loss: 0.42,
-    scoredStages: 5,
-    unsupportedStages: [],
+    scoredTasks: 5,
+    unsupportedTasks: [],
     at: "2026-01-02T01:00:00.000Z",
   });
   await write(path.join(appData, "evals", "validated", "session-b", "loss.json"), {
@@ -1787,8 +1894,8 @@ async function buildUiAppData() {
     split: "validation",
     configVersion: 1,
     loss: 0.31,
-    scoredStages: 5,
-    unsupportedStages: [],
+    scoredTasks: 5,
+    unsupportedTasks: [],
     at: "2026-01-03T01:00:00.000Z",
   });
   await write(path.join(appData, "evals", "validated", "session-b", "scores.json"), {
@@ -1799,7 +1906,7 @@ async function buildUiAppData() {
     ok: false,
     metrics: [
       { name: "task_completion_rate", value: 1, target: 1, unit: "ratio", ok: true, detail: "ok" },
-      { name: "rubric_agreement", value: 0.6, target: 0.8, unit: "ratio", ok: false, detail: "low" },
+      { name: "media_validity_rate", value: 0.6, target: 0.95, unit: "ratio", ok: false, detail: "low" },
     ],
     artifacts: [],
   });
@@ -1920,7 +2027,7 @@ test("the client card draws the loss line, the heatmap, and the new slots", asyn
         generatedAt: "2026-01-03T02:00:00.000Z",
         metrics: [
           { name: "task_completion_rate", value: 1, target: 1, unit: "ratio", ok: true, detail: "ok" },
-          { name: "rubric_agreement", value: 0.6, target: 0.8, unit: "ratio", ok: false, detail: "low" },
+          { name: "media_validity_rate", value: 0.6, target: 0.95, unit: "ratio", ok: false, detail: "low" },
         ],
       },
     ],
@@ -1973,4 +2080,23 @@ test("the PaperLoop view draws the state and no composer panel exists", async ()
   const rendered = JSON.stringify(view());
   assert.match(rendered, /PaperLoop/u);
   assert.match(rendered, /dshpl-dash-page/u);
+});
+
+test("the language argument replaces the default specification of one pass", () => {
+  const named = extractLanguageSpecification([
+    "papers/alpha.pdf",
+    "--language",
+    "Simplified Technical Chinese",
+    "papers/beta.pdf",
+  ]);
+  assert.equal(named.language, "Simplified Technical Chinese");
+  assert.deepEqual(named.words, ["papers/alpha.pdf", "papers/beta.pdf"]);
+  const joined = extractLanguageSpecification(["papers/alpha.pdf", "--language=ACM academic US English"]);
+  assert.equal(joined.language, "ACM academic US English");
+  assert.deepEqual(joined.words, ["papers/alpha.pdf"]);
+  const absent = extractLanguageSpecification(["papers/alpha.pdf"]);
+  assert.equal(absent.language, undefined);
+  assert.deepEqual(absent.words, ["papers/alpha.pdf"]);
+  assert.match(DEFAULT_PAPERLOOP_CONFIG.language, /ASD-STE100/);
+  assert.deepEqual(validatePaperLoopConfig({ ...DEFAULT_PAPERLOOP_CONFIG, language: " " }).length, 1);
 });

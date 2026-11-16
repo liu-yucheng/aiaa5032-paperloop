@@ -1,9 +1,10 @@
-/** Stable identifiers, defaults, and prompt fragments. */
-import type { InterventionKind, PaperLoopConfig, RsiConfig, ScaleMode, Split, StageDefinition, StageId, SubagentConfig, SubagentName } from "./types.js";
+/** Aggregate of identifiers, defaults, and prompt fragments. */
+import type { InterventionKind, ScaleMode, Split, PaperLoopConfig, RsiConfig, StageDefinition, StageId, SubagentConfig, SubagentName, TaskDefinition } from "./types.js";
 export declare const PLUGIN_NAME = "dsh-aiaa5032-paperloop";
-export declare const PLUGIN_VERSION = "0.10.0";
-export declare const CONFIG_SCHEMA_VERSION = 2;
-export declare const STATE_SCHEMA_VERSION = 2;
+export declare const PLUGIN_VERSION = "0.11.0";
+export declare const CONFIG_SCHEMA_VERSION = 3;
+export declare const STATE_SCHEMA_VERSION = 3;
+export declare const EVALUATION_SCHEMA_VERSION = 2;
 export declare const DEFAULT_APP_DATA_DIRECTORY = ".dsh-aiaa5032-paperloop";
 export declare const SETTINGS_NAMESPACE = "aiaa5032-paperloop";
 export declare const SETTINGS_ROUTE_PREFIX = "/api/dsh-aiaa5032-paperloop-settings";
@@ -21,14 +22,14 @@ export declare const HELP_COMMAND_NAME = "paperloop_help";
 export declare const CLEAR_APPDATA_COMMAND_NAME = "paperloop_clear_appdata";
 /** The three data splits. A training loop names each split by its purpose. */
 export declare const SPLIT_IDS: readonly Split[];
-/** The evaluation directory of each split, relative to `evals/`. */
-export declare const SPLIT_EVAL_DIRECTORY: Readonly<Record<Split, string>>;
 /** The name and the purpose of the command of one split. */
 export interface SplitCommandSpec {
     readonly name: string;
     readonly command: string;
     readonly description: string;
 }
+/** The evaluation directory of each split, relative to `evals/`. */
+export declare const SPLIT_EVAL_DIRECTORY: Readonly<Record<Split, string>>;
 /** The command of each split. */
 export declare const SPLIT_COMMAND_SPEC: Readonly<Record<Split, SplitCommandSpec>>;
 /** The command that runs each split. */
@@ -45,29 +46,103 @@ export declare const TEST_HISTORY_FILE_NAME = "reports.json";
 export declare const FEEDBACK_FILE_NAME = "feedback.json";
 /** A validation pass accepts a change that is no worse than this. */
 export declare const VALIDATION_TOLERANCE = 0.02;
+/** A stage deliverable that a validator checks by name. */
+export declare const MINIMAL_RUN_FILE_NAME = "minimal_run.json";
+/** The manifest of one Coder stage. */
+export declare const RUN_MANIFEST_FILE_NAME = "run_manifest.json";
+/** The decision file of the exploration loop. */
+export declare const DECISION_FILE_NAME = "decision.json";
+/** The directions file of the exploration loop. */
+export declare const DIRECTIONS_FILE_NAME = "directions.md";
+/** The directory that holds the code instructions of the exploration loop. */
+export declare const INSTRUCTIONS_DIRECTORY_NAME = "instructions";
+/** The index of the media files of one report. */
+export declare const MEDIA_INDEX_FILE_NAME = "media.json";
+/** The default language specification of one pass. */
+export declare const DEFAULT_LANGUAGE_SPEC = "ASD-STE100 non-strict mode with academic US English fallback";
+/** The language specification of every file under the app data. */
+export declare const APP_DATA_LANGUAGE_SPEC = "ASD-STE100 non-strict mode with academic US English fallback";
+/** The dependency manifest of a Python project. */
+export declare const PYPROJECT_FILE_NAME = "pyproject.toml";
+/** The thin launcher of the original code. */
+export declare const MAIN_SCRIPT_FILE_NAME = "main.py";
+/** The notes of the Runtime stage. */
+export declare const RUNTIME_NOTES_FILE_NAME = "RUNTIME_NOTES.md";
+/** The machine-readable record of the self-evaluation. */
+export declare const EVALS_FILE_NAME = "evals.json";
+/** The human-readable record of the self-evaluation. */
+export declare const EVALS_MARKDOWN_FILE_NAME = "evals.md";
+/** The gradient of one forward pass. */
+export declare const GRADIENT_FILE_NAME = "gradient.json";
+/** The Typst source of one report. */
+export declare const REPORT_TYP_FILE_NAME = "report.typ";
+/** The compiled PDF of one report. */
+export declare const REPORT_PDF_FILE_NAME = "report.pdf";
+/** The entry page of a documentation website. */
+export declare const DOCS_ENTRY_FILE_NAME = "index.html";
+/** The fingerprint of the reproduction code. */
+export declare const REPRODUCTION_FINGERPRINT_FILE_NAME = "reproduction_fingerprint.json";
+/** The maximum length of the direction statement that ends a reproduction report. */
+export declare const DIRECTION_TAIL_CHARACTERS = 2000;
 export declare const STAGE_IDS: readonly StageId[];
-/** The six stages of a forward pass. */
+/** The seven stages of a forward pass. Only the backward pass runs the last stage. */
 export declare const FORWARD_STAGE_IDS: readonly StageId[];
+/** The stages that one exploration round runs again. */
+export declare const EXPLORATION_STAGE_IDS: readonly StageId[];
+/** The five tasks of the course project and the stages that each task owns. */
+export declare const TASKS: readonly TaskDefinition[];
 export declare const SUBAGENT_NAMES: readonly SubagentName[];
 export declare const SUBAGENT_TITLES: Readonly<Record<SubagentName, string>>;
-/** The default time limit of each stage, in seconds. The total is 28 minutes. */
+/** The default time limit of each stage, in seconds. The total is under 28 minutes. */
 export declare const DEFAULT_STAGE_TIME_LIMITS: Readonly<Record<StageId, number>>;
 /** The time limit of each scale mode, in seconds. Zero means no limit. */
 export declare const DEFAULT_SCALE_SECONDS: Readonly<Record<ScaleMode, number>>;
-export declare const SCALE_FLAGS: Readonly<Record<ScaleMode, string>>;
+/** The default number of exploration rounds. */
+export declare const DEFAULT_MAX_EXPLORATION_ROUNDS = 3;
+/** The default shared time budget of every exploration round, in seconds. */
+export declare const DEFAULT_EXPLORATION_BUDGET_SECONDS = 480;
+/**
+ * The wall-clock factor of a split.
+ *
+ * A forward pass uses the whole `maxRunMinutes` budget. A validation pass and a test pass use
+ * a shorter deadline, because neither writes a gradient and neither applies a parameters
+ * version.
+ */
+export declare const SPLIT_DEADLINE_FACTORS: Readonly<Record<Split, number>>;
+export declare const SCALE_FLAGS: {
+    minimal: string;
+    reduced: string;
+    full: string;
+};
+/** The image and video limits of one report. */
+export declare const HELP_DIRECTORY_NAME = "help";
+/** The exploration round count as it appears in a help page. */
+export declare const MAX_EXPLORATION_ROUND_TEXT = "three exploration";
+export declare const MEDIA_IMAGE_MAX_WIDTH = 3840;
+export declare const MEDIA_IMAGE_MAX_HEIGHT = 2160;
+export declare const MEDIA_VIDEO_MAX_SECONDS = 30;
+export declare const MEDIA_VIDEO_WIDTH = 1920;
+export declare const MEDIA_VIDEO_HEIGHT = 1080;
 export declare const STAGES: readonly StageDefinition[];
-export declare const STAGE_BY_ID: Readonly<Record<StageId, StageDefinition>>;
-export declare const STAGE_INDEX: Readonly<Record<StageId, number>>;
+export declare const STAGE_BY_ID: {
+    [k: string]: StageDefinition;
+};
+export declare const STAGE_INDEX: {
+    [k: string]: number;
+};
 export declare const INTERVENTION_WEIGHTS: Readonly<Record<InterventionKind, number>>;
 export declare const INTERVENTION_LABELS: Readonly<Record<InterventionKind, string>>;
 export declare const DEFAULT_RSI_CONFIG: RsiConfig;
 export declare const DEFAULT_PAPERLOOP_CONFIG: PaperLoopConfig;
 /** Return the built-in configuration of one subagent. */
 export declare function defaultSubagentConfig(name: SubagentName): SubagentConfig;
+/** The language rule of every report and every code comment. */
 export declare const NATURAL_LANGUAGE_RULES: string;
 /** The general code rules that apply to every language. */
 export declare const CODE_STYLE_RULES: string;
 export declare const PYTHON_STYLE_RULES: string;
+/** The rule that makes one environment manager and one device set mandatory. */
+export declare const ENVIRONMENT_RULES: string;
 export declare const SCALE_RULES: string;
 /**
  * The programming languages that a Coder subagent supports.
@@ -87,23 +162,23 @@ export declare const CODER_SOURCE_EXTENSIONS: readonly string[];
 export declare function isCoderSourcePath(filePath: string): boolean;
 /** The language scope of the Coder subagent. */
 export declare const CODER_LANGUAGE_RULES: string;
+/** The unified code layout of one Coder stage. */
+export declare const CODER_LAYOUT_RULES: string;
+/** The copy rule of the reproduced code. */
+export declare const CODER_COPY_RULES: string;
 /** The module reuse rules of the Coder subagent. */
 export declare const CODER_LIBRARY_RULES: string;
 /** The documentation website rules of the Coder subagent. */
 export declare const CODER_DOCUMENTATION_RULES: string;
+/** The exploration loop rules of the Researcher and the Coder. */
+export declare const EXPLORATION_RULES: string;
 export declare const EVALUATION_RECORD_RULES: string;
 export declare const TYPST_FORMAT_RULES: string;
+/** The content rules that separate the report from the paper result. */
+export declare const REPORT_CONTENT_RULES: string;
 export declare const TEMPORARY_FILE_RULES: string;
 export declare const INTEGRITY_RULES: string;
 export declare const OUTPUT_CONTRACT: string;
 export declare const LOSS_RULES: string;
 export declare const FEEDBACK_RULES: string;
 export declare const CORE_PROMPT: string;
-export declare const DEFAULT_RUBRICS: {
-    id: string;
-    name: string;
-    scale: string;
-    definition: string;
-    target: number;
-}[];
-export declare const REPORT_RELATIVE_PATHS: Readonly<Record<"reproduction_report" | "innovation_report", string>>;

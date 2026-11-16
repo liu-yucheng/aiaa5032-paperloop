@@ -1,19 +1,22 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "self_evaluation_enabled": true,
   "self_evolution_enabled": true,
   "maxRetries": 2,
+  "maxExplorationRounds": 3,
+  "explorationBudgetSeconds": 480,
   "minimalScaleSeconds": 30,
-  "reducedScaleSeconds": 300,
+  "reducedScaleSeconds": 120,
   "fullScaleSeconds": 0,
   "stageTimeLimitSeconds": {
-    "runtime_setup": 300,
-    "reproduction_code": 300,
-    "reproduction_report": 300,
-    "innovation_code": 240,
-    "innovation_report": 240,
-    "self_eval": 180,
-    "self_evolve": 120
+    "runtime_setup": 240,
+    "reproduction_code": 240,
+    "reproduction_report": 180,
+    "exploration_code": 90,
+    "innovation_code": 180,
+    "innovation_report": 120,
+    "self_eval": 90,
+    "self_evolve": 60
   },
   "evaluation": {
     "paperCount": 6,
@@ -21,7 +24,6 @@
     "taskCompletionRateTarget": 0.667,
     "reportCompileRateTarget": 0.95,
     "mediaValidityRateTarget": 0.95,
-    "outputParityTargetPercent": 100,
-    "rubricAgreementTarget": 0.75
+    "outputParityTargetPercent": 100
   }
 }

@@ -1,12 +1,13 @@
 {
-  "schemaVersion": 2,
-  "language": "en",
+  "schemaVersion": 3,
   "agentProvider": "",
   "maxRunMinutes": 30,
+  "language": "ASD-STE100 non-strict mode with academic US English fallback",
   "audit": {
     "runTypst": false,
     "runMediaScripts": false,
-    "maxMediaPixels": 3840
+    "maxMediaPixels": 3840,
+    "maxMediaHeight": 2160
   },
   "report": {
     "paperSize": "a4",

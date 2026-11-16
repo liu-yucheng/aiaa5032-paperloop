@@ -23,8 +23,7 @@ import {
   VALIDATION_HISTORY_FILE_NAME,
   VALIDATION_TOLERANCE,
 } from "./constants.js";
-import { SCORED_STAGES, isScoredStage } from "./evaluation.js";
-import type { ScoredStage } from "./evaluation.js";
+import { TASKS } from "./constants.js";
 import { isRecord } from "./errors.js";
 import { ensureDir, pathExists, readJsonFile, writeJsonFile } from "./files.js";
 import type {
@@ -40,52 +39,49 @@ import type {
 
 /** The result of one loss computation. */
 export interface LossComputation {
-  /** The mean stage loss. Zero is perfect and one is the worst result. */
+  /** The mean task loss. Zero is perfect and one is the worst result. */
   readonly loss: number;
-  readonly scoredStages: number;
-  readonly unsupportedStages: readonly ScoredStage[];
+  readonly scoredTasks: number;
+  readonly unsupportedTasks: readonly number[];
 }
 
 /**
  * Compute the scalar loss of one evaluation record.
  *
- * Each of the five scored stages contributes `1 - score / 5`. A stage without a
+ * Each of the five tasks contributes `1 - qualityScore / 5`. A task without a
  * numeric score contributes the maximum loss of 1.0. The loss is the mean of the
  * five contributions, so it stays between 0 and 1.
  */
 export function computeLoss(document: unknown): LossComputation {
-  const scoresByStage = new Map<ScoredStage, number[]>();
-  if (isRecord(document) && Array.isArray(document["pairs"])) {
-    for (const raw of document["pairs"]) {
+  const scoresByTask = new Map<number, number>();
+  if (isRecord(document) && Array.isArray(document["tasks"])) {
+    for (const raw of document["tasks"]) {
       if (!isRecord(raw)) {
         continue;
       }
-      const stage = raw["stage"];
-      const score = raw["score"];
-      if (!isScoredStage(stage) || typeof score !== "number" || !Number.isFinite(score)) {
+      const task = raw["task"];
+      const score = raw["qualityScore"];
+      if (typeof task !== "number" || typeof score !== "number" || !Number.isFinite(score)) {
         continue;
       }
-      const scores = scoresByStage.get(stage) ?? [];
-      scores.push(score);
-      scoresByStage.set(stage, scores);
+      scoresByTask.set(task, score);
     }
   }
-  const unsupportedStages: ScoredStage[] = [];
+  const unsupportedTasks: number[] = [];
   let total = 0;
-  for (const stage of SCORED_STAGES) {
-    const scores = scoresByStage.get(stage);
-    if (scores === undefined || scores.length === 0) {
-      unsupportedStages.push(stage);
+  for (const task of TASKS) {
+    const score = scoresByTask.get(task.number);
+    if (score === undefined) {
+      unsupportedTasks.push(task.number);
       total += 1;
       continue;
     }
-    const mean = scores.reduce((sum, value) => sum + value, 0) / scores.length;
-    total += 1 - mean / 5;
+    total += 1 - Math.min(5, Math.max(0, score)) / 5;
   }
   return {
-    loss: round(total / SCORED_STAGES.length, 4),
-    scoredStages: SCORED_STAGES.length - unsupportedStages.length,
-    unsupportedStages,
+    loss: round(total / TASKS.length, 4),
+    scoredTasks: TASKS.length - unsupportedTasks.length,
+    unsupportedTasks,
   };
 }
 
