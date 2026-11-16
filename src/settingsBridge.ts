@@ -28,6 +28,7 @@ import {
 } from "./seed.js";
 import type { PaperLoopService } from "./service.js";
 import type { SettingsInfo } from "./types.js";
+import { readUiState } from "./uiState.js";
 
 const BODY_LIMIT = 64 * 1024;
 
@@ -87,6 +88,11 @@ export function registerSettingsBridge(
           path: `${SETTINGS_ROUTE_PREFIX}/limits-reset`,
           handler: (request, response) =>
             limitsResetRoute(request, response, service, settings),
+        }),
+        webServer.register({
+          kind: "exact",
+          path: `${SETTINGS_ROUTE_PREFIX}/state`,
+          handler: (request, response) => stateRoute(request, response, service),
         }),
       ];
       return () => {
@@ -272,6 +278,39 @@ async function limitsResetRoute(
   }
 }
 
+/**
+ * Answer one read-only request with the state that the browser panels show.
+ *
+ * The route accepts GET, because a panel polls it. It rejects a cross-site request the same way
+ * that the writing routes do.
+ */
+async function stateRoute(
+  request: IncomingMessage,
+  response: ServerResponse,
+  service: PaperLoopService,
+): Promise<void> {
+  if (!guardRead(request, response)) {
+    return;
+  }
+  try {
+    const info = await service.settingsInfo();
+    const limits = info.stageTimeLimits;
+    const state = await readUiState(service.appDataRootPath(), limits);
+    sendJson(response, 200, { ok: true, value: state });
+  } catch (error) {
+    sendError(response, error);
+  }
+}
+
+/** Reject every method except GET and every cross-site request. */
+function guardRead(request: IncomingMessage, response: ServerResponse): boolean {
+  if (request.method !== "GET") {
+    sendJson(response, 405, { ok: false, code: "METHOD_NOT_ALLOWED", message: "Use GET." });
+    return false;
+  }
+  return guardOrigin(request, response);
+}
+
 async function info(service: PaperLoopService): Promise<SettingsInfo> {
   return service.settingsInfo();
 }
@@ -292,6 +331,11 @@ function guard(request: IncomingMessage, response: ServerResponse): boolean {
     sendJson(response, 405, { ok: false, code: "METHOD_NOT_ALLOWED", message: "Use POST." });
     return false;
   }
+  return guardOrigin(request, response);
+}
+
+/** Reject a cross-site request and a request whose origin does not match its host. */
+function guardOrigin(request: IncomingMessage, response: ServerResponse): boolean {
   if (request.headers["sec-fetch-site"] === "cross-site") {
     sendJson(response, 403, {
       ok: false,
@@ -382,7 +426,7 @@ function sendJson(response: ServerResponse, status: number, body: unknown): void
 
 /** The declared routes are kept here for a contract test. */
 export function settingsRoutes(): WebRoute[] {
-  return ["describe", "save", "clear", "reset", "limits", "limits-reset"].map((name) => ({
+  return ["describe", "save", "clear", "reset", "limits", "limits-reset", "state"].map((name) => ({
     kind: "exact" as const,
     path: `${SETTINGS_ROUTE_PREFIX}/${name}`,
     handler: () => {},

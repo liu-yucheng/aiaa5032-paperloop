@@ -11,6 +11,7 @@
  */
 
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { promises as fs } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -27,6 +28,11 @@ import {
   defaultSubagentConfig,
   isCoderSourcePath,
 } from "../lib/constants.js";
+import {
+  splitArguments,
+  splitCommandArguments,
+  stripReferenceMarker,
+} from "../lib/arguments.js";
 import { normalizeRsiConfig } from "../lib/config.js";
 import {
   computeTokenCostEfficiency,
@@ -167,7 +173,7 @@ async function writeEvaluationFixture(layout) {
   return { evaluation, rubric, pairs, attempts };
 }
 
-function fakeContext(base) {
+function fakeContext(base, services = {}) {
   const tools = [];
   const commands = [];
   const ctx = {
@@ -190,8 +196,8 @@ function fakeContext(base) {
       },
     },
     inject() {},
-    get() {
-      return undefined;
+    get(name) {
+      return services[name];
     },
     effect(callback) {
       const dispose = callback();
@@ -211,7 +217,7 @@ function fakeContext(base) {
   return { ctx, tools, commands };
 }
 
-test("the plugin exports a name, inject list, and eight tools", async () => {
+test("the plugin exports a name, inject list, and ten tools", async () => {
   const base = await temporaryDirectory();
   const { ctx, tools } = fakeContext(base);
   assert.equal(name, "dsh-aiaa5032-paperloop");
@@ -229,6 +235,8 @@ test("the plugin exports a name, inject list, and eight tools", async () => {
       "paperloop_status",
       "paperloop_audit",
       "paperloop_config",
+      "paperloop_help",
+      "paperloop_clear_appdata",
     ],
   );
   for (const definition of tools) {
@@ -555,7 +563,15 @@ test("app data stays inside the session directory", () => {
 
 test("the settings bridge declares the app data and time limit routes", () => {
   const names = settingsRoutes().map((route) => route.path.split("/").pop());
-  assert.deepEqual(names, ["describe", "save", "clear", "reset", "limits", "limits-reset"]);
+  assert.deepEqual(names, [
+    "describe",
+    "save",
+    "clear",
+    "reset",
+    "limits",
+    "limits-reset",
+    "state",
+  ]);
 });
 
 test("configuration comment stripping keeps URLs intact", () => {
@@ -1233,4 +1249,728 @@ test("the self-evaluation check requires JSON and Markdown parity", async () => 
   await writeTextFile(file, markdown.replaceAll("5/5", "5 / 5"));
   const problems = await validateSelfEvaluation(layout);
   assert.ok(problems.some((problem) => problem.includes("does not show the score")));
+});
+
+test("the command argument splitter removes one reference marker", () => {
+  assert.deepEqual(splitCommandArguments("@D:/papers/alpha.pdf"), ["D:/papers/alpha.pdf"]);
+  assert.deepEqual(splitCommandArguments('"@C:/papers/beta file.pdf" gamma.pdf'), [
+    "C:/papers/beta file.pdf",
+    "gamma.pdf",
+  ]);
+  assert.deepEqual(splitArguments("@D:/papers/alpha.pdf"), ["@D:/papers/alpha.pdf"]);
+  assert.equal(stripReferenceMarker("@"), "@");
+  assert.equal(stripReferenceMarker("@@alpha.pdf"), "@alpha.pdf");
+  assert.equal(stripReferenceMarker("alpha.pdf"), "alpha.pdf");
+});
+
+test("a split command removes the reference marker from each paper path", async () => {
+  const base = await temporaryDirectory();
+  const { ctx, commands } = fakeContext(base);
+  apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
+  const shortcut = commands.find((definition) => definition.name === "paperloop_forward");
+  const result = await shortcut.handler({
+    agent,
+    rawInput: "@missing-paper.pdf",
+    signal: new AbortController().signal,
+  });
+  assert.match(result.text, /missing-paper\.pdf/);
+  assert.doesNotMatch(result.text, /@missing-paper\.pdf/);
+});
+
+test("a split command reports an attachment that has no host path", async () => {
+  const base = await temporaryDirectory();
+  const { ctx, commands } = fakeContext(base);
+  apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
+  const shortcut = commands.find((definition) => definition.name === "paperloop_test");
+  const result = await shortcut.handler({
+    agent,
+    rawInput: "",
+    attachments: [
+      {
+        type: "file",
+        attachment: { attachmentId: "digest", name: "paper.pdf", bytes: 12 },
+      },
+    ],
+    signal: new AbortController().signal,
+  });
+  assert.equal(result.kind, "error");
+  assert.match(result.text, /paper\.pdf/);
+  assert.match(result.text, /host file path/);
+});
+
+test("a command whose grammar takes no attachment refuses one", async () => {
+  const base = await temporaryDirectory();
+  const { ctx, commands } = fakeContext(base);
+  apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
+  const help = commands.find((definition) => definition.name === "paperloop_help");
+  const result = await help.handler({
+    agent,
+    rawInput: "",
+    attachments: [
+      {
+        type: "file",
+        attachment: { attachmentId: "digest", name: "paper.pdf", bytes: 12 },
+      },
+    ],
+    signal: new AbortController().signal,
+  });
+  assert.equal(result.kind, "error");
+  assert.match(result.text, /does not accept attachments/);
+});
+
+test("a paperloop command names a session that has no title", async () => {
+  const base = await temporaryDirectory();
+  let current;
+  const renamed = [];
+  const services = {
+    sessionTitle: {
+      get() {
+        return current;
+      },
+      rename(_session, title) {
+        current = { title };
+        renamed.push(title);
+        return current;
+      },
+    },
+  };
+  const { ctx, commands } = fakeContext(base, services);
+  apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
+  const help = commands.find((definition) => definition.name === "paperloop_help");
+  const agent = { id: "session-1", session: { events: [] } };
+  const signal = new AbortController().signal;
+
+  await help.handler({ agent, rawInput: "", signal });
+  await help.handler({ agent, rawInput: "", signal });
+  assert.deepEqual(renamed, ["PaperLoop: paperloop_help"]);
+});
+
+test("a paperloop command writes one short surface notice", async () => {
+  const base = await temporaryDirectory();
+  const appends = [];
+  const { ctx, commands } = fakeContext(base, {
+    sessionTitle: {
+      get() {
+        return { title: "typed" };
+      },
+      rename() {
+        throw new Error("the title must not change twice");
+      },
+    },
+  });
+  apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
+  const help = commands.find((definition) => definition.name === "paperloop_help");
+  const agent = {
+    id: "session-1",
+    session: {
+      events: [],
+      snapshotEvents() {
+        return [{ type: "system/message" }];
+      },
+      append(type, data, options) {
+        appends.push({ type, data, options });
+      },
+    },
+  };
+  const signal = new AbortController().signal;
+
+  const result = await help.handler({ agent, rawInput: "", signal });
+
+  assert.equal(appends.length, 1);
+  assert.equal(appends[0].type, "user/message");
+  assert.deepEqual(appends[0].options, { surfaceOp: "append" });
+  assert.equal(appends[0].data.source.kind, "paperloop-command");
+  assert.equal(appends[0].data.source.form, "notice");
+  assert.equal(appends[0].data.content[0].text.startsWith("PaperLoop /paperloop_help: "), true);
+  assert.equal(appends[0].data.content[0].text.length <= 120, true);
+  assert.equal(appends[0].data.content[0].text.includes(String.fromCharCode(10)), false);
+  assert.equal(result.kind, "success");
+});
+
+test("a command that has no title service writes the title event itself", async () => {
+  const base = await temporaryDirectory();
+  const appends = [];
+  const { ctx, commands } = fakeContext(base);
+  apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
+  const help = commands.find((definition) => definition.name === "paperloop_help");
+  const agent = {
+    id: "session-1",
+    session: {
+      events: [],
+      snapshotEvents() {
+        return [{ type: "system/message" }];
+      },
+      append(type, data, options) {
+        appends.push({ type, data, options });
+      },
+    },
+  };
+  const signal = new AbortController().signal;
+
+  const result = await help.handler({ agent, rawInput: "", signal });
+
+  const title = appends.find((entry) => entry.type === "session/title");
+  assert.ok(title !== undefined, "the command wrote no title event");
+  assert.equal(title.data.title, "PaperLoop: paperloop_help");
+  assert.deepEqual(title.data.messageSeqs, []);
+  assert.equal(title.data.source.kind, "user");
+  assert.equal(title.options, undefined);
+  assert.equal(result.kind, "success");
+});
+
+test("a notice waits for the protected system head of a blank session", async () => {
+  const base = await temporaryDirectory();
+  const appends = [];
+  const { ctx, commands } = fakeContext(base);
+  apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
+  const help = commands.find((definition) => definition.name === "paperloop_help");
+  const agent = {
+    id: "session-1",
+    session: {
+      events: [],
+      snapshotEvents() {
+        return [];
+      },
+      append(type, data, options) {
+        appends.push({ type, data, options });
+      },
+    },
+  };
+  const signal = new AbortController().signal;
+
+  const result = await help.handler({ agent, rawInput: "", signal });
+
+  assert.equal(
+    appends.some((entry) => entry.type === "user/message"),
+    false,
+    "a blank session received a surface event before its system head",
+  );
+  assert.ok(appends.some((entry) => entry.type === "session/title"));
+  assert.equal(result.kind, "success");
+});
+
+test("a refused surface notice reports one diagnostic line", async () => {
+  const base = await temporaryDirectory();
+  const { ctx, commands } = fakeContext(base, {
+    sessionTitle: {
+      get() {
+        return { title: "typed" };
+      },
+      rename() {
+        return { title: "typed" };
+      },
+    },
+  });
+  apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
+  const help = commands.find((definition) => definition.name === "paperloop_help");
+  const agent = {
+    id: "session-1",
+    session: {
+      events: [],
+      snapshotEvents() {
+        return [{ type: "system/message" }];
+      },
+      append() {
+        throw new Error("the log rejects this event");
+      },
+    },
+  };
+  const signal = new AbortController().signal;
+
+  const result = await help.handler({ agent, rawInput: "", signal });
+
+  assert.equal(result.kind, "success");
+  assert.match(result.text, /Surface notice: not written \(the log rejects this event\)/u);
+});
+
+/**
+ * Load the client module one time and return its plugin API.
+ *
+ * The browser script runs once for each module instance, so the test keeps the loaded API and
+ * gives each call a fresh set of stub registrations.
+ */
+let cachedClientApi;
+
+async function loadClientApi(stubReact) {
+  let definition;
+  const previousLoad = globalThis.window.__ModuleLoader__.load;
+  globalThis.window.__ModuleLoader__.load = (value) => {
+    definition = value;
+  };
+  await import("../client/index.js");
+  globalThis.window.__ModuleLoader__.load = previousLoad;
+  cachedClientApi = definition.factory((name) => (name === "react" ? stubReact : {}));
+  return cachedClientApi;
+}
+
+/**
+ * Render one client card with stub React elements.
+ *
+ * The client module is a browser script, so the test gives it a stub module loader, a stub
+ * document, and stub React elements. The accessor returns the plain description of one rendered
+ * card, which the test can compare without a browser.
+ */
+async function renderClientCard(node, options = {}) {
+  const registrations = [];
+  const injected = [];
+  const handlers = new Map();
+  const sources = [];
+  const prompts = [];
+  const renamed = [];
+  const executions = [];
+  const stubReact = {
+    createElement: (type, props, ...children) => {
+      if (typeof type === "function") {
+        return type({ ...(props ?? {}), children });
+      }
+      return { type, props: props ?? {}, children };
+    },
+    useState: (initial) => [typeof initial === "function" ? initial() : initial, () => {}],
+    useEffect: () => {},
+    useCallback: (handler) => handler,
+    useMemo: (compute) => compute(),
+    Fragment: "Fragment",
+  };
+  let definition;
+  globalThis.document = {
+    querySelector() {
+      return null;
+    },
+    createElement() {
+      return { dataset: {}, appendChild() {}, remove() {} };
+    },
+    head: { appendChild() {} },
+  };
+  globalThis.window = {
+    __ModuleLoader__: {
+      load(value) {
+        definition = value;
+      },
+    },
+  };
+  const api =
+    cachedClientApi === undefined
+      ? await loadClientApi(stubReact)
+      : cachedClientApi;
+  const previousFetch = globalThis.fetch;
+  if (options.state !== undefined) {
+    globalThis.fetch = async () => ({
+      json: async () => ({ ok: true, value: options.state }),
+    });
+  }
+  api.apply({
+    slots: {
+      inject: (_name, factory) => {
+        factory();
+      },
+      register: (options, component) => {
+        registrations.push({ options, component });
+        return () => {};
+      },
+    },
+    on: (name, handler) => {
+      handlers.set(name, handler);
+      return () => {};
+    },
+    inject: (names, callback) => {
+      injected.push(names);
+      callback({
+        effect: (callback) => {
+          callback();
+          return () => {};
+        },
+        get: (name) => {
+          if (name === "inputTriggers") {
+            return {
+              registerSource: (source) => {
+                sources.push(source);
+                return () => {};
+              },
+            };
+          }
+          if (name === "remote") {
+            return {
+              commands: {
+                execute: async (_sessionId, line) => {
+                  executions.push(line);
+                  return {
+                    ok: true,
+                    value: {
+                      result: {
+                        kind: "success",
+                        text: "PaperLoop help\nSeven stages.",
+                      },
+                    },
+                  };
+                },
+              },
+            };
+          }
+          if (name === "sessions") {
+            return {
+              binding: () => ({
+                session: {
+                  getSnapshot: () => ({ blank: options.blank === true }),
+                  prompt: async (content, mode) => {
+                    prompts.push({ content, mode });
+                    return { ok: true, value: { accepted: true } };
+                  },
+                  rename: async (title) => {
+                    renamed.push(title);
+                    return { ok: true, value: { title, seq: 1 } };
+                  },
+                },
+              }),
+              list: () => ({ byId: {} }),
+            };
+          }
+          return undefined;
+        },
+      });
+    },
+  });
+  if (options.state !== undefined) {
+    await new Promise((resolve) => setImmediate(resolve));
+    globalThis.fetch = previousFetch;
+  }
+  delete globalThis.document;
+  delete globalThis.window;
+  const source = sources[0];
+  const card = registrations.find((entry) => entry.options.name === "conversation.chat.commandview");
+  assert.ok(card !== undefined, "the client registers no command card");
+  const keys = registrations
+    .filter((entry) => entry.options.name === "conversation.chat.commandview")
+    .map((entry) => entry.options.key);
+  const slots = registrations.map((entry) => ({
+    name: entry.options.name,
+    id: entry.options.id,
+  }));
+  const view = registrations.find(
+    (entry) => entry.options.name === "conversation.view",
+  );
+  return {
+    keys,
+    slots,
+    injected,
+    source,
+    prompts,
+    renamed,
+    executions,
+    injected,
+    handlers,
+    view: view === undefined ? undefined : view.component,
+    rendered: JSON.stringify(card.component({ node })),
+  };
+}
+
+test("the first command of a session without a turn starts the first turn", async () => {
+  const { source, injected, prompts, renamed, executions } = await renderClientCard(
+    {},
+    { blank: true },
+  );
+  assert.ok(
+    injected.some((names) => names.includes("sessions")),
+    "the slash source does not inject the sessions service",
+  );
+  const claim = await source.matchEnter({ sessionId: "session-1" }, "/paperloop_help", undefined, {
+    attachments: 0,
+  });
+  const outcome = await claim.claim.submit("", undefined, []);
+
+  assert.equal(outcome.kind, "success");
+  assert.equal(prompts.length, 1);
+  assert.equal(prompts[0].mode, "queue");
+  assert.deepEqual(prompts[0].content, [{ type: "text", text: "/paperloop_help" }]);
+  assert.deepEqual(renamed, ["PaperLoop: paperloop_help"]);
+  assert.deepEqual(executions, [], "a blank session must not run the command before its first turn");
+});
+
+test("a command in a session with a transcript runs on the host command runtime", async () => {
+  const { source, prompts, executions } = await renderClientCard({}, { blank: false });
+  const claim = await source.matchEnter({ sessionId: "session-1" }, "/paperloop_help", undefined, {
+    attachments: 0,
+  });
+  const outcome = await claim.claim.submit("", undefined, []);
+
+  assert.equal(outcome.kind, "success");
+  assert.equal(outcome.text, undefined);
+  assert.deepEqual(prompts, []);
+  assert.deepEqual(executions, ["/paperloop_help "]);
+});
+
+test("the client registers a card for each paperloop command", async () => {
+  const { keys } = await renderClientCard({ name: "paperloop_help", outcome: null });
+  assert.deepEqual(keys, [
+    "paperloop",
+    "paperloop_forward",
+    "paperloop_validate",
+    "paperloop_test",
+    "paperloop_feedback",
+    "paperloop_backward",
+    "paperloop_help",
+    "paperloop_clear_appdata",
+  ]);
+});
+
+test("the client card shows the state and the workspace of one run", async () => {
+  const { rendered } = await renderClientCard({
+    kind: "command",
+    name: "paperloop_validate",
+    args: " paper.pdf",
+    outcome: {
+      kind: "success",
+      text: [
+        "The validation pass scored 1 paper(s) with mean loss 0.8125.",
+        "Loss: 0.8125",
+        "Elapsed: 12.4s",
+        "session-1f2e: kept. Workspace: /w/paper",
+        "App data: /home/user/.dsh-aiaa5032-paperloop",
+      ].join("\n"),
+    },
+  });
+  assert.match(rendered, /PaperLoop/u);
+  assert.match(rendered, /"done"/u);
+  assert.match(rendered, /elapsed 12\.4s/u);
+  assert.match(rendered, /loss 0\.8125/u);
+  assert.match(rendered, /session-1f2e/u);
+  assert.match(rendered, /"\/w\/paper"/u);
+  assert.match(rendered, /\.dsh-aiaa5032-paperloop/u);
+});
+
+/**
+ * Build one temporary app-data tree for the browser state test.
+ *
+ * The tree holds two parameters versions, two loss records, one scorecard, one pending
+ * evolution plan, and one running session. Every file matches the shape that the service writes.
+ */
+async function buildUiAppData() {
+  const appData = await fs.mkdtemp(path.join(os.tmpdir(), "paperloop-ui-"));
+  const write = async (file, value) => {
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    await fs.writeFile(file, JSON.stringify(value, null, 2), "utf8");
+  };
+  await write(path.join(appData, "configs_rw", "v0", "CHECKPOINT.json"), {
+    schemaVersion: 1,
+    version: 0,
+    parent: null,
+    kind: "seed",
+    sessionId: "",
+    trainingLoss: null,
+    validationLoss: null,
+    note: "seed",
+    at: "2026-01-01T00:00:00.000Z",
+  });
+  await write(path.join(appData, "configs_rw", "v1", "CHECKPOINT.json"), {
+    schemaVersion: 1,
+    version: 1,
+    parent: 0,
+    kind: "gradient",
+    sessionId: "session-a",
+    trainingLoss: 0.42,
+    validationLoss: 0.31,
+    note: "first gradient",
+    at: "2026-01-02T00:00:00.000Z",
+  });
+  await write(path.join(appData, "evals", "pending", "session-a", "loss.json"), {
+    schemaVersion: 1,
+    sessionId: "session-a",
+    split: "train",
+    configVersion: 1,
+    loss: 0.42,
+    scoredStages: 5,
+    unsupportedStages: [],
+    at: "2026-01-02T01:00:00.000Z",
+  });
+  await write(path.join(appData, "evals", "validated", "session-b", "loss.json"), {
+    schemaVersion: 1,
+    sessionId: "session-b",
+    split: "validation",
+    configVersion: 1,
+    loss: 0.31,
+    scoredStages: 5,
+    unsupportedStages: [],
+    at: "2026-01-03T01:00:00.000Z",
+  });
+  await write(path.join(appData, "evals", "validated", "session-b", "scores.json"), {
+    schemaVersion: 1,
+    kind: "deterministic-audit",
+    sessionId: "session-b",
+    generatedAt: "2026-01-03T02:00:00.000Z",
+    ok: false,
+    metrics: [
+      { name: "task_completion_rate", value: 1, target: 1, unit: "ratio", ok: true, detail: "ok" },
+      { name: "rubric_agreement", value: 0.6, target: 0.8, unit: "ratio", ok: false, detail: "low" },
+    ],
+    artifacts: [],
+  });
+  await write(path.join(appData, "evolutions", "pending", "session-a", "plan.json"), {
+    schemaVersion: 1,
+    sessionId: "session-a",
+    topic: "attention",
+    baseVersion: 1,
+    loss: 0.42,
+    createdAt: "2026-01-02T02:00:00.000Z",
+  });
+  await write(path.join(appData, "evolutions", "pending", "session-a", "session.json"), {
+    schemaVersion: 1,
+    sessionId: "session-a",
+    topic: "attention",
+    baseVersion: 1,
+    loss: 0.42,
+    proposedChanges: ["runtime: shorten the stage prompt"],
+  });
+  await write(path.join(appData, "sessions", "session-a", "session.json"), {
+    schemaVersion: 1,
+    sessionId: "session-a",
+    topic: "attention",
+    paper: "/papers/attention.pdf",
+    paperFileName: "attention.pdf",
+    workspace: "/workspace/attention",
+    repo: "",
+    status: "running",
+    createdAt: "2026-01-02T00:00:00.000Z",
+    updatedAt: "2026-01-02T03:00:00.000Z",
+    evaluationDirectory: path.join(appData, "evals", "pending", "session-a"),
+    evolutionDirectory: path.join(appData, "evolutions", "pending", "session-a"),
+    stages: [{ stage: "runtime_setup", status: "ok", summary: "the runtime is ready" }],
+    summary: "a run",
+  });
+  await write(path.join(appData, "sessions", "session-a", "state.json"), {
+    schemaVersion: 1,
+    sessionId: "session-a",
+    status: "running",
+    currentStage: "reproduction_code",
+    updatedAt: "2026-01-02T03:00:00.000Z",
+    stages: {
+      runtime_setup: {
+        id: "runtime_setup",
+        status: "ok",
+        attempts: 1,
+        startedAt: "2026-01-02T01:00:00.000Z",
+        finishedAt: "2026-01-02T01:00:10.000Z",
+        summary: "ready",
+        error: "",
+        artifacts: [],
+      },
+      reproduction_code: {
+        id: "reproduction_code",
+        status: "running",
+        attempts: 1,
+        startedAt: "2026-01-02T01:00:10.000Z",
+        finishedAt: "",
+        summary: "",
+        error: "",
+        artifacts: [],
+      },
+    },
+  });
+  return appData;
+}
+
+test("the host state projection carries the versions, the losses, and the scorecards", async () => {
+  const { readUiState } = await import("../lib/uiState.js");
+  const appData = await buildUiAppData();
+  try {
+    const state = await readUiState(appData, { runtime_setup: 600 });
+    assert.equal(state.parametersVersion, 1);
+    assert.equal(state.bestVersion, 1);
+    assert.equal(state.bestValidationLoss, 0.31);
+    assert.equal(state.lastLoss.train, 0.42);
+    assert.equal(state.lastLoss.validation, 0.31);
+    assert.equal(state.lastLoss.test, null);
+    assert.deepEqual(state.splits, { pending: 1, applied: 0, validated: 1, tested: 0 });
+    assert.equal(state.checkpoints.length, 2);
+    assert.equal(state.pending.length, 1);
+    assert.equal(state.pending[0].proposedChanges[0], "runtime: shorten the stage prompt");
+    assert.equal(state.running?.sessionId, "session-a");
+    const first = state.running.stages.find((stage) => stage.id === "runtime_setup");
+    assert.equal(first?.limitSeconds, 600);
+    assert.equal(first?.seconds, 10);
+    const current = state.running.stages.find((stage) => stage.id === "reproduction_code");
+    assert.equal(current?.status, "running");
+    assert.equal(state.scorecards.length, 1);
+    assert.equal(state.scorecards[0].metrics.length, 2);
+  } finally {
+    await fs.rm(appData, { recursive: true, force: true });
+  }
+});
+
+test("the client card draws the loss line, the heatmap, and the new slots", async () => {
+  const state = {
+    appData: "/tmp/app",
+    generatedAt: "2026-01-03T02:00:00.000Z",
+    parametersVersion: 1,
+    bestVersion: 1,
+    bestValidationLoss: 0.31,
+    lastLoss: { train: 0.42, validation: 0.31, test: null },
+    losses: [
+      { sessionId: "s0", split: "validation", configVersion: 0, loss: 0.55, at: "2026-01-01T00:00:00Z" },
+      { sessionId: "s1", split: "validation", configVersion: 1, loss: 0.31, at: "2026-01-02T00:00:00Z" },
+    ],
+    checkpoints: [{ version: 1, kind: "gradient", trainingLoss: 0.42, validationLoss: 0.31, at: "" }],
+    splits: { pending: 1, applied: 0, validated: 1, tested: 0 },
+    pending: [],
+    sessions: [],
+    running: null,
+    scorecards: [
+      {
+        sessionId: "session-b",
+        split: "validated",
+        ok: false,
+        generatedAt: "2026-01-03T02:00:00.000Z",
+        metrics: [
+          { name: "task_completion_rate", value: 1, target: 1, unit: "ratio", ok: true, detail: "ok" },
+          { name: "rubric_agreement", value: 0.6, target: 0.8, unit: "ratio", ok: false, detail: "low" },
+        ],
+      },
+    ],
+  };
+  const { slots, rendered } = await renderClientCard(
+    {
+      name: "paperloop_validate",
+      args: " paper.pdf",
+      outcome: { kind: "success", text: "The validation pass scored 1 paper(s)." },
+    },
+    { state },
+  );
+  assert.ok(
+    slots.some((slot) => slot.name === "conversation.view" && slot.id === "paperloop"),
+    "the client registers no PaperLoop view tab",
+  );
+  assert.equal(
+    slots.some((slot) => slot.name === "conversation.composer.dock"),
+    false,
+    "the client still registers a panel below the composer",
+  );
+  assert.match(rendered, /dshpl-spark/u);
+  assert.match(rendered, /dshpl-heat/u);
+  assert.match(rendered, /best 0\.3100/u);
+});
+
+test("the slash source injects the commands Remote it reads", async () => {
+  const { injected } = await renderClientCard({ name: "paperloop_help", outcome: null });
+  const names = injected.flat();
+  assert.ok(names.includes("inputTriggers"), "the source does not inject the trigger registry");
+  assert.ok(names.includes("remote.commands"), "the source does not inject the commands Remote");
+});
+
+test("the PaperLoop view fills the toolbar width and scrolls vertically", async () => {
+  const source = await readFile(new URL("../client/index.js", import.meta.url), "utf8");
+  const page = source.slice(source.indexOf(".dshpl-dash.dshpl-dash-page {"));
+  const rules = page.slice(0, page.indexOf("}"));
+
+  assert.match(rules, /width: 100%;/u);
+  assert.match(rules, /box-sizing: border-box;/u);
+  assert.match(rules, /padding: 12px 28px 16px 20px;/u);
+  assert.match(rules, /overflow-y: auto;/u);
+  assert.match(rules, /overflow-x: hidden;/u);
+  assert.match(rules, /min-height: 0;/u);
+});
+
+test("the PaperLoop view draws the state and no composer panel exists", async () => {
+  const { view } = await renderClientCard({ name: "paperloop_help", outcome: null });
+  assert.ok(typeof view === "function", "the client registers no PaperLoop view");
+  const rendered = JSON.stringify(view());
+  assert.match(rendered, /PaperLoop/u);
+  assert.match(rendered, /dshpl-dash-page/u);
 });

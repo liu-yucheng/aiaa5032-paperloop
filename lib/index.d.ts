@@ -1,10 +1,3 @@
-/**
- * DeepSeek Harness entry point for the AIAA5032 PaperLoop plugin.
- *
- * The plugin adds eight tools, a short system-prompt section, and the
- * `/paperloop` command family with eight commands. Cordis needs every host service that the plugin reads
- * to appear in `inject`.
- */
 import z from "@deepseek-ai/schemastery";
 import type { PluginContext } from "./dsh.js";
 /** The Cordis plugin name. */
