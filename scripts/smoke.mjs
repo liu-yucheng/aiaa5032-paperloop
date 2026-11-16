@@ -53,7 +53,7 @@ const ctx = {
 assert.equal(name, "dsh-aiaa5032-paperloop");
 assert.ok(inject.includes("tools"));
 apply(ctx, { appDataRoot: path.join(base, "app-data") });
-assert.equal(tools.size, 8);
+assert.equal(tools.size, 10);
 for (const definition of tools.values()) {
   assert.equal(definition.parameters.type, "object");
   const rendered = definition.output.render({}, {});

@@ -31,20 +31,50 @@ export interface PaperLoopLayout {
     readonly originalPaper: string;
     readonly originalCode: string;
     readonly originalSource: string;
+    /** The dependency manifest of the debugged original code. */
+    readonly originalManifest: string;
+    /** The entry script of the debugged original code. */
+    readonly originalMainScript: string;
+    /** The machine-readable record of the minimal-scale run of the original code. */
+    readonly originalMinimalRun: string;
+    /** The notes of the Runtime stage. */
+    readonly originalNotes: string;
     readonly reproductionCode: string;
     readonly reproductionSource: string;
-    readonly reproductionOutput: string;
+    /** The input data of the reproduction task. */
+    readonly reproductionInputs: string;
+    /** The run output of the reproduction task. */
+    readonly reproductionOutputs: string;
     /** The documentation website of the refactored reproduction code. */
     readonly reproductionDocs: string;
     readonly reproductionReport: string;
     readonly reproductionMedia: string;
+    /** The index of the media files of the reproduction report. */
+    readonly reproductionMediaIndex: string;
+    readonly explorationCode: string;
+    readonly explorationSource: string;
+    readonly explorationInputs: string;
+    readonly explorationOutputs: string;
+    /** The documentation website of the exploration code. */
+    readonly explorationDocs: string;
+    /** The direction files of the exploration loop. */
+    readonly explorationDirections: string;
+    /** The decision file of the exploration loop. */
+    readonly explorationDecision: string;
+    /** The next-round directions file of the exploration loop. */
+    readonly explorationDirectionsFile: string;
+    /** The code instructions that the Researcher writes for the Coder. */
+    readonly explorationInstructions: string;
     readonly innovationCode: string;
     readonly innovationSource: string;
-    readonly innovationOutput: string;
+    readonly innovationInputs: string;
+    readonly innovationOutputs: string;
     /** The documentation website of the refactored innovation code. */
     readonly innovationDocs: string;
     readonly innovationReport: string;
     readonly innovationMedia: string;
+    /** The index of the media files of the innovation report. */
+    readonly innovationMediaIndex: string;
     readonly appReadme: string;
 }
 /** Return true when `candidate` is `root` or a descendant of `root`. */

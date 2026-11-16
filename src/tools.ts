@@ -11,8 +11,13 @@ import {
   HELP_COMMAND_NAME,
   SUBAGENT_NAMES,
 } from "./constants.js";
-import { answerHelpQuestion } from "./help.js";
-import { isRecord } from "./errors.js";
+import {
+  HELP_TOPIC_IDS,
+  answerHelpQuestion,
+  normalizeHelpTopics,
+  renderHelpTopicFallback,
+} from "./help.js";
+import { errorMessage, isRecord } from "./errors.js";
 import type { FeedbackItem, Split } from "./types.js";
 import type {
   Agent,
@@ -38,7 +43,7 @@ const SPLIT_TOOL_SPEC: Readonly<Record<Split, SplitToolSpec>> = {
     name: "paperloop_forward",
     title: "PaperLoop training forward pass",
     description:
-      "Run the training split: PaperLoop stages 1 to 6 for one or more paper PDF files. " +
+      "Run the training split: PaperLoop stages 1 to 7 for one or more paper PDF files. " +
       "Each paper gets the sub-workspace <workspace>/<timestamp>_<paper_stem>_<rerun_count>/. " +
       "The same names identify the session in <app_data>/evals/pending/ and " +
       "<app_data>/evolutions/pending/. The pass uses minimal-scale smoke runs only.",
@@ -47,7 +52,7 @@ const SPLIT_TOOL_SPEC: Readonly<Record<Split, SplitToolSpec>> = {
     name: "paperloop_validate",
     title: "PaperLoop validation forward pass",
     description:
-      "Run the validation split: PaperLoop stages 1 to 6 for one or more paper PDF files, " +
+      "Run the validation split: PaperLoop stages 1 to 7 for one or more paper PDF files, " +
       "without a gradient. The plugin saves the loss to <app_data>/evals/validated/ and then " +
       "keeps or rolls back <app_data>/configs_rw/ against the best checkpoint.",
   },
@@ -55,7 +60,7 @@ const SPLIT_TOOL_SPEC: Readonly<Record<Split, SplitToolSpec>> = {
     name: "paperloop_test",
     title: "PaperLoop test forward pass",
     description:
-      "Run the test split: PaperLoop stages 1 to 6 for one or more paper PDF files, without " +
+      "Run the test split: PaperLoop stages 1 to 7 for one or more paper PDF files, without " +
       "a gradient. The plugin saves the loss to <app_data>/evals/tested/ and reports whether " +
       "the current parameters improved.",
   },
@@ -103,16 +108,18 @@ function splitTool(service: PaperLoopService, split: Split) {
           "Optional Git URL or local path of the original code repository. The Runtime " +
           "subagent finds the code link in the paper when this is empty.",
       },
-      language: {
-        type: "string",
-        enum: ["en", "zh"],
-        description: "The report language. Default: the value in paperloop.json.",
-      },
       app_data: {
         type: "string",
         description:
           "The app-data directory. A relative path resolves against the session workspace. " +
           "Default: the plugin setting, or ~/.dsh-aiaa5032-paperloop.",
+      },
+      language: {
+        type: "string",
+        description:
+          "Optional language and style specification of the files under the paper workspace. " +
+          "Default: the language field of paperloop.json, which names ASD-STE100 non-strict " +
+          "mode with academic US English fallback.",
       },
       force: {
         type: "boolean",
@@ -168,8 +175,8 @@ function splitTool(service: PaperLoopService, split: Split) {
       const options = {
         papers: stringList(record["papers"]),
         repo: optionalString(record, "repo"),
-        language: languageArg(record, "language"),
         appData: optionalString(record, "app_data"),
+        language: optionalString(record, "language"),
         force: booleanArg(record, "force", false),
       };
       const result =
@@ -704,15 +711,16 @@ function helpTool(service: PaperLoopService) {
   return defineTool({
     name: HELP_COMMAND_NAME,
     description:
-      "Print the PaperLoop help manual. One question selects one topic. No question prints " +
-      "every topic and the live state of this machine. Use this tool when the /paperloop_help " +
-      "command is not available in the chat session.",
+      "Print the PaperLoop command list and the live state of this machine. With topics, a " +
+      "subagent writes a detailed page for those topics. Use this tool when the " +
+      "/paperloop_help command is not available in the chat session.",
     parameters: {
-      question: {
+      topics: {
         type: "string",
         description:
-          "One topic, such as forward, backward, validate, test, feedback, inspect, appdata, " +
-          "reset, scale, metrics, or troubleshoot. Empty: every topic.",
+          "Comma-separated topics for a detailed page: forward, backward, validate, test, " +
+          "feedback, help, clear, settings, scale, layout, exploration, evaluation, " +
+          "evolution, troubleshooting. Empty: the command list.",
       },
     },
     output: {
@@ -728,11 +736,32 @@ function helpTool(service: PaperLoopService) {
         return [text(stringArg(record, "text", ""))];
       },
     },
-    timeoutMs: 60_000,
-    execute: async (args: unknown): Promise<unknown> => {
+    timeoutMs: 240_000,
+    execute: async (args: unknown, exec: ToolRunContext): Promise<unknown> => {
       const record = requireRecord(args);
+      const raw = stringArg(record, "topics", "").trim();
       const snapshot = await service.helpSnapshot();
-      return { text: answerHelpQuestion(stringArg(record, "question", ""), snapshot) };
+      if (raw === "") {
+        return { text: answerHelpQuestion("", snapshot) };
+      }
+      const accepted = normalizeHelpTopics(raw);
+      if (accepted.topics.length === 0) {
+        return {
+          text: `No accepted topic in "${raw}". The topics are: ${HELP_TOPIC_IDS.join(", ")}.`,
+        };
+      }
+      try {
+        return {
+          text: await service.helpTopics(accepted.topics, exec.agent, exec.signal),
+        };
+      } catch (error) {
+        return {
+          text:
+            `The detailed page is unavailable: ${errorMessage(error)}
+` +
+            renderHelpTopicFallback(accepted.topics, snapshot),
+        };
+      }
     },
     presentCall: (args: unknown): ToolCallView | undefined => ({
       card: "generic",
@@ -873,14 +902,6 @@ function stringList(value: unknown): string[] {
   return Array.isArray(value)
     ? value.filter((item): item is string => typeof item === "string")
     : [];
-}
-
-function languageArg(
-  record: Record<string, unknown>,
-  key: string,
-): "en" | "zh" | undefined {
-  const value = record[key];
-  return value === "en" || value === "zh" ? value : undefined;
 }
 
 function asRecord(value: JsonValue): Record<string, unknown> {

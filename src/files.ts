@@ -8,6 +8,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 
 import { PaperLoopError } from "./errors.js";
+import { inspectMp4 } from "./media.js";
 
 export interface FileEntry {
   readonly absolutePath: string;
@@ -217,6 +218,7 @@ export async function validatePdf(file: string): Promise<{ valid: boolean; reaso
   }
 }
 
+/** The result of one media file check. */
 export interface MediaCheck {
   readonly valid: boolean;
   readonly format: string;
@@ -225,8 +227,27 @@ export interface MediaCheck {
   readonly reason: string;
 }
 
-/** Validate a PNG or JPEG image and enforce a maximum side length. */
-export async function validateMedia(file: string, maxSide: number): Promise<MediaCheck> {
+/** The pixel limit of one report image. */
+export interface ImageLimits {
+  readonly maxWidth: number;
+  readonly maxHeight: number;
+}
+
+/** The frame limit of one report video. */
+export interface VideoLimits {
+  readonly maxSeconds: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/**
+ * Validate a PNG or JPEG image against the width and the height limit.
+ *
+ * @param file The image file.
+ * @param limits The maximum width and the maximum height in pixels.
+ * @returns The check result, with the observed size when the header is valid.
+ */
+export async function validateMedia(file: string, limits: ImageLimits): Promise<MediaCheck> {
   const extension = path.extname(file).toLowerCase();
   if (![".png", ".jpg", ".jpeg"].includes(extension)) {
     return {
@@ -249,7 +270,7 @@ export async function validateMedia(file: string, maxSide: number): Promise<Medi
     };
   }
   const { width, height } = dimensions;
-  const withinLimit = width <= maxSide && height <= maxSide;
+  const withinLimit = width <= limits.maxWidth && height <= limits.maxHeight;
   return {
     valid: withinLimit,
     format: extension === ".png" ? "png" : "jpeg",
@@ -257,8 +278,58 @@ export async function validateMedia(file: string, maxSide: number): Promise<Medi
     height,
     reason: withinLimit
       ? `The image is ${width} by ${height} pixels.`
-      : `The image is ${width} by ${height} pixels and exceeds ${maxSide} pixels on a side.`,
+      : `The image is ${width} by ${height} pixels and exceeds ${limits.maxWidth} by ` +
+        `${limits.maxHeight} pixels.`,
   };
+}
+
+/**
+ * Validate an MP4 video against the duration limit and the frame size.
+ *
+ * @param file The video file.
+ * @param limits The maximum duration in seconds and the required frame size.
+ * @returns The check result, with the observed duration when the file is readable.
+ */
+export async function validateVideo(file: string, limits: VideoLimits): Promise<MediaCheck> {
+  const extension = path.extname(file).toLowerCase();
+  if (extension !== ".mp4") {
+    return {
+      valid: false,
+      format: extension.replace(".", ""),
+      width: 0,
+      height: 0,
+      reason: "The video format is not MP4.",
+    };
+  }
+  const facts = inspectMp4(await fs.readFile(file));
+  if (facts === null) {
+    return {
+      valid: false,
+      format: "mp4",
+      width: 0,
+      height: 0,
+      reason: "The file has no moov box.",
+    };
+  }
+  const width = facts.width ?? 0;
+  const height = facts.height ?? 0;
+  if (facts.durationSeconds === null || width === 0 || height === 0) {
+    return {
+      valid: false,
+      format: "mp4",
+      width,
+      height,
+      reason: "The file has no readable duration or video track.",
+    };
+  }
+  const durationOk = facts.durationSeconds <= limits.maxSeconds + 0.5;
+  const sizeOk = width === limits.width && height === limits.height;
+  const reason = durationOk && sizeOk
+    ? `The video is ${width} by ${height} pixels and ${facts.durationSeconds.toFixed(1)} seconds long.`
+    : `The video is ${width} by ${height} pixels and ${facts.durationSeconds.toFixed(1)} ` +
+      `seconds long. It must be ${limits.width} by ${limits.height} pixels and at most ` +
+      `${limits.maxSeconds} seconds long.`;
+  return { valid: durationOk && sizeOk, format: "mp4", width, height, reason };
 }
 
 function pngSize(data: Buffer): { width: number; height: number } | undefined {

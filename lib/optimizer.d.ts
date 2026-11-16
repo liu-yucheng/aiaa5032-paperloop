@@ -1,16 +1,15 @@
-import type { ScoredStage } from "./evaluation.js";
 import type { CheckpointRecord, FeedbackRecord, LossRecord, Split, TestReport, TestVerdict, ValidationDecision, ValidationReport } from "./types.js";
 /** The result of one loss computation. */
 export interface LossComputation {
-    /** The mean stage loss. Zero is perfect and one is the worst result. */
+    /** The mean task loss. Zero is perfect and one is the worst result. */
     readonly loss: number;
-    readonly scoredStages: number;
-    readonly unsupportedStages: readonly ScoredStage[];
+    readonly scoredTasks: number;
+    readonly unsupportedTasks: readonly number[];
 }
 /**
  * Compute the scalar loss of one evaluation record.
  *
- * Each of the five scored stages contributes `1 - score / 5`. A stage without a
+ * Each of the five tasks contributes `1 - qualityScore / 5`. A task without a
  * numeric score contributes the maximum loss of 1.0. The loss is the mean of the
  * five contributions, so it stays between 0 and 1.
  */

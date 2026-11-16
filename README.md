@@ -61,14 +61,15 @@ The shortcuts are `/paperloop_forward`, `/paperloop_validate`, `/paperloop_test`
 `/paperloop_feedback`, `/paperloop_backward`, `/paperloop_help`, and
 `/paperloop_clear_appdata`.
 
-- `/paperloop_forward <pdf> [...]` runs stages 1 to 6 and writes the evaluation and the evolution plan
+- `/paperloop_forward <pdf> [...]` runs stages 1 to 7 and writes the evaluation and the evolution plan
   to `evals/pending/` and `evolutions/pending/`.
-- `/paperloop_backward [<index|session> ... | --all]` runs stage 7 and writes the next `configs_rw/v<N+1>/` revision.
+- `/paperloop_backward [<index|session> ... | --all]` runs stage 8 and writes the next `configs_rw/v<N+1>/` revision.
 - `/paperloop_validate <pdf> [...]` writes the loss to `evals/validated/` and one decision.
 - `/paperloop_test <pdf> [...]` writes the loss to `evals/tested/` and one report.
 - `/paperloop_feedback --session=<index|session> --feedback=<text> [...]` injects human feedback into one pending session.
-- `/paperloop_help [<question> ...]` prints the help manual with the live state and the next step.
-  With no question it lists every topic.
+- `/paperloop_help [--topics <topics>]` prints the usage line of every command and the live state.
+  With `--topics` a subagent writes a detailed page for those topics, and the plugin caches the
+  page in `<app_data>/help/`.
 - `/paperloop_clear_appdata [--yes]` deletes the app data and restores the packaged seed.
   With no option it prints what a reset would delete and changes nothing.
 
@@ -100,7 +101,7 @@ The first PaperLoop command of a session writes the title
 
 The plugin adds one `PaperLoop` tab next to Chat, Trajectory, and Git Graph.
 The tab shows the parameters version, the loss of each split, the checkpoint table, the
-rubric heatmap, and the sessions with the artifact paths.
+metric heatmap, and the sessions with the artifact paths.
 It reads one projection from the read-only route
 `GET /api/dsh-aiaa5032-paperloop-settings/state`, and it reports only what the files on disk
 support.

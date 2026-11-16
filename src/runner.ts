@@ -3,11 +3,23 @@
 
 /** Stage orchestration with bounded retries and durable state. */
 
+import { createHash } from "node:crypto";
 import path from "node:path";
 
 import {
+  DIRECTION_TAIL_CHARACTERS,
   INTERVENTION_LABELS,
   INTERVENTION_WEIGHTS,
+  MEDIA_IMAGE_MAX_HEIGHT,
+  MEDIA_IMAGE_MAX_WIDTH,
+  MEDIA_VIDEO_HEIGHT,
+  MEDIA_VIDEO_MAX_SECONDS,
+  MEDIA_VIDEO_WIDTH,
+  REPORT_PDF_FILE_NAME,
+  REPORT_TYP_FILE_NAME,
+  REPRODUCTION_FINGERPRINT_FILE_NAME,
+  SCALE_FLAGS,
+  STAGE_BY_ID,
   STAGE_IDS,
   STAGE_INDEX,
   STATE_SCHEMA_VERSION,
@@ -18,11 +30,14 @@ import {
 import { PaperLoopError, errorMessage, isRecord } from "./errors.js";
 import {
   ensureDir,
+  fileSha256,
   listFiles,
   pathExists,
   readJsonFile,
   readTextFile,
+  validateMedia,
   validatePdf,
+  validateVideo,
   writeJsonFile,
 } from "./files.js";
 import { latestVersion, loadSubagentConfig, nextVersion } from "./config.js";
@@ -34,6 +49,7 @@ import { renderStagePrompt } from "./prompts.js";
 import { runStageSubagent } from "./subagents.js";
 import { resolveStageTimeLimit } from "./timeLimits.js";
 import type {
+  ExplorationDecision,
   FeedbackRecord,
   Intervention,
   InterventionKind,
@@ -64,6 +80,13 @@ export interface RunnerOptions {
   readonly timeLimitOverrides?: Partial<Record<StageId, number>>;
   /** Human feedback that the evaluator must address in this pass. */
   readonly feedback?: readonly FeedbackRecord[];
+  /**
+   * The wall-clock budget of this pass, in minutes.
+   *
+   * A missing value uses `paperloop.maxRunMinutes`. A validation pass and a test pass pass a
+   * shorter budget, because neither writes a gradient.
+   */
+  readonly deadlineMinutes?: number;
 }
 
 /** Create the initial record map for a new session. */
@@ -89,9 +112,9 @@ export async function createRunState(
   layout: PaperLoopLayout,
   paper: string,
   repo: string,
-  language: "en" | "zh",
   topic: string,
   paperFileName: string,
+  language: string,
 ): Promise<RunState> {
   const now = new Date().toISOString();
   return {
@@ -135,11 +158,36 @@ export async function saveRunState(layout: PaperLoopLayout, state: RunState): Pr
   await writeJsonFile(layout.currentRunFile, state);
 }
 
+/** Read the exploration decision. Return undefined when the file is absent. */
+export async function readExplorationDecision(
+  layout: PaperLoopLayout,
+): Promise<ExplorationDecision | undefined> {
+  const value = await readJsonFile<unknown>(layout.explorationDecision);
+  if (!isRecord(value)) {
+    return undefined;
+  }
+  const round = typeof value["round"] === "number" ? value["round"] : Number.NaN;
+  if (!Number.isFinite(round)) {
+    return undefined;
+  }
+  return {
+    schemaVersion: 1,
+    round,
+    exploreMore: value["exploreMore"] === true,
+    selectedDirection:
+      typeof value["selectedDirection"] === "string" ? value["selectedDirection"] : "",
+    reason: typeof value["reason"] === "string" ? value["reason"] : "",
+  };
+}
+
 /** Run a list of stages for one session. */
 export class PaperLoopRunner {
   private readonly options: RunnerOptions;
   private readonly startedMilliseconds: number;
   private initialConfigVersion = 0;
+  private explorationRound = 0;
+  private explorationMilliseconds = 0;
+  private explorationStopped = false;
 
   constructor(options: RunnerOptions) {
     this.options = options;
@@ -154,33 +202,34 @@ export class PaperLoopRunner {
     state.updatedAt = new Date().toISOString();
     await saveRunState(this.options.layout, state);
 
-    for (const stage of stages) {
+    const queue: StageDefinition[] = [...stages];
+    let executed = 0;
+    for (let index = 0; index < queue.length; index += 1) {
+      const stage = queue[index];
+      if (stage === undefined) {
+        break;
+      }
       if (this.options.signal.aborted) {
         state.status = "cancelled";
         break;
       }
       const existing = state.stages[stage.id];
-      if (!this.options.force && existing.status === "ok") {
+      if (isExplorationStage(stage.id) && this.explorationStopped) {
+        continue;
+      }
+      const repeatedRound = isRoundStage(stage.id) && this.explorationRound > 0;
+      if (!this.options.force && !repeatedRound && existing.status === "ok") {
         continue;
       }
       if (isDisabled(stage, this.options.rsi)) {
-        state.stages[stage.id] = {
-          id: stage.id,
-          status: "skipped",
-          attempts: 0,
-          startedAt: new Date().toISOString(),
-          finishedAt: new Date().toISOString(),
-          summary: disabledReason(stage, this.options.rsi),
-          error: "",
-          artifacts: [],
-        };
+        this.markSkipped(stage, disabledReason(stage, this.options.rsi));
         await saveRunState(this.options.layout, state);
         continue;
       }
       if (this.isBeyondDeadline()) {
         state.status = "failed";
         state.notes.push(
-          `The session exceeded the ${this.options.paperloop.maxRunMinutes}-minute wall-clock budget.`,
+          `The session exceeded the ${this.deadlineMinutes()}-minute wall-clock budget.`,
         );
         break;
       }
@@ -188,7 +237,12 @@ export class PaperLoopRunner {
       state.updatedAt = new Date().toISOString();
       await saveRunState(this.options.layout, state);
 
+      const startedAt = Date.now();
       const record = await this.runStage(stage);
+      if (isRoundStage(stage.id)) {
+        this.explorationMilliseconds += Date.now() - startedAt;
+      }
+      executed += 1;
       state.stages[stage.id] = record;
       state.updatedAt = new Date().toISOString();
       await saveRunState(this.options.layout, state);
@@ -200,6 +254,45 @@ export class PaperLoopRunner {
       if (record.status === "failed" || record.status === "cancelled") {
         state.status = record.status;
         break;
+      }
+      if (record.status !== "ok") {
+        continue;
+      }
+      if (stage.id === "exploration_code") {
+        queue.push(STAGE_BY_ID["reproduction_report"]);
+      }
+      if (stage.id === "reproduction_report") {
+        const decision = await readExplorationDecision(this.options.layout);
+        const nextRound = this.explorationRound + 1;
+        const wantsRound = decision !== undefined && decision.exploreMore;
+        if (!wantsRound) {
+          const reason =
+            decision === undefined
+              ? "The reproduction analysis wrote no decision file, so the plugin runs no exploration round."
+              : "The exploration analysis selected no further round, so the plugin stops the loop.";
+          if (this.explorationRound === 0) {
+            this.skipExplorationStages(reason);
+          }
+          state.notes.push(reason);
+          await saveRunState(this.options.layout, state);
+        } else if (
+          nextRound <= this.options.rsi.maxExplorationRounds &&
+          this.explorationMilliseconds < this.options.rsi.explorationBudgetSeconds * 1000 &&
+          !this.isBeyondDeadline()
+        ) {
+          this.explorationRound = nextRound;
+          queue.push(STAGE_BY_ID["exploration_code"]);
+          state.notes.push(`The plugin starts exploration round ${nextRound}.`);
+          await saveRunState(this.options.layout, state);
+        } else if (wantsRound) {
+          state.notes.push(
+            `The plugin stops the exploration loop after round ${this.explorationRound}: ` +
+              `the round limit is ${this.options.rsi.maxExplorationRounds}, the exploration ` +
+              `budget is ${this.options.rsi.explorationBudgetSeconds} seconds, and the ` +
+              `wall-clock limit is ${this.deadlineMinutes()} minutes.`,
+          );
+          await saveRunState(this.options.layout, state);
+        }
       }
     }
 
@@ -217,7 +310,7 @@ export class PaperLoopRunner {
     );
     const summary =
       state.status === "ok"
-        ? `The pass completed ${completed} of ${stages.length} stages.`
+        ? `The pass completed ${completed} of ${stages.length} stages and ran ${executed} stage pass(es).`
         : `The pass ended ${state.status} after ${completed} of ${stages.length} stages. ` +
           `Stopped stage: ${stopped?.summary ?? "none"}.`;
 
@@ -232,8 +325,41 @@ export class PaperLoopRunner {
     };
   }
 
+  private markSkipped(stage: StageDefinition, reason: string): void {
+    const now = new Date().toISOString();
+    this.options.state.stages[stage.id] = {
+      id: stage.id,
+      status: "skipped",
+      attempts: 0,
+      startedAt: now,
+      finishedAt: now,
+      summary: reason,
+      error: "",
+      artifacts: [],
+    };
+  }
+
+  private skipExplorationStages(reason: string): void {
+    this.explorationStopped = true;
+    for (const id of ["exploration_code"] as const) {
+      const record = this.options.state.stages[id];
+      if (record.status !== "ok") {
+        this.markSkipped(STAGE_BY_ID[id], reason);
+      }
+    }
+  }
+
+  /** Return the wall-clock budget of this pass, in minutes. */
+  private deadlineMinutes(): number {
+    const configured = this.options.deadlineMinutes;
+    if (typeof configured === "number" && Number.isFinite(configured) && configured > 0) {
+      return configured;
+    }
+    return this.options.paperloop.maxRunMinutes;
+  }
+
   private isBeyondDeadline(): boolean {
-    return Date.now() - this.startedMilliseconds > this.options.paperloop.maxRunMinutes * 60_000;
+    return Date.now() - this.startedMilliseconds > this.deadlineMinutes() * 60_000;
   }
 
   private async runStage(stage: StageDefinition): Promise<StageRecord> {
@@ -284,6 +410,8 @@ export class PaperLoopRunner {
         previousStages: this.previousStages(stage.id),
         interventions: state.interventions,
         extraNotes: this.attemptNotes(stage, attemptNumber, record),
+        explorationRound: isExplorationStage(stage.id) ? this.explorationRound : undefined,
+        language: state.language,
       });
       this.log(
         `${stage.id}: attempt ${attemptNumber}/${maxAttempts} started with ${config.name} configuration.`,
@@ -377,27 +505,44 @@ export class PaperLoopRunner {
 
   private async validateStage(stage: StageDefinition): Promise<StageValidation> {
     const layout = this.options.layout;
+    const limits = {
+      maxWidth: MEDIA_IMAGE_MAX_WIDTH,
+      maxHeight: MEDIA_IMAGE_MAX_HEIGHT,
+    };
     const missing: string[] = [];
     switch (stage.id) {
       case "runtime_setup": {
-        if (!(await directoryHasFile(layout.originalSource))) {
-          missing.push("the original code source directory");
+        await requireSupportedSource(layout.originalSource, "the original code source files", missing);
+        if (!(await pathExists(layout.originalManifest))) {
+          missing.push("pyproject.toml in the original code root");
         }
-        const notes = path.join(layout.originalCode, "RUNTIME_NOTES.md");
-        if (!(await pathExists(notes))) {
+        if (!(await mainScriptAcceptsScales(layout.originalMainScript))) {
+          missing.push("main.py in the original code root with the three scale flags");
+        }
+        if (!(await pathExists(layout.originalNotes))) {
           missing.push("RUNTIME_NOTES.md");
         }
-        const minimal = await readJsonFile<Record<string, unknown>>(
-          path.join(layout.originalCode, "minimal_run.json"),
-        );
+        const minimal = await readJsonFile<Record<string, unknown>>(layout.originalMinimalRun);
         if (minimal === undefined) {
           missing.push("minimal_run.json");
         } else {
           if (minimal["scale"] !== "minimal") {
             missing.push("a minimal_run.json record with scale \"minimal\"");
           }
-          if (typeof minimal["seconds"] !== "number" || minimal["seconds"] > 30) {
-            missing.push("a minimal_run.json run time at or below 30 seconds");
+          const seconds = minimal["seconds"];
+          if (typeof seconds !== "number" || seconds > this.options.rsi.minimalScaleSeconds) {
+            missing.push(
+              `a minimal_run.json run time at or below ${this.options.rsi.minimalScaleSeconds} seconds`,
+            );
+          }
+          if (minimal["exitCode"] !== 0) {
+            missing.push("a minimal_run.json record with exitCode 0");
+          }
+          if (!hasDeviceSupport(minimal)) {
+            missing.push("minimal_run.json deviceSupport with cpu and cpu+gpu");
+          }
+          if (!usesUv(minimal)) {
+            missing.push("minimal_run.json uv.used true");
           }
         }
         if (!(await hasValidPaper(layout.originalPaper))) {
@@ -417,16 +562,74 @@ export class PaperLoopRunner {
         );
         if (manifest === undefined) {
           missing.push("run_manifest.json");
-        } else if (manifest["scale"] !== "minimal") {
-          missing.push("a run_manifest.json record with scale \"minimal\"");
+        } else {
+          missing.push(...manifestProblems(manifest, { runs: 2, direction: false }));
+        }
+        if (missing.length === 0) {
+          await writeJsonFile(path.join(layout.reproductionCode, REPRODUCTION_FINGERPRINT_FILE_NAME), {
+            schemaVersion: 1,
+            fingerprint: await reproductionFingerprint(layout.reproductionCode),
+          });
         }
         break;
       }
       case "reproduction_report": {
         await requireReport(layout.reproductionReport, "reproduction report", missing);
-        if (!(await reportStatesInnovationDirection(layout.reproductionReport))) {
-          missing.push("an 'Innovation direction' statement in the reproduction report");
+        if (!(await reportEndsWithDirection(layout.reproductionReport))) {
+          missing.push(
+            "a final heading in the reproduction report that contains the words exploration direction",
+          );
         }
+        const decision = await readExplorationDecision(layout);
+        if (decision === undefined) {
+          missing.push("exploration/directions/decision.json");
+        } else if (decision.round !== this.explorationRound) {
+          missing.push(`an exploration decision with round ${this.explorationRound}`);
+        } else if (
+          decision.exploreMore &&
+          !(await pathExists(
+            path.join(layout.explorationInstructions, instructionFileName(decision.round + 1)),
+          ))
+        ) {
+          missing.push(
+            `exploration/instructions/${instructionFileName(decision.round + 1)} for the next ` +
+              "round",
+          );
+        }
+        missing.push(
+          ...(await mediaProblems(
+            layout.reproductionMedia,
+            layout.reproductionMediaIndex,
+            layout.reproductionReport,
+            "reproduction",
+            limits,
+          )),
+        );
+        break;
+      }
+      case "exploration_code": {
+        await requireSupportedSource(layout.explorationSource, "exploration source files", missing);
+        await requireDocsEntry(
+          layout.explorationDocs,
+          "exploration documentation index.html",
+          missing,
+        );
+        const instruction = path.join(
+          layout.explorationInstructions,
+          instructionFileName(this.explorationRound),
+        );
+        if (!(await pathExists(instruction))) {
+          missing.push(`exploration/instructions/${instructionFileName(this.explorationRound)}`);
+        }
+        const manifest = await readJsonFile<Record<string, unknown>>(
+          path.join(layout.explorationCode, "run_manifest.json"),
+        );
+        if (manifest === undefined) {
+          missing.push("run_manifest.json");
+        } else {
+          missing.push(...manifestProblems(manifest, { runs: 1, direction: true }));
+        }
+        missing.push(...(await reproductionChanges(layout)));
         break;
       }
       case "innovation_code": {
@@ -442,23 +645,31 @@ export class PaperLoopRunner {
         if (manifest === undefined) {
           missing.push("run_manifest.json");
         } else {
-          if (manifest["scale"] !== "minimal") {
-            missing.push("a run_manifest.json record with scale \"minimal\"");
-          }
-          if (
-            typeof manifest["innovation_direction"] !== "string" ||
-            manifest["innovation_direction"].trim() === ""
-          ) {
-            missing.push("the innovation_direction in run_manifest.json");
-          }
+          missing.push(...manifestProblems(manifest, { runs: 2, direction: true }));
         }
+        missing.push(...(await reproductionChanges(layout)));
         break;
       }
-      case "innovation_report":
+      case "innovation_report": {
         await requireReport(layout.innovationReport, "innovation report", missing);
+        if (!(await reportDistinguishesDirection(layout.innovationReport))) {
+          missing.push(
+            "an innovation report section that names the original paper direction and the innovation direction",
+          );
+        }
+        missing.push(
+          ...(await mediaProblems(
+            layout.innovationMedia,
+            layout.innovationMediaIndex,
+            layout.innovationReport,
+            "innovation",
+            limits,
+          )),
+        );
         break;
+      }
       case "self_eval": {
-        const evalFiles = ["evals.json", "evals.md", "rubrics.json", "gradient.json"];
+        const evalFiles = ["evals.json", "evals.md", "gradient.json"];
         let complete = true;
         for (const file of evalFiles) {
           const candidate = path.join(layout.evaluationDirectory, file);
@@ -527,9 +738,12 @@ export class PaperLoopRunner {
           `The plugin validation reported: ${record.error}`,
       );
     }
+    if (isExplorationStage(stage.id)) {
+      notes.push(`This is exploration round ${this.explorationRound}.`);
+    }
     if (stage.id === "self_eval") {
       notes.push(
-        `Write evals.json, evals.md, rubrics.json, and gradient.json to ` +
+        `Write evals.json, evals.md, and gradient.json to ` +
           `\`${toPromptPath(this.options.layout.evaluationDirectory)}\`.`,
       );
       const feedback = this.options.feedback ?? [];
@@ -576,6 +790,7 @@ export class PaperLoopRunner {
       sessionId: this.options.state.sessionId,
       stage: stage.id,
       subagent: stage.subagent,
+      round: isExplorationStage(stage.id) ? this.explorationRound : undefined,
       ...attempt,
     });
     await writeJsonFile(file, entries);
@@ -584,6 +799,24 @@ export class PaperLoopRunner {
   private log(message: string): void {
     this.options.ctx.logger?.info(`[paperloop] ${message}`);
   }
+}
+
+/** Tell whether a stage belongs to the exploration round. */
+export function isExplorationStage(id: StageId): boolean {
+  return id === "exploration_code";
+}
+
+/**
+ * Reports whether one stage runs again inside an exploration round.
+ *
+ * The Researcher writes the exploration analysis as the last part of its stage, so a round runs
+ * the Coder stage and then the Researcher stage again.
+ *
+ * @param id The identifier of the stage.
+ * @returns True when the stage belongs to the exploration loop.
+ */
+function isRoundStage(id: StageId): boolean {
+  return id === "exploration_code" || id === "reproduction_report";
 }
 
 function isDisabled(stage: StageDefinition, rsi: RsiConfig): boolean {
@@ -661,22 +894,258 @@ async function requireReport(
   label: string,
   missing: string[],
 ): Promise<void> {
-  if (!(await pathExists(path.join(directory, "report.typ")))) {
+  if (!(await pathExists(path.join(directory, REPORT_TYP_FILE_NAME)))) {
     missing.push(`${label} report.typ`);
   }
-  const pdf = await validatePdf(path.join(directory, "report.pdf"));
+  const pdf = await validatePdf(path.join(directory, REPORT_PDF_FILE_NAME));
   if (!pdf.valid) {
     missing.push(`${label} report.pdf`);
   }
 }
 
-async function reportStatesInnovationDirection(directory: string): Promise<boolean> {
+/** Describe the problems of a run manifest. */
+function manifestProblems(
+  manifest: Record<string, unknown>,
+  expectation: { readonly runs: number; readonly direction: boolean },
+): string[] {
+  const problems: string[] = [];
+  const runs = Array.isArray(manifest["runs"]) ? (manifest["runs"] as unknown[]) : [];
+  if (runs.length < expectation.runs) {
+    problems.push(`run_manifest.json with ${expectation.runs} run record(s)`);
+  }
+  const first = isRecord(runs[0]) ? runs[0] : undefined;
+  if (first === undefined || first["scale"] !== "minimal") {
+    problems.push("a first run at minimal scale in run_manifest.json");
+  }
+  if (expectation.runs >= 2) {
+    const second = isRecord(runs[1]) ? runs[1] : undefined;
+    if (second === undefined) {
+      problems.push("a second run record in run_manifest.json");
+    } else if (second["scale"] !== "reduced" && second["scale"] !== "minimal") {
+      problems.push("a second run at reduced scale, or at minimal scale again");
+    } else if (second["scale"] === "reduced") {
+      const seconds = second["seconds"];
+      if (typeof seconds !== "number" || seconds > 120) {
+        problems.push("a reduced run at or below 120 seconds");
+      }
+    }
+  }
+  if (!hasDeviceSupport(manifest)) {
+    problems.push("run_manifest.json deviceSupport with cpu and cpu+gpu");
+  }
+  if (!usesUv(manifest)) {
+    problems.push("run_manifest.json uv.used true");
+  }
+  if (expectation.direction) {
+    const direction = manifest["exploration_direction"] ?? manifest["innovation_direction"];
+    if (typeof direction !== "string" || direction.trim() === "") {
+      problems.push("a direction field in run_manifest.json");
+    }
+  }
+  if (manifest["scale"] === "full") {
+    problems.push("no full-scale run");
+  }
+  return problems;
+}
+
+/** Tell whether a manifest declares both device classes. */
+function hasDeviceSupport(manifest: Record<string, unknown>): boolean {
+  const support = manifest["deviceSupport"];
+  if (!Array.isArray(support)) {
+    return false;
+  }
+  const names = support.map((entry) => String(entry).trim().toLowerCase());
+  return (
+    names.some((name) => name === "cpu") &&
+    names.some((name) => name === "cpu+gpu" || name === "cpu and gpu")
+  );
+}
+
+/** Tell whether a manifest records uv. */
+function usesUv(manifest: Record<string, unknown>): boolean {
+  const uv = manifest["uv"];
+  if (isRecord(uv)) {
+    return uv["used"] === true;
+  }
+  return uv === true;
+}
+
+/** Tell whether an entry script accepts the three scale flags. */
+async function mainScriptAcceptsScales(file: string): Promise<boolean> {
+  if (!(await pathExists(file))) {
+    return false;
+  }
+  const text = await readTextFile(file);
+  return Object.values(SCALE_FLAGS).every((flag) => text.includes(flag));
+}
+
+/** Tell whether the report ends with the selected exploration direction. */
+async function reportEndsWithDirection(directory: string): Promise<boolean> {
   try {
-    const text = await readTextFile(path.join(directory, "report.typ"));
-    return /innovation\s+direction/i.test(text);
+    const text = await readTextFile(path.join(directory, REPORT_TYP_FILE_NAME));
+    const tail = text.length <= DIRECTION_TAIL_CHARACTERS
+      ? text
+      : text.slice(text.length - DIRECTION_TAIL_CHARACTERS);
+    return /exploration\s+direction/i.test(tail);
   } catch {
     return false;
   }
+}
+
+/** Tell whether the innovation report distinguishes both directions. */
+async function reportDistinguishesDirection(directory: string): Promise<boolean> {
+  try {
+    const text = await readTextFile(path.join(directory, REPORT_TYP_FILE_NAME));
+    return /innovation\s+direction/i.test(text) && /original\s+paper/i.test(text);
+  } catch {
+    return false;
+  }
+}
+
+/** Compute the fingerprint of the reproduction code tree. */
+export async function reproductionFingerprint(directory: string): Promise<string> {
+  const files = (await listFiles(directory)).sort((left, right) =>
+    left.relativePath < right.relativePath ? -1 : 1,
+  );
+  const hash = createHash("sha256");
+  for (const entry of files) {
+    if (entry.relativePath === REPRODUCTION_FINGERPRINT_FILE_NAME) {
+      continue;
+    }
+    hash.update(entry.relativePath);
+    hash.update(await fileSha256(entry.absolutePath));
+  }
+  return hash.digest("hex");
+}
+
+/** Report a changed reproduction code tree after an earlier stage wrote it. */
+export async function reproductionChanges(layout: PaperLoopLayout): Promise<string[]> {
+  const record = await readJsonFile<Record<string, unknown>>(
+    path.join(layout.reproductionCode, REPRODUCTION_FINGERPRINT_FILE_NAME),
+  );
+  if (record === undefined) {
+    return [];
+  }
+  const recorded = record["fingerprint"];
+  if (typeof recorded !== "string") {
+    return ["a reproduction code fingerprint record with a fingerprint string"];
+  }
+  const current = await reproductionFingerprint(layout.reproductionCode);
+  if (current === recorded) {
+    return [];
+  }
+  return ["an unchanged reproduction code tree"];
+}
+
+/** Describe the problems of a report media directory. */
+/**
+ * Returns the file name of the instruction file of one exploration round.
+ *
+ * @param round The 1-based number of the round.
+ * @returns The file name inside the instructions directory.
+ */
+function instructionFileName(round: number): string {
+  return `round_${round}.md`;
+}
+
+/**
+ * Checks the media index of one report.
+ *
+ * The index gives every media file one title. One item is the front page. The report must contain
+ * the title and the file name of every media file.
+ *
+ * @param indexFile The path of the `media.json` index.
+ * @param reportDirectory The directory of the report source.
+ * @param prefix The task name that the messages name.
+ * @param mediaFiles The relative paths of the media files on disk.
+ * @returns The list of missing or invalid items.
+ */
+async function mediaIndexProblems(
+  indexFile: string,
+  reportDirectory: string,
+  prefix: string,
+  mediaFiles: readonly string[],
+): Promise<string[]> {
+  const problems: string[] = [];
+  const index = await readJsonFile<Record<string, unknown>>(indexFile);
+  if (index === undefined) {
+    problems.push(`${prefix} report media/media.json with one title for each media file`);
+    return problems;
+  }
+  const items = Array.isArray(index["items"]) ? index["items"] : [];
+  const titled = new Map<string, string>();
+  for (const item of items) {
+    if (!isRecord(item)) {
+      continue;
+    }
+    const file = typeof item["file"] === "string" ? item["file"].trim() : "";
+    const title = typeof item["title"] === "string" ? item["title"].trim() : "";
+    if (file.length > 0 && title.length > 0) {
+      titled.set(file, title);
+    }
+  }
+  for (const file of mediaFiles) {
+    if (!titled.has(file)) {
+      problems.push(`a media title for ${file} in ${prefix} report media/media.json`);
+    }
+  }
+  if (!items.some((item) => isRecord(item) && item["frontpage"] === true)) {
+    problems.push(`${prefix} report media/media.json with one item that has frontpage true`);
+  }
+  const report = await readTextFile(path.join(reportDirectory, REPORT_TYP_FILE_NAME));
+  if (report === undefined) {
+    return problems;
+  }
+  for (const [file, title] of titled) {
+    if (!report.includes(file)) {
+      problems.push(`the file name ${file} in the ${prefix} report`);
+    }
+    if (!report.includes(title)) {
+      problems.push(`the media title ${title} in the ${prefix} report`);
+    }
+  }
+  return problems;
+}
+
+async function mediaProblems(
+  directory: string,
+  indexFile: string,
+  reportDirectory: string,
+  prefix: string,
+  limits: { readonly maxWidth: number; readonly maxHeight: number },
+): Promise<string[]> {
+  const problems: string[] = [];
+  const files = await listFiles(directory);
+  const images = files.filter((file) => /\.(png|jpe?g)$/i.test(file.relativePath));
+  const videos = files.filter((file) => /\.mp4$/i.test(file.relativePath));
+  if (images.length === 0) {
+    problems.push(`at least one PNG image in the ${prefix} media directory`);
+  }
+  if (videos.length === 0) {
+    problems.push(
+      `one MP4 video of at most ${MEDIA_VIDEO_MAX_SECONDS} seconds at ` +
+        `${MEDIA_VIDEO_WIDTH} by ${MEDIA_VIDEO_HEIGHT} in the ${prefix} media directory`,
+    );
+  }
+  for (const image of images) {
+    const check = await validateMedia(image.absolutePath, limits);
+    if (!check.valid) {
+      problems.push(`${image.relativePath}: ${check.reason}`);
+    }
+  }
+  for (const video of videos) {
+    const check = await validateVideo(video.absolutePath, {
+      maxSeconds: MEDIA_VIDEO_MAX_SECONDS,
+      width: MEDIA_VIDEO_WIDTH,
+      height: MEDIA_VIDEO_HEIGHT,
+    });
+    if (!check.valid) {
+      problems.push(`${video.relativePath}: ${check.reason}`);
+    }
+  }
+  const media = [...images, ...videos].map((file) => file.relativePath);
+  problems.push(...(await mediaIndexProblems(indexFile, reportDirectory, prefix, media)));
+  return problems;
 }
 
 async function directoryHasFile(directory: string): Promise<boolean> {

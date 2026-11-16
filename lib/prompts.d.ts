@@ -23,6 +23,10 @@ export interface StagePromptInput {
     readonly previousStages: readonly StageRecord[];
     readonly interventions: readonly Intervention[];
     readonly extraNotes: readonly string[];
+    /** The 1-based exploration round that this attempt belongs to. */
+    readonly explorationRound?: number;
+    /** The language specification of the files under the paper workspace. */
+    readonly language: string;
 }
 /** Render the full prompt for one stage attempt. */
 export declare function renderStagePrompt(input: StagePromptInput): string;

@@ -12,6 +12,7 @@ import {
   DEFAULT_STAGE_TIME_LIMITS,
   FORWARD_STAGE_IDS,
   SPLIT_COMMAND,
+  SPLIT_DEADLINE_FACTORS,
   SPLIT_EVAL_DIRECTORY,
   STAGE_BY_ID,
   STAGE_IDS,
@@ -87,6 +88,13 @@ import { renderAppReadme, renderSubagentConfigMarkdown } from "./prompts.js";
 import { PaperLoopRunner, createRunState, readRunState, saveRunState } from "./runner.js";
 import { inspectArtifacts, runAudit } from "./audit.js";
 import { STAGE_TIME_LIMIT_SETTINGS } from "./timeLimits.js";
+import {
+  HELP_TOPIC_IDS,
+  buildHelpPrompt,
+  helpCacheFile,
+  renderHelpState,
+} from "./help.js";
+import { runPromptSubagent } from "./subagents.js";
 import type {
   AppDataInventory,
   AuditResult,
@@ -103,8 +111,11 @@ import type {
   ForwardResult,
   ForwardSessionResult,
   LossRecord,
+  PaperLoopConfig,
   PendingEvolution,
   PendingSelection,
+  RsiConfig,
+  TimeBudgetInfo,
   RunState,
   SettingsInfo,
   SessionRecord,
@@ -128,6 +139,7 @@ interface StoredInput {
   readonly topic: string;
   readonly repo: string;
   readonly workspace: string;
+  /** The language specification of the files under the paper workspace. */
   readonly language: string;
   readonly createdAt: string;
 }
@@ -156,7 +168,7 @@ export class PaperLoopService {
     this.readTimeLimits = readTimeLimits;
   }
 
-  /** Run the training split: stages 1 to 6, one loss, and one gradient. */
+  /** Run the training split: stages 1 to 7, one loss, and one gradient. */
   async forward(
     agent: Agent,
     options: ForwardOptions,
@@ -556,6 +568,9 @@ export class PaperLoopService {
     const exists = await pathExists(effectiveRoot);
     const initialized =
       exists && (await pathExists(path.join(effectiveRoot, "sessions")));
+    const rsi = (
+      await loadRsiConfig(buildLayout(effectiveRoot, effectiveRoot))
+    ).value;
     return {
       appDataRoot: toPromptPath(effectiveRoot),
       configuredRoot,
@@ -567,6 +582,7 @@ export class PaperLoopService {
       seedFiles: await seedFileCount(),
       stageTimeLimits,
       timeLimits,
+      budget: timeBudgetInfo(stageTimeLimits, rsi, DEFAULT_PAPERLOOP_CONFIG.maxRunMinutes),
     };
   }
 
@@ -647,6 +663,62 @@ export class PaperLoopService {
     };
   }
 
+  /**
+   * Return the detailed help page of one topic list.
+   *
+   * The plugin caches the page in `<app_data>/help/<key>.md`. A cached page is returned without a
+   * subagent. A new page comes from a subagent, so the content follows the facts of this machine.
+   *
+   * @param topics The accepted topic identifiers. An empty list means every topic.
+   * @param agent The chat agent that the subagent runs under.
+   * @param signal The cancellation signal of the command.
+   */
+  async helpTopics(
+    topics: readonly string[],
+    agent: Agent | undefined,
+    signal: AbortSignal,
+  ): Promise<string> {
+    const accepted = topics.length === 0 ? [...HELP_TOPIC_IDS] : [...topics];
+    const appData = this.configuredAppData();
+    const snapshot = await this.helpSnapshot();
+    const cacheFile = helpCacheFile(appData, accepted);
+    if (await pathExists(cacheFile)) {
+      const cached = (await readTextFile(cacheFile)).trim();
+      if (cached !== "") {
+        return `${cached}
+
+${renderHelpState(snapshot)}
+`;
+      }
+    }
+    if (agent === undefined) {
+      throw new PaperLoopError(
+        "SUBAGENT_UNAVAILABLE",
+        "The detailed help needs a chat agent, because a subagent writes the page.",
+      );
+    }
+    const text = (
+      await runPromptSubagent(
+        this.ctx,
+        agent,
+        "PaperLoop help writer",
+        buildHelpPrompt(accepted, snapshot),
+        HELP_WRITER_TIMEOUT_SECONDS,
+        signal,
+      )
+    ).trim();
+    if (text === "") {
+      throw new PaperLoopError("SUBAGENT_FAILED", "The help writer returned no text.");
+    }
+    await ensureDir(path.dirname(cacheFile));
+    await writeTextFile(cacheFile, `${text}
+`);
+    return `${text}
+
+${renderHelpState(snapshot)}
+`;
+  }
+
   /** Run one split on every paper and return the mean loss. */
   private async runSplit(
     agent: Agent,
@@ -716,6 +788,7 @@ export class PaperLoopService {
     reserved: ReadonlySet<string>,
   ): Promise<ForwardSessionResult> {
     const paperloop = (await loadPaperLoopConfig(layoutRoot)).value;
+    const language = (options.language ?? "").trim() || paperloop.language;
     let source: string;
     try {
       source = await this.requirePaper(paperInput, base);
@@ -740,7 +813,6 @@ export class PaperLoopService {
       await fs.copyFile(source, target);
     }
     const repo = await this.resolveRepository(options.repo ?? "", base);
-    const language = options.language ?? paperloop.language;
     const stored: StoredInput = {
       schemaVersion: STATE_SCHEMA_VERSION,
       sessionId,
@@ -754,14 +826,7 @@ export class PaperLoopService {
     };
     await writeJsonFile(layout.inputFile, stored);
 
-    const state = await createRunState(
-      layout,
-      target,
-      repo,
-      language,
-      topic,
-      paperFileName,
-    );
+    const state = await createRunState(layout, target, repo, topic, paperFileName, language);
     await saveRunState(layout, state);
     await this.writeSessionRecord(layout, state, `The ${split} pass started.`);
 
@@ -776,6 +841,7 @@ export class PaperLoopService {
         signal,
         force: options.force ?? false,
         timeLimitOverrides: this.readTimeLimits(),
+        deadlineMinutes: splitDeadlineMinutes(split, paperloop),
       });
       const stages = FORWARD_STAGE_IDS.map((id) => STAGE_BY_ID[id]);
       const result = await runner.run(stages);
@@ -845,8 +911,8 @@ export class PaperLoopService {
       split,
       configVersion: state.configVersion,
       loss: computation.loss,
-      scoredStages: computation.scoredStages,
-      unsupportedStages: computation.unsupportedStages,
+      scoredTasks: computation.scoredTasks,
+      unsupportedTasks: computation.unsupportedTasks,
       at: new Date().toISOString(),
     };
     await writeLossRecord(layout.evaluationDirectory, record);
@@ -1577,13 +1643,21 @@ export class PaperLoopService {
       layout.originalSource,
       layout.reproductionCode,
       layout.reproductionSource,
-      layout.reproductionOutput,
+      layout.reproductionInputs,
+      layout.reproductionOutputs,
       layout.reproductionDocs,
       layout.reproductionReport,
       layout.reproductionMedia,
+      layout.explorationCode,
+      layout.explorationSource,
+      layout.explorationInputs,
+      layout.explorationOutputs,
+      layout.explorationDocs,
+      layout.explorationDirections,
       layout.innovationCode,
       layout.innovationSource,
-      layout.innovationOutput,
+      layout.innovationInputs,
+      layout.innovationOutputs,
       layout.innovationDocs,
       layout.innovationReport,
       layout.innovationMedia,
@@ -1940,3 +2014,50 @@ export const APP_DATA_NAME = ".dsh-aiaa5032-paperloop";
  * directory with this name.
  */
 const PLACEHOLDER_SESSION_ID = "_session";
+
+/**
+ * Return the wall-clock budget of one split, in minutes.
+ *
+ * A forward pass uses `maxRunMinutes`. A validation pass and a test pass use the factor of
+ * `SPLIT_DEADLINE_FACTORS`, so they finish sooner than a forward pass by design.
+ */
+function splitDeadlineMinutes(split: Split, paperloop: PaperLoopConfig): number {
+    const factor = SPLIT_DEADLINE_FACTORS[split];
+    const minutes = paperloop.maxRunMinutes * factor;
+    return Math.max(1, Math.round(minutes * 10) / 10);
+}
+
+/**
+ * Return the wall-clock budget of the plugin, in seconds.
+ *
+ * The stage total covers stages 1 to 7, because stage 8 runs in a separate backward pass.
+ */
+function timeBudgetInfo(
+    limits: Readonly<Record<StageId, number>>,
+    rsi: RsiConfig,
+    maxRunMinutes: number,
+): TimeBudgetInfo {
+    const forwardStages = FORWARD_STAGE_IDS.map((id) => limits[id] ?? 0);
+    const stageTotalSeconds = roundSeconds(
+        forwardStages.reduce((sum, value) => sum + value, 0),
+    );
+    const explorationSeconds = roundSeconds(Math.max(0, rsi.explorationBudgetSeconds));
+    const forwardSeconds = roundSeconds(maxRunMinutes * 60);
+    const factor = SPLIT_DEADLINE_FACTORS;
+    return {
+        forwardSeconds,
+        stageTotalSeconds,
+        explorationSeconds,
+        validationSeconds: roundSeconds(forwardSeconds * factor.validation),
+        testSeconds: roundSeconds(forwardSeconds * factor.test),
+        withinForwardBudget: stageTotalSeconds + explorationSeconds <= forwardSeconds,
+    };
+}
+
+/** Round one duration in seconds to one decimal place. */
+function roundSeconds(seconds: number): number {
+    return Math.round(seconds * 10) / 10;
+}
+
+/** The time limit of one detailed help page, in seconds. */
+const HELP_WRITER_TIMEOUT_SECONDS = 180;

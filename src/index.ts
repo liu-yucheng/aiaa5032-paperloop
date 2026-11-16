@@ -38,11 +38,20 @@ import type {
 } from "./dsh.js";
 import type { AppDataInventory, FeedbackItem, Split } from "./types.js";
 import { PaperLoopError, isRecord } from "./errors.js";
-import { splitCommandArguments, splitFlags } from "./arguments.js";
+import {
+  extractLanguageSpecification,
+  extractTopicsArgument,
+  splitCommandArguments,
+  splitFlags,
+} from "./arguments.js";
 import {
   CLEAR_APPDATA_COMMAND_USAGE,
+  HELP_COMMAND_USAGE,
+  HELP_TOPIC_IDS,
   answerHelpQuestion,
+  normalizeHelpTopics,
   renderHelpIndex,
+  renderHelpTopicFallback,
 } from "./help.js";
 import { PaperLoopService } from "./service.js";
 import { registerSettingsBridge } from "./settingsBridge.js";
@@ -158,9 +167,9 @@ export function apply(ctx: PluginContext, config?: unknown): void {
         commands.register({
           name: HELP_COMMAND_NAME,
           description:
-            "Print the PaperLoop help manual. Pass a question or a topic identifier for one " +
-            "answer. The answer states the live app-data state and the next step.",
-          input: { hint: "[<question> ... | <topic_id>]" },
+            "Print the PaperLoop command list with the live app-data state. Add --topics to " +
+            "ask a subagent for a detailed page on those topics.",
+          input: { hint: "[--topics <topic>[,<topic>...]]" },
           handler: (invocation: CommandInvocation) =>
             handleHelp(service, ctx, invocation.rawInput, invocation),
         }),
@@ -256,14 +265,14 @@ async function handleSplit(
   invocation: CommandInvocation,
 ): Promise<CommandResult> {
   try {
-    const papers = [
-      ...splitCommandArguments(rawInput),
-      ...attachedHostPaths(ctx, invocation),
-    ];
+    const { language, words } = extractLanguageSpecification(
+      splitCommandArguments(rawInput),
+    );
+    const papers = [...words, ...attachedHostPaths(ctx, invocation)];
     if (papers.length === 0) {
       return { kind: "success", text: splitUsage(split) };
     }
-    const options = { papers };
+    const options = language === undefined ? { papers } : { papers, language };
     const startedAt = Date.now();
     const result =
       split === "train"
@@ -731,11 +740,40 @@ async function handleHelp(
     return { kind: "error", text: refused };
   }
   try {
-    const snapshot = await service.helpSnapshot();
-    return await titled(ctx, invocation, HELP_COMMAND_NAME, rawInput, {
-      kind: "success",
-      text: answerHelpQuestion(rawInput, snapshot),
-    });
+    const { topics, words } = extractTopicsArgument(splitCommandArguments(rawInput));
+    if (topics === undefined) {
+      const snapshot = await service.helpSnapshot();
+      return await titled(ctx, invocation, HELP_COMMAND_NAME, rawInput, {
+        kind: "success",
+        text: answerHelpQuestion(words.join(" "), snapshot),
+      });
+    }
+    const accepted = normalizeHelpTopics(topics);
+    if (accepted.topics.length === 0) {
+      return await titled(ctx, invocation, HELP_COMMAND_NAME, rawInput, {
+        kind: "error",
+        text:
+          `No accepted topic in "${topics}". The topics are: ${HELP_TOPIC_IDS.join(", ")}.`,
+      });
+    }
+    const signal = invocation?.signal ?? new AbortController().signal;
+    try {
+      const text = await service.helpTopics(accepted.topics, invocation?.agent, signal);
+      return await titled(ctx, invocation, HELP_COMMAND_NAME, rawInput, {
+        kind: "success",
+        text,
+      });
+    } catch (error) {
+      const snapshot = await service.helpSnapshot();
+      const note =
+        `The detailed page is unavailable: ${errorMessage(error)}
+` +
+        renderHelpTopicFallback(accepted.topics, snapshot);
+      return await titled(ctx, invocation, HELP_COMMAND_NAME, rawInput, {
+        kind: "success",
+        text: note,
+      });
+    }
   } catch (error) {
     return { kind: "error", text: errorMessage(error) };
   }

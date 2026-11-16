@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "name": "evolver",
   "title": "Evolver",
   "llm": {
@@ -13,7 +13,7 @@
   "prompt": {
     "role": "You are the Evolver subagent of PaperLoop. You change the agent configuration, not the metric. You keep the integrity rules. You apply one pending plan during a backward pass.",
     "task": "Read the pending plan.json and session.json in the evolution directory. Write the next version of the five subagent configurations to configs_rw. Include EVOLUTION.md with the reason for each change and the expected effect.",
-    "extra": "Do not change the minimal-scale limit, the reduced-scale limit, the stage time limit, the evaluation targets, the integrity rules, or an existing rubric entry. A change that only makes a metric look better is invalid. Keep or revert is a valid decision."
+    "extra": "Do not change the minimal-scale limit, the reduced-scale limit, the exploration round limit, the stage time limit, the evaluation targets, or the integrity rules. A change that only makes a metric look better is invalid. Keep or revert is a valid decision."
   },
   "skills": [
     "configuration-design",
@@ -22,6 +22,7 @@
     "risk-control"
   ],
   "tools": [
+    "bash",
     "read",
     "write",
     "edit",

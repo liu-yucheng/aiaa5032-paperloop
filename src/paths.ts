@@ -6,7 +6,18 @@
 import os from "node:os";
 import path from "node:path";
 
-import { DEFAULT_APP_DATA_DIRECTORY, SPLIT_EVAL_DIRECTORY } from "./constants.js";
+import {
+  DECISION_FILE_NAME,
+  DEFAULT_APP_DATA_DIRECTORY,
+  DIRECTIONS_FILE_NAME,
+  INSTRUCTIONS_DIRECTORY_NAME,
+  MEDIA_INDEX_FILE_NAME,
+  MAIN_SCRIPT_FILE_NAME,
+  MINIMAL_RUN_FILE_NAME,
+  PYPROJECT_FILE_NAME,
+  RUNTIME_NOTES_FILE_NAME,
+  SPLIT_EVAL_DIRECTORY,
+} from "./constants.js";
 import { PaperLoopError } from "./errors.js";
 import type { Split } from "./types.js";
 
@@ -42,20 +53,50 @@ export interface PaperLoopLayout {
   readonly originalPaper: string;
   readonly originalCode: string;
   readonly originalSource: string;
+  /** The dependency manifest of the debugged original code. */
+  readonly originalManifest: string;
+  /** The entry script of the debugged original code. */
+  readonly originalMainScript: string;
+  /** The machine-readable record of the minimal-scale run of the original code. */
+  readonly originalMinimalRun: string;
+  /** The notes of the Runtime stage. */
+  readonly originalNotes: string;
   readonly reproductionCode: string;
   readonly reproductionSource: string;
-  readonly reproductionOutput: string;
+  /** The input data of the reproduction task. */
+  readonly reproductionInputs: string;
+  /** The run output of the reproduction task. */
+  readonly reproductionOutputs: string;
   /** The documentation website of the refactored reproduction code. */
   readonly reproductionDocs: string;
   readonly reproductionReport: string;
   readonly reproductionMedia: string;
+  /** The index of the media files of the reproduction report. */
+  readonly reproductionMediaIndex: string;
+  readonly explorationCode: string;
+  readonly explorationSource: string;
+  readonly explorationInputs: string;
+  readonly explorationOutputs: string;
+  /** The documentation website of the exploration code. */
+  readonly explorationDocs: string;
+  /** The direction files of the exploration loop. */
+  readonly explorationDirections: string;
+  /** The decision file of the exploration loop. */
+  readonly explorationDecision: string;
+  /** The next-round directions file of the exploration loop. */
+  readonly explorationDirectionsFile: string;
+  /** The code instructions that the Researcher writes for the Coder. */
+  readonly explorationInstructions: string;
   readonly innovationCode: string;
   readonly innovationSource: string;
-  readonly innovationOutput: string;
+  readonly innovationInputs: string;
+  readonly innovationOutputs: string;
   /** The documentation website of the refactored innovation code. */
   readonly innovationDocs: string;
   readonly innovationReport: string;
   readonly innovationMedia: string;
+  /** The index of the media files of the innovation report. */
+  readonly innovationMediaIndex: string;
   readonly appReadme: string;
 }
 
@@ -170,18 +211,35 @@ export function buildLayout(
     originalPaper: path.join(workspace, "original", "paper"),
     originalCode: path.join(workspace, "original", "code"),
     originalSource: path.join(workspace, "original", "code", "source"),
+    originalManifest: path.join(workspace, "original", "code", PYPROJECT_FILE_NAME),
+    originalMainScript: path.join(workspace, "original", "code", MAIN_SCRIPT_FILE_NAME),
+    originalMinimalRun: path.join(workspace, "original", "code", MINIMAL_RUN_FILE_NAME),
+    originalNotes: path.join(workspace, "original", "code", RUNTIME_NOTES_FILE_NAME),
     reproductionCode: path.join(workspace, "reproduction", "code"),
     reproductionSource: path.join(workspace, "reproduction", "code", "source"),
-    reproductionOutput: path.join(workspace, "reproduction", "code", "output"),
+    reproductionInputs: path.join(workspace, "reproduction", "code", "inputs"),
+    reproductionOutputs: path.join(workspace, "reproduction", "code", "outputs"),
     reproductionDocs: path.join(workspace, "reproduction", "code", "docs"),
     reproductionReport: path.join(workspace, "reproduction", "report"),
     reproductionMedia: path.join(workspace, "reproduction", "report", "media"),
+    reproductionMediaIndex: path.join(workspace, "reproduction", "report", "media", MEDIA_INDEX_FILE_NAME),
+    explorationCode: path.join(workspace, "exploration", "code"),
+    explorationSource: path.join(workspace, "exploration", "code", "source"),
+    explorationInputs: path.join(workspace, "exploration", "code", "inputs"),
+    explorationOutputs: path.join(workspace, "exploration", "code", "outputs"),
+    explorationDocs: path.join(workspace, "exploration", "code", "docs"),
+    explorationDirections: path.join(workspace, "exploration", "directions"),
+    explorationDecision: path.join(workspace, "exploration", "directions", DECISION_FILE_NAME),
+    explorationDirectionsFile: path.join(workspace, "exploration", "directions", DIRECTIONS_FILE_NAME),
+    explorationInstructions: path.join(workspace, "exploration", INSTRUCTIONS_DIRECTORY_NAME),
     innovationCode: path.join(workspace, "innovation", "code"),
     innovationSource: path.join(workspace, "innovation", "code", "source"),
-    innovationOutput: path.join(workspace, "innovation", "code", "output"),
+    innovationInputs: path.join(workspace, "innovation", "code", "inputs"),
+    innovationOutputs: path.join(workspace, "innovation", "code", "outputs"),
     innovationDocs: path.join(workspace, "innovation", "code", "docs"),
     innovationReport: path.join(workspace, "innovation", "report"),
     innovationMedia: path.join(workspace, "innovation", "report", "media"),
+    innovationMediaIndex: path.join(workspace, "innovation", "report", "media", MEDIA_INDEX_FILE_NAME),
     appReadme: path.join(appData, "README.md"),
   };
 }

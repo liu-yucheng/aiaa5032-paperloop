@@ -1,33 +1,54 @@
-/**
- * The help manual of the PaperLoop plugin.
- *
- * The manual is deterministic. The catalog below holds the guidance, and a keyword score
- * selects the topics that match a question. The live app-data state comes from the service,
- * so an answer always states the next step for this machine.
- */
-import type { HelpSnapshot, HelpTopic } from "./types.js";
-/** The manual topics in display order. */
-export declare const HELP_TOPICS: readonly HelpTopic[];
-/** The topic that `/paperloop_help` prints when the input names no topic. */
-export declare const HELP_INDEX_TOPIC_ID = "start";
-/** Return the topic with this identifier, or undefined when no topic has it. */
-export declare function findHelpTopic(id: string): HelpTopic | undefined;
-/** Return the state lines that an answer appends. */
+import type { HelpSnapshot } from "./types.js";
+/** One command line of the compact page. */
+export interface HelpCommandLine {
+    readonly command: string;
+    readonly usage: string;
+    readonly note: string;
+}
+/** The commands of the compact page, in display order. */
+export declare const HELP_COMMANDS: readonly HelpCommandLine[];
+/** The tool names that have no command. */
+export declare const HELP_TOOL_ONLY_NAMES: readonly string[];
+/** One topic that `--topics` accepts. */
+export interface HelpTopicSpec {
+    readonly id: string;
+    readonly summary: string;
+}
+/** The detailed topics in display order. */
+export declare const HELP_TOPICS: readonly HelpTopicSpec[];
+/** The topic identifiers that `--topics` accepts. */
+export declare const HELP_TOPIC_IDS: readonly string[];
+/** The compact page topic line. */
+export declare const HELP_TOPICS_LINE: string;
+/** The usage line of the help command. */
+export declare const HELP_COMMAND_USAGE: string;
+/** The usage line of the factory-reset command. */
+export declare const CLEAR_APPDATA_COMMAND_USAGE = "Usage: `/paperloop_clear_appdata [--yes]`. No option prints what a reset would delete.";
+/** Return the topic specification with this identifier. */
+export declare function findHelpTopic(id: string): HelpTopicSpec | undefined;
+/** Split one `--topics` value into accepted identifiers. */
+export declare function normalizeHelpTopics(raw: string): {
+    topics: string[];
+    unknown: string[];
+};
+/** Return the cache key of one detailed page. */
+export declare function helpCacheKey(topics: readonly string[]): string;
+/** Return the cache file of one detailed page. */
+export declare function helpCacheFile(appData: string, topics: readonly string[]): string;
+/** Return the live state lines of the page. */
 export declare function renderHelpState(snapshot: HelpSnapshot): string;
-/** Render the topic list with the live state. */
+/** Render the compact page. */
 export declare function renderHelpIndex(snapshot: HelpSnapshot, note?: string): string;
-/** Render one topic with its body and its related topics. */
-export declare function renderHelpTopic(topic: HelpTopic, snapshot: HelpSnapshot): string;
-/** Return the topics that match the question, best first. */
-export declare function rankHelpTopics(question: string): HelpTopic[];
 /**
  * Answer one help command input.
  *
- * The input holds optional question words. No word, `?`, or `help` prints the topic list.
- * A question word that matches no topic prints the topic list with a short note.
+ * An input without `--topics` prints the compact page. A topic word that is not a `--topics`
+ * value prints the compact page with a note, because the detailed text comes from a subagent.
  */
 export declare function answerHelpQuestion(rawInput: string, snapshot: HelpSnapshot): string;
-/** The short usage line of the help command. */
-export declare const HELP_COMMAND_USAGE = "Usage: `/paperloop_help [<question> ... | <topic_id>]`. No argument prints every topic.";
-/** The short usage line of the factory-reset command. */
-export declare const CLEAR_APPDATA_COMMAND_USAGE = "Usage: `/paperloop_clear_appdata [--yes]`. No option prints what a reset would delete.";
+/** Render the static page of one topic, when no subagent is available. */
+export declare function renderHelpTopicFallback(topics: readonly string[], snapshot: HelpSnapshot): string;
+/** Return the facts that a detailed page must use. */
+export declare function helpFacts(snapshot: HelpSnapshot): string;
+/** Build the prompt of one detailed page. */
+export declare function buildHelpPrompt(topics: readonly string[], snapshot: HelpSnapshot): string;
