@@ -15,7 +15,23 @@ through isolated subagents. A backward pass runs the seventh stage.
   `/paperloop_clear_appdata --yes` restores the packaged seed.
 - **Tools**: `paperloop_forward`, `paperloop_validate`, `paperloop_test`,
   `paperloop_backward`, `paperloop_feedback`, `paperloop_status`,
-  `paperloop_audit`, and `paperloop_config`.
+  `paperloop_audit`, `paperloop_config`, `paperloop_help`, and
+  `paperloop_clear_appdata`. The plugin registers ten tools and eight commands.
+- **Chat interface**: one `/paperloop...` line runs in every chat session,
+  including a new empty session. The plugin registers its own `/` input source,
+  so the line does not depend on the Harness command catalogue. The plugin
+  removes one leading `@` from each argument. `/paperloop`,
+  `/paperloop_forward`, `/paperloop_validate`, and `/paperloop_test` also accept
+  an attached paper PDF. Ordinary chat text runs through the matching tool.
+- **Command row**: one command writes one row in the transcript. The row carries
+  the state, the elapsed time, the loss, one row for each session with the
+  workspace path, and the app data path. The first command of a session that has
+  no turn starts the first turn, and it writes the session title once.
+- **PaperLoop view**: one `PaperLoop` tab sits next to Chat, Trajectory, and Git
+  Graph. It reads the read-only route
+  `GET /api/dsh-aiaa5032-paperloop-settings/state` and shows the parameters
+  version, the loss of each split, the checkpoint table, the rubric heatmap, and
+  the sessions with the artifact paths.
 - **Training loop**: `configs_rw/` holds the parameters, one paper is one data
   item, and the evaluator is the loss function. A loss is the mean of
   `1 - score / 5` over the five scored stages. The evolver writes the gradient.

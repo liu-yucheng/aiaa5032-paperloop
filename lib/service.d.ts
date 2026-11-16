@@ -39,6 +39,8 @@ export declare class PaperLoopService {
     audit(agent: Agent, appDataInput: string, sessionId?: string): Promise<AuditResult>;
     /** Read, validate, list, or write a configuration. */
     config(agent: Agent, action: string, appDataInput: string, subagentInput: string, valueJson: string): Promise<ConfigResult>;
+    /** Return the effective app-data directory as one host path. The browser panels read it. */
+    appDataRootPath(): string;
     /** Return the app-data roots and the stage time limits for the settings page. */
     settingsInfo(): Promise<SettingsInfo>;
     /** Create the app-data directory from the seed when it is absent or empty. */
