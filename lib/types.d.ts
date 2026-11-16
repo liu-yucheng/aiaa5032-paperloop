@@ -2,7 +2,7 @@
 import type { TokenUsage } from "./dsh.js";
 import type { PaperLoopLayout } from "./paths.js";
 /** One stage of the PaperLoop workflow. */
-export type StageId = "runtime_setup" | "reproduction_code" | "reproduction_report" | "innovation_code" | "innovation_report" | "self_eval" | "self_evolve";
+export type StageId = "runtime_setup" | "reproduction_code" | "reproduction_report" | "exploration_code" | "innovation_code" | "innovation_report" | "self_eval" | "self_evolve";
 /** One subagent that owns a stage. */
 export type SubagentName = "runtime" | "coder" | "researcher" | "evaluator" | "evolver";
 /** The experiment scale that a main script supports. */
@@ -31,8 +31,20 @@ export interface StageDefinition {
     readonly timeLimitSeconds: number;
     readonly summary: string;
 }
-/** A language for a report. */
-export type ReportLanguage = "en" | "zh";
+/** One task of the course project. A task owns one or more stages. */
+export interface TaskDefinition {
+    readonly number: number;
+    readonly title: string;
+    readonly stages: readonly StageId[];
+}
+/** The decision that the reproduction report records for the exploration loop. */
+export interface ExplorationDecision {
+    readonly schemaVersion: number;
+    readonly round: number;
+    readonly exploreMore: boolean;
+    readonly selectedDirection: string;
+    readonly reason: string;
+}
 /** The model settings of one subagent. */
 export interface LlmConfig {
     readonly provider: string;
@@ -67,7 +79,6 @@ export interface EvaluationConfig {
     readonly reportCompileRateTarget: number;
     readonly mediaValidityRateTarget: number;
     readonly outputParityTargetPercent: number;
-    readonly rubricAgreementTarget: number;
 }
 /** The read-only research and self-improvement configuration. */
 export interface RsiConfig {
@@ -75,9 +86,13 @@ export interface RsiConfig {
     readonly self_evaluation_enabled: boolean;
     readonly self_evolution_enabled: boolean;
     readonly maxRetries: number;
+    /** The number of exploration rounds that a session may run. The maximum is 3. */
+    readonly maxExplorationRounds: number;
+    /** The shared time budget of every exploration round in seconds. */
+    readonly explorationBudgetSeconds: number;
     /** The time budget of one minimal-scale run. The maximum is 30 seconds. */
     readonly minimalScaleSeconds: number;
-    /** The time budget of one reduced-scale run. The maximum is 300 seconds. */
+    /** The time budget of one reduced-scale run. The maximum is 120 seconds. */
     readonly reducedScaleSeconds: number;
     /** The time budget of a full-scale run. Zero means no limit. */
     readonly fullScaleSeconds: number;
@@ -95,14 +110,18 @@ export interface ReportConfig {
 export interface AuditConfig {
     readonly runTypst: boolean;
     readonly runMediaScripts: boolean;
+    /** The maximum image width in pixels. */
     readonly maxMediaPixels: number;
+    /** The maximum image height in pixels. */
+    readonly maxMediaHeight: number;
 }
 /** The read-only runtime configuration of the plugin. */
 export interface PaperLoopConfig {
     readonly schemaVersion: number;
-    readonly language: ReportLanguage;
     readonly agentProvider: string;
     readonly maxRunMinutes: number;
+    /** The default language specification of the files under the paper workspace. */
+    readonly language: string;
     readonly audit: AuditConfig;
     readonly report: ReportConfig;
 }
@@ -197,7 +216,7 @@ export interface RunState {
     readonly paperFileName: string;
     readonly repo: string;
     readonly topic: string;
-    readonly language: ReportLanguage;
+    readonly language: string;
     configVersion: number;
     evaluationDirectory: string;
     evolutionDirectory: string;
@@ -259,8 +278,8 @@ export interface LossRecord {
     /** The mean stage loss. Zero is perfect and one is the worst result. */
     readonly loss: number;
     /** The number of the five scored stages that carry a score. */
-    readonly scoredStages: number;
-    readonly unsupportedStages: readonly string[];
+    readonly scoredTasks: number;
+    readonly unsupportedTasks: readonly number[];
     readonly at: string;
 }
 /** One immutable version of the parameters in `configs_rw`. */
@@ -354,7 +373,7 @@ export interface ForwardOptions {
     readonly appData?: string;
     readonly papers: readonly string[];
     readonly repo?: string;
-    readonly language?: ReportLanguage;
+    readonly language?: string;
     readonly force?: boolean;
 }
 /** The result of one paper inside a forward pass. */
@@ -501,6 +520,22 @@ export interface SettingsInfo {
     readonly seedFiles: number;
     readonly stageTimeLimits: Readonly<Record<StageId, number>>;
     readonly timeLimits: readonly TimeLimitInfo[];
+    readonly budget: TimeBudgetInfo;
+}
+/** The wall-clock budget of the plugin, in seconds. */
+export interface TimeBudgetInfo {
+    /** The wall-clock budget of a forward pass. */
+    readonly forwardSeconds: number;
+    /** The sum of the effective stage time limits of stages 1 to 7. */
+    readonly stageTotalSeconds: number;
+    /** The shared budget of the exploration rounds. */
+    readonly explorationSeconds: number;
+    /** The wall-clock budget of a validation pass. */
+    readonly validationSeconds: number;
+    /** The wall-clock budget of a test pass. */
+    readonly testSeconds: number;
+    /** True when the stage limits and the exploration budget fit the forward budget. */
+    readonly withinForwardBudget: boolean;
 }
 /** The prompt input of one stage. */
 export interface StagePromptInput {
@@ -518,8 +553,8 @@ export interface StagePromptInput {
 export interface ForwardRequest {
     readonly papers: readonly string[];
     readonly repo?: string;
-    readonly language?: ReportLanguage;
     readonly appData?: string;
+    readonly language?: string;
     readonly force?: boolean;
 }
 /** The input of a backward pass that a service method receives. */
@@ -528,15 +563,6 @@ export interface BackwardRequest {
     readonly all?: boolean;
     readonly appData?: string;
     readonly force?: boolean;
-}
-/** One topic of the PaperLoop help manual. */
-export interface HelpTopic {
-    readonly id: string;
-    readonly title: string;
-    readonly question: string;
-    readonly keywords: readonly string[];
-    readonly related: readonly string[];
-    readonly lines: readonly string[];
 }
 /** The live app-data facts that the help manual reports to the user. */
 export interface HelpSnapshot {

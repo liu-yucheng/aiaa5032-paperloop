@@ -66,7 +66,7 @@ await fs.writeFile(
     "or empty. The plugin never edits this directory.",
     "",
     "- `configs_ro/v0/rsi.json` holds the policy, time limits, and evaluation targets.",
-    "- `configs_ro/v0/paperloop.json` holds the language, provider, audit, and report settings.",
+    "- `configs_ro/v0/paperloop.json` holds the provider, audit, and report settings.",
     "- `configs_rw/v0/<subagent>/` holds the first read-write revision of each subagent.",
     "- `configs_rw/v0/CHECKPOINT.json` records the seed parameters and their losses.",
     "",

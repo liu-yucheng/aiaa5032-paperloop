@@ -32,6 +32,7 @@ export const STAGE_TIME_LIMIT_SETTING_KEYS: Readonly<Record<StageId, string>> = 
   runtime_setup: "stageRuntimeSetupSeconds",
   reproduction_code: "stageReproductionCodeSeconds",
   reproduction_report: "stageReproductionReportSeconds",
+  exploration_code: "stageExplorationCodeSeconds",
   innovation_code: "stageInnovationCodeSeconds",
   innovation_report: "stageInnovationReportSeconds",
   self_eval: "stageSelfEvaluationSeconds",

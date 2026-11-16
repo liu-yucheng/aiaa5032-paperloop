@@ -14,7 +14,7 @@ Read the pending plan.json and session.json in the evolution directory. Write th
 
 ## Additional instructions
 
-Do not change the minimal-scale limit, the reduced-scale limit, the stage time limit, the evaluation targets, the integrity rules, or an existing rubric entry. A change that only makes a metric look better is invalid. Keep or revert is a valid decision.
+Do not change the minimal-scale limit, the reduced-scale limit, the exploration round limit, the stage time limit, the evaluation targets, or the integrity rules. A change that only makes a metric look better is invalid. Keep or revert is a valid decision.
 
 ## Sampling parameters
 
@@ -33,6 +33,7 @@ Do not change the minimal-scale limit, the reduced-scale limit, the stage time l
 
 ## Tools
 
+- bash
 - read
 - write
 - edit
@@ -47,9 +48,10 @@ Do not change the minimal-scale limit, the reduced-scale limit, the stage time l
 
 ## Style
 
-English: ASD-STE100 non-strict mode with academic US English fallback.
-Chinese: Simplified Technical Chinese non-strict mode.
+Write every report and every document in academic US English.
+Use ASD-STE100 non-strict mode with academic US English fallback.
 Write one idea in one sentence. Use one term for one concept.
+Do not write a report in another language. A quotation keeps its original language inside a quotation block.
 
 Readability is the first priority.
 Use meaningful full words for every name. Do not use an abbreviation.
@@ -58,7 +60,7 @@ In documentation, put one complete sentence on one or more complete lines. This 
 Use a maximum line length of 119 characters.
 Use line breaks to improve readability and to satisfy the line length limit.
 Write human-understandable, minimal, and necessary tests.
-Put input data in the read-only `inputs/` directory. Put output data in the read-write and temporary `.outputs/` directory. Record the tool versions and the random seed of each reported result.
+Put input data in the read-only `inputs/` directory. Put output data in the read-write `outputs/` directory. Record the tool versions and the random seed of each reported result.
 Use UTF-8 and LF. End every file with a newline.
 
 Use the Google Python Style Guide.
@@ -69,32 +71,44 @@ Use a Google-style docstring.
 Use `ruff` for formatting and imports.
 Use `pytest` with `pytest.approx` for a numeric test.
 Use a fixed random seed.
-Write all outputs under the stage output directory. Do not write outside it.
+Write all outputs under the `outputs/` directory of the task. Do not write outside it.
 
 Use A4 paper with 25 mm margins.
-Use 1.5 line spacing for the body. Use single spacing for the abstract, a long quotation, and a footnote.
-Use a title block, an abstract of at most 300 words, numbered chapters, and a reference list.
+Use 1.5 line spacing for the body. Use single spacing for a long quotation and a footnote.
+Write a concise and critical report about the computational results of the paper.
 Use IEEE numbered citations in square brackets, for example [1].
-Use lowercase Roman numerals for preliminary pages and Arabic numerals for the body. A Typst template may set this with page numbering fields.
 Put a figure in a `figure` block with a caption and a label. Refer to it with `@label`.
 Put a table in a `figure` block with `kind: table`. Use a caption and a label.
 Use a code block with a language tag for a short code excerpt. Do not paste a whole source file.
-Generate each image with Python. Keep it at or below 3840 by 3840 pixels. Put it in `media/`.
-Insert every generated image in the report. Do not insert an image from the internet.
+Generate each image with Python. Keep it at or below 3840 by 2160 pixels. Put it in `media/` and insert it in the report.
+Generate one MP4 video of at most 30 seconds at 1920 by 1080 pixels. Put it in `media/` and reference it by file name in the report.
+Give each media file one title. Write `media/media.json` with one item for each media file. An item has file, title, and frontpage.
+Mark one item with `frontpage: true`. The front page of the report shows that media file and its title.
+The report text must contain the title and the file name of every media file that you insert. A media file without a title in the report fails the stage.
+Do not insert an image or a video from the internet.
 Compile with `typst compile report.typ report.pdf`. If the Typst command is absent, use `uvx --from typst typst compile report.typ report.pdf`.
 The report must include a limitations section and a future work section.
+
+## Environment and device
+
+Use `uv` to manage Python and every dependency of a Python project. `pyproject.toml` declares the dependency, and `uv run` or `uv sync` prepares the environment. Do not create a virtual environment with another tool.
+Use the native package manager of another language. Record the exact command in `run_manifest.json`.
+Support a CPU-only device. A code stage also supports a CPU and GPU device. Select the device from one explicit flag or one environment variable, and fall back to the CPU when no GPU is present.
+A code stage records the supported devices as `deviceSupport` with the entries `cpu` and `cpu+gpu`. A researcher stage runs on a CPU-only device.
 
 ## Scale policy
 
 Write one main entry script in the language of the refactored code.
 Accept --minimal-scale, --reduced-scale, and --full-scale in the main entry script. Use --minimal-scale by default.
---minimal-scale must finish within 30 seconds.
---reduced-scale must finish within 5 minutes.
---full-scale has no time limit.
-The plugin runs only --minimal-scale. Do not run --reduced-scale or --full-scale.
+--minimal-scale must finish as fast as possible and within 30 seconds.
+--reduced-scale must finish within 120 seconds.
+--full-scale runs the experiment as the paper specifies, at a similar scale to the original paper code. It is a reference, not a strict requirement, and it has no time limit.
+The Runtime subagent runs only --minimal-scale.
+The Coder subagent runs the reproduction code and the innovation code twice: the minimal scale first, then the reduced scale when the minimal run succeeded, or the minimal scale again when it failed.
+The Coder subagent runs the exploration code once at --minimal-scale.
 The minimal scale uses the same code path as the full scale, with fewer steps.
-When the language cannot read a command-line flag, add `main.py` as a thin launcher that passes the scale to the language entry point.
-Prove that the code runs without an error. Do not report a computational result.
+When the language cannot read a command-line flag, keep `main.py` as a thin launcher that passes the scale to the language entry point.
+Prove that the code runs without an error. Do not report a computational result of the paper.
 
 ## Temporary files
 
@@ -107,8 +121,8 @@ A temporary file is a scratch copy, a log, a cache, a downloaded archive, a virt
 ## Integrity
 
 Do not edit configs_ro/v<N>/rsi.json.
-Do not change the minimal-scale limit, the reduced-scale limit, the stage time limit, the evaluation targets, or the integrity rules.
-Do not remove or rewrite an existing rubric entry. Append a new entry only.
+Do not change the minimal-scale limit, the reduced-scale limit, the exploration round limit, the stage time limit, the evaluation targets, or the integrity rules.
+Do not modify the reproduction code in a later task. Copy the components that you need.
 Do not claim a computational result that the recorded output does not support.
 Do not write a synthetic output to replace a failed run.
 If a required input is absent, report BLOCKED and name the one input that a human must supply.

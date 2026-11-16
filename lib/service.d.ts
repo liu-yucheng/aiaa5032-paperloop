@@ -5,7 +5,7 @@ export declare class PaperLoopService {
     private readonly readConfiguredRoot;
     private readonly readTimeLimits;
     constructor(ctx: PluginContext, readConfiguredRoot?: () => string, readTimeLimits?: () => Partial<Record<StageId, number>>);
-    /** Run the training split: stages 1 to 6, one loss, and one gradient. */
+    /** Run the training split: stages 1 to 7, one loss, and one gradient. */
     forward(agent: Agent, options: ForwardOptions, signal: AbortSignal): Promise<ForwardResult>;
     /**
      * Run the validation split and keep or roll back the parameters.
@@ -55,6 +55,17 @@ export declare class PaperLoopService {
     factoryResetAppData(): Promise<AppDataInventory>;
     /** Return the live facts that the help manual reports. */
     helpSnapshot(): Promise<HelpSnapshot>;
+    /**
+     * Return the detailed help page of one topic list.
+     *
+     * The plugin caches the page in `<app_data>/help/<key>.md`. A cached page is returned without a
+     * subagent. A new page comes from a subagent, so the content follows the facts of this machine.
+     *
+     * @param topics The accepted topic identifiers. An empty list means every topic.
+     * @param agent The chat agent that the subagent runs under.
+     * @param signal The cancellation signal of the command.
+     */
+    helpTopics(topics: readonly string[], agent: Agent | undefined, signal: AbortSignal): Promise<string>;
     /** Run one split on every paper and return the mean loss. */
     private runSplit;
     /**

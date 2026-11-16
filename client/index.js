@@ -733,6 +733,24 @@ window.__ModuleLoader__.load({
               "enter 0, to use the value in configs_ro/v<N>/rsi.json. A float value is " +
               "accepted.",
           ),
+          h(
+            "p",
+            { className: value.budget && !value.budget.withinForwardBudget ? "dshpl-error" : "dshpl-note" },
+            value.budget
+              ? `Forward budget: ${value.budget.forwardSeconds} s. Stages 1 to 7: ` +
+                `${value.budget.stageTotalSeconds} s. Exploration rounds: ` +
+                `${value.budget.explorationSeconds} s. Validation pass: ` +
+                `${value.budget.validationSeconds} s. Test pass: ${value.budget.testSeconds} s.`
+              : "",
+          ),
+          h(
+            "p",
+            { className: "dshpl-note" },
+            value.budget && value.budget.withinForwardBudget
+              ? "The stage limits and the exploration budget fit the forward budget."
+              : "The stage limits and the exploration budget exceed the forward budget. " +
+                "Lower one limit or raise maxRunMinutes in the read-only configuration.",
+          ),
           ...(value.timeLimits || []).map((item) =>
             h(
               "div",
@@ -871,19 +889,19 @@ window.__ModuleLoader__.load({
       },
       {
         name: "paperloop_forward",
-        description: "Training split: stages 1 to 6, one loss, one gradient.",
+        description: "Training split: stages 1 to 7, one loss, one gradient.",
         hint: "<paper.pdf ...>",
         attachments: true,
       },
       {
         name: "paperloop_validate",
-        description: "Validation split: stages 1 to 6, then keep or roll back the parameters.",
+        description: "Validation split: stages 1 to 7, then keep or roll back the parameters.",
         hint: "<paper.pdf ...>",
         attachments: true,
       },
       {
         name: "paperloop_test",
-        description: "Test split: stages 1 to 6, then report whether the test loss improved.",
+        description: "Test split: stages 1 to 7, then report whether the test loss improved.",
         hint: "<paper.pdf ...>",
         attachments: true,
       },
@@ -1376,7 +1394,6 @@ window.__ModuleLoader__.load({
       "output_parity_percent",
       "report_compile_rate",
       "media_validity_rate",
-      "rubric_agreement",
     ];
     const METRIC_LABELS = {
       task_completion_rate: "TCR",
@@ -1385,7 +1402,6 @@ window.__ModuleLoader__.load({
       output_parity_percent: "parity",
       report_compile_rate: "compile",
       media_validity_rate: "media",
-      rubric_agreement: "rubric",
     };
 
     const STATE = { value: null, error: "", busy: false, timer: null };
@@ -1578,7 +1594,7 @@ window.__ModuleLoader__.load({
       );
     }
 
-    /** Draw the rubric heatmap: one row for each metric, one column for each scorecard. */
+    /** Draw the metric heatmap: one row for each metric, one column for each scorecard. */
     function Heatmap(props) {
       const scorecards = (props.scorecards || []).slice(-6);
       if (scorecards.length === 0) {
