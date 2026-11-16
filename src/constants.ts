@@ -16,7 +16,7 @@ import type {
 } from "./types.js";
 
 export const PLUGIN_NAME = "dsh-aiaa5032-paperloop";
-export const PLUGIN_VERSION = "0.9.2";
+export const PLUGIN_VERSION = "0.10.0";
 
 export const CONFIG_SCHEMA_VERSION = 2;
 export const STATE_SCHEMA_VERSION = 2;
@@ -827,6 +827,18 @@ export const CORE_PROMPT = [
     "seed. No option prints what a reset would delete and changes nothing.",
   "- `/paperloop` alone prints the syntax. A pass without a paper file asks for the " +
     "files and changes nothing.",
+  "",
+  "Chat interface:",
+  "- A `/paperloop...` line runs as a slash command. The host shows the result as one " +
+    "command row in the transcript.",
+  "- Use the matching tool when a command line arrives as ordinary chat text, and when the " +
+    "host does not accept the slash command. The commands are `paperloop_forward`, " +
+    "`paperloop_validate`, `paperloop_test`, `paperloop_backward`, `paperloop_feedback`, " +
+    "`paperloop_help`, and `paperloop_clear_appdata`. The tools `paperloop_status`, " +
+    "`paperloop_audit`, and `paperloop_config` have no command.",
+  "- Remove one leading `@` from a path. The composer writes a file reference as `@<path>`, " +
+    "and the path contains no marker.",
+  "- Report the result of the action. Do not ask the human to retype the command.",
   "",
   "The current DSH workspace directory is the PaperLoop workspace. Each paper pass gets " +
     "a sub-workspace at `<workspace>/<timestamp>_<paper_stem>_<rerun_count>/`. The plugin " +

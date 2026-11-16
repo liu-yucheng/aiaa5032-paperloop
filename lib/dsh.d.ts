@@ -62,11 +62,41 @@ export interface AgentSessionEvent {
 /** The part of a child session that the plugin reads. */
 export interface AgentSession {
     readonly events: readonly AgentSessionEvent[];
+    /**
+     * Append one event to the session log, when the host exposes the log.
+     *
+     * The third argument carries the surface intent. A surface event is model-visible, so this
+     * member exists only for the short command notice that the client cannot render itself.
+     */
+    append?(type: string, data: Record<string, unknown>, options?: {
+        readonly surfaceOp?: "append";
+    }): unknown;
+    /**
+     * Read the committed events of the session log, when the host exposes the log.
+     *
+     * The plugin reads them to find the protected system head of the surface. A surface
+     * event before that head makes the stored log unreadable.
+     */
+    snapshotEvents?(): readonly AgentSessionEvent[];
 }
 export interface Agent {
     readonly id: string;
     /** The live session of this agent, when the host exposes it. */
     readonly session?: AgentSession;
+}
+/** The part of one session title snapshot that the plugin reads. */
+export interface SessionTitleSnapshot {
+    readonly title: string;
+}
+/**
+ * The part of the `sessionTitle` host service that the plugin reads.
+ *
+ * The host derives a title from a human prompt only. A session that holds command results only
+ * never receives a human prompt, so the plugin names such a session itself.
+ */
+export interface SessionTitleService {
+    get(session: AgentSession): SessionTitleSnapshot | undefined;
+    rename(session: AgentSession, title: string): SessionTitleSnapshot;
 }
 export interface FileLocation {
     readonly path: string;
@@ -208,9 +238,26 @@ export interface SystemPromptService {
 export interface WorkingDirectoryService {
     ensure(agent: Agent, signal?: AbortSignal): Promise<string>;
 }
+/**
+ * Identity of one admitted attachment.
+ *
+ * The host owns the bytes. The reference carries no path, so a command that needs a host file
+ * asks the attachment store for {@link AttachmentsService.fileHostPath}.
+ */
+export interface AttachmentReference {
+    readonly attachmentId: string;
+    readonly name: string;
+    readonly bytes: number;
+}
+/** The attachment store of the host. The plugin uses it to resolve composer attachments. */
+export interface AttachmentsService {
+    fileHostPath(reference: AttachmentReference): string | undefined;
+}
 export interface CommandInvocation {
     readonly agent: Agent;
     readonly rawInput: string;
+    /** Admitted image and file blocks of the composer submission. */
+    readonly attachments?: readonly ContentBlock[];
     readonly signal: AbortSignal;
 }
 export type CommandResult = {

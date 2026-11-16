@@ -527,6 +527,11 @@ export class PaperLoopService {
     );
   }
 
+  /** Return the effective app-data directory as one host path. The browser panels read it. */
+  appDataRootPath(): string {
+    return this.configuredAppData();
+  }
+
   /** Return the app-data roots and the stage time limits for the settings page. */
   async settingsInfo(): Promise<SettingsInfo> {
     const configuredRoot = this.readConfiguredRoot().trim();
