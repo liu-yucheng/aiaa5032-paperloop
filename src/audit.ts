@@ -39,6 +39,7 @@ import {
 } from "./files.js";
 import type { PaperLoopLayout } from "./paths.js";
 import { toPromptPath } from "./paths.js";
+import { formatLeftovers, workspaceLeftovers } from "./hygiene.js";
 import { readRunState } from "./runner.js";
 import type {
   ArtifactCheck,
@@ -86,6 +87,15 @@ export async function inspectArtifacts(
   };
 
   add("app_data", await pathExists(layout.appData), "The app data directory exists.");
+
+  const leftovers = await workspaceLeftovers(layout);
+  add(
+    "workspace_hygiene",
+    leftovers.length === 0,
+    leftovers.length === 0
+      ? "No temporary file and no temporary directory remains in the session workspace."
+      : `The workspace holds a leftover temporary path: ${formatLeftovers(leftovers)}.`,
+  );
 
   const input = await readJsonFile<Record<string, unknown>>(layout.inputFile);
   const paper = typeof input?.["paper"] === "string" ? input["paper"].trim() : "";

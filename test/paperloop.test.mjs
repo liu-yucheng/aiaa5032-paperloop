@@ -44,6 +44,13 @@ import {
   normalizeHelpTopics,
 } from "../lib/help.js";
 import { validateEvaluationDocument, validateSelfEvaluation } from "../lib/evaluation.js";
+import {
+  hygieneRoots,
+  isTemporaryDirectoryName,
+  isTemporaryFileName,
+  temporaryLeftovers,
+  workspaceHygieneProblems,
+} from "../lib/hygiene.js";
 import { apply, inject, name } from "../lib/index.js";
 import {
   countFiles,
@@ -2124,4 +2131,79 @@ test("the language argument replaces the default specification of one pass", () 
   assert.deepEqual(absent.words, ["papers/alpha.pdf"]);
   assert.match(DEFAULT_PAPERLOOP_CONFIG.language, /ASD-STE100/);
   assert.deepEqual(validatePaperLoopConfig({ ...DEFAULT_PAPERLOOP_CONFIG, language: " " }).length, 1);
+});
+
+test("the hygiene scan reports a temporary directory and keeps a required artifact", async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "paperloop-hygiene-"));
+  try {
+    for (const name of [".tmp", "__pycache__", "node_modules", ".venv", ".git"]) {
+      await fs.mkdir(path.join(root, name), { recursive: true });
+    }
+    await fs.mkdir(path.join(root, "source", ".pytest_cache"), { recursive: true });
+    await fs.writeFile(path.join(root, "source", "main.py"), "print(1)", "utf8");
+    await fs.writeFile(path.join(root, "source", "main.pyc"), "x", "utf8");
+    await fs.writeFile(path.join(root, "source", ".gitignore"), "inputs/", "utf8");
+    await fs.writeFile(path.join(root, "source", "run.tmp"), "x", "utf8");
+
+    assert.equal(isTemporaryDirectoryName(".tmp"), true);
+    assert.equal(isTemporaryDirectoryName(".venv"), true);
+    assert.equal(isTemporaryDirectoryName("__pycache__"), true);
+    assert.equal(isTemporaryDirectoryName("node_modules"), true);
+    assert.equal(isTemporaryDirectoryName(".git"), false);
+    assert.equal(isTemporaryDirectoryName("source"), false);
+    assert.equal(isTemporaryFileName("run.tmp"), true);
+    assert.equal(isTemporaryFileName("main.pyc"), true);
+    assert.equal(isTemporaryFileName(".DS_Store"), true);
+    assert.equal(isTemporaryFileName(".gitignore"), false);
+    assert.equal(isTemporaryFileName("main.py"), false);
+
+    const leftovers = await temporaryLeftovers([root]);
+    const found = leftovers.map((leftover) => leftover.relativePath);
+    assert.deepEqual(found, [
+      ".tmp/",
+      ".venv/",
+      "__pycache__/",
+      "node_modules/",
+      "source/.pytest_cache/",
+      "source/main.pyc",
+      "source/run.tmp",
+    ]);
+    for (const leftover of leftovers) {
+      assert.ok(leftover.reason.includes("temporary") || leftover.reason.includes("scratch"));
+      assert.ok(leftover.kind === "directory" || leftover.kind === "file");
+    }
+  } finally {
+    await fs.rm(root, { recursive: true, force: true });
+  }
+});
+
+test("a clean workspace produces no hygiene problem and the roots cover the six trees", async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "paperloop-hygiene-clean-"));
+  try {
+    const workspace = path.join(root, "workspace");
+    const appData = path.join(root, "app-data");
+    await fs.mkdir(appData, { recursive: true });
+    const layout = buildLayout(appData, workspace);
+    for (const directory of hygieneRoots(layout)) {
+      await fs.mkdir(directory, { recursive: true });
+      await fs.writeFile(path.join(directory, "keep.py"), "print(1)", "utf8");
+    }
+    assert.deepEqual(hygieneRoots(layout), [
+      layout.originalCode,
+      layout.reproductionCode,
+      layout.explorationCode,
+      layout.innovationCode,
+      layout.reproductionReport,
+      layout.innovationReport,
+    ]);
+    assert.deepEqual(await workspaceHygieneProblems(layout), []);
+
+    await fs.mkdir(path.join(layout.reproductionSource, ".tmp"), { recursive: true });
+    const problems = await workspaceHygieneProblems(layout);
+    assert.equal(problems.length, 1);
+    assert.match(problems[0], /a workspace without a leftover temporary path/u);
+    assert.match(problems[0], /\.tmp\//u);
+  } finally {
+    await fs.rm(root, { recursive: true, force: true });
+  }
 });

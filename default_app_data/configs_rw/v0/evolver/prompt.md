@@ -115,8 +115,12 @@ Prove that the code runs without an error. Do not report a computational result 
 Write a temporary file only under a directory whose basename starts with a dot. The target path must match `**/.*/`. Use an existing dot directory or create one, for example `<workspace>/.tmp/`.
 Do not write a temporary file at the workspace root or in an input or output directory.
 Before you return, delete every temporary file and every temporary directory that you created. This cleanup includes every `**/.venv/` directory.
+Delete every `__pycache__/`, `node_modules/`, `target/`, `.pytest_cache/`, `.mypy_cache/`, `.ruff_cache/`, and `.ipynb_checkpoints/` directory that you created. A runtime creates these names without a dot, so the dot rule does not cover them, and the cleanup rule still applies.
+Delete every `*.pyc`, `*.pyo`, `*.tmp`, `.DS_Store`, `Thumbs.db`, and `Rplots.pdf` file that you created.
 Keep the required artifacts. A required artifact is not a temporary file.
 A temporary file is a scratch copy, a log, a cache, a downloaded archive, a virtual environment, or an intermediate data file. It is not a stage deliverable.
+The plugin scans the original code tree, the three code task trees, and the two report trees after each stage. A leftover path fails the stage with a RETRY, so delete the leftovers before you return.
+The plugin deletes your virtual environment with the other temporary paths. A later run prepares the environment again with `uv sync` or `uv run`.
 
 ## Integrity
 
