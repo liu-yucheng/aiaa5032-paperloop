@@ -6,8 +6,8 @@
  *
  * The client page cannot write host settings directly. It sends one POST
  * request to this bridge. The bridge validates the request, writes the
- * `appDataRoot` field or the seven stage time limit fields, and copies,
- * resets, or clears the app-data tree.
+ * `appDataRoot` field, the seven stage time limit fields, or the validation
+ * rollback streak, and copies, resets, or clears the app-data tree.
  */
 
 import type { IncomingMessage, ServerResponse } from "node:http";
@@ -19,6 +19,13 @@ import {
   STAGE_TIME_LIMIT_SETTINGS,
   normalizeTimeLimitOverride,
 } from "./timeLimits.js";
+import {
+  MAX_VALIDATION_ROLLBACK_STREAK,
+  MIN_VALIDATION_ROLLBACK_STREAK,
+  VALIDATION_ROLLBACK_STREAK_SETTING_KEY,
+  formatRollbackStreak,
+  isValidRollbackStreak,
+} from "./rollbackPolicy.js";
 import {
   clearAppData,
   defaultAppDataRoot,
@@ -88,6 +95,12 @@ export function registerSettingsBridge(
           path: `${SETTINGS_ROUTE_PREFIX}/limits-reset`,
           handler: (request, response) =>
             limitsResetRoute(request, response, service, settings),
+        }),
+        webServer.register({
+          kind: "exact",
+          path: `${SETTINGS_ROUTE_PREFIX}/rollback`,
+          handler: (request, response) =>
+            rollbackRoute(request, response, service, settings),
         }),
         webServer.register({
           kind: "exact",
@@ -279,6 +292,58 @@ async function limitsResetRoute(
 }
 
 /**
+ * Write the rollback streak threshold of the validation split.
+ *
+ * The request carries the `streak` field. The value 0 clears the override, so
+ * the read-only configuration applies. Any other value must be a whole number
+ * from the minimum through the maximum.
+ */
+async function rollbackRoute(
+  request: IncomingMessage,
+  response: ServerResponse,
+  service: PaperLoopService,
+  settings: SettingsService,
+): Promise<void> {
+  if (!guard(request, response)) {
+    return;
+  }
+  try {
+    const body = await readJson(request, response);
+    if (body === undefined) {
+      return;
+    }
+    const raw = body.streak;
+    if (raw === undefined) {
+      throw new PaperLoopError(
+        "INVALID_ARGUMENT",
+        "The request must include the streak field.",
+      );
+    }
+    if (typeof raw !== "number" || !Number.isInteger(raw)) {
+      throw new PaperLoopError(
+        "INVALID_ARGUMENT",
+        "The rollback streak must be a whole number of passes. Use 0 for the value in the " +
+          "read-only configuration.",
+      );
+    }
+    if (raw !== 0 && !isValidRollbackStreak(raw)) {
+      throw new PaperLoopError(
+        "INVALID_ARGUMENT",
+        `The rollback streak must be 0 or a number from ${formatRollbackStreak(
+          MIN_VALIDATION_ROLLBACK_STREAK,
+        )} through ${formatRollbackStreak(MAX_VALIDATION_ROLLBACK_STREAK)}.`,
+      );
+    }
+    await settings.mutate(SETTINGS_NAMESPACE, [
+      { op: "set", path: [VALIDATION_ROLLBACK_STREAK_SETTING_KEY], value: raw },
+    ]);
+    sendValue(response, await info(service));
+  } catch (error) {
+    sendError(response, error);
+  }
+}
+
+/**
  * Answer one read-only request with the state that the browser panels show.
  *
  * The route accepts GET, because a panel polls it. It rejects a cross-site request the same way
@@ -426,9 +491,11 @@ function sendJson(response: ServerResponse, status: number, body: unknown): void
 
 /** The declared routes are kept here for a contract test. */
 export function settingsRoutes(): WebRoute[] {
-  return ["describe", "save", "clear", "reset", "limits", "limits-reset", "state"].map((name) => ({
-    kind: "exact" as const,
-    path: `${SETTINGS_ROUTE_PREFIX}/${name}`,
-    handler: () => {},
-  }));
+  return ["describe", "save", "clear", "reset", "limits", "limits-reset", "rollback", "state"].map(
+    (name) => ({
+      kind: "exact" as const,
+      path: `${SETTINGS_ROUTE_PREFIX}/${name}`,
+      handler: () => {},
+    }),
+  );
 }

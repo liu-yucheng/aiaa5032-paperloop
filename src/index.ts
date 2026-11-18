@@ -56,6 +56,7 @@ import {
 import { PaperLoopService } from "./service.js";
 import { registerSettingsBridge } from "./settingsBridge.js";
 import { readStageTimeLimitOverrides } from "./timeLimits.js";
+import { readRollbackStreakOverride } from "./rollbackPolicy.js";
 import { registerTools } from "./tools.js";
 
 /** The Cordis plugin name. */
@@ -66,8 +67,10 @@ export const name = PLUGIN_NAME;
  *
  * An empty `appDataRoot` selects `~/.dsh-aiaa5032-paperloop`. Each stage
  * time-limit field is a float in seconds. A value of 0 selects the default
- * from `configs_ro/v<N>/rsi.json`. The settings page and the host settings
- * service own every volatile field.
+ * from `configs_ro/v<N>/rsi.json`. `validationRollbackStreak` is a whole
+ * number of consecutive worse validation passes. A value of 0 selects the
+ * default from `configs_ro/v<N>/paperloop.json`. The settings page and the
+ * host settings service own every volatile field.
  */
 export const Config = z.object({
   appDataRoot: z.string().default("").volatile(),
@@ -78,6 +81,7 @@ export const Config = z.object({
   stageInnovationReportSeconds: z.number().default(0).volatile(),
   stageSelfEvaluationSeconds: z.number().default(0).volatile(),
   stageSelfEvolutionSeconds: z.number().default(0).volatile(),
+  validationRollbackStreak: z.number().default(0).volatile(),
 });
 
 /** Host services that the plugin reads. Cordis requires them in `inject`. */
@@ -95,6 +99,7 @@ export function apply(ctx: PluginContext, config?: unknown): void {
     ctx,
     () => readAppDataRoot(config),
     () => readStageTimeLimitOverrides(config),
+    () => readRollbackStreakOverride(config),
   );
 
   ctx.effect(() => {

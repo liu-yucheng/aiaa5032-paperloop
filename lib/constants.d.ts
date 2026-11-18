@@ -1,7 +1,7 @@
 /** Aggregate of identifiers, defaults, and prompt fragments. */
 import type { InterventionKind, ScaleMode, Split, PaperLoopConfig, RsiConfig, StageDefinition, StageId, SubagentConfig, SubagentName, TaskDefinition } from "./types.js";
 export declare const PLUGIN_NAME = "dsh-aiaa5032-paperloop";
-export declare const PLUGIN_VERSION = "0.11.0";
+export declare const PLUGIN_VERSION = "0.12.0";
 export declare const CONFIG_SCHEMA_VERSION = 3;
 export declare const STATE_SCHEMA_VERSION = 3;
 export declare const EVALUATION_SCHEMA_VERSION = 2;
@@ -46,6 +46,8 @@ export declare const TEST_HISTORY_FILE_NAME = "reports.json";
 export declare const FEEDBACK_FILE_NAME = "feedback.json";
 /** A validation pass accepts a change that is no worse than this. */
 export declare const VALIDATION_TOLERANCE = 0.02;
+/** The default number of consecutive worse validation passes that trigger a rollback. */
+export declare const DEFAULT_VALIDATION_ROLLBACK_STREAK = 3;
 /** A stage deliverable that a validator checks by name. */
 export declare const MINIMAL_RUN_FILE_NAME = "minimal_run.json";
 /** The manifest of one Coder stage. */

@@ -57,8 +57,38 @@ export declare function recordValidationLoss(appData: string, version: number, l
 export declare function rollbackParameters(appData: string, targetVersion: number, sessionId: string): Promise<number>;
 /** Return the checkpoint with the lowest validation loss. Prefer the newest tie. */
 export declare function bestCheckpoint(checkpoints: readonly CheckpointRecord[]): CheckpointRecord | undefined;
-/** Decide whether a validation pass keeps or rolls back the parameters. */
-export declare function decideValidation(runLoss: number | null, bestLoss: number | null, tolerance?: number): ValidationDecision;
+/** One scored validation pass, in chronological order. */
+export interface ValidationPoint {
+    /** The mean loss of the pass. */
+    readonly loss: number;
+    /** The decision of the pass. The current pass has no decision yet. */
+    readonly decision: ValidationDecision | null;
+}
+/** The rollback verdict of one validation series. */
+export interface ValidationVerdict {
+    readonly decision: ValidationDecision;
+    /** The number of consecutive validation passes that scored worse. */
+    readonly worseStreak: number;
+    /** The streak threshold that the verdict compared against. */
+    readonly streakLimit: number;
+}
+/**
+ * Count the validation passes that scored worse in one unbroken run.
+ *
+ * A pass scores worse when its loss exceeds the loss of the pass before it by
+ * more than the tolerance. A rollback ends the run, because the parameters
+ * return to an earlier version.
+ */
+export declare function worseValidationStreak(points: readonly ValidationPoint[], tolerance?: number): number;
+/**
+ * Decide whether a validation pass keeps or rolls back the parameters.
+ *
+ * The parameters roll back when the loss grows worse for `streakLimit`
+ * consecutive passes. The first scored pass sets the baseline. A series that is
+ * shorter than two passes is also a baseline, because no pass exists to compare
+ * against.
+ */
+export declare function decideValidationByStreak(points: readonly ValidationPoint[], streakLimit?: number, tolerance?: number): ValidationVerdict;
 /** Decide whether a test pass improved on the earlier versions. */
 export declare function decideTestVerdict(runLoss: number | null, previousLoss: number | null, tolerance?: number): TestVerdict;
 /** Read the validation decisions of one app data directory. */

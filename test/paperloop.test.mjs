@@ -57,13 +57,14 @@ import {
 import {
   computeLoss,
   decideTestVerdict,
-  decideValidation,
+  decideValidationByStreak,
   ensureSeedCheckpoint,
   listCheckpoints,
   meanLoss,
   readLossRecord,
   readSplitLosses,
   rollbackParameters,
+  worseValidationStreak,
   writeLossRecord,
 } from "../lib/optimizer.js";
 import { buildLayout, resolveAppData } from "../lib/paths.js";
@@ -457,10 +458,33 @@ test("the loss reduces five quality scores to one scalar", () => {
 });
 
 test("a validation decision keeps a better version and rolls back a worse one", async () => {
-  assert.equal(decideValidation(0.3, null), "baseline");
-  assert.equal(decideValidation(0.3, 0.35), "keep");
-  assert.equal(decideValidation(0.5, 0.35), "rollback");
-  assert.equal(decideValidation(0.36, 0.35), "keep");
+  const points = (...losses) => losses.map((loss) => ({ loss, decision: null }));
+  assert.equal(decideValidationByStreak([]).decision, "baseline");
+  assert.equal(decideValidationByStreak(points(0.3)).decision, "baseline");
+  assert.equal(decideValidationByStreak(points(0.3, 0.34)).decision, "keep");
+  assert.equal(decideValidationByStreak(points(0.35, 0.3)).decision, "keep");
+  assert.equal(decideValidationByStreak(points(0.35, 0.36)).decision, "keep");
+  const two = decideValidationByStreak(points(0.3, 0.34, 0.38));
+  assert.equal(two.worseStreak, 2);
+  assert.equal(two.decision, "keep");
+  const three = decideValidationByStreak(points(0.3, 0.34, 0.38, 0.42));
+  assert.equal(three.worseStreak, 3);
+  assert.equal(three.streakLimit, 3);
+  assert.equal(three.decision, "rollback");
+  assert.equal(decideValidationByStreak(points(0.3, 0.34, 0.38, 0.42), 4).decision, "keep");
+  assert.equal(decideValidationByStreak(points(0.3, 0.34, 0.38, 0.42), 1).decision, "rollback");
+  const reset = points(0.3, 0.34, 0.38, 0.3, 0.34, 0.38);
+  assert.equal(worseValidationStreak(reset), 2);
+  assert.equal(decideValidationByStreak(reset).decision, "keep");
+  assert.equal(
+    worseValidationStreak([
+      { loss: 0.3, decision: null },
+      { loss: 0.34, decision: null },
+      { loss: 0.38, decision: null },
+      { loss: 0.42, decision: "rollback" },
+    ]),
+    0,
+  );
   assert.equal(decideTestVerdict(0.2, 0.3), "improved");
   assert.equal(decideTestVerdict(0.4, 0.3), "regressed");
   assert.equal(decideTestVerdict(0.3001, 0.3), "unchanged");
@@ -644,6 +668,7 @@ test("the settings bridge declares the app data and time limit routes", () => {
     "reset",
     "limits",
     "limits-reset",
+    "rollback",
     "state",
   ]);
 });
