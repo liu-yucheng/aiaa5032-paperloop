@@ -3,6 +3,9 @@
   "agentProvider": "",
   "maxRunMinutes": 30,
   "language": "ASD-STE100 non-strict mode with academic US English fallback",
+  "validation": {
+    "rollbackStreak": 3
+  },
   "audit": {
     "runTypst": false,
     "runMediaScripts": false,

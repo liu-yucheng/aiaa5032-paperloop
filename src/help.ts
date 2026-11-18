@@ -51,7 +51,9 @@ export const HELP_COMMANDS: readonly HelpCommandLine[] = [
   {
     command: "/paperloop_validate",
     usage: "/paperloop_validate <paper.pdf> [<paper.pdf> ...] [--language <spec>]",
-    note: "Run stages 1 to 7 and keep or roll back the parameters. No gradient.",
+    note:
+      "Run stages 1 to 7 and keep or roll back the parameters. A rollback needs three " +
+      "consecutive worse passes by default. No gradient.",
   },
   {
     command: "/paperloop_test",
@@ -97,7 +99,10 @@ export const HELP_TOPICS: readonly HelpTopicSpec[] = [
   { id: "feedback", summary: "Human feedback on one pending session." },
   { id: "help", summary: "This help page, its topics, and the cache of the detailed pages." },
   { id: "clear", summary: "Clearing or resetting the app data." },
-  { id: "settings", summary: "The plugin settings page, the app-data root, and the stage limits." },
+  {
+    id: "settings",
+    summary: "The plugin settings page, the app-data root, the stage limits, and the rollback threshold.",
+  },
   { id: "scale", summary: "The three scale modes and the run count of each Coder stage." },
   { id: "layout", summary: "The workspace layout, the code layout, and the app-data layout." },
   { id: "exploration", summary: "The exploration loop, the decision file, and the instruction file." },
@@ -331,7 +336,10 @@ export function helpFacts(snapshot: HelpSnapshot): string {
       "subagent, and one EVOLUTION.md.",
   );
   lines.push("Settings");
-  lines.push("  The plugin settings page holds the app-data root and one time limit per stage.");
+  lines.push(
+    "  The plugin settings page holds the app-data root, one time limit per stage, and the "
+    + "validation rollback threshold.",
+  );
   lines.push(
     `  The app data of this machine is ${snapshot.appData}, and its state is ` +
       `${snapshot.initialized ? "ready" : "not created"}.`,

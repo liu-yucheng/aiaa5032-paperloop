@@ -22,6 +22,10 @@ import {
   MIN_STAGE_TIME_LIMIT_SECONDS,
   normalizeStageTimeLimit,
 } from "./timeLimits.js";
+import {
+  MAX_VALIDATION_ROLLBACK_STREAK,
+  MIN_VALIDATION_ROLLBACK_STREAK,
+} from "./rollbackPolicy.js";
 import type {
   LlmConfig,
   PaperLoopConfig,
@@ -251,6 +255,19 @@ export function validatePaperLoopConfig(value: unknown): string[] {
   if (!isRecord(value["report"])) {
     problems.push("report must be an object.");
   }
+  if (value["validation"] !== undefined) {
+    if (!isRecord(value["validation"])) {
+      problems.push("validation must be an object.");
+    } else {
+      checkInteger(
+        problems,
+        value["validation"],
+        "rollbackStreak",
+        MIN_VALIDATION_ROLLBACK_STREAK,
+        MAX_VALIDATION_ROLLBACK_STREAK,
+      );
+    }
+  }
   return problems;
 }
 
@@ -263,6 +280,7 @@ export function normalizePaperLoopConfig(value: unknown): ConfigLoadResult<Paper
   }
   const audit = isRecord(value["audit"]) ? value["audit"] : {};
   const report = isRecord(value["report"]) ? value["report"] : {};
+  const validation = isRecord(value["validation"]) ? value["validation"] : {};
   return {
     value: {
       schemaVersion: CONFIG_SCHEMA_VERSION,
@@ -275,6 +293,14 @@ export function normalizePaperLoopConfig(value: unknown): ConfigLoadResult<Paper
         typeof value["language"] === "string" && value["language"].trim().length > 0
           ? value["language"].trim()
           : fallback.language,
+      validation: {
+        rollbackStreak: boundedInteger(
+          validation["rollbackStreak"],
+          fallback.validation.rollbackStreak,
+          MIN_VALIDATION_ROLLBACK_STREAK,
+          MAX_VALIDATION_ROLLBACK_STREAK,
+        ),
+      },
       audit: {
         runTypst: booleanOr(audit["runTypst"], fallback.audit.runTypst),
         runMediaScripts: booleanOr(audit["runMediaScripts"], fallback.audit.runMediaScripts),

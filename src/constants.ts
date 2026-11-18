@@ -16,7 +16,7 @@ import type {
     TaskDefinition,
 } from "./types.js";
 export const PLUGIN_NAME = "dsh-aiaa5032-paperloop";
-export const PLUGIN_VERSION = "0.11.0";
+export const PLUGIN_VERSION = "0.12.0";
 export const CONFIG_SCHEMA_VERSION = 3;
 export const STATE_SCHEMA_VERSION = 3;
 export const EVALUATION_SCHEMA_VERSION = 2;
@@ -62,8 +62,8 @@ export const SPLIT_COMMAND_SPEC: Readonly<Record<Split, SplitCommandSpec>> = {
         name: VALIDATE_COMMAND_NAME,
         command: `/${VALIDATE_COMMAND_NAME}`,
         description: "Run the validation split: PaperLoop stages 1 to 7 for one or more paper PDF files, " +
-            "without a gradient. The pass saves the loss to <app_data>/evals/validated/ and keeps " +
-            "or rolls back the parameters.",
+            "without a gradient. The pass saves the loss to <app_data>/evals/validated/, and it " +
+            "rolls the parameters back after three consecutive worse passes by default.",
     },
     test: {
         name: TEST_COMMAND_NAME,
@@ -91,6 +91,8 @@ export const TEST_HISTORY_FILE_NAME = "reports.json";
 export const FEEDBACK_FILE_NAME = "feedback.json";
 /** A validation pass accepts a change that is no worse than this. */
 export const VALIDATION_TOLERANCE = 0.02;
+/** The default number of consecutive worse validation passes that trigger a rollback. */
+export const DEFAULT_VALIDATION_ROLLBACK_STREAK = 3;
 /** A stage deliverable that a validator checks by name. */
 export const MINIMAL_RUN_FILE_NAME = "minimal_run.json";
 /** The manifest of one Coder stage. */
@@ -341,6 +343,9 @@ export const DEFAULT_PAPERLOOP_CONFIG: PaperLoopConfig = {
     agentProvider: "",
     maxRunMinutes: 30,
     language: DEFAULT_LANGUAGE_SPEC,
+    validation: {
+        rollbackStreak: DEFAULT_VALIDATION_ROLLBACK_STREAK,
+    },
     audit: {
         runTypst: false,
         runMediaScripts: false,
@@ -947,7 +952,8 @@ export const CORE_PROMPT = [
         "write the next parameters version, and move the record to `applied/`.",
     "- `/paperloop_validate <pdf> [<pdf> ...]`: run stages 1 to 7, write the loss to " +
         "`evals/validated/<session>/`, and publish no gradient. The plugin then keeps or " +
-        "rolls back `configs_rw` from the validation loss history.",
+        "rolls back `configs_rw` from the validation loss history. A rollback needs a loss " +
+        "that grows worse for the configured number of consecutive passes, three by default.",
     "- `/paperloop_test <pdf> [<pdf> ...]`: run stages 1 to 7, write the loss to " +
         "`evals/tested/<session>/`, and report whether the test loss improved.",
     "- `/paperloop_feedback --session=<index|session_id> --feedback=<text> [...]`: append " +

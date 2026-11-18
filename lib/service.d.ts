@@ -4,18 +4,35 @@ export declare class PaperLoopService {
     private readonly ctx;
     private readonly readConfiguredRoot;
     private readonly readTimeLimits;
-    constructor(ctx: PluginContext, readConfiguredRoot?: () => string, readTimeLimits?: () => Partial<Record<StageId, number>>);
+    private readonly readRollbackStreak;
+    constructor(ctx: PluginContext, readConfiguredRoot?: () => string, readTimeLimits?: () => Partial<Record<StageId, number>>, readRollbackStreak?: () => number);
     /** Run the training split: stages 1 to 7, one loss, and one gradient. */
     forward(agent: Agent, options: ForwardOptions, signal: AbortSignal): Promise<ForwardResult>;
     /**
      * Run the validation split and keep or roll back the parameters.
      *
      * The pass writes no gradient. The plugin compares the mean validation loss
-     * against the best validation loss in the checkpoint history. A loss that is
-     * worse than the best loss by more than the tolerance triggers a rollback to
-     * the best version, as a new version number.
+     * with the loss of the earlier validation passes. A loss that grows worse for
+     * the configured number of consecutive passes triggers a rollback to the best
+     * version, as a new version number. The settings page sets that number, and
+     * the default is three passes.
      */
     validate(agent: Agent, options: ForwardOptions, signal: AbortSignal): Promise<ValidationResult>;
+    /**
+     * Return the streak threshold of the next validation pass.
+     *
+     * Precedence: the settings page, then the read-only paperloop.json, then the
+     * built-in default of three passes.
+     */
+    private rollbackStreak;
+    /**
+     * Build the chronological validation loss series and end it with this pass.
+     *
+     * The records of `evals/validated/decisions.json` are the source. When that
+     * history holds no scored pass, the scored checkpoints are the fallback, so
+     * an app-data directory from an earlier release still compares.
+     */
+    private validationPoints;
     /**
      * Run the test split and report whether the current parameters improved.
      *
@@ -41,7 +58,7 @@ export declare class PaperLoopService {
     config(agent: Agent, action: string, appDataInput: string, subagentInput: string, valueJson: string): Promise<ConfigResult>;
     /** Return the effective app-data directory as one host path. The browser panels read it. */
     appDataRootPath(): string;
-    /** Return the app-data roots and the stage time limits for the settings page. */
+    /** Return the app-data roots, the time limits, and the rollback policy for the settings page. */
     settingsInfo(): Promise<SettingsInfo>;
     /** Create the app-data directory from the seed when it is absent or empty. */
     seedConfiguredAppData(): Promise<void>;

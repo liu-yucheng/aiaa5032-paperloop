@@ -71,7 +71,7 @@ import {
   bestCheckpoint,
   computeLoss,
   decideTestVerdict,
-  decideValidation,
+  decideValidationByStreak,
   ensureSeedCheckpoint,
   listCheckpoints,
   lossBeforeVersion,
@@ -79,15 +79,18 @@ import {
   readFeedbackRecords,
   readLossRecord,
   readSplitLosses,
+  readValidationReports,
   recordValidationLoss,
   rollbackParameters,
   writeGradientCheckpoint,
   writeLossRecord,
 } from "./optimizer.js";
+import type { ValidationPoint } from "./optimizer.js";
 import { renderAppReadme, renderSubagentConfigMarkdown } from "./prompts.js";
 import { PaperLoopRunner, createRunState, readRunState, saveRunState } from "./runner.js";
 import { inspectArtifacts, runAudit } from "./audit.js";
 import { STAGE_TIME_LIMIT_SETTINGS } from "./timeLimits.js";
+import { resolveRollbackStreak } from "./rollbackPolicy.js";
 import {
   HELP_TOPIC_IDS,
   buildHelpPrompt,
@@ -157,15 +160,18 @@ export class PaperLoopService {
   private readonly ctx: PluginContext;
   private readonly readConfiguredRoot: () => string;
   private readonly readTimeLimits: () => Partial<Record<StageId, number>>;
+  private readonly readRollbackStreak: () => number;
 
   constructor(
     ctx: PluginContext,
     readConfiguredRoot: () => string = () => "",
     readTimeLimits: () => Partial<Record<StageId, number>> = () => ({}),
+    readRollbackStreak: () => number = () => 0,
   ) {
     this.ctx = ctx;
     this.readConfiguredRoot = readConfiguredRoot;
     this.readTimeLimits = readTimeLimits;
+    this.readRollbackStreak = readRollbackStreak;
   }
 
   /** Run the training split: stages 1 to 7, one loss, and one gradient. */
@@ -203,9 +209,10 @@ export class PaperLoopService {
    * Run the validation split and keep or roll back the parameters.
    *
    * The pass writes no gradient. The plugin compares the mean validation loss
-   * against the best validation loss in the checkpoint history. A loss that is
-   * worse than the best loss by more than the tolerance triggers a rollback to
-   * the best version, as a new version number.
+   * with the loss of the earlier validation passes. A loss that grows worse for
+   * the configured number of consecutive passes triggers a rollback to the best
+   * version, as a new version number. The settings page sets that number, and
+   * the default is three passes.
    */
   async validate(
     agent: Agent,
@@ -222,8 +229,15 @@ export class PaperLoopService {
         message: noPaperMessage("validation"),
       };
     }
+    const streakLimit = await this.rollbackStreak(pass.appDataPath);
     const best = bestCheckpoint(await listCheckpoints(pass.appDataPath));
-    const decision = decideValidation(pass.loss, best?.validationLoss ?? null);
+    const verdict =
+      pass.loss === null
+        ? { decision: "baseline" as const, worseStreak: 0, streakLimit }
+        : decideValidationByStreak(
+            await this.validationPoints(pass.appDataPath, pass.loss, pass.configVersion),
+            streakLimit,
+          );
     if (pass.loss !== null) {
       await recordValidationLoss(pass.appDataPath, pass.configVersion, pass.loss);
     }
@@ -233,13 +247,17 @@ export class PaperLoopService {
       runLoss: pass.loss,
       bestVersion: best?.version ?? null,
       bestLoss: best?.validationLoss ?? null,
-      decision,
+      decision: verdict.decision,
+      worseStreak: verdict.worseStreak,
+      streakLimit: verdict.streakLimit,
       rolledBackTo: null,
       sessionIds: pass.sessions.map((session) => session.sessionId),
     };
-    if (decision === "rollback" && best !== undefined) {
+    if (verdict.decision === "rollback" && best !== undefined) {
       const version = await rollbackParameters(pass.appDataPath, best.version, "validation");
       report = { ...report, rolledBackTo: version };
+    } else if (verdict.decision === "rollback") {
+      report = { ...report, decision: "keep" };
     }
     await appendValidationReport(pass.appDataPath, report);
     return {
@@ -250,6 +268,54 @@ export class PaperLoopService {
       report,
       message: validationMessage(pass, report),
     };
+  }
+
+  /**
+   * Return the streak threshold of the next validation pass.
+   *
+   * Precedence: the settings page, then the read-only paperloop.json, then the
+   * built-in default of three passes.
+   */
+  private async rollbackStreak(appData: string): Promise<number> {
+    const layout = buildLayout(appData, appData);
+    const configured = (await loadPaperLoopConfig(layout)).value.validation.rollbackStreak;
+    return resolveRollbackStreak(this.readRollbackStreak(), configured);
+  }
+
+  /**
+   * Build the chronological validation loss series and end it with this pass.
+   *
+   * The records of `evals/validated/decisions.json` are the source. When that
+   * history holds no scored pass, the scored checkpoints are the fallback, so
+   * an app-data directory from an earlier release still compares.
+   */
+  private async validationPoints(
+    appData: string,
+    runLoss: number | null,
+    configVersion: number,
+  ): Promise<ValidationPoint[]> {
+    const points: ValidationPoint[] = [];
+    for (const report of await readValidationReports(appData)) {
+      if (typeof report.runLoss !== "number" || !Number.isFinite(report.runLoss)) {
+        continue;
+      }
+      points.push({ loss: report.runLoss, decision: report.decision ?? null });
+    }
+    if (points.length === 0) {
+      for (const record of await listCheckpoints(appData)) {
+        if (record.version === configVersion) {
+          continue;
+        }
+        if (typeof record.validationLoss !== "number" || !Number.isFinite(record.validationLoss)) {
+          continue;
+        }
+        points.push({ loss: record.validationLoss, decision: null });
+      }
+    }
+    if (runLoss !== null && Number.isFinite(runLoss)) {
+      points.push({ loss: runLoss, decision: null });
+    }
+    return points;
   }
 
   /**
@@ -544,7 +610,7 @@ export class PaperLoopService {
     return this.configuredAppData();
   }
 
-  /** Return the app-data roots and the stage time limits for the settings page. */
+  /** Return the app-data roots, the time limits, and the rollback policy for the settings page. */
   async settingsInfo(): Promise<SettingsInfo> {
     const configuredRoot = this.readConfiguredRoot().trim();
     const effectiveRoot =
@@ -568,9 +634,11 @@ export class PaperLoopService {
     const exists = await pathExists(effectiveRoot);
     const initialized =
       exists && (await pathExists(path.join(effectiveRoot, "sessions")));
-    const rsi = (
-      await loadRsiConfig(buildLayout(effectiveRoot, effectiveRoot))
-    ).value;
+    const layout = buildLayout(effectiveRoot, effectiveRoot);
+    const rsi = (await loadRsiConfig(layout)).value;
+    const paperloop = (await loadPaperLoopConfig(layout)).value;
+    const configuredStreak = paperloop.validation.rollbackStreak;
+    const overrideStreak = this.readRollbackStreak();
     return {
       appDataRoot: toPromptPath(effectiveRoot),
       configuredRoot,
@@ -582,6 +650,11 @@ export class PaperLoopService {
       seedFiles: await seedFileCount(),
       stageTimeLimits,
       timeLimits,
+      rollback: {
+        overrideStreak,
+        defaultStreak: configuredStreak,
+        effectiveStreak: resolveRollbackStreak(overrideStreak, configuredStreak),
+      },
       budget: timeBudgetInfo(stageTimeLimits, rsi, DEFAULT_PAPERLOOP_CONFIG.maxRunMinutes),
     };
   }
@@ -1817,9 +1890,12 @@ function latestLoss(records: readonly LossRecord[]): number | null {
 function validationMessage(pass: SplitRun, report: ValidationReport): string {
   const loss = formatLoss(report.runLoss);
   const scored = `${pass.sessions.length} paper(s) with mean loss ${loss}`;
+  const streak =
+    `The loss grew worse for ${report.worseStreak} consecutive pass(es) ` +
+    `against a rollback limit of ${report.streakLimit}.`;
   if (report.decision === "rollback") {
     return (
-      `The validation pass scored ${scored}. ` +
+      `The validation pass scored ${scored}. ${streak} ` +
       `The best validation loss is ${formatLoss(report.bestLoss)} at v${report.bestVersion}. ` +
       `The plugin rolled the parameters back to a new version v${report.rolledBackTo}.`
     );
@@ -1831,7 +1907,7 @@ function validationMessage(pass: SplitRun, report: ValidationReport): string {
     );
   }
   return (
-    `The validation pass scored ${scored}. ` +
+    `The validation pass scored ${scored}. ${streak} ` +
     `The best validation loss stays ${formatLoss(report.bestLoss)} at v${report.bestVersion}. ` +
     `The plugin keeps the parameters at v${report.configVersion}.`
   );
