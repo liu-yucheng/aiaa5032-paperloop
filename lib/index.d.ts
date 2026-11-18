@@ -7,8 +7,10 @@ export declare const name = "dsh-aiaa5032-paperloop";
  *
  * An empty `appDataRoot` selects `~/.dsh-aiaa5032-paperloop`. Each stage
  * time-limit field is a float in seconds. A value of 0 selects the default
- * from `configs_ro/v<N>/rsi.json`. The settings page and the host settings
- * service own every volatile field.
+ * from `configs_ro/v<N>/rsi.json`. `validationRollbackStreak` is a whole
+ * number of consecutive worse validation passes. A value of 0 selects the
+ * default from `configs_ro/v<N>/paperloop.json`. The settings page and the
+ * host settings service own every volatile field.
  */
 export declare const Config: z<Schemastery.ObjectS<NoInfer<{
     appDataRoot: z<string, string, "volatile-defined">;
@@ -19,6 +21,7 @@ export declare const Config: z<Schemastery.ObjectS<NoInfer<{
     stageInnovationReportSeconds: z<number, number, "volatile-defined">;
     stageSelfEvaluationSeconds: z<number, number, "volatile-defined">;
     stageSelfEvolutionSeconds: z<number, number, "volatile-defined">;
+    validationRollbackStreak: z<number, number, "volatile-defined">;
 }>>, Schemastery.ObjectT<NoInfer<{
     appDataRoot: z<string, string, "volatile-defined">;
     stageRuntimeSetupSeconds: z<number, number, "volatile-defined">;
@@ -28,6 +31,7 @@ export declare const Config: z<Schemastery.ObjectS<NoInfer<{
     stageInnovationReportSeconds: z<number, number, "volatile-defined">;
     stageSelfEvaluationSeconds: z<number, number, "volatile-defined">;
     stageSelfEvolutionSeconds: z<number, number, "volatile-defined">;
+    validationRollbackStreak: z<number, number, "volatile-defined">;
 }>>, "plain">;
 /** Host services that the plugin reads. Cordis requires them in `inject`. */
 export declare const inject: string[];

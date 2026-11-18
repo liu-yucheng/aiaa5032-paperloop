@@ -5,7 +5,8 @@
  * Browser half of dsh-aiaa5032-paperloop.
  *
  * The module owns four features:
- * - a settings page for the effective app-data directory and the stage time limit overrides;
+ * - a settings page for the effective app-data directory, the stage time limit overrides, and
+ *   the validation rollback threshold;
  * - a `/` input source for the PaperLoop slash commands;
  * - a result panel below the composer that keeps the outcome of each run; and
  * - a card for each stored PaperLoop command row, keyed by the command name.
@@ -520,6 +521,12 @@ window.__ModuleLoader__.load({
       return drafts;
     }
 
+    /** Return the draft text of the rollback streak field. */
+    function streakDraftFrom(value) {
+      const streak = value.rollback ? value.rollback.overrideStreak : 0;
+      return streak > 0 ? String(streak) : "";
+    }
+
     function SettingsPage(props) {
       const page = props.view === "page" || props.page === true;
       const [state, setState] = React.useState({
@@ -527,6 +534,7 @@ window.__ModuleLoader__.load({
         value: undefined,
         draft: "",
         limitDrafts: {},
+        streakDraft: "",
         message: "",
         error: "",
         busy: false,
@@ -542,6 +550,7 @@ window.__ModuleLoader__.load({
             value,
             draft: value.configuredRoot || "",
             limitDrafts: limitDraftsFrom(value),
+            streakDraft: streakDraftFrom(value),
             error: "",
           }));
         } catch (error) {
@@ -571,6 +580,7 @@ window.__ModuleLoader__.load({
             value,
             draft: value.configuredRoot || "",
             limitDrafts: limitDraftsFrom(value),
+            streakDraft: streakDraftFrom(value),
             message:
               action === "save"
                 ? "The app data location is saved."
@@ -578,9 +588,13 @@ window.__ModuleLoader__.load({
                   ? "The stage time limits are saved."
                   : action === "limits-reset"
                     ? "The stage time limits use the read-only configuration."
-                    : action === "clear"
-                      ? "The app data is cleared. The next access copies the seed."
-                      : "The app data is reset from default_app_data.",
+                    : action === "rollback"
+                      ? payload && payload.streak > 0
+                        ? "The validation rollback threshold is saved."
+                        : "The validation rollback threshold uses the read-only configuration."
+                      : action === "clear"
+                        ? "The app data is cleared. The next access copies the seed."
+                        : "The app data is reset from default_app_data.",
             error: "",
             confirm: "",
           }));
@@ -634,6 +648,27 @@ window.__ModuleLoader__.load({
         }
         void run("limits", { stageTimeLimits });
       };
+
+      const saveStreak = () => {
+        const raw = (state.streakDraft || "").trim();
+        if (raw === "") {
+          void run("rollback", { streak: 0 });
+          return;
+        }
+        const parsed = Number(raw);
+        if (!Number.isInteger(parsed) || parsed < 1 || parsed > 10) {
+          setState((current) => ({
+            ...current,
+            error:
+              "Enter a whole number of passes from 1 through 10, or leave the field empty to " +
+              "use the read-only configuration.",
+          }));
+          return;
+        }
+        void run("rollback", { streak: parsed });
+      };
+
+      const rollback = value.rollback || {};
 
       return h(
         "div",
@@ -803,6 +838,65 @@ window.__ModuleLoader__.load({
                 onClick: () => void run("limits-reset", {}),
               },
               "Reset time limits",
+            ),
+          ),
+        ),
+        h(
+          "div",
+          { className: "dshpl-panel" },
+          h("h3", {}, "Validation rollback"),
+          h(
+            "p",
+            {},
+            "A validation pass rolls the parameters back to the best version when the mean " +
+              "validation loss grows worse for this number of consecutive passes. Leave the " +
+              "field empty, or enter 0, to use the value in paperloop.json.",
+          ),
+          h(
+            "div",
+            { className: "dshpl-field" },
+            h("label", { htmlFor: "dshpl-rollback-streak" }, "Consecutive worse passes"),
+            h("input", {
+              id: "dshpl-rollback-streak",
+              type: "number",
+              min: "1",
+              max: "10",
+              step: "1",
+              value: state.streakDraft,
+              placeholder: String(rollback.defaultStreak || 3),
+              disabled: state.busy,
+              onChange: (event) =>
+                setState((current) => ({ ...current, streakDraft: event.target.value })),
+            }),
+            h(
+              "div",
+              { className: "dshpl-note" },
+              `Default from paperloop.json: ${rollback.defaultStreak}. ` +
+                `Effective: ${rollback.effectiveStreak}.`,
+            ),
+          ),
+          h(
+            Row,
+            {},
+            h(
+              "button",
+              {
+                className: "dshpl-button primary",
+                type: "button",
+                disabled: state.busy,
+                onClick: saveStreak,
+              },
+              "Save rollback threshold",
+            ),
+            h(
+              "button",
+              {
+                className: "dshpl-button",
+                type: "button",
+                disabled: state.busy,
+                onClick: () => void run("rollback", { streak: 0 }),
+              },
+              "Reset rollback threshold",
             ),
           ),
         ),

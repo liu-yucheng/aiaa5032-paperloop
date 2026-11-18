@@ -65,6 +65,8 @@ The shortcuts are `/paperloop_forward`, `/paperloop_validate`, `/paperloop_test`
   to `evals/pending/` and `evolutions/pending/`.
 - `/paperloop_backward [<index|session> ... | --all]` runs stage 8 and writes the next `configs_rw/v<N+1>/` revision.
 - `/paperloop_validate <pdf> [...]` writes the loss to `evals/validated/` and one decision.
+  A rollback needs a loss that grows worse for three consecutive passes by default, and the
+  plugin settings page sets that number.
 - `/paperloop_test <pdf> [...]` writes the loss to `evals/tested/` and one report.
 - `/paperloop_feedback --session=<index|session> --feedback=<text> [...]` injects human feedback into one pending session.
 - `/paperloop_help [--topics <topics>]` prints the usage line of every command and the live state.

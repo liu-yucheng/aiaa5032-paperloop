@@ -115,6 +115,15 @@ export interface AuditConfig {
     /** The maximum image height in pixels. */
     readonly maxMediaHeight: number;
 }
+/** The validation settings. */
+export interface ValidationConfig {
+    /**
+     * The number of consecutive validation passes that must score worse before
+     * the plugin rolls the parameters back. A value of 1 rolls back at the first
+     * worse pass.
+     */
+    readonly rollbackStreak: number;
+}
 /** The read-only runtime configuration of the plugin. */
 export interface PaperLoopConfig {
     readonly schemaVersion: number;
@@ -122,6 +131,7 @@ export interface PaperLoopConfig {
     readonly maxRunMinutes: number;
     /** The default language specification of the files under the paper workspace. */
     readonly language: string;
+    readonly validation: ValidationConfig;
     readonly audit: AuditConfig;
     readonly report: ReportConfig;
 }
@@ -306,6 +316,10 @@ export interface ValidationReport {
     readonly bestVersion: number | null;
     readonly bestLoss: number | null;
     readonly decision: ValidationDecision;
+    /** The number of consecutive validation passes that scored worse. */
+    readonly worseStreak: number;
+    /** The streak limit that this pass compared against. */
+    readonly streakLimit: number;
     /** The version that a rollback restored, as a new version number. */
     readonly rolledBackTo: number | null;
     readonly sessionIds: readonly string[];
@@ -520,7 +534,17 @@ export interface SettingsInfo {
     readonly seedFiles: number;
     readonly stageTimeLimits: Readonly<Record<StageId, number>>;
     readonly timeLimits: readonly TimeLimitInfo[];
+    readonly rollback: RollbackInfo;
     readonly budget: TimeBudgetInfo;
+}
+/** The rollback policy of the validation split. */
+export interface RollbackInfo {
+    /** The streak threshold from the settings page. A value of 0 means "use the configuration". */
+    readonly overrideStreak: number;
+    /** The streak threshold from `configs_ro/v<N>/paperloop.json`. */
+    readonly defaultStreak: number;
+    /** The streak threshold that the next validation pass uses. */
+    readonly effectiveStreak: number;
 }
 /** The wall-clock budget of the plugin, in seconds. */
 export interface TimeBudgetInfo {
