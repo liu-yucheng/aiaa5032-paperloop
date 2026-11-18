@@ -43,6 +43,7 @@ import {
 import { latestVersion, loadSubagentConfig, nextVersion } from "./config.js";
 import type { Agent, PluginContext } from "./dsh.js";
 import { validateSelfEvaluation } from "./evaluation.js";
+import { workspaceHygieneProblems } from "./hygiene.js";
 import type { PaperLoopLayout } from "./paths.js";
 import { toPromptPath } from "./paths.js";
 import { renderStagePrompt } from "./prompts.js";
@@ -709,6 +710,7 @@ export class PaperLoopRunner {
       default:
         break;
     }
+    missing.push(...(await workspaceHygieneProblems(layout)));
     return {
       passed: missing.length === 0,
       summary:
