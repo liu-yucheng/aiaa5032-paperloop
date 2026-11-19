@@ -1357,6 +1357,26 @@ test("the self-evaluation check rejects a total that disagrees with the tasks", 
   assert.ok(problems.some((problem) => problem.includes("does not equal the sum")));
 });
 
+test("the evaluator record accepts each stage that task three owns", async () => {
+  const base = await temporaryDirectory();
+  const layout = buildLayout(
+    path.join(base, "app"),
+    path.join(base, "workspace"),
+    0,
+    "session-eval",
+  );
+  const { evaluation } = await writeEvaluationFixture(layout);
+  for (const stage of ["reproduction_report", "exploration_code"]) {
+    evaluation.tasks[2].stage = stage;
+    const check = await validateEvaluationDocument(evaluation, {
+      sessionId: layout.sessionId,
+      evidenceExists: () => true,
+    });
+    assert.deepEqual(check.problems, []);
+    assert.equal(check.document.tasks[2].stage, stage);
+  }
+});
+
 test("the evaluator record names the stage that owns each task", async () => {
   const base = await temporaryDirectory();
   const layout = buildLayout(
@@ -1366,12 +1386,14 @@ test("the evaluator record names the stage that owns each task", async () => {
     "session-eval",
   );
   const { evaluation } = await writeEvaluationFixture(layout);
-  evaluation.tasks[0].stage = "self_eval";
-  const check = await validateEvaluationDocument(evaluation, {
-    sessionId: layout.sessionId,
-    evidenceExists: () => true,
-  });
-  assert.ok(check.problems.some((problem) => problem.includes("must name the stage")));
+  for (const stage of ["self_eval", "exploration_code"]) {
+    evaluation.tasks[0].stage = stage;
+    const check = await validateEvaluationDocument(evaluation, {
+      sessionId: layout.sessionId,
+      evidenceExists: () => true,
+    });
+    assert.ok(check.problems.some((problem) => problem.includes("must name the stage")));
+  }
 });
 
 test("the self-evaluation check requires JSON and Markdown parity", async () => {

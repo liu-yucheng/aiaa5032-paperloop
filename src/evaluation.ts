@@ -128,9 +128,9 @@ export async function validateEvaluationDocument(
       continue;
     }
     const stage = raw["stage"];
-    const knownStage = TASKS.find((entry) => entry.number === task)?.stages[0];
-    if (typeof stage !== "string" || stage !== knownStage) {
-      problems.push(`${label} must name the stage ${String(knownStage)}.`);
+    const knownStages = TASKS.find((entry) => entry.number === task)?.stages ?? [];
+    if (typeof stage !== "string" || !knownStages.some((knownStage) => knownStage === stage)) {
+      problems.push(`${label} must name the stage ${knownStages.join(" or ")}.`);
       continue;
     }
     const product = readNonEmptyString(raw["product"]);
