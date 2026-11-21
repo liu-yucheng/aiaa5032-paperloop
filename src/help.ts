@@ -346,6 +346,16 @@ export function helpFacts(snapshot: HelpSnapshot): string {
     "  Every media file has one entry in media/media.json with a title and a frontpage flag, " +
       "and the report holds each title and each file name.",
   );
+  lines.push("Host command policy");
+  lines.push(
+    "  Every stage prompt states the host command policy. A subagent deletes one explicit " +
+      "path per command and never uses a forced recursive delete, a find delete, a git " +
+      "reset, or a secret file read, so the host policy rarely blocks a command.",
+  );
+  lines.push(
+    "  A subagent that meets a blocked command reports the command in the stage result and " +
+      "continues with the other work. It does not retry the command.",
+  );
   lines.push("Evolution");
   lines.push(
     "  The Evolver writes configs_rw/v<N+1>/ with one config.json and one prompt.md for each " +

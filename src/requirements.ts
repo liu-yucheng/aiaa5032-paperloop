@@ -26,7 +26,9 @@ const COMMON_REQUIREMENTS: readonly StageRequirement[] = [
     id: "workspace_hygiene",
     statement:
       "The session workspace holds no temporary file and no temporary directory. " +
-      "Delete every cache, virtual environment, and scratch file before you return.",
+      "Delete every cache, virtual environment, and scratch file before you return. " +
+      "Delete one explicit path per command with `rm PATH` or `rm -r PATH` inside the " +
+      "paper workspace, because the host command policy blocks a broader deletion.",
   },
 ];
 

@@ -19,6 +19,7 @@ import {
   EVALUATION_RECORD_RULES,
   EXPLORATION_RULES,
   FEEDBACK_RULES,
+  HOST_COMMAND_RULES,
   INTEGRITY_RULES,
   APP_DATA_LANGUAGE_SPEC,
   NATURAL_LANGUAGE_RULES,
@@ -236,6 +237,7 @@ export function renderStagePrompt(input: StagePromptInput): string {
     parts.push(section("Evaluation record", [EVALUATION_RECORD_RULES]));
   }
   parts.push(section("Typst report format", [TYPST_FORMAT_RULES]));
+  parts.push(section("Host command policy", [HOST_COMMAND_RULES]));
   parts.push(section("Temporary files", [TEMPORARY_FILE_RULES]));
   parts.push(section("Integrity rules", [INTEGRITY_RULES]));
   parts.push(section("Return value", [OUTPUT_CONTRACT]));
@@ -352,6 +354,10 @@ export function renderSubagentConfigMarkdown(config: SubagentConfig): string {
     VALIDATION_POLICY,
     "",
     ...subagentRequirementLines(config.name),
+    "",
+    "## Host command policy",
+    "",
+    HOST_COMMAND_RULES,
     "",
     "## Temporary files",
     "",
@@ -505,6 +511,14 @@ export function renderAppReadme(
     "The plugin scans the original code tree, the three code task trees, and the two",
     "report trees after each stage. A leftover path fails the validation, so the plugin",
     "sends one repair message. The audit reports it as the `workspace_hygiene` check.",
+    "",
+    "## Host command policy",
+    "",
+    "A host command policy checks every command before the command runs. It blocks a",
+    "destructive command and a read of a secret file. Every stage prompt holds the same",
+    "policy, so a subagent reads the policy before it acts.",
+    "",
+    HOST_COMMAND_RULES,
     "",
     "## Score weights",
     "",
