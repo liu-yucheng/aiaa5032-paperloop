@@ -95,11 +95,10 @@ Put a figure in a `figure` block with a caption and a label. Refer to it with `@
 Put a table in a `figure` block with `kind: table`. Use a caption and a label.
 Use a code block with a language tag for a short code excerpt. Do not paste a whole source file.
 Generate each image with Python. Keep it at or below 3840 by 2160 pixels. Put it in `media/` and insert it in the report.
-Generate one MP4 video of at most 30 seconds at 1920 by 1080 pixels. Put it in `media/` and reference it by file name in the report.
 Give each media file one title. Write `media/media.json` with one item for each media file. An item has file, title, and frontpage.
 Mark one item with `frontpage: true`. The front page of the report shows that media file and its title.
 The report text must contain the title and the file name of every media file that you insert. A media file without a title in the report fails the stage.
-Do not insert an image or a video from the internet.
+Do not insert a media file from the internet.
 Compile with `typst compile report.typ report.pdf`. If the Typst command is absent, use `uvx --from typst typst compile report.typ report.pdf`.
 The report must include a limitations section and a future work section.
 
@@ -184,6 +183,29 @@ The plugin runs at most three exploration rounds. It runs no round when `explore
 The direction that the Researcher selects is the direction of the exploration code and of the innovation code.
 The Researcher writes `directions.md` in the directions directory when `exploreMore` is true. The file lists the next round of directions.
 An exploration round runs at --minimal-scale only.
+
+## Validation rules the plugin runs
+
+The plugin checks the requirements above when your stage returns.
+When a requirement is missing and you returned OK, the plugin continues this same session with one repair message that names the missing items. It does not start a fresh subagent session, so keep your earlier work and add what is missing.
+A repair continuation is not a retry. The plugin counts a retry only when you return RETRY, when a subagent stops with an error, or when the stage reaches its hard time limit.
+A stage has a soft time limit and a hard time limit. The soft time limit is the value in the prompt. The hard time limit is twice the soft time limit. A stage that finishes after the soft limit and before the hard limit keeps its result, and the self-evaluation records one time limit event. The plugin stops a stage at the hard limit and starts one fresh attempt, which counts as a retry.
+
+- `reproduction_code` `reproduction_source`: The reproduction code tree holds at least one supported source file.
+- `reproduction_code` `reproduction_docs`: The reproduction documentation website has an entry at `code/docs/index.html`.
+- `reproduction_code` `reproduction_manifest`: `run_manifest.json` of the reproduction code holds two minimal-scale run records with `seconds` at or below the minimal-scale limit, `deviceSupport` for `cpu` and `cpu+gpu`, and `uv.used` true.
+- `reproduction_code` `workspace_hygiene`: The session workspace holds no temporary file and no temporary directory. Delete every cache, virtual environment, and scratch file before you return.
+- `exploration_code` `exploration_source`: The exploration code tree holds at least one supported source file.
+- `exploration_code` `exploration_docs`: The exploration documentation website has an entry at `code/docs/index.html`.
+- `exploration_code` `exploration_instruction`: `exploration/instructions/round_<current>.md` exists for the current exploration round.
+- `exploration_code` `exploration_manifest`: `run_manifest.json` of the exploration code holds exactly one minimal-scale run record at or below the minimal-scale limit, `deviceSupport` for `cpu` and `cpu+gpu`, `uv.used` true, and a non-empty `exploration_direction`.
+- `exploration_code` `exploration_stability`: The reproduction code tree is unchanged since the reproduction code stage. Copy the parts that you need and do not edit the reproduction tree.
+- `exploration_code` `workspace_hygiene`: The session workspace holds no temporary file and no temporary directory. Delete every cache, virtual environment, and scratch file before you return.
+- `innovation_code` `innovation_source`: The innovation code tree holds at least one supported source file.
+- `innovation_code` `innovation_docs`: The innovation documentation website has an entry at `code/docs/index.html`.
+- `innovation_code` `innovation_manifest`: `run_manifest.json` of the innovation code holds two minimal-scale run records at or below the minimal-scale limit, `deviceSupport` for `cpu` and `cpu+gpu`, `uv.used` true, and a non-empty `innovation_direction`.
+- `innovation_code` `innovation_stability`: The reproduction code tree is unchanged since the reproduction code stage. Copy the parts that you need and do not edit the reproduction tree.
+- `innovation_code` `workspace_hygiene`: The session workspace holds no temporary file and no temporary directory. Delete every cache, virtual environment, and scratch file before you return.
 
 ## Temporary files
 

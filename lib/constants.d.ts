@@ -1,10 +1,9 @@
 /** Aggregate of identifiers, defaults, and prompt fragments. */
 import type { InterventionKind, ScaleMode, Split, PaperLoopConfig, RsiConfig, StageDefinition, StageId, SubagentConfig, SubagentName, TaskDefinition } from "./types.js";
 export declare const PLUGIN_NAME = "dsh-aiaa5032-paperloop";
-export declare const PLUGIN_VERSION = "0.13.0";
+export declare const PLUGIN_VERSION = "0.14.0";
 export declare const CONFIG_SCHEMA_VERSION = 3;
 export declare const STATE_SCHEMA_VERSION = 3;
-export declare const EVALUATION_SCHEMA_VERSION = 2;
 export declare const DEFAULT_APP_DATA_DIRECTORY = ".dsh-aiaa5032-paperloop";
 export declare const SETTINGS_NAMESPACE = "aiaa5032-paperloop";
 export declare const SETTINGS_ROUTE_PREFIX = "/api/dsh-aiaa5032-paperloop-settings";
@@ -132,15 +131,19 @@ export declare const SCALE_FLAGS: {
     reduced: string;
     full: string;
 };
-/** The image and video limits of one report. */
+/**
+ * The number of repair passes that one stage attempt may receive.
+ *
+ * A repair pass continues the same subagent session with the validation rules that the
+ * plugin found missing. A repair pass is not an attempt and it costs no retry.
+ */
+export declare const MAX_REPAIR_PASSES = 1;
+/** The image limit of one report. */
 export declare const HELP_DIRECTORY_NAME = "help";
 /** The exploration round count as it appears in a help page. */
 export declare const MAX_EXPLORATION_ROUND_TEXT = "three exploration";
 export declare const MEDIA_IMAGE_MAX_WIDTH = 3840;
 export declare const MEDIA_IMAGE_MAX_HEIGHT = 2160;
-export declare const MEDIA_VIDEO_MAX_SECONDS = 30;
-export declare const MEDIA_VIDEO_WIDTH = 1920;
-export declare const MEDIA_VIDEO_HEIGHT = 1080;
 export declare const STAGES: readonly StageDefinition[];
 export declare const STAGE_BY_ID: {
     [k: string]: StageDefinition;

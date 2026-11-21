@@ -23,11 +23,9 @@ import {
   FORWARD_PASS_MINUTES,
   MEDIA_IMAGE_MAX_HEIGHT,
   MEDIA_IMAGE_MAX_WIDTH,
-  MEDIA_VIDEO_HEIGHT,
-  MEDIA_VIDEO_MAX_SECONDS,
-  MEDIA_VIDEO_WIDTH,
 } from "./constants.js";
 import { extractTopicNames, splitArguments, splitFlags } from "./arguments.js";
+import { hardTimeLimit } from "./timeLimits.js";
 import type { HelpSnapshot } from "./types.js";
 
 /** One command line of the compact page. */
@@ -278,9 +276,12 @@ export function helpFacts(snapshot: HelpSnapshot): string {
   lines.push("Stages");
   for (const id of STAGE_IDS) {
     const stage = STAGE_BY_ID[id];
+    const softSeconds = snapshot.stageTimeLimitSeconds[id] ?? stage.timeLimitSeconds;
     lines.push(
-      `  ${stage.number}. ${id} runs the ${stage.subagent} subagent and has a limit of ` +
-        `${snapshot.stageTimeLimitSeconds[id] ?? stage.timeLimitSeconds} seconds.`,
+      `  ${stage.number}. ${id} runs the ${stage.subagent} subagent, has a soft time limit of ` +
+        `${softSeconds} seconds and a hard time limit of ${hardTimeLimit(softSeconds)} seconds. ` +
+        "A stage may finish after the soft limit. The plugin stops a stage at the hard limit " +
+        "and starts one fresh attempt.",
     );
   }
   lines.push("Tasks");
@@ -324,8 +325,10 @@ export function helpFacts(snapshot: HelpSnapshot): string {
   lines.push("  A report sits in <task>/report with report.typ, report.pdf, and media/.");
   lines.push("Evaluation");
   lines.push(
-    "  The Evaluator scores the five tasks from 0 to 5 and estimates the human hours of each " +
-      "task. The loss is the mean of `1 - qualityScore / 5`.",
+    "  The Evaluator scores five quality aspects of each task from 0 to 5: completion, " +
+      "correctness, depth, presentation, and reproducibility. It estimates the human hours " +
+      "of each task. The loss of one task is `1 - (0.6 * mean + 0.4 * min) / 5` over the " +
+      "five aspects. The loss is the mean task loss over the five tasks.",
   );
   lines.push(
     "  The scorecard reports the task completion rate, the human intervention burden, the " +
@@ -334,9 +337,9 @@ export function helpFacts(snapshot: HelpSnapshot): string {
   );
   lines.push("Media");
   lines.push(
-    `  A PNG image is at most ${MEDIA_IMAGE_MAX_WIDTH} by ${MEDIA_IMAGE_MAX_HEIGHT} pixels. An ` +
-      `MP4 video is at most ${MEDIA_VIDEO_MAX_SECONDS} seconds at ${MEDIA_VIDEO_WIDTH} by ` +
-      `${MEDIA_VIDEO_HEIGHT} pixels.`,
+    `  Each report holds at least one PNG image at or below ${MEDIA_IMAGE_MAX_WIDTH} by ` +
+      `${MEDIA_IMAGE_MAX_HEIGHT} pixels. A report renders no video, because a video does not ` +
+      `fit in the stage time limit.`,
   );
   lines.push(
     "  Every media file has one entry in media/media.json with a title and a frontpage flag, " +
