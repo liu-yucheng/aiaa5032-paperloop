@@ -1,5 +1,5 @@
 import type { PaperLoopLayout } from "./paths.js";
-import type { FeedbackRecord, Intervention, PaperLoopConfig, RsiConfig, StageDefinition, Split, StageId, StageInterruption, StageRecord, SubagentConfig, SubagentName } from "./types.js";
+import type { FeedbackRecord, Intervention, PaperLoopConfig, RsiConfig, StageDefinition, Split, StageId, StageInterruption, StageRecord, SubagentConfig, SubagentName, TimeLimitEvent } from "./types.js";
 /** The point where a manual resume continues a session. */
 export interface StageResumeInfo {
     readonly stage: StageId;
@@ -41,6 +41,19 @@ export interface StagePromptInput {
     readonly language: string;
     /** The resume point of this attempt. Absent during a normal attempt. */
     readonly resume?: StageResumeInfo;
+    /** The hard time limit, in seconds. The default is twice the soft limit. */
+    readonly hardTimeLimitSeconds?: number;
+    /** The recorded time limit events of this session. */
+    readonly timeLimitEvents?: readonly TimeLimitEvent[];
+    /** The repair pass of this attempt. Absent during a normal attempt. */
+    readonly repair?: StageRepairInfo;
+}
+/** The rules that one repair pass must satisfy. */
+export interface StageRepairInfo {
+    /** The 1-based repair pass number. */
+    readonly pass: number;
+    /** The validation rules that the plugin found missing. */
+    readonly missing: readonly string[];
 }
 /** Render the full prompt for one stage attempt. */
 export declare function renderStagePrompt(input: StagePromptInput): string;

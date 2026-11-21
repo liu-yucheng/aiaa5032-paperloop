@@ -76,7 +76,28 @@ export declare class PaperLoopRunner {
      */
     private clampToDeadline;
     private isBeyondDeadline;
+    /**
+     * Run one stage with attempts, repair passes, and the two time limits.
+     *
+     * A repair pass continues the same subagent session with the rules that the validator
+     * found missing. A repair pass is not an attempt, so it costs no retry. A stage that
+     * finishes after the soft time limit keeps its result and records one time limit event.
+     * A stage that reaches the hard time limit starts one fresh attempt.
+     */
     private runStage;
+    /** Return the soft and the hard time limit of one stage, cut to the pass deadline. */
+    private stageBudget;
+    /** Return the seconds that one pass took, rounded to one decimal place. */
+    private elapsedSeconds;
+    /** Append one time limit event to the session state. */
+    private recordTimeLimitEvent;
+    /**
+     * Record one kept overrun and return its length.
+     *
+     * @returns The seconds that the stage spent after the soft time limit. Zero means the
+     *     stage finished inside the soft limit.
+     */
+    private recordKeptOverrun;
     /** Return the resume point of one stage. */
     private resumePointFor;
     private validateStage;

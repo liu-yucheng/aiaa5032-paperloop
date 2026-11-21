@@ -81,11 +81,10 @@ Put a figure in a `figure` block with a caption and a label. Refer to it with `@
 Put a table in a `figure` block with `kind: table`. Use a caption and a label.
 Use a code block with a language tag for a short code excerpt. Do not paste a whole source file.
 Generate each image with Python. Keep it at or below 3840 by 2160 pixels. Put it in `media/` and insert it in the report.
-Generate one MP4 video of at most 30 seconds at 1920 by 1080 pixels. Put it in `media/` and reference it by file name in the report.
 Give each media file one title. Write `media/media.json` with one item for each media file. An item has file, title, and frontpage.
 Mark one item with `frontpage: true`. The front page of the report shows that media file and its title.
 The report text must contain the title and the file name of every media file that you insert. A media file without a title in the report fails the stage.
-Do not insert an image or a video from the internet.
+Do not insert a media file from the internet.
 Compile with `typst compile report.typ report.pdf`. If the Typst command is absent, use `uvx --from typst typst compile report.typ report.pdf`.
 The report must include a limitations section and a future work section.
 
@@ -115,13 +114,21 @@ Prove that the code runs without an error. Do not report a computational result 
 
 Evaluate the five tasks of the course project.
 Task 1 owns runtime_setup. Task 2 owns reproduction_code. Task 3 owns reproduction_report and exploration_code. Task 4 owns innovation_code. Task 5 owns innovation_report.
-evals.json has schemaVersion 2, sessionId, scope, tasks, totals, and metrics.
+evals.json has schemaVersion 3, sessionId, scope, tasks, totals, and metrics.
 Read sessionId from the session state file. Write one sentence in scope.
 Write exactly one task record for each of the five tasks. Do not write two records for one task.
-Each task record has task, stage, product, qualityScore, criticalEvaluation, humanHours, humanHoursReason, and evidence.
+Each task record has task, stage, product, qualityScore, quality, criticalEvaluation, humanHours, humanHoursReason, and evidence.
 The field stage names the stage that the record judges, or the last stage of the task when the task owns several stages.
 The field product names the final product that you judged.
-The field qualityScore is a number from 0 to 5. It scores the quality of the final product of the task. Use one decimal place at most.
+The field quality holds one score for each of these five aspects: completion, correctness, depth, presentation, and reproducibility.
+The aspect completion scores that every artifact and every behavior of the task exists and works end to end.
+The aspect correctness scores that the cited evidence supports each claim. A test, a parity check, or a recorded output backs each number.
+The aspect depth scores that the deliverable analyzes the method and the evidence. It names the gap, the limit, and the reason, not only the outcome.
+The aspect presentation scores that the report, the documentation website, and the figure are complete, readable, and consistent with the evidence.
+The aspect reproducibility scores that the commands, the seed, the versions, and the input data repeat each recorded run without a hidden step.
+Score each aspect from 0 to 5 with one decimal place at most. Score each aspect on its own evidence. Do not copy one score into five aspects.
+The score 5 of an aspect needs a cited proof. The score 0 of an aspect names a missing deliverable.
+The field qualityScore is the overall score from 0 to 5 with one decimal place at most. It must stay within 1.0 of the mean of the five aspect scores.
 The field criticalEvaluation is a concise critical judgment. Name the measured fact and the gap. Do not praise.
 The field humanHours is the number of hours that a human needs to produce the same product from scratch. It is a number from 0 to 1000 with one decimal place at most.
 The field humanHoursReason is one sentence. It names the work that dominates the estimate. Give your highest possible underestimation.
@@ -129,8 +136,20 @@ Each task record has at least one evidence reference. A reference has a file and
 The file must exist under the paper workspace or the app data. Do not cite a file that you did not read.
 totals has humanHours and humanHoursMethod. humanHours is the sum of the five task estimates. humanHoursMethod is one sentence that names the estimation method.
 metrics has taskCompletionRate, humanInterventionBurden, and delegationCompletionCostMinutes. Read the intervention events and the stage records from the session state file. Do not invent an event.
-Write evals.md with one section for each task. Name the task, the stage, the quality score as N/5, and the human hours. Keep the JSON record and the Markdown record the same.
-The plugin reduces your five quality scores to one scalar loss: loss = mean(1 - score / 5) over the five tasks. An unscored task counts as 1.0. Do not write loss.json. The plugin writes it.
+Write evals.md with one section for each task. Name the task, the stage, the quality score as N/5, the five aspect scores, and the human hours. Keep the JSON record and the Markdown record the same.
+The plugin reduces your aspect scores to one scalar loss. For one task it computes score = 0.6 * mean(aspects) + 0.4 * min(aspects) and the task loss 1 - score / 5. The loss is the mean task loss over the five tasks. An unscored task counts as 1.0. The weakest aspect lowers the loss the most, so one weak aspect is not hidden by four strong aspects. Do not write loss.json. The plugin writes it.
+
+## Validation rules the plugin runs
+
+The plugin checks the requirements above when your stage returns.
+When a requirement is missing and you returned OK, the plugin continues this same session with one repair message that names the missing items. It does not start a fresh subagent session, so keep your earlier work and add what is missing.
+A repair continuation is not a retry. The plugin counts a retry only when you return RETRY, when a subagent stops with an error, or when the stage reaches its hard time limit.
+A stage has a soft time limit and a hard time limit. The soft time limit is the value in the prompt. The hard time limit is twice the soft time limit. A stage that finishes after the soft limit and before the hard limit keeps its result, and the self-evaluation records one time limit event. The plugin stops a stage at the hard limit and starts one fresh attempt, which counts as a retry.
+
+- `self_eval` `self_evaluation_files`: `evals.json`, `evals.md`, and `gradient.json` are present in the evaluation directory.
+- `self_eval` `self_evaluation_record`: `evals.json` follows the evaluation record rules: one record for each of the five tasks, five aspect scores from 0 to 5, a critical evaluation, human hours, and one existing evidence file per task; `evals.md` shows every task, score, and human hour.
+- `self_eval` `self_evaluation_feedback`: `gradient.json` answers every human feedback record with one entry that names its `feedback_id`.
+- `self_eval` `workspace_hygiene`: The session workspace holds no temporary file and no temporary directory. Delete every cache, virtual environment, and scratch file before you return.
 
 ## Temporary files
 

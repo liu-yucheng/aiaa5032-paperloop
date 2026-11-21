@@ -5,9 +5,9 @@
  * Evidence-based evaluation records for the self-evaluation stage.
  *
  * The evaluator writes three files: `evals.json`, `evals.md`, and
- * `gradient.json`. This module reads the first two and checks the task scores,
- * the human-hour estimate, and the cited evidence. The plugin does not trust a
- * score that the files do not support.
+ * `gradient.json`. This module reads the first two and checks the task aspect
+ * scores, the overall score, the human-hour estimate, and the cited evidence.
+ * The plugin does not trust a score that the files do not support.
  */
 
 import { promises as fs } from "node:fs";
@@ -21,10 +21,51 @@ import { isInside } from "./paths.js";
 import type { StageId } from "./types.js";
 
 /** The schema version of the evaluation records. */
-export const EVALUATION_SCHEMA_VERSION = 2;
+export const EVALUATION_SCHEMA_VERSION = 3;
 
-/** The highest quality score of one task. */
+/** The highest quality score of one task and of one aspect. */
 export const MAX_QUALITY_SCORE = 5;
+
+/**
+ * The aspects that score the quality of one task deliverable.
+ *
+ * The plugin reduces these aspects to the loss, so an evaluator cannot hide a weak
+ * aspect behind a strong mean.
+ */
+export const QUALITY_ASPECT_IDS = [
+  "completion",
+  "correctness",
+  "depth",
+  "presentation",
+  "reproducibility",
+] as const;
+
+/** The identifier of one quality aspect. */
+export type QualityAspectId = (typeof QUALITY_ASPECT_IDS)[number];
+
+/** One sentence that states what an aspect measures. */
+export const QUALITY_ASPECT_STATEMENTS: Readonly<Record<QualityAspectId, string>> = {
+  completion:
+    "Every artifact and every behavior that the task names exists and works end to end.",
+  correctness:
+    "The recorded evidence supports each claim. A test, a parity check, or a recorded " +
+    "output backs the numbers. No result is invented.",
+  depth:
+    "The deliverable analyzes the method and the evidence. It names the gap, the limit, " +
+    "and the reason, not only the outcome.",
+  presentation:
+    "The report, the documentation website, and the media are complete, readable, and " +
+    "consistent with the recorded evidence.",
+  reproducibility:
+    "The commands, the seed, the versions, and the input data reproduce each recorded run " +
+    "without a hidden step.",
+};
+
+/** A tolerated difference between the overall score and the aspect mean. */
+export const ASPECT_CONSISTENCY_TOLERANCE = 1;
+
+/** The aspect scores of one task deliverable. */
+export type TaskQuality = Readonly<Record<QualityAspectId, number>>;
 
 /** One file reference that supports a task score. */
 export interface EvaluationEvidence {
@@ -38,7 +79,10 @@ export interface TaskEvaluation {
   readonly task: number;
   readonly stage: StageId;
   readonly product: string;
+  /** The overall score from 0 to 5. It agrees with the aspect mean. */
   readonly qualityScore: number;
+  /** The five aspect scores from 0 to 5. The loss uses these values. */
+  readonly quality: TaskQuality;
   readonly criticalEvaluation: string;
   readonly humanHours: number;
   readonly humanHoursReason: string;
@@ -147,6 +191,18 @@ export async function validateEvaluationDocument(
       problems.push(`${label} qualityScore must be a number from 0 to ${MAX_QUALITY_SCORE}.`);
       continue;
     }
+    const quality = readQualityAspects(raw["quality"], label, problems);
+    if (quality === undefined) {
+      continue;
+    }
+    const aspectMean = meanAspectScore(quality);
+    if (Math.abs(qualityScore - aspectMean) > ASPECT_CONSISTENCY_TOLERANCE) {
+      problems.push(
+        `${label} qualityScore ${qualityScore} disagrees with the aspect mean ` +
+          `${aspectMean.toFixed(2)}. The two values differ by more than ` +
+          `${ASPECT_CONSISTENCY_TOLERANCE}.`,
+      );
+    }
     const criticalEvaluation = readNonEmptyString(raw["criticalEvaluation"]);
     if (criticalEvaluation === undefined) {
       problems.push(`${label} has no critical evaluation.`);
@@ -171,6 +227,7 @@ export async function validateEvaluationDocument(
       stage: stage as StageId,
       product: product ?? "",
       qualityScore,
+      quality,
       criticalEvaluation: criticalEvaluation ?? "",
       humanHours,
       humanHoursReason: humanHoursReason ?? "",
@@ -197,6 +254,50 @@ export async function validateEvaluationDocument(
       metrics,
     },
   };
+}
+
+/** Return the mean of the five aspect scores of one task. */
+export function meanAspectScore(quality: TaskQuality): number {
+  const total = QUALITY_ASPECT_IDS.reduce((sum, aspect) => sum + quality[aspect], 0);
+  return total / QUALITY_ASPECT_IDS.length;
+}
+
+/**
+ * Read the aspect scores of one task record.
+ *
+ * @param value The raw `quality` field.
+ * @param label The task label that a problem message names.
+ * @param problems The list that receives one entry per invalid aspect.
+ * @returns The five aspect scores, or undefined when one aspect is invalid.
+ */
+function readQualityAspects(
+  value: unknown,
+  label: string,
+  problems: string[],
+): TaskQuality | undefined {
+  if (!isRecord(value)) {
+    problems.push(`${label} has no quality object with the five aspect scores.`);
+    return undefined;
+  }
+  const quality = {} as Record<QualityAspectId, number>;
+  let valid = true;
+  for (const aspect of QUALITY_ASPECT_IDS) {
+    const score = value[aspect];
+    if (
+      typeof score !== "number" ||
+      !Number.isFinite(score) ||
+      score < 0 ||
+      score > MAX_QUALITY_SCORE
+    ) {
+      problems.push(
+        `${label} quality.${aspect} must be a number from 0 to ${MAX_QUALITY_SCORE}.`,
+      );
+      valid = false;
+      continue;
+    }
+    quality[aspect] = score;
+  }
+  return valid ? quality : undefined;
 }
 
 /** Check the human-hour totals of one evaluation. */

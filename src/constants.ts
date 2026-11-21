@@ -16,10 +16,9 @@ import type {
     TaskDefinition,
 } from "./types.js";
 export const PLUGIN_NAME = "dsh-aiaa5032-paperloop";
-export const PLUGIN_VERSION = "0.13.0";
+export const PLUGIN_VERSION = "0.14.0";
 export const CONFIG_SCHEMA_VERSION = 3;
 export const STATE_SCHEMA_VERSION = 3;
-export const EVALUATION_SCHEMA_VERSION = 2;
 export const DEFAULT_APP_DATA_DIRECTORY = ".dsh-aiaa5032-paperloop";
 export const SETTINGS_NAMESPACE = "aiaa5032-paperloop";
 export const SETTINGS_ROUTE_PREFIX = "/api/dsh-aiaa5032-paperloop-settings";
@@ -230,15 +229,20 @@ export const SCALE_FLAGS = {
     reduced: "--reduced-scale",
     full: "--full-scale",
 };
-/** The image and video limits of one report. */
+/**
+ * The number of repair passes that one stage attempt may receive.
+ *
+ * A repair pass continues the same subagent session with the validation rules that the
+ * plugin found missing. A repair pass is not an attempt and it costs no retry.
+ */
+export const MAX_REPAIR_PASSES = 1;
+
+/** The image limit of one report. */
 export const HELP_DIRECTORY_NAME = "help";
 /** The exploration round count as it appears in a help page. */
 export const MAX_EXPLORATION_ROUND_TEXT = "three exploration";
 export const MEDIA_IMAGE_MAX_WIDTH = 3840;
 export const MEDIA_IMAGE_MAX_HEIGHT = 2160;
-export const MEDIA_VIDEO_MAX_SECONDS = 30;
-export const MEDIA_VIDEO_WIDTH = 1920;
-export const MEDIA_VIDEO_HEIGHT = 1080;
 export const STAGES: readonly StageDefinition[] = [
     {
         id: "runtime_setup",
@@ -495,8 +499,8 @@ export function defaultSubagentConfig(name: SubagentName): SubagentConfig {
         case "researcher":
             return {
                 ...common,
-                description: "Write concise critical Typst reports, select one exploration direction, and " +
-                    "generate one image and one video for each report.",
+                description: "Write concise critical Typst reports, select one exploration direction, " +
+                    "and generate one PNG figure for each report.",
                 prompt: {
                     role: "You are the Researcher subagent of PaperLoop. You compare the paper claims " +
                         "with the observed evidence. You write a concise critical report about the " +
@@ -506,24 +510,23 @@ export function defaultSubagentConfig(name: SubagentName): SubagentConfig {
                         "runs. State what the evidence supports about the computational results of " +
                         "the paper. Do not state a computational result of the paper as reproduced; " +
                         "cite the paper result instead. Write the limitations and the future work. " +
-                        "Generate one PNG image with Python and one MP4 video, put them in `media/`, " +
-                        "insert the image, and reference the video. End report.typ with one clearly " +
+                        "Generate one PNG figure with Python, put it in `media/`, and insert it in " +
+                        "the report. End report.typ with one clearly " +
                         "selected exploration direction heading. Write decision.json in the " +
                         "directions directory. For an exploration round, analyze the round, update " +
                         "decision.json, and decide whether one more round is needed. For the " +
                         "innovation report, analyze the innovation code and distinguish the " +
                         "innovation direction from the directions of the original paper.",
-                    extra: "Keep each image at or below 3840 by 2160 pixels. Keep each video at or below " +
-                        "30 seconds at 1920 by 1080 pixels. Use a CPU-only device. State what the " +
-                        "evidence supports and what it does not support. Run at most three " +
-                        "exploration rounds.",
+                    extra: "Keep each figure a PNG image at or below 3840 by 2160 pixels. Use a " +
+                        "CPU-only device. State what the evidence supports and what it does not " +
+                        "support. Run at most three exploration rounds.",
                 },
                 skills: ["typst", "scientific-writing", "critical-analysis", "data-visualization"],
                 tools: ["bash", "read", "write", "edit", "glob", "grep"],
                 memories: [
                     "Use IEEE numbered citations in square brackets.",
                     "A report must include limitations and future work.",
-                    "Each report needs one PNG image and one MP4 video in `media/`.",
+                    "Each report needs one PNG figure in `media/`.",
                     "The reproduction report ends with the selected exploration direction.",
                 ],
             };
@@ -809,17 +812,33 @@ export const EVALUATION_RECORD_RULES = [
     "Task 1 owns runtime_setup. Task 2 owns reproduction_code. Task 3 owns " +
         "reproduction_report and exploration_code. Task 4 owns innovation_code. Task 5 owns " +
         "innovation_report.",
-    "evals.json has schemaVersion 2, sessionId, scope, tasks, totals, and metrics.",
+    "evals.json has schemaVersion 3, sessionId, scope, tasks, totals, and metrics.",
     "Read sessionId from the session state file. Write one sentence in scope.",
     "Write exactly one task record for each of the five tasks. Do not write two records " +
         "for one task.",
-    "Each task record has task, stage, product, qualityScore, criticalEvaluation, " +
-        "humanHours, humanHoursReason, and evidence.",
+    "Each task record has task, stage, product, qualityScore, quality, " +
+        "criticalEvaluation, humanHours, humanHoursReason, and evidence.",
     "The field stage names the stage that the record judges, or the last stage of the " +
         "task when the task owns several stages.",
     "The field product names the final product that you judged.",
-    "The field qualityScore is a number from 0 to 5. It scores the quality of the final " +
-        "product of the task. Use one decimal place at most.",
+    "The field quality holds one score for each of these five aspects: completion, " +
+        "correctness, depth, presentation, and reproducibility.",
+    "The aspect completion scores that every artifact and every behavior of the task " +
+        "exists and works end to end.",
+    "The aspect correctness scores that the cited evidence supports each claim. A test, a " +
+        "parity check, or a recorded output backs each number.",
+    "The aspect depth scores that the deliverable analyzes the method and the evidence. It " +
+        "names the gap, the limit, and the reason, not only the outcome.",
+    "The aspect presentation scores that the report, the documentation website, and the " +
+        "figure are complete, readable, and consistent with the evidence.",
+    "The aspect reproducibility scores that the commands, the seed, the versions, and the " +
+        "input data repeat each recorded run without a hidden step.",
+    "Score each aspect from 0 to 5 with one decimal place at most. Score each aspect on " +
+        "its own evidence. Do not copy one score into five aspects.",
+    "The score 5 of an aspect needs a cited proof. The score 0 of an aspect names a " +
+        "missing deliverable.",
+    "The field qualityScore is the overall score from 0 to 5 with one decimal place at " +
+        "most. It must stay within 1.0 of the mean of the five aspect scores.",
     "The field criticalEvaluation is a concise critical judgment. Name the measured fact " +
         "and the gap. Do not praise.",
     "The field humanHours is the number of hours that a human needs to produce the same " +
@@ -836,11 +855,13 @@ export const EVALUATION_RECORD_RULES = [
         "delegationCompletionCostMinutes. Read the intervention events and the stage " +
         "records from the session state file. Do not invent an event.",
     "Write evals.md with one section for each task. Name the task, the stage, the quality " +
-        "score as N/5, and the human hours. Keep the JSON record and the Markdown record " +
-        "the same.",
-    "The plugin reduces your five quality scores to one scalar loss: " +
-        "loss = mean(1 - score / 5) over the five tasks. An unscored task counts as 1.0. " +
-        "Do not write loss.json. The plugin writes it.",
+        "score as N/5, the five aspect scores, and the human hours. Keep the JSON record " +
+        "and the Markdown record the same.",
+    "The plugin reduces your aspect scores to one scalar loss. For one task it computes " +
+        "score = 0.6 * mean(aspects) + 0.4 * min(aspects) and the task loss 1 - score / 5. " +
+        "The loss is the mean task loss over the five tasks. An unscored task counts as " +
+        "1.0. The weakest aspect lowers the loss the most, so one weak aspect is not hidden " +
+        "by four strong aspects. Do not write loss.json. The plugin writes it.",
 ].join("\n");
 export const TYPST_FORMAT_RULES = [
     "Use A4 paper with 25 mm margins.",
@@ -854,15 +875,13 @@ export const TYPST_FORMAT_RULES = [
         "source file.",
     "Generate each image with Python. Keep it at or below 3840 by 2160 pixels. Put it in " +
         "`media/` and insert it in the report.",
-    "Generate one MP4 video of at most 30 seconds at 1920 by 1080 pixels. Put it in " +
-        "`media/` and reference it by file name in the report.",
     "Give each media file one title. Write `media/media.json` with one item for each media " +
         "file. An item has file, title, and frontpage.",
     "Mark one item with `frontpage: true`. The front page of the report shows that media file " +
         "and its title.",
     "The report text must contain the title and the file name of every media file that you " +
         "insert. A media file without a title in the report fails the stage.",
-    "Do not insert an image or a video from the internet.",
+    "Do not insert a media file from the internet.",
     "Compile with `typst compile report.typ report.pdf`. If the Typst command is " +
         "absent, use `uvx --from typst typst compile report.typ report.pdf`.",
     "The report must include a limitations section and a future work section.",
@@ -930,10 +949,15 @@ export const OUTPUT_CONTRACT = [
 ].join("\n");
 export const LOSS_RULES = [
     "You are the loss function of the training loop.",
-    "Read the five tasks of this session. Score the quality of each task product from 0 to 5.",
-    "Your scores become one scalar loss. The plugin computes it after your stage ends: " +
-        "loss = mean(1 - qualityScore / 5) over the five tasks. A task without a score counts " +
-        "as 1.0.",
+    "Read the five tasks of this session. Score the quality of each task product on five " +
+        "aspects from 0 to 5: completion, correctness, depth, presentation, and " +
+        "reproducibility.",
+    "Your aspect scores become one scalar loss. The plugin computes it after your stage " +
+        "ends. For one task it computes score = 0.6 * mean(aspects) + 0.4 * min(aspects) " +
+        "and the task loss 1 - score / 5. The loss is the mean task loss over the five " +
+        "tasks. A task without five aspect scores counts as 1.0.",
+    "Score the task completion and the deliverable quality. A finished artifact with weak " +
+        "analysis scores low on depth. An unverified number scores low on correctness.",
     "gradient.json is the gradient of this loss with respect to configs_rw. " +
         "It names the parameter that raised the loss and the change that lowers it.",
     "A gradient entry names one subagent, one field of its config.json or prompt.md, " +
@@ -1025,15 +1049,20 @@ export const CORE_PROMPT = [
     "- Each main script accepts `--minimal-scale`, `--reduced-scale`, and `--full-scale`. " +
         "It uses `--minimal-scale` by default.",
     "- The Runtime subagent runs only a minimal-scale run that finishes as fast as possible.",
-    "- The Coder subagent runs the reproduction code and the innovation code twice: the " +
-        "minimal scale first, then the reduced scale when the minimal run succeeded. It runs " +
-        "the exploration code once at the minimal scale.",
+    "- The Coder subagent runs the reproduction code and the innovation code twice. Both " +
+        "runs use the minimal scale. It runs the exploration code once at the minimal scale.",
     "- The reduced scale finishes within 120 seconds. The full scale is a reference to the " +
         "paper scale, not a strict requirement, and it has no time limit.",
     "- The eight stage time limits sum to 1140 seconds, and the exploration rounds draw from " +
         "a shared budget of 480 seconds. A complete forward pass therefore stays within 30 " +
         "minutes. A validation pass and a test pass keep a shorter wall clock, because neither " +
-        "writes a gradient. The plugin stops a stage when its limit expires.",
+        "writes a gradient.",
+    "- Each stage has one soft time limit and one hard time limit. The soft limit is the " +
+        "value in the prompt. The hard limit is twice the soft limit.",
+    "- A stage may finish after the soft limit. The plugin keeps that result and records one " +
+        "time limit event in the self-evaluation.",
+    "- The plugin stops a stage at the hard limit and starts one fresh attempt, which counts " +
+        "as a retry of the stage.",
     "- A human sets each stage time limit on the plugin settings page. A field value of 0 " +
         "keeps the value of the read-only configuration.",
     "- The plugin runs at most three exploration rounds. A round runs the Coder exploration " +

@@ -45,7 +45,18 @@ import {
   helpCacheKey,
   normalizeHelpTopics,
 } from "../lib/help.js";
-import { validateEvaluationDocument, validateSelfEvaluation } from "../lib/evaluation.js";
+import {
+  EVALUATION_SCHEMA_VERSION,
+  QUALITY_ASPECT_IDS,
+  validateEvaluationDocument,
+  validateSelfEvaluation,
+} from "../lib/evaluation.js";
+import { stageRequirements } from "../lib/requirements.js";
+import {
+  exceededSoftLimit,
+  hardTimeLimit,
+  resolveStageTimeBudget,
+} from "../lib/timeLimits.js";
 import {
   hygieneRoots,
   isTemporaryDirectoryName,
@@ -59,7 +70,6 @@ import {
   parseJsonWithComments,
   validateMedia,
   validatePdf,
-  validateVideo,
   writeJsonFile,
   writeTextFile,
 } from "../lib/files.js";
@@ -73,13 +83,13 @@ import {
   readLossRecord,
   readSplitLosses,
   rollbackParameters,
+  taskScore,
   worseValidationStreak,
   writeLossRecord,
 } from "../lib/optimizer.js";
 import { buildLayout, resolveAppData } from "../lib/paths.js";
 import { renderStagePrompt, renderSubagentConfigMarkdown } from "../lib/prompts.js";
 import { PaperLoopService } from "../lib/service.js";
-import { inspectMp4 } from "../lib/media.js";
 import {
   classifyStop,
   emptyStageRecord,
@@ -119,33 +129,6 @@ async function writePdf(file) {
   await fs.writeFile(file, body, "utf8");
 }
 
-/**
- * Build one small MP4 file with a movie header and one track header.
- *
- * The plugin reads only the two headers, so the fixture holds no media data.
- */
-function mp4Fixture(durationSeconds, width, height) {
-  const box = (type, payload) => {
-    const header = Buffer.alloc(8);
-    header.writeUInt32BE(payload.length + 8, 0);
-    header.write(type, 4, "latin1");
-    return Buffer.concat([header, payload]);
-  };
-  const mvhdPayload = Buffer.alloc(100);
-  mvhdPayload.writeUInt32BE(1, 12);
-  mvhdPayload.writeUInt32BE(durationSeconds, 16);
-  const tkhdPayload = Buffer.alloc(84);
-  tkhdPayload.writeUInt32BE(1, 12);
-  tkhdPayload.writeUInt32BE(durationSeconds, 20);
-  tkhdPayload.writeUInt32BE(width * 65536, 76);
-  tkhdPayload.writeUInt32BE(height * 65536, 80);
-  const ftyp = box("ftyp", Buffer.from("isom0000isommp41", "latin1"));
-  const mvhd = box("mvhd", mvhdPayload);
-  const tkhd = box("tkhd", tkhdPayload);
-  const trak = box("trak", tkhd);
-  return Buffer.concat([ftyp, box("moov", Buffer.concat([mvhd, trak]))]);
-}
-
 const EVALUATION_TASKS = [
   { task: 1, stage: "runtime_setup" },
   { task: 2, stage: "reproduction_code" },
@@ -159,11 +142,19 @@ async function writeEvaluationFixture(layout) {
   for (const [index, entry] of EVALUATION_TASKS.entries()) {
     const evidence = `evidence/task-${entry.task}.txt`;
     await writeTextFile(path.join(layout.workspace, evidence), `task ${entry.task}\n`);
+    const qualityScore = index === 4 ? 3 : 5;
     tasks.push({
       task: entry.task,
       stage: entry.stage,
       product: `The product of task ${entry.task}.`,
-      qualityScore: index === 4 ? 3 : 5,
+      qualityScore,
+      quality: {
+        completion: qualityScore,
+        correctness: qualityScore,
+        depth: qualityScore,
+        presentation: qualityScore,
+        reproducibility: qualityScore,
+      },
       criticalEvaluation: `The product of task ${entry.task} meets the requirement.`,
       humanHours: 2 + index,
       humanHoursReason: "The estimate covers the work of one engineer.",
@@ -172,7 +163,7 @@ async function writeEvaluationFixture(layout) {
   }
   const total = tasks.reduce((sum, task) => sum + task.humanHours, 0);
   const evaluation = {
-    schemaVersion: 2,
+    schemaVersion: 3,
     sessionId: layout.sessionId,
     scope: "The forward pass of this session.",
     tasks,
@@ -193,6 +184,9 @@ async function writeEvaluationFixture(layout) {
       `## Task ${task.task}`,
       "",
       `Score ${task.qualityScore}/5. Human hours ${task.humanHours}.`,
+      `Aspects: completion ${task.quality.completion}, correctness ` +
+        `${task.quality.correctness}, depth ${task.quality.depth}, presentation ` +
+        `${task.quality.presentation}, reproducibility ${task.quality.reproducibility}.`,
       "",
       task.criticalEvaluation,
       "",
@@ -458,22 +452,173 @@ test("the clear command previews the app data and then resets it", async () => {
   assert.equal(await exists(path.join(appData, "configs_ro", "v0", "rsi.json")), true);
 });
 
-test("the loss reduces five quality scores to one scalar", () => {
+/** Round a number to four decimal places for a loss assertion. */
+function round4(value) {
+  return Math.round(value * 10_000) / 10_000;
+}
+
+test("the loss scores five quality aspects and one weak aspect lowers it", () => {
+  const flat = (score) => ({
+    completion: score,
+    correctness: score,
+    depth: score,
+    presentation: score,
+    reproducibility: score,
+  });
+  const uneven = { ...flat(5), reproducibility: 3 };
+  assert.equal(round4(taskScore(flat(4))), 4);
+  assert.equal(round4(taskScore(uneven)), 3.96);
   const document = {
     tasks: EVALUATION_TASKS.map((entry, index) => ({
       task: entry.task,
-      qualityScore: index === 4 ? 3 : 5,
+      quality: index === 4 ? uneven : flat(5),
     })),
   };
   const computation = computeLoss(document);
   assert.equal(computation.scoredTasks, 5);
   assert.deepEqual(computation.unsupportedTasks, []);
-  assert.equal(computation.loss, 0.08);
+  assert.equal(computation.loss, 0.0416);
+  const evenMean = computeLoss({
+    tasks: EVALUATION_TASKS.map((entry) => ({ task: entry.task, quality: flat(4) })),
+  });
+  assert.equal(evenMean.loss, 0.2);
   const absent = computeLoss({ tasks: [] });
   assert.equal(absent.loss, 1);
   assert.equal(absent.scoredTasks, 0);
+  const oldShape = computeLoss({
+    tasks: EVALUATION_TASKS.map((entry) => ({ task: entry.task, qualityScore: 5 })),
+  });
+  assert.equal(oldShape.loss, 1);
   assert.equal(meanLoss([0.2, null]), 0.2);
   assert.equal(meanLoss([null]), null);
+});
+
+test("a stage has a soft time limit and a hard time limit of twice the soft limit", () => {
+  const budget = resolveStageTimeBudget("reproduction_report", DEFAULT_RSI_CONFIG, {});
+  assert.equal(budget.softSeconds, 90);
+  assert.equal(budget.hardSeconds, 180);
+  assert.equal(budget.overrunSeconds, 90);
+  const raised = resolveStageTimeBudget("runtime_setup", DEFAULT_RSI_CONFIG, {
+    runtime_setup: 300,
+  });
+  assert.equal(raised.softSeconds, 300);
+  assert.equal(raised.hardSeconds, 600);
+  assert.equal(hardTimeLimit(1), 2);
+  assert.equal(hardTimeLimit(120), 240);
+  assert.equal(exceededSoftLimit(budget, 90), false);
+  assert.equal(exceededSoftLimit(budget, 95), true);
+});
+
+test("every stage has named validation requirements", () => {
+  for (const id of STAGE_IDS) {
+    const rules = stageRequirements(id);
+    assert.ok(rules.length > 1, `${id} states at least one rule`);
+    assert.ok(
+      rules.some((rule) => rule.id === "workspace_hygiene"),
+      `${id} states the workspace hygiene rule`,
+    );
+    assert.equal(
+      new Set(rules.map((rule) => rule.id)).size,
+      rules.length,
+      `${id} names each rule once`,
+    );
+  }
+});
+
+test("a stage prompt states the validation rules and both time limits", () => {
+  const base = path.join(os.tmpdir(), "paperloop-prompt-rules");
+  const layout = buildLayout(path.join(base, "app"), path.join(base, "workspace"), 0, "session-prompt");
+  const stage = STAGE_BY_ID["self_eval"];
+  const text = renderStagePrompt({
+    stage,
+    config: defaultSubagentConfig("evaluator"),
+    rsi: DEFAULT_RSI_CONFIG,
+    paperloop: DEFAULT_PAPERLOOP_CONFIG,
+    layout,
+    sessionId: "session-prompt",
+    configVersion: 1,
+    nextConfigVersion: 0,
+    attempt: 1,
+    maxAttempts: 3,
+    timeLimitSeconds: 90,
+    hardTimeLimitSeconds: 180,
+    paper: "paper.pdf",
+    split: "train",
+    feedback: [],
+    repository: "",
+    previousStages: [],
+    interventions: [],
+    extraNotes: [],
+    language: "English stone",
+  });
+  assert.match(text, /## Validation rules the plugin runs/u);
+  assert.match(text, /self_evaluation_record/u);
+  assert.match(text, /soft time limit: 90 seconds/u);
+  assert.match(text, /hard time limit: 180 seconds/u);
+  assert.match(text, /A repair continuation is not a retry/u);
+});
+
+test("a report stage prompt asks for one PNG figure and no video", () => {
+  const base = path.join(os.tmpdir(), "paperloop-prompt-media");
+  const layout = buildLayout(path.join(base, "app"), path.join(base, "workspace"), 0, "session-media");
+  for (const id of ["reproduction_report", "innovation_report"]) {
+    const stage = STAGE_BY_ID[id];
+    const text = renderStagePrompt({
+      stage,
+      config: defaultSubagentConfig("researcher"),
+      rsi: DEFAULT_RSI_CONFIG,
+      paperloop: DEFAULT_PAPERLOOP_CONFIG,
+      layout,
+      sessionId: "session-media",
+      configVersion: 1,
+      nextConfigVersion: 0,
+      attempt: 1,
+      maxAttempts: 3,
+      timeLimitSeconds: 90,
+      paper: "paper.pdf",
+      split: "train",
+      feedback: [],
+      repository: "",
+      previousStages: [],
+      interventions: [],
+      extraNotes: [],
+      language: "English stone",
+    });
+    assert.match(text, /PNG image|PNG figure/u);
+    assert.match(text, /3840 by 2160/u);
+    assert.doesNotMatch(text, /MP4|video/iu);
+  }
+});
+
+test("a repair pass names the missing rule and keeps the earlier work", () => {
+  const base = path.join(os.tmpdir(), "paperloop-prompt-repair");
+  const layout = buildLayout(path.join(base, "app"), path.join(base, "workspace"), 0, "session-repair");
+  const stage = STAGE_BY_ID["reproduction_report"];
+  const text = renderStagePrompt({
+    stage,
+    config: defaultSubagentConfig("researcher"),
+    rsi: DEFAULT_RSI_CONFIG,
+    paperloop: DEFAULT_PAPERLOOP_CONFIG,
+    layout,
+    sessionId: "session-repair",
+    configVersion: 1,
+    nextConfigVersion: 0,
+    attempt: 1,
+    maxAttempts: 3,
+    timeLimitSeconds: 90,
+    paper: "paper.pdf",
+    split: "train",
+    feedback: [],
+    repository: "",
+    previousStages: [],
+    interventions: [],
+    extraNotes: [],
+    language: "English stone",
+    repair: { pass: 1, missing: ["at least one PNG image in the reproduction media directory"] },
+  });
+  assert.match(text, /## Repair pass/u);
+  assert.match(text, /at least one PNG image in the reproduction media directory/u);
+  assert.match(text, /Do not repeat a finished step/u);
 });
 
 test("a validation decision keeps a better version and rolls back a worse one", async () => {
@@ -814,44 +959,6 @@ test("a later Coder stage must keep the reproduction code unchanged", async () =
   assert.deepEqual(await reproductionChanges(layout), []);
   await writeTextFile(module, "def train(steps: int) -> None:\n    pass\n");
   assert.deepEqual(await reproductionChanges(layout), ["an unchanged reproduction code tree"]);
-});
-
-test("the video check reads the duration and the frame size of an MP4", async () => {
-  const base = await temporaryDirectory();
-  const file = path.join(base, "clip.mp4");
-  const buffer = mp4Fixture(30, 1920, 1080);
-  await fs.writeFile(file, buffer);
-  const facts = inspectMp4(buffer);
-  assert.equal(facts.durationSeconds, 30);
-  assert.equal(facts.width, 1920);
-  assert.equal(facts.height, 1080);
-  const ok = await validateVideo(file, { maxSeconds: 30, width: 1920, height: 1080 });
-  assert.equal(ok.valid, true);
-  assert.equal(ok.format, "mp4");
-  const long = path.join(base, "long.mp4");
-  await fs.writeFile(long, mp4Fixture(45, 1920, 1080));
-  assert.equal(
-    (await validateVideo(long, { maxSeconds: 30, width: 1920, height: 1080 })).valid,
-    false,
-  );
-  const small = path.join(base, "small.mp4");
-  await fs.writeFile(small, mp4Fixture(10, 1280, 720));
-  assert.equal(
-    (await validateVideo(small, { maxSeconds: 30, width: 1920, height: 1080 })).valid,
-    false,
-  );
-  const empty = path.join(base, "empty.mp4");
-  await fs.writeFile(empty, "not a video");
-  assert.equal(
-    (await validateVideo(empty, { maxSeconds: 30, width: 1920, height: 1080 })).valid,
-    false,
-  );
-  const wrong = path.join(base, "clip.webm");
-  await fs.writeFile(wrong, buffer);
-  assert.equal(
-    (await validateVideo(wrong, { maxSeconds: 30, width: 1920, height: 1080 })).valid,
-    false,
-  );
 });
 
 test("a forward pass without paper files asks and changes nothing", async () => {
@@ -1442,6 +1549,47 @@ test("the self-evaluation check rejects a score outside the range", async () => 
   await writeJsonFile(path.join(layout.evaluationDirectory, "evals.json"), evaluation);
   const problems = await validateSelfEvaluation(layout);
   assert.ok(problems.some((problem) => problem.includes("qualityScore")));
+});
+
+test("the evaluation record rejects an incomplete set of aspect scores", async () => {
+  const base = await temporaryDirectory();
+  const layout = buildLayout(
+    path.join(base, "app"),
+    path.join(base, "workspace"),
+    0,
+    "session-aspects",
+  );
+  const { evaluation } = await writeEvaluationFixture(layout);
+  delete evaluation.tasks[0].quality.depth;
+  await writeJsonFile(path.join(layout.evaluationDirectory, "evals.json"), evaluation);
+  const problems = await validateSelfEvaluation(layout);
+  assert.ok(problems.some((problem) => problem.includes("quality.depth")));
+});
+
+test("the evaluation record rejects an overall score that disagrees with the aspects", async () => {
+  const base = await temporaryDirectory();
+  const layout = buildLayout(
+    path.join(base, "app"),
+    path.join(base, "workspace"),
+    0,
+    "session-aspects",
+  );
+  const { evaluation } = await writeEvaluationFixture(layout);
+  evaluation.tasks[0].qualityScore = 1;
+  await writeJsonFile(path.join(layout.evaluationDirectory, "evals.json"), evaluation);
+  const problems = await validateSelfEvaluation(layout);
+  assert.ok(problems.some((problem) => problem.includes("disagrees with the aspect mean")));
+});
+
+test("the evaluation record names all five quality aspects", () => {
+  assert.equal(EVALUATION_SCHEMA_VERSION, 3);
+  assert.deepEqual(QUALITY_ASPECT_IDS, [
+    "completion",
+    "correctness",
+    "depth",
+    "presentation",
+    "reproducibility",
+  ]);
 });
 
 test("the self-evaluation check rejects a missing evidence file", async () => {
