@@ -48,7 +48,7 @@ import type { PaperLoopLayout } from "./paths.js";
 import { toPromptPath } from "./paths.js";
 import { renderStagePrompt } from "./prompts.js";
 import { runStageSubagent } from "./subagents.js";
-import { resolveStageTimeLimit } from "./timeLimits.js";
+import { MIN_STAGE_TIME_LIMIT_SECONDS, resolveStageTimeLimit } from "./timeLimits.js";
 import type {
   ExplorationDecision,
   FeedbackRecord,
@@ -415,6 +415,25 @@ export class PaperLoopRunner {
     return this.options.paperloop.maxRunMinutes;
   }
 
+  /**
+   * Cut a stage time limit to the wall clock that the pass has left.
+   *
+   * The pass wall clock is a hard limit. A stage limit that is longer than the remaining
+   * budget would let one stage overshoot the pass, so the smaller value wins.
+   */
+  private clampToDeadline(timeLimitSeconds: number): number {
+    const remainingMilliseconds =
+      this.deadlineMinutes() * 60_000 - (Date.now() - this.startedMilliseconds);
+    const remainingSeconds = remainingMilliseconds / 1000;
+    if (remainingSeconds <= 0) {
+      return MIN_STAGE_TIME_LIMIT_SECONDS;
+    }
+    return Math.max(
+      MIN_STAGE_TIME_LIMIT_SECONDS,
+      Math.min(timeLimitSeconds, Math.floor(remainingSeconds)),
+    );
+  }
+
   private isBeyondDeadline(): boolean {
     return Date.now() - this.startedMilliseconds > this.deadlineMinutes() * 60_000;
   }
@@ -452,10 +471,8 @@ export class PaperLoopRunner {
       }
       const loaded = await loadSubagentConfig(this.options.layout, stage.subagent);
       const config = loaded.value ?? defaultSubagentConfig(stage.subagent);
-      const timeLimitSeconds = resolveStageTimeLimit(
-        stage.id,
-        rsi,
-        this.options.timeLimitOverrides ?? {},
+      const timeLimitSeconds = this.clampToDeadline(
+        resolveStageTimeLimit(stage.id, rsi, this.options.timeLimitOverrides ?? {}),
       );
       const resumed = attemptNumber === 1 && resumePoint !== undefined;
       const prompt = renderStagePrompt({
