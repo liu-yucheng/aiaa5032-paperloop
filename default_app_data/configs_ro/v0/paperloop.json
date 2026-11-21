@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "agentProvider": "",
-  "maxRunMinutes": 30,
+  "maxRunMinutes": 18,
   "language": "ASD-STE100 non-strict mode with academic US English fallback",
   "validation": {
     "rollbackStreak": 3

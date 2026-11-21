@@ -20,6 +20,7 @@ import {
   STAGE_IDS,
   TASKS,
   DEFAULT_SCALE_SECONDS,
+  FORWARD_PASS_MINUTES,
   MEDIA_IMAGE_MAX_HEIGHT,
   MEDIA_IMAGE_MAX_WIDTH,
   MEDIA_VIDEO_HEIGHT,
@@ -59,6 +60,13 @@ export const HELP_COMMANDS: readonly HelpCommandLine[] = [
     command: "/paperloop_test",
     usage: "/paperloop_test <paper.pdf> [<paper.pdf> ...] [--language <spec>]",
     note: "Run stages 1 to 7 and report whether the loss improved. No gradient.",
+  },
+  {
+    command: "/paperloop_resume",
+    usage: "/paperloop_resume [<index|session_id>] [--stage <stage_id>]",
+    note:
+      "Continue one stopped session from the stage where it stopped. A manual interrupt and " +
+      "a network failure record no human intervention.",
   },
   {
     command: "/paperloop_feedback",
@@ -289,12 +297,16 @@ export function helpFacts(snapshot: HelpSnapshot): string {
       `${DEFAULT_SCALE_SECONDS.minimal} seconds.`,
   );
   lines.push(
-    `  The Coder runs the reproduction code and the innovation code twice: ` +
-      `${SCALE_FLAGS.minimal}, then ${SCALE_FLAGS.reduced} when the minimal run succeeded.`,
+    `  The Coder runs the reproduction code and the innovation code twice, and both runs use ` +
+      `${SCALE_FLAGS.minimal}.`,
   );
   lines.push(
-    `  The reduced scale finishes within ${DEFAULT_SCALE_SECONDS.reduced} seconds. The full ` +
-      `scale is a reference to the paper scale, not a strict requirement.`,
+    `  Every subagent runs experiment code at ${SCALE_FLAGS.minimal} only, because a pass has ` +
+      `an ${FORWARD_PASS_MINUTES}-minute wall clock.`,
+  );
+  lines.push(
+    `  ${SCALE_FLAGS.reduced} finishes within ${DEFAULT_SCALE_SECONDS.reduced} seconds and ` +
+      `${SCALE_FLAGS.full} is a reference to the paper scale. No subagent runs either one.`,
   );
   lines.push("Exploration loop");
   lines.push(

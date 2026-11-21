@@ -11,8 +11,10 @@ import {
   CODER_LAYOUT_RULES,
   CODER_LIBRARY_RULES,
   CORE_PROMPT,
+  BACKWARD_PASS_MINUTES,
   DEFAULT_STAGE_TIME_LIMITS,
   ENVIRONMENT_RULES,
+  FORWARD_PASS_MINUTES,
   EVALUATION_RECORD_RULES,
   EXPLORATION_RULES,
   FEEDBACK_RULES,
@@ -40,10 +42,25 @@ import type {
   RsiConfig,
   StageDefinition,
   Split,
+  StageId,
+  StageInterruption,
   StageRecord,
   SubagentConfig,
   SubagentName,
 } from "./types.js";
+
+/** The point where a manual resume continues a session. */
+export interface StageResumeInfo {
+  readonly stage: StageId;
+  /** The subagent session of the stopped attempt. An empty string means none. */
+  readonly childId: string;
+  /** The subagent provider of the stopped attempt. An empty string means none. */
+  readonly provider: string;
+  /** The cause of the stop: a manual interrupt or an automatic failure. */
+  readonly interruption: StageInterruption;
+  /** The human message of the resume. */
+  readonly reason: string;
+}
 
 export interface StagePromptInput {
   readonly stage: StageDefinition;
@@ -72,6 +89,8 @@ export interface StagePromptInput {
   readonly explorationRound?: number;
   /** The language specification of the files under the paper workspace. */
   readonly language: string;
+  /** The resume point of this attempt. Absent during a normal attempt. */
+  readonly resume?: StageResumeInfo;
 }
 
 /** Render the full prompt for one stage attempt. */
@@ -111,6 +130,10 @@ export function renderStagePrompt(input: StagePromptInput): string {
       `- This paper uses the sub-workspace \`${toPromptPath(input.layout.workspace)}\`.`,
     ]),
   );
+
+  if (input.resume !== undefined) {
+    parts.push(section("Resume after a stop", resumeLines(input.resume)));
+  }
 
   if (stage.id === "self_eval") {
     parts.push(section("Loss and gradient", [LOSS_RULES]));
@@ -360,8 +383,11 @@ export function renderAppReadme(
     `- Self-evolution: ${rsi.self_evolution_enabled ? "on" : "off"}`,
     `- Maximum retries per stage: ${rsi.maxRetries}`,
     `- Minimal scale limit: ${rsi.minimalScaleSeconds} seconds (hard maximum 30)`,
-    `- Reduced scale limit: ${rsi.reducedScaleSeconds} seconds (hard maximum 120)`,
-    `- Full scale limit: ${rsi.fullScaleSeconds === 0 ? "no limit" : `${rsi.fullScaleSeconds} seconds`}`,
+    `- Reduced scale limit: ${rsi.reducedScaleSeconds} seconds (hard maximum 120, used by no subagent)`,
+    `- Full scale limit: ${rsi.fullScaleSeconds === 0 ? "no limit" : `${rsi.fullScaleSeconds} seconds`} ` +
+      "(used by no subagent)",
+    `- Pass wall clock: ${FORWARD_PASS_MINUTES} minutes for a forward, validation, or test pass; ` +
+      `${BACKWARD_PASS_MINUTES} minutes for a backward pass`,
     `- Exploration rounds: at most ${rsi.maxExplorationRounds}`,
     `- Exploration budget: ${rsi.explorationBudgetSeconds} seconds for all extra rounds`,
     "- Paper-scale reference: `--full-scale` matches the paper scale as a reference only",
@@ -388,6 +414,7 @@ export function renderAppReadme(
     "- Validate: `/paperloop_validate <paper.pdf ...>`",
     "- Test: `/paperloop_test <paper.pdf ...>`",
     "- Send feedback: `/paperloop_feedback --session=<id> --feedback=<text>`",
+    "- Resume one stopped session: `/paperloop_resume [<session>] [--stage <id>]`",
     "- Help: `/paperloop_help [--topics <topics>]`",
     "- Factory reset: `/paperloop_clear_appdata --yes`",
     "- Inspect: the `paperloop_status`, `paperloop_audit`, and `paperloop_config` tools",
@@ -453,14 +480,13 @@ function stageGuidance(stage: StageDefinition, input: StagePromptInput): string 
         "   The script defaults to `--minimal-scale`. `--reduced-scale` runs within 120",
         "   seconds. `--full-scale` runs the experiment as the paper specifies, at a",
         "   similar scale to the original paper code. It is a reference, not a strict",
-        "   requirement, and it has no time limit.",
+        "   requirement, and it has no time limit. You run `--minimal-scale` only.",
         "5. Generate the documentation website in `code/docs/` with an `index.html`",
         "   entry. Use a documentation generator. Do not hand-write the pages unless the",
         "   generator is absent or it fails on this project.",
-        "6. Run the entry script twice. Run `--minimal-scale` first; it must finish",
-        "   within 30 seconds. When that run succeeds, run `--reduced-scale` and keep it",
-        "   within 120 seconds. When the minimal run fails, run `--minimal-scale` again.",
-        "   Do not run `--full-scale`.",
+        "6. Run the entry script twice at `--minimal-scale`. Each run must finish within 30",
+        "   seconds. Do not run `--reduced-scale` and do not run `--full-scale`, because the",
+        "   whole pass has an 18-minute wall clock.",
         "7. Write `run_manifest.json` in the reproduction code root with the fields",
         "   `layout` (the string `source/inputs/outputs`), `runs` (one entry for each",
         "   run with `scale`, `command`, `seconds`, `exitCode`, and `device`),",
@@ -485,7 +511,9 @@ function stageGuidance(stage: StageDefinition, input: StagePromptInput): string 
         "4. Generate one PNG image with Python and save it in `media/`. Keep it at or",
         "   below 3840 by 2160 pixels. Generate one MP4 video of at most 30 seconds at",
         "   1920 by 1080 pixels and save it in `media/`. Do not copy media from the",
-        "   internet.",
+        "   internet. Run every media script under a hard time limit, for example",
+        "   `timeout 240 python script.py`. A media script that needs more than four",
+        "   minutes is too expensive: simplify it to a static figure and a short clip.",
         "5. Give each media file one title. Write `media/media.json` with one item for",
         "   each media file. An item has `file`, `title`, and `frontpage`. Mark exactly",
         "   one item with `frontpage: true`.",
@@ -565,10 +593,8 @@ function stageGuidance(stage: StageDefinition, input: StagePromptInput): string 
         "   `--minimal-scale`. `--reduced-scale` runs within 120 seconds. `--full-scale`",
         "   runs at a similar scale to the paper code and is a reference only.",
         "7. Generate the documentation website in `code/docs/` with an `index.html` entry.",
-        "8. Run the entry script twice. Run `--minimal-scale` first; it must finish within",
-        "   30 seconds. When that run succeeds, run `--reduced-scale` and keep it within",
-        "   120 seconds. When the minimal run fails, run `--minimal-scale` again. Do not",
-        "   run `--full-scale`.",
+        "8. Run the entry script twice at `--minimal-scale`. Each run must finish within 30",
+        "   seconds. Do not run `--reduced-scale` and do not run `--full-scale`.",
         "9. Write `run_manifest.json` with the same fields as a reproduction manifest and",
         "   with the fields `innovation_direction` and `hypothesis`.",
         "10. A negative result is a valid result. Do not invent a number.",
@@ -586,7 +612,8 @@ function stageGuidance(stage: StageDefinition, input: StagePromptInput): string 
         "   the same section.",
         "4. Generate one PNG image with Python and save it in `media/`. Keep it at or below",
         "   3840 by 2160 pixels. Generate one MP4 video of at most 30 seconds at 1920 by",
-        "   1080 pixels. Insert the image and reference the video by file name.",
+        "   1080 pixels. Insert the image and reference the video by file name. Run every",
+        "   media script under a hard time limit, for example `timeout 240 python script.py`.",
         "5. Compile `report.pdf` with Typst. Fix compile errors only.",
         "6. Check that each figure has a caption and that the text names the source file.",
         "7. Keep the stage within 25 tool calls. Do not write a new analysis script.",
@@ -643,6 +670,36 @@ function stageGuidance(stage: StageDefinition, input: StagePromptInput): string 
     default:
       return "";
   }
+}
+
+/**
+ * Render the resume instruction of one attempt.
+ *
+ * A resume continues the work that already exists. The subagent must inspect the workspace
+ * before it writes, and it must not repeat a finished step. The plugin treats a manual
+ * interrupt as no human intervention, so a resume is not a penalty.
+ */
+function resumeLines(resume: StageResumeInfo): string[] {
+  const cause =
+    resume.interruption === "manual"
+      ? "A human interrupted the earlier attempt of this stage."
+      : "The earlier attempt of this stage failed, or it reached its time limit.";
+  const lines = [
+    cause,
+    `The human asked the plugin to resume the stage from where it stopped. Reason: ${resume.reason}`,
+    "1. Read the existing files under the paper sub-workspace before you write anything.",
+    "2. Keep every file that is already correct. Do not repeat a step whose product exists.",
+    "3. Continue with the first required artifact that is absent or incomplete.",
+    "4. Re-run a command only when the earlier attempt left no usable output.",
+  ];
+  if (resume.childId !== "") {
+    lines.push(
+      `The earlier attempt used the subagent session \`${resume.childId}\` with the provider ` +
+        `\`${resume.provider}\`. The provider may continue that session. When it starts a new ` +
+        "session instead, follow the steps above.",
+    );
+  }
+  return lines;
 }
 
 function pathLines(input: StagePromptInput): string[] {

@@ -1,5 +1,5 @@
 import type { Agent, PluginContext } from "./dsh.js";
-import type { AppDataInventory, AuditResult, BackwardOptions, FeedbackOptions, FeedbackResult, BackwardResult, HelpSnapshot, ConfigResult, ForwardOptions, ForwardResult, SettingsInfo, StageId, StatusResult, TestResult, ValidationResult } from "./types.js";
+import type { AppDataInventory, AuditResult, BackwardOptions, FeedbackOptions, FeedbackResult, BackwardResult, HelpSnapshot, ConfigResult, ForwardOptions, ForwardResult, ResumeOptions, ResumeResult, SettingsInfo, StageId, StatusResult, TestResult, ValidationResult } from "./types.js";
 export declare class PaperLoopService {
     private readonly ctx;
     private readonly readConfiguredRoot;
@@ -50,6 +50,15 @@ export declare class PaperLoopService {
      * rewrites the plan in `evolutions/pending`. The pass changes no parameter.
      */
     feedback(agent: Agent, options: FeedbackOptions, signal: AbortSignal): Promise<FeedbackResult>;
+    /**
+     * Continue one stopped session from the stage where it stopped.
+     *
+     * A manual interrupt and a network failure record no human intervention. The pass keeps
+     * every stage that already has an ok status, and it runs the target stage again with a
+     * resume prompt that names the earlier subagent session. The pass writes no gradient unless
+     * it is a training session that ends with an ok status.
+     */
+    resume(agent: Agent, options: ResumeOptions, signal: AbortSignal): Promise<ResumeResult>;
     /** Report the pending evolutions and the latest session. */
     status(agent: Agent, appDataInput: string): Promise<StatusResult>;
     /** Recompute the deterministic audit of one session. */

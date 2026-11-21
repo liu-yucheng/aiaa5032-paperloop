@@ -18,9 +18,11 @@ import path from "node:path";
 import test from "node:test";
 
 import {
+  BACKWARD_PASS_MINUTES,
   CODER_LANGUAGES,
   CODER_SOURCE_EXTENSIONS,
   DEFAULT_PAPERLOOP_CONFIG,
+  FORWARD_PASS_MINUTES,
   DEFAULT_RSI_CONFIG,
   STAGE_BY_ID,
   STAGE_IDS,
@@ -79,10 +81,15 @@ import { renderStagePrompt, renderSubagentConfigMarkdown } from "../lib/prompts.
 import { PaperLoopService } from "../lib/service.js";
 import { inspectMp4 } from "../lib/media.js";
 import {
+  classifyStop,
+  emptyStageRecord,
   isExplorationStage,
+  isNetworkFailure,
   readExplorationDecision,
+  readRunState,
   reproductionChanges,
   reproductionFingerprint,
+  saveRunState,
 } from "../lib/runner.js";
 import {
   defaultAppDataRoot,
@@ -242,7 +249,7 @@ function fakeContext(base, services = {}) {
   return { ctx, tools, commands };
 }
 
-test("the plugin exports a name, inject list, and ten tools", async () => {
+test("the plugin exports a name, inject list, and eleven tools", async () => {
   const base = await temporaryDirectory();
   const { ctx, tools } = fakeContext(base);
   assert.equal(name, "dsh-aiaa5032-paperloop");
@@ -256,6 +263,7 @@ test("the plugin exports a name, inject list, and ten tools", async () => {
       "paperloop_validate",
       "paperloop_test",
       "paperloop_backward",
+      "paperloop_resume",
       "paperloop_feedback",
       "paperloop_status",
       "paperloop_audit",
@@ -276,10 +284,12 @@ test("the plugin exports a name, inject list, and ten tools", async () => {
   }
   const forward = tools[0];
   assert.equal(forward.parameters.properties.papers.type, "array");
-  const feedback = tools[4];
+  const resume = tools[4];
+  assert.equal(resume.parameters.properties.stage.type, "string");
+  const feedback = tools[5];
   assert.equal(feedback.parameters.properties.items.type, "array");
   assert.equal(feedback.parameters.properties.items.items.properties.feedback.type, "string");
-  const config = tools[7];
+  const config = tools[8];
   assert.deepEqual(config.parameters.properties.action.enum, [
     "show",
     "validate",
@@ -289,7 +299,7 @@ test("the plugin exports a name, inject list, and ten tools", async () => {
   assert.equal(config.parameters.properties.subagent.enum[0], "core");
 });
 
-test("the plugin registers the main command, five shortcuts, and two utilities", async () => {
+test("the plugin registers the main command, five shortcuts, and three utilities", async () => {
   const base = await temporaryDirectory();
   const { ctx, commands } = fakeContext(base);
   apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
@@ -302,6 +312,7 @@ test("the plugin registers the main command, five shortcuts, and two utilities",
       "paperloop_test",
       "paperloop_feedback",
       "paperloop_backward",
+      "paperloop_resume",
       "paperloop_help",
       "paperloop_clear_appdata",
     ],
@@ -371,6 +382,7 @@ test("the help command prints the command list and the live state", async () => 
     "/paperloop_validate",
     "/paperloop_test",
     "/paperloop_feedback",
+    "/paperloop_resume",
     "/paperloop_help",
     "/paperloop_clear_appdata",
   ]) {
@@ -378,7 +390,7 @@ test("the help command prints the command list and the live state", async () => 
   }
   assert.match(index.text, /--topics/);
   assert.match(index.text, /Topics: forward, backward/);
-  assert.match(index.text, /Forward budget: 1140 seconds/);
+  assert.match(index.text, /Forward budget: 780 seconds/);
   assert.match(index.text, /Next:/);
 
   // The detailed page needs a subagent, so the test context prints the static summary.
@@ -517,7 +529,7 @@ test("a validation decision keeps a better version and rolls back a worse one", 
   assert.equal(after[1].parent, 0);
 });
 
-test("the stage catalog uses the eight new names and a 30 minute budget", () => {
+test("the stage catalog uses the eight new names and an 18 minute budget", () => {
   assert.deepEqual(STAGE_IDS, [
     "runtime_setup",
     "reproduction_code",
@@ -535,12 +547,15 @@ test("the stage catalog uses the eight new names and a 30 minute budget", () => 
   const forward = STAGES.filter((stage) => stage.id !== "self_evolve");
   const total = forward.reduce((sum, stage) => sum + stage.timeLimitSeconds, 0);
   const budget = total + DEFAULT_RSI_CONFIG.explorationBudgetSeconds;
-  assert.ok(budget <= 30 * 60, `the forward budget is ${budget} seconds`);
-  assert.equal(STAGES[0].timeLimitSeconds, 240);
+  assert.ok(budget <= 18 * 60, `the forward budget is ${budget} seconds`);
+  assert.equal(STAGES[0].timeLimitSeconds, 120);
   assert.deepEqual(
     STAGES.map((stage) => stage.timeLimitSeconds),
-    [240, 240, 180, 90, 180, 120, 90, 60],
+    [120, 180, 90, 75, 150, 75, 90, 60],
   );
+  assert.equal(FORWARD_PASS_MINUTES, 18);
+  assert.equal(BACKWARD_PASS_MINUTES, 3);
+  assert.equal(DEFAULT_PAPERLOOP_CONFIG.maxRunMinutes, FORWARD_PASS_MINUTES);
 });
 
 test("the coder subagent supports the nine languages of the code guide", () => {
@@ -610,15 +625,52 @@ test("a reproduction code stage prompt names the library and the documentation w
   assert.ok(prompt.includes("run_manifest.json"));
 });
 
+test("a resume prompt continues the work that the workspace already holds", () => {
+  const base = path.join(os.tmpdir(), "paperloop-resume-prompt");
+  const layout = buildLayout(path.join(base, "app"), path.join(base, "workspace"), 0, "_x");
+  const prompt = renderStagePrompt({
+    stage: STAGE_BY_ID.reproduction_code,
+    config: defaultSubagentConfig("coder"),
+    rsi: DEFAULT_RSI_CONFIG,
+    paperloop: DEFAULT_PAPERLOOP_CONFIG,
+    layout,
+    sessionId: "_x",
+    configVersion: 0,
+    nextConfigVersion: 1,
+    attempt: 1,
+    maxAttempts: 3,
+    timeLimitSeconds: 180,
+    paper: "paper.pdf",
+    split: "train",
+    feedback: [],
+    repository: "",
+    previousStages: [],
+    interventions: [],
+    extraNotes: [],
+    resume: {
+      stage: "reproduction_code",
+      childId: "child-1",
+      provider: "task",
+      interruption: "manual",
+      reason: "The human stopped the pass.",
+    },
+  });
+  assert.match(prompt, /Resume after a stop/u);
+  assert.match(prompt, /A human interrupted the earlier attempt/u);
+  assert.match(prompt, /child-1/u);
+  assert.match(prompt, /Do not repeat a step/u);
+  assert.ok(prompt.includes("The human stopped the pass."));
+});
+
 test("the default RSI configuration uses the three scale budgets", () => {
   assert.equal(DEFAULT_RSI_CONFIG.minimalScaleSeconds, 30);
   assert.equal(DEFAULT_RSI_CONFIG.reducedScaleSeconds, 120);
   assert.equal(DEFAULT_RSI_CONFIG.fullScaleSeconds, 0);
   assert.equal(DEFAULT_RSI_CONFIG.self_evaluation_enabled, true);
   assert.equal(DEFAULT_RSI_CONFIG.self_evolution_enabled, true);
-  assert.equal(DEFAULT_RSI_CONFIG.stageTimeLimitSeconds.runtime_setup, 240);
+  assert.equal(DEFAULT_RSI_CONFIG.stageTimeLimitSeconds.runtime_setup, 120);
   assert.equal(DEFAULT_RSI_CONFIG.maxExplorationRounds, 3);
-  assert.equal(DEFAULT_RSI_CONFIG.explorationBudgetSeconds, 480);
+  assert.equal(DEFAULT_RSI_CONFIG.explorationBudgetSeconds, 240);
 });
 
 test("the RSI normalization clamps the scale budgets", () => {
@@ -1221,6 +1273,85 @@ test("a backward pass without pending plans asks and changes nothing", async () 
   assert.match(value.message, /No pending/);
 });
 
+test("a resume without a session asks the human to run a forward pass", async () => {
+  const base = await temporaryDirectory();
+  const { ctx, tools } = fakeContext(base);
+  apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
+  const resume = tools.find((definition) => definition.name === "paperloop_resume");
+  await assert.rejects(
+    () =>
+      resume.execute({}, { agent, signal: new AbortController().signal, callId: "call-resume" }),
+    /No PaperLoop session/u,
+  );
+});
+
+test("a stage record keeps the subagent session, the cause, and the resume count", async () => {
+  const fresh = emptyStageRecord("reproduction_code");
+  assert.equal(fresh.status, "pending");
+  assert.equal(fresh.childId, "");
+  assert.equal(fresh.provider, "");
+  assert.equal(fresh.interruption, "");
+  assert.equal(fresh.resumes, 0);
+
+  const base = await temporaryDirectory();
+  const layout = buildLayout(path.join(base, "app"), path.join(base, "ws"), 0, "session-1");
+  await saveRunState(layout, {
+    schemaVersion: 3,
+    sessionId: "session-1",
+    status: "failed",
+    appData: layout.appData,
+    workspace: layout.workspace,
+    paper: "paper.pdf",
+    paperFileName: "paper.pdf",
+    repo: "",
+    topic: "topic",
+    language: "ASD-STE100",
+    configVersion: 0,
+    evaluationDirectory: layout.evaluationDirectory,
+    evolutionDirectory: layout.evolutionDirectory,
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+    currentStage: "runtime_setup",
+    stages: {
+      runtime_setup: {
+        id: "runtime_setup",
+        status: "failed",
+        attempts: 1,
+        startedAt: "2026-01-01T00:00:00.000Z",
+        finishedAt: "2026-01-01T00:01:00.000Z",
+        summary: "",
+        error: "read ECONNRESET",
+        artifacts: [],
+        childId: "child-1",
+        provider: "task",
+        interruption: "network",
+        resumes: 2,
+      },
+    },
+    interventions: [],
+    notes: [],
+  });
+  const loaded = await readRunState(layout);
+  assert.equal(loaded.stages.runtime_setup.childId, "child-1");
+  assert.equal(loaded.stages.runtime_setup.interruption, "network");
+  assert.equal(loaded.stages.runtime_setup.resumes, 2);
+  assert.equal(loaded.stages.self_eval.resumes, 0);
+  assert.equal(loaded.stages.self_eval.status, "pending");
+});
+
+test("a network failure and a manual interrupt record no human intervention", () => {
+  assert.equal(
+    classifyStop(new Error("The subagent stopped: read ECONNRESET"), false),
+    "network",
+  );
+  assert.equal(classifyStop(new Error("fetch failed"), false), "network");
+  assert.equal(classifyStop(new Error("socket hang up"), false), "network");
+  assert.equal(classifyStop(new Error("The stage wrote no report."), false), "automatic");
+  assert.equal(classifyStop(new Error("read ECONNRESET"), true), "manual");
+  assert.equal(isNetworkFailure("ETIMEDOUT"), true);
+  assert.equal(isNetworkFailure("a missing artifact"), false);
+});
+
 test("the status reports an absent app data", async () => {
   const base = await temporaryDirectory();
   const { ctx, tools } = fakeContext(base);
@@ -1248,13 +1379,13 @@ test("the service seeds, describes, clears, and resets the app data", async () =
   assert.equal(seeded.initialized, false);
   assert.equal(seeded.timeLimits.length, 8);
   assert.equal(seeded.timeLimits[0].stage, "runtime_setup");
-  assert.equal(seeded.timeLimits[0].defaultSeconds, 240);
-  assert.equal(seeded.timeLimits[0].effectiveSeconds, 240);
-  assert.equal(seeded.budget.forwardSeconds, 1800);
-  assert.equal(seeded.budget.stageTotalSeconds, 1140);
-  assert.equal(seeded.budget.explorationSeconds, 480);
-  assert.equal(seeded.budget.validationSeconds, 1440);
-  assert.equal(seeded.budget.testSeconds, 1440);
+  assert.equal(seeded.timeLimits[0].defaultSeconds, 120);
+  assert.equal(seeded.timeLimits[0].effectiveSeconds, 120);
+  assert.equal(seeded.budget.forwardSeconds, 1080);
+  assert.equal(seeded.budget.stageTotalSeconds, 780);
+  assert.equal(seeded.budget.explorationSeconds, 240);
+  assert.equal(seeded.budget.validationSeconds, 864);
+  assert.equal(seeded.budget.testSeconds, 864);
   assert.equal(seeded.budget.withinForwardBudget, true);
   await service.clearConfiguredAppData();
   assert.equal((await service.settingsInfo()).exists, false);
@@ -2106,12 +2237,34 @@ test("the PaperLoop view fills the toolbar width and scrolls vertically", async 
   assert.match(rules, /min-height: 0;/u);
 });
 
+test("the PaperLoop view root claims its own scroll so the wheel reaches the page", async () => {
+  const source = await readFile(new URL("../client/index.js", import.meta.url), "utf8");
+  const frame = source.slice(source.indexOf(".dshpl-view {"));
+  const rules = frame.slice(0, frame.indexOf("}"));
+
+  // The host gives the view column a definite height only for a view that declares the
+  // overlay attribute. Without the frame, the page height resolves against an automatic
+  // parent, the page never overflows, and the mouse wheel scrolls nothing.
+  assert.match(rules, /flex-direction: column;/u);
+  assert.match(rules, /height: 100%;/u);
+  assert.match(rules, /min-height: 0;/u);
+  assert.match(rules, /overflow: hidden;/u);
+  assert.match(rules, /padding-bottom: calc\(var\(--dsh-composer-height/u);
+  assert.match(source, /"data-conversation-composer-overlay": ""/u);
+  assert.match(
+    source,
+    /className: "dshpl-view", "data-conversation-composer-overlay": ""/u,
+  );
+});
+
 test("the PaperLoop view draws the state and no composer panel exists", async () => {
   const { view } = await renderClientCard({ name: "paperloop_help", outcome: null });
   assert.ok(typeof view === "function", "the client registers no PaperLoop view");
   const rendered = JSON.stringify(view());
   assert.match(rendered, /PaperLoop/u);
   assert.match(rendered, /dshpl-dash-page/u);
+  assert.match(rendered, /dshpl-view/u);
+  assert.match(rendered, /data-conversation-composer-overlay/u);
 });
 
 test("the language argument replaces the default specification of one pass", () => {
