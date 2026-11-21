@@ -17,7 +17,7 @@ import type {
 } from "./types.js";
 import { DEFAULT_EVALUATOR_WEIGHTS, DEFAULT_MAX_WEIGHT_STEP } from "./weights.js";
 export const PLUGIN_NAME = "dsh-aiaa5032-paperloop";
-export const PLUGIN_VERSION = "0.14.1";
+export const PLUGIN_VERSION = "0.14.2";
 export const CONFIG_SCHEMA_VERSION = 3;
 export const STATE_SCHEMA_VERSION = 3;
 export const DEFAULT_APP_DATA_DIRECTORY = ".dsh-aiaa5032-paperloop";
@@ -638,6 +638,8 @@ export const ENVIRONMENT_RULES = [
         "CPU when no GPU is present.",
     "A code stage records the supported devices as `deviceSupport` with the entries `cpu` " +
         "and `cpu+gpu`. A researcher stage runs on a CPU-only device.",
+    "Install `uv` from a package index, for example `pip install uv`. Do not install `uv` " +
+        "with a shell script that a download pipes into a shell.",
 ].join("\n");
 export const SCALE_RULES = [
     "Write one main entry script in the language of the refactored code.",
@@ -920,14 +922,45 @@ export const TEMPORARY_FILE_RULES = [
         "cover them, and the cleanup rule still applies.",
     "Delete every `*.pyc`, `*.pyo`, `*.tmp`, `.DS_Store`, `Thumbs.db`, and `Rplots.pdf` " +
         "file that you created.",
+    "Delete one explicit path per command, because the host command policy reads each " +
+        "command. Use `rm PATH` for a file and `rm -r PATH` for a directory. Give a path " +
+        "that starts with the name of the task directory, for example " +
+        "`rm -r reproduction/code/source/__pycache__`.",
+    "Do not delete a target that is `.`, a glob, a variable, a home directory, a root " +
+        "directory, or a path outside the paper workspace.",
     "Keep the required artifacts. A required artifact is not a temporary file.",
     "A temporary file is a scratch copy, a log, a cache, a downloaded archive, a virtual " +
         "environment, or an intermediate data file. It is not a stage deliverable.",
     "The plugin scans the original code tree, the three code task trees, and the two " +
-        "report trees after each stage. A leftover path fails the stage with a RETRY, so " +
-        "delete the leftovers before you return.",
-    "The plugin deletes your virtual environment with the other temporary paths. A later " +
-        "run prepares the environment again with `uv sync` or `uv run`.",
+        "report trees after each stage. A leftover path fails the validation, so the plugin " +
+        "sends one repair message. Delete the leftovers before you return.",
+    "A later run prepares the virtual environment again with `uv sync` or `uv run`.",
+].join("\n");
+/** The rule that keeps a stage away from a command that the host policy blocks. */
+export const HOST_COMMAND_RULES = [
+    "A host command policy checks every command before the command runs. The policy " +
+        "blocks a destructive command and a read of a secret file. A blocked command does " +
+        "not run.",
+    "Delete one explicit path per command. Use `rm PATH` for a file and `rm -r PATH` for " +
+        "a directory. Give a path inside the paper workspace.",
+    "Do not delete `.`, a home directory, a root directory, or a path outside the paper " +
+        "workspace. Do not delete a target that contains a glob or a variable.",
+    "Do not use `find -delete`, `find -exec rm`, `git clean -f`, `git reset --hard`, " +
+        "`git checkout --`, `git restore`, `git stash drop`, `git push --force`, " +
+        "`git tag -d`, or `git branch -D`.",
+    "Do not read `.env`, an SSH key, a cloud credential file, or a configuration file of " +
+        "a coding CLI. Read a path inside the paper workspace instead.",
+    "Do not install a tool with a script that a command downloads and pipes into a shell. " +
+        "Install the tool from a package index.",
+    "Do not run a command through `os.system` inside `python -c`. Run the command " +
+        "directly.",
+    "Run every command in the paper workspace directory. Do not select another working " +
+        "directory.",
+    "Write a long command into a script file and run the script file. The host policy " +
+        "reads one short command.",
+    "When the host policy blocks a command, do not retry the command and do not try a " +
+        "variant of it. Report the blocked command in the stage result and continue with " +
+        "the other work.",
 ].join("\n");
 export const INTEGRITY_RULES = [
     "Do not edit configs_ro/v<N>/rsi.json.",
