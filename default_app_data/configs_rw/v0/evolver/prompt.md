@@ -102,7 +102,7 @@ Accept --minimal-scale, --reduced-scale, and --full-scale in the main entry scri
 --minimal-scale must finish as fast as possible and within 30 seconds.
 --reduced-scale must finish within 120 seconds. No subagent runs it.
 --full-scale runs the experiment as the paper specifies, at a similar scale to the original paper code. It is a reference, not a strict requirement, and it has no time limit. No subagent runs it.
-Every subagent runs experiment code at --minimal-scale only, because the pass has an 18-minute wall clock.
+Every subagent runs experiment code at --minimal-scale only, because the pass has a wall clock of 1080 seconds.
 The Runtime subagent runs the original entry script once at --minimal-scale.
 The Coder subagent runs the reproduction code and the innovation code twice, and both runs use --minimal-scale.
 The Coder subagent runs the exploration code once at --minimal-scale.
@@ -120,6 +120,7 @@ A stage has a soft time limit and a hard time limit. The soft time limit is the 
 - `self_evolve` `self_evolution_revision`: A configuration revision later than the current version exists under `configs_rw/`.
 - `self_evolve` `self_evolution_notes`: The new revision holds `EVOLUTION.md` with the reason of each change.
 - `self_evolve` `self_evolution_subagents`: The new revision holds `config.json` and `prompt.md` for each of the five subagents.
+- `self_evolve` `self_evolution_weights`: Each score weight of the Evaluator changes by at most `evaluation.maxWeightStep` of `rsi.json`, the five aspect weights sum to 1, and the weight `weakest` stays from 0 to 0.5.
 - `self_evolve` `workspace_hygiene`: The session workspace holds no temporary file and no temporary directory. Delete every cache, virtual environment, and scratch file before you return.
 
 ## Temporary files

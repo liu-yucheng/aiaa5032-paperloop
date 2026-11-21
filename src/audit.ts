@@ -607,7 +607,7 @@ async function addReportChecks(
       invalid !== undefined
         ? invalid.reason
         : images.length === 0
-          ? "The report needs at least one PNG image in the media directory."
+          ? "The report needs one or more PNG images in the media directory."
           : `${images.length} PNG image(s) are valid.`,
   });
   const referenced = hasTyp ? await mediaReferences(typ, images) : [];

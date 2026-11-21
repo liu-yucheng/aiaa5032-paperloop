@@ -12,10 +12,10 @@ import {
   CODER_LAYOUT_RULES,
   CODER_LIBRARY_RULES,
   CORE_PROMPT,
-  BACKWARD_PASS_MINUTES,
+  BACKWARD_PASS_SECONDS,
   DEFAULT_STAGE_TIME_LIMITS,
   ENVIRONMENT_RULES,
-  FORWARD_PASS_MINUTES,
+  FORWARD_PASS_SECONDS,
   EVALUATION_RECORD_RULES,
   EXPLORATION_RULES,
   FEEDBACK_RULES,
@@ -37,6 +37,8 @@ import type { PaperLoopLayout } from "./paths.js";
 import { toPromptPath } from "./paths.js";
 import { stageRequirements, requirementLabel, VALIDATION_POLICY } from "./requirements.js";
 import { formatTimeLimit, hardTimeLimit } from "./timeLimits.js";
+import { DEFAULT_EVALUATOR_WEIGHTS, formatWeights } from "./weights.js";
+import type { EvaluatorWeights } from "./weights.js";
 import type {
   FeedbackRecord,
   Intervention,
@@ -263,6 +265,19 @@ export function renderSubagentConfigMarkdown(config: SubagentConfig): string {
     "",
     config.prompt.extra,
     "",
+    ...(config.weights === undefined
+      ? []
+      : [
+          "## Score weights",
+          "",
+          `- Weights: ${formatWeights(config.weights)}`,
+          "- The score of one task is " +
+            "`(1 - weakest) * sum(weight * aspect) + weakest * min(aspect)`.",
+          "- The five aspect weights sum to 1, and the weight `weakest` stays from 0 to 0.5.",
+          "- The Evolver changes one weight by at most `evaluation.maxWeightStep` of " +
+            "`configs_ro/v<N>/rsi.json` in one version.",
+          "",
+        ]),
     "## Sampling parameters",
     "",
     `- Provider: ${config.llm.provider === "" ? "(inherit)" : config.llm.provider}`,
@@ -384,6 +399,7 @@ export function renderAppReadme(
   layout: PaperLoopLayout,
   rsi: RsiConfig,
   paperloop: PaperLoopConfig,
+  weights: EvaluatorWeights = DEFAULT_EVALUATOR_WEIGHTS,
 ): string {
   return [
     "# PaperLoop app data",
@@ -443,8 +459,10 @@ export function renderAppReadme(
     `- Reduced scale limit: ${rsi.reducedScaleSeconds} seconds (hard maximum 120, used by no subagent)`,
     `- Full scale limit: ${rsi.fullScaleSeconds === 0 ? "no limit" : `${rsi.fullScaleSeconds} seconds`} ` +
       "(used by no subagent)",
-    `- Pass wall clock: ${FORWARD_PASS_MINUTES} minutes for a forward, validation, or test pass; ` +
-      `${BACKWARD_PASS_MINUTES} minutes for a backward pass`,
+    `- Pass wall clock, enforced: ${FORWARD_PASS_SECONDS} seconds for a forward, validation, ` +
+      `or test pass; ${BACKWARD_PASS_SECONDS} seconds for a backward pass`,
+    `- Evaluator score weights: ${formatWeights(weights)}`,
+    `- Maximum change of one score weight in one version: ${rsi.evaluation.maxWeightStep}`,
     `- Exploration rounds: at most ${rsi.maxExplorationRounds}`,
     `- Exploration budget: ${rsi.explorationBudgetSeconds} seconds for all extra rounds`,
     "- Paper-scale reference: `--full-scale` matches the paper scale as a reference only",
@@ -488,6 +506,15 @@ export function renderAppReadme(
     "report trees after each stage. A leftover path fails the validation, so the plugin",
     "sends one repair message. The audit reports it as the `workspace_hygiene` check.",
     "",
+    "## Score weights",
+    "",
+    "The Evaluator configuration holds the field `weights` in",
+    "`configs_rw/v<N>/evaluator/config.json`. It holds one weight for each of the five",
+    "quality aspects and the weight `weakest`. The score of one task is",
+    "`(1 - weakest) * sum(weight * aspect) + weakest * min(aspect)`. The Evolver may adjust a",
+    "weight by at most `evaluation.maxWeightStep` of `configs_ro/v<N>/rsi.json` in one",
+    "version, and the plugin rejects a larger change.",
+    "",
     "## Validation and repair",
     "",
     "The stage prompt lists the rules that the validator checks. When a rule fails and the",
@@ -506,6 +533,8 @@ export function renderAppReadme(
 
 function stageGuidance(stage: StageDefinition, input: StagePromptInput): string {
   const layout = input.layout;
+  const rsi = input.rsi;
+  const weights = input.config.weights ?? DEFAULT_EVALUATOR_WEIGHTS;
   switch (stage.id) {
     case "runtime_setup":
       return [
@@ -551,7 +580,7 @@ function stageGuidance(stage: StageDefinition, input: StagePromptInput): string 
         "   generator is absent or it fails on this project.",
         "6. Run the entry script twice at `--minimal-scale`. Each run must finish within 30",
         "   seconds. Do not run `--reduced-scale` and do not run `--full-scale`, because the",
-        "   whole pass has an 18-minute wall clock.",
+        "   whole pass has a wall clock of 1080 seconds.",
         "7. Write `run_manifest.json` in the reproduction code root with the fields",
         "   `layout` (the string `source/inputs/outputs`), `runs` (one entry for each",
         "   run with `scale`, `command`, `seconds`, `exitCode`, and `device`),",
@@ -573,12 +602,13 @@ function stageGuidance(stage: StageDefinition, input: StagePromptInput): string 
         "3. Analyse the directions that the paper leaves open. The reproduction analysis",
         "   explores the paper up to three times, so select the first direction that a",
         "   minimal-scale experiment can test.",
-        "4. Generate one PNG figure with Python and save it in `media/`. Keep the figure",
-        "   at or below 3840 by 2160 pixels. One figure is enough. Do not copy media from",
-        "   the internet. Run the media script under a hard time limit, for example",
-        "   `timeout 120 python script.py`. A media script that needs more than two",
-        "   minutes is too expensive: simplify the figure.",
-        "5. Give the media file one title. Write `media/media.json` with one item for",
+        "4. Generate one or more PNG figures with Python and save them in `media/`. Keep",
+        "   every figure at or below 3840 by 2160 pixels. One figure is enough to pass the",
+        "   check, and more figures are allowed. Do not copy media from the internet. Run",
+        "   the media script under a hard time limit, for example `timeout 120 python",
+        "   script.py`. A media script that needs more than two minutes is too expensive:",
+        "   simplify the figures.",
+        "5. Give every media file one title. Write `media/media.json` with one item for",
         "   each media file. An item has `file`, `title`, and `frontpage`. Mark exactly",
         "   one item with `frontpage: true`.",
         "6. Write `report.typ` in the report directory. Use the Typst report format. State",
@@ -673,10 +703,10 @@ function stageGuidance(stage: StageDefinition, input: StagePromptInput): string 
         "3. Clearly distinguish the explored innovation direction from the directions of",
         "   the original paper. Name the paper direction and the innovation direction in",
         "   the same section.",
-        "4. Generate one PNG figure with Python and save it in `media/`. Keep the figure",
-        "   at or below 3840 by 2160 pixels. One figure is enough. Insert the figure and",
-        "   run the media script under a hard time limit, for example",
-        "   `timeout 120 python script.py`.",
+        "4. Generate one or more PNG figures with Python and save them in `media/`. Keep",
+        "   every figure at or below 3840 by 2160 pixels. One figure is enough to pass the",
+        "   check, and more figures are allowed. Insert the figures and run the media",
+        "   script under a hard time limit, for example `timeout 120 python script.py`.",
         "5. Compile `report.pdf` with Typst. Fix compile errors only.",
         "6. Check that each figure has a caption and that the text names the source file.",
         "7. Keep the stage within 25 tool calls. Do not write a new analysis script.",
@@ -696,7 +726,8 @@ function stageGuidance(stage: StageDefinition, input: StagePromptInput): string 
         "   correctness, depth, presentation, and reproducibility. Score each aspect from",
         "   0 to 5, and write one concise critical evaluation. Cite at least one existing",
         "   file for each score. The overall qualityScore must stay within 1.0 of the",
-        "   aspect mean.",
+        `   weighted aspect score, which uses the weights ${formatWeights(weights)} from your`,
+        "   own config.json.",
         "4a. Read the recorded time limit events. A stage that finished after its soft time",
         "    limit and before its hard time limit kept its result. Record that event in the",
         "    human intervention burden and name it in the critical evaluation. Do not lower",
@@ -735,6 +766,11 @@ function stageGuidance(stage: StageDefinition, input: StagePromptInput): string 
         "5. Do not change a stage time limit, a scale limit, an exploration round limit,",
         "   an evaluation target, or an integrity rule. A proposal that only improves how",
         "   a metric looks is invalid.",
+        `5a. The evaluator config.json carries the field weights: one weight for each of the`,
+        `    five quality aspects and the weight "weakest". You may adjust those weights.`,
+        `    Change each weight by at most ${rsi.evaluation.maxWeightStep}, the value of`,
+        `    evaluation.maxWeightStep in rsi.json. The five aspect weights must sum to 1, and`,
+        `    the weight "weakest" must stay from 0 to 0.5. A larger step fails validation.`,
         "6. Write `EVOLUTION.md` in the new revision. It must name the plan, the change,",
         "   the reason, the expected effect, and the rollback condition.",
         "7. Keep or revert is a valid decision. State it.",
@@ -913,7 +949,7 @@ function artifactLines(input: StagePromptInput): string[] {
         `- \`${toPromptPath(layout.reproductionReport)}/report.typ\``,
         `- \`${toPromptPath(layout.reproductionReport)}/report.pdf\``,
         "- A final heading that contains the words `exploration direction`",
-        `- At least one PNG image in \`${toPromptPath(layout.reproductionMedia)}\``,
+        `- One or more PNG images in \`${toPromptPath(layout.reproductionMedia)}\``,
         `- \`${toPromptPath(layout.reproductionMediaIndex)}\` with one title for each media file`,
         "- The title and the file name of every media file in `report.typ`",
         `- \`${toPromptPath(layout.explorationDecision)}\` with this round number`,
@@ -946,7 +982,7 @@ function artifactLines(input: StagePromptInput): string[] {
       return [
         `- \`${toPromptPath(layout.innovationReport)}/report.typ\``,
         `- \`${toPromptPath(layout.innovationReport)}/report.pdf\``,
-        `- At least one PNG image in \`${toPromptPath(layout.innovationMedia)}\``,
+        `- One or more PNG images in \`${toPromptPath(layout.innovationMedia)}\``,
         "- A section that distinguishes the innovation direction from the paper directions",
       ];
     case "self_eval":

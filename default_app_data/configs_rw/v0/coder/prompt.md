@@ -116,7 +116,7 @@ Accept --minimal-scale, --reduced-scale, and --full-scale in the main entry scri
 --minimal-scale must finish as fast as possible and within 30 seconds.
 --reduced-scale must finish within 120 seconds. No subagent runs it.
 --full-scale runs the experiment as the paper specifies, at a similar scale to the original paper code. It is a reference, not a strict requirement, and it has no time limit. No subagent runs it.
-Every subagent runs experiment code at --minimal-scale only, because the pass has an 18-minute wall clock.
+Every subagent runs experiment code at --minimal-scale only, because the pass has a wall clock of 1080 seconds.
 The Runtime subagent runs the original entry script once at --minimal-scale.
 The Coder subagent runs the reproduction code and the innovation code twice, and both runs use --minimal-scale.
 The Coder subagent runs the exploration code once at --minimal-scale.

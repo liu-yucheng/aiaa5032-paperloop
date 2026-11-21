@@ -59,6 +59,7 @@ export async function runStageSubagent(spec: StageSubagentSpec): Promise<Subagen
   }
   const provider = selectProvider(service, spec.paperloop.agentProvider);
   const controller = new AbortController();
+  // setTimeout takes milliseconds, so this is the one place that converts seconds to milliseconds.
   const timeoutMilliseconds = Math.max(1, Math.round(spec.timeLimitSeconds * 1000));
   let timedOut = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -362,7 +363,7 @@ function outcome(
     stopReason: result.stopReason,
     diagnostic: result.diagnostic ?? "",
     timedOut,
-    durationMilliseconds: Date.now() - startedAt,
+    durationSeconds: Math.round((Date.now() - startedAt) * 10) / 1000,
     error: result.stopReason === "completed" ? "" : `The subagent stopped with ${result.stopReason}.`,
     tokenUsage,
   };

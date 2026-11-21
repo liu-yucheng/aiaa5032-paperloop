@@ -15,12 +15,13 @@ export interface RunnerOptions {
     /** Human feedback that the evaluator must address in this pass. */
     readonly feedback?: readonly FeedbackRecord[];
     /**
-     * The wall-clock budget of this pass, in minutes.
+     * The wall-clock budget of this pass, in seconds.
      *
-     * A missing value uses `paperloop.maxRunMinutes`. A validation pass and a test pass pass a
-     * shorter budget, because neither writes a gradient.
+     * A missing value uses `FORWARD_PASS_SECONDS`. A backward pass passes
+     * `BACKWARD_PASS_SECONDS`. A validation pass and a test pass pass a shorter budget, because
+     * neither writes a gradient.
      */
-    readonly deadlineMinutes?: number;
+    readonly deadlineSeconds?: number;
     /**
      * The stage that a manual resume continues.
      *
@@ -56,18 +57,18 @@ export declare function readExplorationDecision(layout: PaperLoopLayout): Promis
 /** Run a list of stages for one session. */
 export declare class PaperLoopRunner {
     private readonly options;
-    private readonly startedMilliseconds;
+    private readonly startedAtSeconds;
     private initialConfigVersion;
     private explorationRound;
-    private explorationMilliseconds;
+    private explorationSeconds;
     private explorationStopped;
     constructor(options: RunnerOptions);
     /** Execute the given stages in order and return the pass summary. */
     run(stages: readonly StageDefinition[]): Promise<RunResult>;
     private markSkipped;
     private skipExplorationStages;
-    /** Return the wall-clock budget of this pass, in minutes. */
-    private deadlineMinutes;
+    /** Return the wall-clock budget of this pass, in seconds. */
+    private deadlineSeconds;
     /**
      * Cut a stage time limit to the wall clock that the pass has left.
      *
@@ -87,7 +88,15 @@ export declare class PaperLoopRunner {
     private runStage;
     /** Return the soft and the hard time limit of one stage, cut to the pass deadline. */
     private stageBudget;
-    /** Return the seconds that one pass took, rounded to one decimal place. */
+    /**
+     * Name each score weight that the new parameters version moves too far.
+     *
+     * The largest accepted change of one weight is `evaluation.maxWeightStep` in
+     * `configs_ro/v<N>/rsi.json`. The plugin stops an evolution that exceeds the step, because
+     * the step keeps one version inside a range that a human set.
+     */
+    private weightStepProblems;
+    /** Return the seconds that one attempt took, rounded to one decimal place. */
     private elapsedSeconds;
     /** Append one time limit event to the session state. */
     private recordTimeLimitEvent;

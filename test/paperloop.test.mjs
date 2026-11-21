@@ -18,11 +18,11 @@ import path from "node:path";
 import test from "node:test";
 
 import {
-  BACKWARD_PASS_MINUTES,
+  BACKWARD_PASS_SECONDS,
   CODER_LANGUAGES,
   CODER_SOURCE_EXTENSIONS,
   DEFAULT_PAPERLOOP_CONFIG,
-  FORWARD_PASS_MINUTES,
+  FORWARD_PASS_SECONDS,
   DEFAULT_RSI_CONFIG,
   STAGE_BY_ID,
   STAGE_IDS,
@@ -37,7 +37,12 @@ import {
   splitCommandArguments,
   stripReferenceMarker,
 } from "../lib/arguments.js";
-import { normalizeRsiConfig, validatePaperLoopConfig } from "../lib/config.js";
+import {
+  normalizeRsiConfig,
+  normalizeSubagentConfig,
+  roundSeconds,
+  validatePaperLoopConfig,
+} from "../lib/config.js";
 import {
   HELP_COMMANDS,
   HELP_TOPIC_IDS,
@@ -52,6 +57,16 @@ import {
   validateSelfEvaluation,
 } from "../lib/evaluation.js";
 import { stageRequirements } from "../lib/requirements.js";
+import {
+  DEFAULT_EVALUATOR_WEIGHTS,
+  DEFAULT_MAX_WEIGHT_STEP,
+  MAX_WEAKEST_WEIGHT,
+  formatWeights,
+  normalizeEvaluatorWeights,
+  scoreTaskAspects,
+  validateEvaluatorWeights,
+  weightStepProblems,
+} from "../lib/weights.js";
 import {
   exceededSoftLimit,
   hardTimeLimit,
@@ -493,6 +508,144 @@ test("the loss scores five quality aspects and one weak aspect lowers it", () =>
   assert.equal(meanLoss([null]), null);
 });
 
+test("the evaluator scores one task with the weights of its own configuration", () => {
+  const flat = [4, 4, 4, 4, 4];
+  assert.equal(scoreTaskAspects(flat, DEFAULT_EVALUATOR_WEIGHTS), 4);
+  const uneven = [5, 5, 5, 5, 3];
+  assert.equal(round4(scoreTaskAspects(uneven, DEFAULT_EVALUATOR_WEIGHTS)), 3.96);
+  const depthHeavy = normalizeEvaluatorWeights({
+    completion: 0.1,
+    correctness: 0.1,
+    depth: 0.6,
+    presentation: 0.1,
+    reproducibility: 0.1,
+    weakest: 0.2,
+  });
+  assert.equal(depthHeavy.depth, 0.6);
+  assert.ok(
+    scoreTaskAspects([5, 5, 0, 5, 5], depthHeavy) <
+      scoreTaskAspects([5, 5, 0, 5, 5], DEFAULT_EVALUATOR_WEIGHTS),
+    "a depth-heavy configuration lowers the score of a shallow product",
+  );
+  assert.match(formatWeights(DEFAULT_EVALUATOR_WEIGHTS), /completion 0\.2/u);
+  assert.match(formatWeights(DEFAULT_EVALUATOR_WEIGHTS), /weakest 0\.4/u);
+});
+
+test("the evaluator weights must sum to one and keep the weakest weight bounded", () => {
+  assert.deepEqual(validateEvaluatorWeights(DEFAULT_EVALUATOR_WEIGHTS), []);
+  const wrongSum = {
+    completion: 0.4,
+    correctness: 0.4,
+    depth: 0.4,
+    presentation: 0.4,
+    reproducibility: 0.4,
+    weakest: 0.4,
+  };
+  assert.ok(
+    validateEvaluatorWeights(wrongSum).some((problem) => problem.includes("must sum to 1")),
+  );
+  const weakTooLarge = { ...DEFAULT_EVALUATOR_WEIGHTS, weakest: 0.8 };
+  assert.ok(
+    validateEvaluatorWeights(weakTooLarge).some((problem) =>
+      problem.includes(`0 to ${MAX_WEAKEST_WEIGHT}`),
+    ),
+  );
+  const normalized = normalizeEvaluatorWeights(wrongSum);
+  const sum =
+    normalized.completion +
+    normalized.correctness +
+    normalized.depth +
+    normalized.presentation +
+    normalized.reproducibility;
+  assert.ok(Math.abs(sum - 1) < 0.002, `the normalized weights sum to ${sum}`);
+});
+
+test("an evolution may move one score weight by at most the fixed step", () => {
+  const previous = DEFAULT_EVALUATOR_WEIGHTS;
+  const small = normalizeEvaluatorWeights({
+    ...previous,
+    depth: previous.depth + DEFAULT_MAX_WEIGHT_STEP,
+    completion: previous.completion - DEFAULT_MAX_WEIGHT_STEP,
+    weakest: previous.weakest,
+  });
+  assert.deepEqual(weightStepProblems(previous, small, DEFAULT_MAX_WEIGHT_STEP), []);
+  const large = normalizeEvaluatorWeights({
+    ...previous,
+    depth: previous.depth + 0.3,
+    completion: previous.completion - 0.3,
+    weakest: previous.weakest,
+  });
+  const problems = weightStepProblems(previous, large, DEFAULT_MAX_WEIGHT_STEP);
+  assert.ok(problems.some((problem) => problem.includes("weights.depth")));
+  assert.equal(DEFAULT_RSI_CONFIG.evaluation.maxWeightStep, DEFAULT_MAX_WEIGHT_STEP);
+});
+
+test("the evaluator configuration carries the weights of the active version", () => {
+  const evaluator = defaultSubagentConfig("evaluator");
+  assert.deepEqual(evaluator.weights, DEFAULT_EVALUATOR_WEIGHTS);
+  assert.equal(defaultSubagentConfig("researcher").weights, undefined);
+  const markdown = renderSubagentConfigMarkdown(evaluator);
+  assert.ok(markdown.includes("## Score weights"));
+  assert.ok(markdown.includes("weakest"));
+  const adjusted = normalizeSubagentConfig("evaluator", {
+    ...evaluator,
+    weights: {
+      completion: 0.4,
+      correctness: 0.15,
+      depth: 0.15,
+      presentation: 0.15,
+      reproducibility: 0.15,
+      weakest: 0.3,
+    },
+  });
+  assert.equal(adjusted.value.weights.completion, 0.4);
+  assert.equal(adjusted.warnings.length, 0);
+});
+
+test("the loss reads the weights of the evaluator configuration", () => {
+  const document = {
+    tasks: [1, 2, 3, 4, 5].map((task) => ({
+      task,
+      quality: {
+        completion: 5,
+        correctness: 5,
+        depth: 0,
+        presentation: 5,
+        reproducibility: 5,
+      },
+    })),
+  };
+  const withDefaults = computeLoss(document, DEFAULT_EVALUATOR_WEIGHTS);
+  const depthHeavy = normalizeEvaluatorWeights({
+    completion: 0.05,
+    correctness: 0.05,
+    depth: 0.8,
+    presentation: 0.05,
+    reproducibility: 0.05,
+    weakest: 0.1,
+  });
+  const withDepth = computeLoss(document, depthHeavy);
+  assert.ok(
+    withDepth.loss > withDefaults.loss,
+    `a depth-heavy configuration raises the loss of a shallow product: ` +
+      `${withDepth.loss} against ${withDefaults.loss}`,
+  );
+});
+
+test("a time budget of a float time limit stays in seconds", () => {
+  const budget = resolveStageTimeBudget("reproduction_report", {
+    ...DEFAULT_RSI_CONFIG,
+    stageTimeLimitSeconds: {
+      ...DEFAULT_RSI_CONFIG.stageTimeLimitSeconds,
+      reproduction_report: 90.5,
+    },
+  });
+  assert.equal(budget.softSeconds, 90.5);
+  assert.equal(budget.hardSeconds, 181);
+  assert.equal(budget.overrunSeconds, 90.5);
+  assert.equal(roundSeconds(90.25), 90.25);
+});
+
 test("a stage has a soft time limit and a hard time limit of twice the soft limit", () => {
   const budget = resolveStageTimeBudget("reproduction_report", DEFAULT_RSI_CONFIG, {});
   assert.equal(budget.softSeconds, 90);
@@ -558,6 +711,17 @@ test("a stage prompt states the validation rules and both time limits", () => {
   assert.match(text, /A repair continuation is not a retry/u);
 });
 
+test("the evolution stage states the fixed maximum weight step", () => {
+  const requirements = stageRequirements("self_evolve");
+  assert.ok(requirements.some((requirement) => requirement.id === "self_evolution_weights"));
+  const text = requirements
+    .filter((requirement) => requirement.id === "self_evolution_weights")
+    .map((requirement) => requirement.statement)
+    .join("\n");
+  assert.match(text, /maxWeightStep/u);
+  assert.match(text, /weakest/u);
+});
+
 test("a report stage prompt asks for one PNG figure and no video", () => {
   const base = path.join(os.tmpdir(), "paperloop-prompt-media");
   const layout = buildLayout(path.join(base, "app"), path.join(base, "workspace"), 0, "session-media");
@@ -614,10 +778,10 @@ test("a repair pass names the missing rule and keeps the earlier work", () => {
     interventions: [],
     extraNotes: [],
     language: "English stone",
-    repair: { pass: 1, missing: ["at least one PNG image in the reproduction media directory"] },
+    repair: { pass: 1, missing: ["one or more PNG images in the reproduction media directory"] },
   });
   assert.match(text, /## Repair pass/u);
-  assert.match(text, /at least one PNG image in the reproduction media directory/u);
+  assert.match(text, /one or more PNG images in the reproduction media directory/u);
   assert.match(text, /Do not repeat a finished step/u);
 });
 
@@ -698,9 +862,9 @@ test("the stage catalog uses the eight new names and an 18 minute budget", () =>
     STAGES.map((stage) => stage.timeLimitSeconds),
     [120, 180, 90, 75, 150, 75, 90, 60],
   );
-  assert.equal(FORWARD_PASS_MINUTES, 18);
-  assert.equal(BACKWARD_PASS_MINUTES, 3);
-  assert.equal(DEFAULT_PAPERLOOP_CONFIG.maxRunMinutes, FORWARD_PASS_MINUTES);
+  assert.equal(FORWARD_PASS_SECONDS, 1080);
+  assert.equal(BACKWARD_PASS_SECONDS, 180);
+  assert.equal("maxRunMinutes" in DEFAULT_PAPERLOOP_CONFIG, false);
 });
 
 test("the coder subagent supports the nine languages of the code guide", () => {

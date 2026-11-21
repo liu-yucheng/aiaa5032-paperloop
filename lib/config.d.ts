@@ -33,6 +33,15 @@ export declare function loadSubagentConfig(layout: PaperLoopLayout, name: Subage
     readonly value: SubagentConfig;
     readonly warnings: readonly string[];
 }>;
+/**
+ * Load one subagent configuration from exactly one parameters version.
+ *
+ * @param layout The app-data layout.
+ * @param name The subagent name.
+ * @param version The parameters version number. Version 0 is the packaged seed.
+ * @returns The configuration, or undefined when that version holds no file for the subagent.
+ */
+export declare function readSubagentConfigAtVersion(layout: PaperLoopLayout, name: SubagentName, version: number): Promise<SubagentConfig | undefined>;
 /** Load all five subagent configurations. */
 export declare function loadAllSubagentConfigs(layout: PaperLoopLayout): Promise<{
     readonly configs: Record<SubagentName, SubagentConfig>;
@@ -42,3 +51,9 @@ export declare function loadAllSubagentConfigs(layout: PaperLoopLayout): Promise
 export declare function writeSubagentConfigRevision(revisionDirectory: string, config: SubagentConfig, promptMarkdown: string): Promise<void>;
 /** Throw when a configuration file cannot be read. */
 export declare function requireRsiConfig(layout: PaperLoopLayout): Promise<RsiConfig>;
+/** The smallest accepted maximum weight step. */
+export declare const MIN_MAX_WEIGHT_STEP = 0.001;
+/** The largest accepted maximum weight step. */
+export declare const MAX_MAX_WEIGHT_STEP = 0.5;
+/** Round one time length to milliseconds, so every stored value is one float in seconds. */
+export declare function roundSeconds(seconds: number): number;
