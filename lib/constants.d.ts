@@ -1,7 +1,7 @@
 /** Aggregate of identifiers, defaults, and prompt fragments. */
 import type { InterventionKind, ScaleMode, Split, PaperLoopConfig, RsiConfig, StageDefinition, StageId, SubagentConfig, SubagentName, TaskDefinition } from "./types.js";
 export declare const PLUGIN_NAME = "dsh-aiaa5032-paperloop";
-export declare const PLUGIN_VERSION = "0.14.0";
+export declare const PLUGIN_VERSION = "0.14.1";
 export declare const CONFIG_SCHEMA_VERSION = 3;
 export declare const STATE_SCHEMA_VERSION = 3;
 export declare const DEFAULT_APP_DATA_DIRECTORY = ".dsh-aiaa5032-paperloop";
@@ -97,14 +97,14 @@ export declare const TASKS: readonly TaskDefinition[];
 export declare const SUBAGENT_NAMES: readonly SubagentName[];
 export declare const SUBAGENT_TITLES: Readonly<Record<SubagentName, string>>;
 /**
- * The wall-clock budget of one forward, validation, or test pass, in minutes.
+ * The enforced wall-clock budget of one forward, validation, or test pass, in seconds.
  *
  * The deadline stops the pass even when an attempt still has a stage limit left. A validation
  * pass and a test pass use a shorter budget, because neither writes a gradient.
  */
-export declare const FORWARD_PASS_MINUTES = 18;
-/** The wall-clock budget of one backward pass, in minutes. */
-export declare const BACKWARD_PASS_MINUTES = 3;
+export declare const FORWARD_PASS_SECONDS = 1080;
+/** The enforced wall-clock budget of one backward pass, in seconds. */
+export declare const BACKWARD_PASS_SECONDS = 180;
 /**
  * The default time limit of each stage, in seconds.
  *
@@ -121,9 +121,9 @@ export declare const DEFAULT_EXPLORATION_BUDGET_SECONDS = 240;
 /**
  * The wall-clock factor of a split.
  *
- * A forward pass uses the whole `maxRunMinutes` budget. A validation pass and a test pass use
- * a shorter deadline, because neither writes a gradient and neither applies a parameters
- * version.
+ * A forward pass uses the whole `FORWARD_PASS_SECONDS` budget. A validation pass and a test
+ * pass use a shorter deadline, because neither writes a gradient and neither applies a
+ * parameters version.
  */
 export declare const SPLIT_DEADLINE_FACTORS: Readonly<Record<Split, number>>;
 export declare const SCALE_FLAGS: {

@@ -1,3 +1,4 @@
+import type { EvaluatorWeights } from "./weights.js";
 import type { CheckpointRecord, FeedbackRecord, LossRecord, Split, TestReport, TestVerdict, ValidationDecision, ValidationReport } from "./types.js";
 /** The result of one loss computation. */
 export interface LossComputation {
@@ -10,21 +11,25 @@ export interface LossComputation {
  * Compute the scalar loss of one evaluation record.
  *
  * Each task record carries five aspect scores: completion, correctness, depth,
- * presentation, and reproducibility. The score of a task is
- * `0.6 * mean(aspects) + 0.4 * min(aspects)`, so one weak aspect lowers the score of
- * the whole task and the loss stays distinguishable between two close runs. A task
- * contributes `1 - score / 5`. A task without five valid aspect scores contributes the
- * maximum loss of 1.0. The loss is the mean of the five contributions, so it stays
- * between 0 and 1.
+ * presentation, and reproducibility. The score of a task uses the weights of the active
+ * Evaluator configuration, so one weak aspect lowers the score of the whole task and the
+ * loss stays distinguishable between two close runs. A task contributes `1 - score / 5`.
+ * A task without five valid aspect scores contributes the maximum loss of 1.0. The loss
+ * is the mean of the five contributions, so it stays between 0 and 1.
+ *
+ * @param document The parsed `evals.json`.
+ * @param weights The score weights of the active parameters version.
+ * @returns The loss, the number of scored tasks, and the tasks without a score.
  */
-export declare function computeLoss(document: unknown): LossComputation;
+export declare function computeLoss(document: unknown, weights?: EvaluatorWeights): LossComputation;
 /**
  * Reduce the five aspect scores of one task to one score from 0 to 5.
  *
  * @param value The raw `quality` field of one task record.
+ * @param weights The score weights of the active parameters version.
  * @returns The weighted score, or undefined when the field is incomplete.
  */
-export declare function taskScore(value: unknown): number | undefined;
+export declare function taskScore(value: unknown, weights?: EvaluatorWeights): number | undefined;
 /** Return the mean of the values that are numbers. */
 export declare function meanLoss(values: readonly (number | null)[]): number | null;
 /** Return the loss file of one evaluation directory. */

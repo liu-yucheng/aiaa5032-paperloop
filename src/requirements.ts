@@ -108,7 +108,7 @@ export const STAGE_REQUIREMENTS: Readonly<Record<StageId, readonly StageRequirem
     {
       id: "reproduction_media",
       statement:
-        "`media/` of the reproduction report holds at least one valid PNG image at or below " +
+        "`media/` of the reproduction report holds one or more valid PNG images at or below " +
         "3840 by 2160 pixels, and `media/media.json` gives every media file one title and " +
         "one item with `frontpage: true`.",
     },
@@ -186,7 +186,7 @@ export const STAGE_REQUIREMENTS: Readonly<Record<StageId, readonly StageRequirem
     {
       id: "innovation_media",
       statement:
-        "`media/` of the innovation report holds at least one valid PNG image at or below " +
+        "`media/` of the innovation report holds one or more valid PNG images at or below " +
         "3840 by 2160 pixels, and `media/media.json` gives every media file one title and " +
         "one item with `frontpage: true`.",
     },
@@ -233,6 +233,13 @@ export const STAGE_REQUIREMENTS: Readonly<Record<StageId, readonly StageRequirem
       id: "self_evolution_subagents",
       statement:
         "The new revision holds `config.json` and `prompt.md` for each of the five subagents.",
+    },
+    {
+      id: "self_evolution_weights",
+      statement:
+        "Each score weight of the Evaluator changes by at most `evaluation.maxWeightStep` of " +
+        "`rsi.json`, the five aspect weights sum to 1, and the weight `weakest` stays from 0 " +
+        "to 0.5.",
     },
     ...COMMON_REQUIREMENTS,
   ],

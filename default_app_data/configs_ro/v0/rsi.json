@@ -24,6 +24,7 @@
     "taskCompletionRateTarget": 0.667,
     "reportCompileRateTarget": 0.95,
     "mediaValidityRateTarget": 0.95,
-    "outputParityTargetPercent": 100
+    "outputParityTargetPercent": 100,
+    "maxWeightStep": 0.05
   }
 }

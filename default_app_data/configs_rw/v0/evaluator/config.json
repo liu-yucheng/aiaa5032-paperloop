@@ -33,5 +33,13 @@
     "Give the highest possible underestimation of the human hours.",
     "HIB is a weighted sum of human intervention events.",
     "DCC is the minutes for delegate, retrieve, verify, repair, and apply."
-  ]
+  ],
+  "weights": {
+    "completion": 0.2,
+    "correctness": 0.2,
+    "depth": 0.2,
+    "presentation": 0.2,
+    "reproducibility": 0.2,
+    "weakest": 0.4
+  }
 }

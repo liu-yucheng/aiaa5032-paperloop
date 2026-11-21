@@ -1,4 +1,5 @@
 import type { PaperLoopLayout } from "./paths.js";
+import type { EvaluatorWeights } from "./weights.js";
 import type { FeedbackRecord, Intervention, PaperLoopConfig, RsiConfig, StageDefinition, Split, StageId, StageInterruption, StageRecord, SubagentConfig, SubagentName, TimeLimitEvent } from "./types.js";
 /** The point where a manual resume continues a session. */
 export interface StageResumeInfo {
@@ -62,6 +63,6 @@ export declare function renderSubagentConfigMarkdown(config: SubagentConfig): st
 /** Return the system prompt section that the plugin adds to the host agent. */
 export declare function renderSystemPromptSection(): string;
 /** Render the app-data README that explains the layout and the controls. */
-export declare function renderAppReadme(layout: PaperLoopLayout, rsi: RsiConfig, paperloop: PaperLoopConfig): string;
+export declare function renderAppReadme(layout: PaperLoopLayout, rsi: RsiConfig, paperloop: PaperLoopConfig, weights?: EvaluatorWeights): string;
 /** Names used by the evolver prompt to refer to the five configurations. */
 export declare const SUBAGENT_CONFIG_ORDER: readonly SubagentName[];

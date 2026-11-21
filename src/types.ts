@@ -5,6 +5,7 @@
 
 import type { TokenUsage } from "./dsh.js";
 import type { PaperLoopLayout } from "./paths.js";
+import type { EvaluatorWeights } from "./weights.js";
 
 /** One stage of the PaperLoop workflow. */
 export type StageId =
@@ -112,6 +113,8 @@ export interface SubagentConfig {
   readonly skills: readonly string[];
   readonly tools: readonly string[];
   readonly memories: readonly string[];
+  /** The score weights of the Evaluator. Absent for every other subagent. */
+  readonly weights?: EvaluatorWeights;
 }
 
 /** The evaluation targets and sample counts. */
@@ -122,6 +125,8 @@ export interface EvaluationConfig {
   readonly reportCompileRateTarget: number;
   readonly mediaValidityRateTarget: number;
   readonly outputParityTargetPercent: number;
+  /** The largest accepted change of one score weight in one parameters version. */
+  readonly maxWeightStep: number;
 }
 
 /** The read-only research and self-improvement configuration. */
@@ -176,7 +181,6 @@ export interface ValidationConfig {
 export interface PaperLoopConfig {
   readonly schemaVersion: number;
   readonly agentProvider: string;
-  readonly maxRunMinutes: number;
   /** The default language specification of the files under the paper workspace. */
   readonly language: string;
   readonly validation: ValidationConfig;
@@ -258,7 +262,8 @@ export interface StageAttempt {
   readonly status: StageStatus;
   readonly startedAt: string;
   readonly endedAt: string;
-  readonly durationMilliseconds: number;
+  /** The wall-clock duration of the attempt, in seconds. */
+  readonly durationSeconds: number;
   readonly childId: string;
   readonly provider: string;
   readonly summary: string;
@@ -279,7 +284,8 @@ export interface SubagentRunOutcome {
   readonly stopReason: string;
   readonly diagnostic: string;
   readonly timedOut: boolean;
-  readonly durationMilliseconds: number;
+  /** The wall-clock duration of the activation, in seconds. */
+  readonly durationSeconds: number;
   readonly error: string;
   readonly tokenUsage?: StageTokenUsage;
 }
