@@ -68,6 +68,13 @@ export declare class PaperLoopRunner {
     private skipExplorationStages;
     /** Return the wall-clock budget of this pass, in minutes. */
     private deadlineMinutes;
+    /**
+     * Cut a stage time limit to the wall clock that the pass has left.
+     *
+     * The pass wall clock is a hard limit. A stage limit that is longer than the remaining
+     * budget would let one stage overshoot the pass, so the smaller value wins.
+     */
+    private clampToDeadline;
     private isBeyondDeadline;
     private runStage;
     /** Return the resume point of one stage. */
