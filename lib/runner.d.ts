@@ -1,6 +1,6 @@
 import type { Agent, PluginContext } from "./dsh.js";
 import type { PaperLoopLayout } from "./paths.js";
-import type { ExplorationDecision, FeedbackRecord, PaperLoopConfig, ParsedStageResult, RunResult, RunState, RsiConfig, StageDefinition, StageId, StageRecord } from "./types.js";
+import type { ExplorationDecision, FeedbackRecord, PaperLoopConfig, ParsedStageResult, RunResult, RunState, RsiConfig, StageDefinition, StageId, StageInterruption, StageRecord } from "./types.js";
 export interface RunnerOptions {
     readonly ctx: PluginContext;
     readonly agent: Agent;
@@ -21,9 +21,30 @@ export interface RunnerOptions {
      * shorter budget, because neither writes a gradient.
      */
     readonly deadlineMinutes?: number;
+    /**
+     * The stage that a manual resume continues.
+     *
+     * The runner adds a resume section to the prompt of that stage and it offers the subagent
+     * session of the earlier attempt to the provider. Every later stage runs as usual.
+     */
+    readonly resumeFrom?: ResumePoint;
+}
+/** The point where a manual resume continues a session. */
+export interface ResumePoint {
+    readonly stage: StageId;
+    /** The subagent session of the interrupted attempt. An empty string means none. */
+    readonly childId: string;
+    /** The subagent provider of the interrupted attempt. An empty string means none. */
+    readonly provider: string;
+    /** The cause of the stop: a manual interrupt or an automatic failure. */
+    readonly interruption: StageInterruption;
+    /** The human message that the resume prompt must carry. */
+    readonly reason: string;
 }
 /** Create the initial record map for a new session. */
 export declare function initialStageRecords(): Record<StageId, StageRecord>;
+/** Build one empty stage record. */
+export declare function emptyStageRecord(id: StageId): StageRecord;
 /** Build a fresh session state. */
 export declare function createRunState(layout: PaperLoopLayout, paper: string, repo: string, topic: string, paperFileName: string, language: string): Promise<RunState>;
 /** Read the session state. Return undefined when the file is absent or invalid. */
@@ -49,6 +70,8 @@ export declare class PaperLoopRunner {
     private deadlineMinutes;
     private isBeyondDeadline;
     private runStage;
+    /** Return the resume point of one stage. */
+    private resumePointFor;
     private validateStage;
     private previousStages;
     private attemptNotes;
@@ -64,5 +87,14 @@ export declare function reproductionFingerprint(directory: string): Promise<stri
 export declare function reproductionChanges(layout: PaperLoopLayout): Promise<string[]>;
 /** Parse the fenced JSON block or the structured result of a stage. */
 export declare function parseStageResult(structured: unknown, text: string): ParsedStageResult;
+/**
+ * Classify the cause of a stopped attempt.
+ *
+ * A manual interrupt and a network failure are not human interventions. They stay resumable
+ * and they add no weight to the intervention burden. Every other stop is an automatic stop.
+ */
+export declare function classifyStop(error: unknown, aborted: boolean): StageInterruption;
+/** Tell whether one message describes a network failure. */
+export declare function isNetworkFailure(message: string): boolean;
 /** Return true when self-evolution is requested without self-evaluation. */
 export declare function evolutionNeedsEvaluation(rsi: RsiConfig): boolean;

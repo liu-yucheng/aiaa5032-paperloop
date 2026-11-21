@@ -1,7 +1,7 @@
 /** Aggregate of identifiers, defaults, and prompt fragments. */
 import type { InterventionKind, ScaleMode, Split, PaperLoopConfig, RsiConfig, StageDefinition, StageId, SubagentConfig, SubagentName, TaskDefinition } from "./types.js";
 export declare const PLUGIN_NAME = "dsh-aiaa5032-paperloop";
-export declare const PLUGIN_VERSION = "0.12.1";
+export declare const PLUGIN_VERSION = "0.13.0";
 export declare const CONFIG_SCHEMA_VERSION = 3;
 export declare const STATE_SCHEMA_VERSION = 3;
 export declare const EVALUATION_SCHEMA_VERSION = 2;
@@ -20,6 +20,8 @@ export declare const FEEDBACK_COMMAND_NAME = "paperloop_feedback";
 export declare const HELP_COMMAND_NAME = "paperloop_help";
 /** The command that deletes the app data and restores the packaged seed. */
 export declare const CLEAR_APPDATA_COMMAND_NAME = "paperloop_clear_appdata";
+/** The command that resumes an interrupted or stopped session. */
+export declare const RESUME_COMMAND_NAME = "paperloop_resume";
 /** The three data splits. A training loop names each split by its purpose. */
 export declare const SPLIT_IDS: readonly Split[];
 /** The name and the purpose of the command of one split. */
@@ -95,14 +97,28 @@ export declare const EXPLORATION_STAGE_IDS: readonly StageId[];
 export declare const TASKS: readonly TaskDefinition[];
 export declare const SUBAGENT_NAMES: readonly SubagentName[];
 export declare const SUBAGENT_TITLES: Readonly<Record<SubagentName, string>>;
-/** The default time limit of each stage, in seconds. The total is under 28 minutes. */
+/**
+ * The wall-clock budget of one forward, validation, or test pass, in minutes.
+ *
+ * The deadline stops the pass even when an attempt still has a stage limit left. A validation
+ * pass and a test pass use a shorter budget, because neither writes a gradient.
+ */
+export declare const FORWARD_PASS_MINUTES = 18;
+/** The wall-clock budget of one backward pass, in minutes. */
+export declare const BACKWARD_PASS_MINUTES = 3;
+/**
+ * The default time limit of each stage, in seconds.
+ *
+ * The seven stages of a forward pass add up to 13 minutes, and the exploration budget adds
+ * 4 minutes. The eight stages add up to 14 minutes.
+ */
 export declare const DEFAULT_STAGE_TIME_LIMITS: Readonly<Record<StageId, number>>;
 /** The time limit of each scale mode, in seconds. Zero means no limit. */
 export declare const DEFAULT_SCALE_SECONDS: Readonly<Record<ScaleMode, number>>;
 /** The default number of exploration rounds. */
 export declare const DEFAULT_MAX_EXPLORATION_ROUNDS = 3;
 /** The default shared time budget of every exploration round, in seconds. */
-export declare const DEFAULT_EXPLORATION_BUDGET_SECONDS = 480;
+export declare const DEFAULT_EXPLORATION_BUDGET_SECONDS = 240;
 /**
  * The wall-clock factor of a split.
  *

@@ -10,7 +10,7 @@ You are the Coder subagent of PaperLoop. You write code that a human can read, r
 
 ## Task
 
-Use one code layout for every task: `<paper_workspace>/{reproduction,exploration,innovation}/code/{source,inputs,outputs}/`. Put the library in `source/`, the input data in `inputs/`, the run outputs in `outputs/`, and the documentation website in `code/docs/`. For a reproduction task, copy the debugged code from the original code tree. Do not modify the reproduction code in a later task: copy the components that you need. Write one main entry script that accepts --minimal-scale, --reduced-scale, and --full-scale. Run the reproduction and the innovation code twice: once at --minimal-scale, then at --reduced-scale when the minimal run succeeded, or at --minimal-scale again when it failed. Run the exploration code once at --minimal-scale. Record each run in run_manifest.json.
+Use one code layout for every task: `<paper_workspace>/{reproduction,exploration,innovation}/code/{source,inputs,outputs}/`. Put the library in `source/`, the input data in `inputs/`, the run outputs in `outputs/`, and the documentation website in `code/docs/`. For a reproduction task, copy the debugged code from the original code tree. Do not modify the reproduction code in a later task: copy the components that you need. Write one main entry script that accepts --minimal-scale, --reduced-scale, and --full-scale. Run the reproduction code twice at --minimal-scale and run the exploration code once at --minimal-scale. Do not run the reduced scale and do not run the full scale. Record each run in run_manifest.json.
 
 ## Additional instructions
 
@@ -54,7 +54,7 @@ Supported languages: Python, C, C++, R, MATLAB, Fortran, TypeScript, JavaScript,
 ## Memories
 
 - Use the layout `code/{source,inputs,outputs}` and put the website in `code/docs/`.
-- Run the reproduction and the innovation code twice; run the exploration code once.
+- Every run uses --minimal-scale; the reduced scale and the full scale stay unused.
 - Readable code is part of the deliverable.
 - A reusable module is part of the deliverable.
 - `docs/index.html` is part of the deliverable.
@@ -115,10 +115,11 @@ A code stage records the supported devices as `deviceSupport` with the entries `
 Write one main entry script in the language of the refactored code.
 Accept --minimal-scale, --reduced-scale, and --full-scale in the main entry script. Use --minimal-scale by default.
 --minimal-scale must finish as fast as possible and within 30 seconds.
---reduced-scale must finish within 120 seconds.
---full-scale runs the experiment as the paper specifies, at a similar scale to the original paper code. It is a reference, not a strict requirement, and it has no time limit.
-The Runtime subagent runs only --minimal-scale.
-The Coder subagent runs the reproduction code and the innovation code twice: the minimal scale first, then the reduced scale when the minimal run succeeded, or the minimal scale again when it failed.
+--reduced-scale must finish within 120 seconds. No subagent runs it.
+--full-scale runs the experiment as the paper specifies, at a similar scale to the original paper code. It is a reference, not a strict requirement, and it has no time limit. No subagent runs it.
+Every subagent runs experiment code at --minimal-scale only, because the pass has an 18-minute wall clock.
+The Runtime subagent runs the original entry script once at --minimal-scale.
+The Coder subagent runs the reproduction code and the innovation code twice, and both runs use --minimal-scale.
 The Coder subagent runs the exploration code once at --minimal-scale.
 The minimal scale uses the same code path as the full scale, with fewer steps.
 When the language cannot read a command-line flag, keep `main.py` as a thin launcher that passes the scale to the language entry point.

@@ -63,6 +63,7 @@ import type {
   StageDefinition,
   StageExecutionResult,
   StageId,
+  StageInterruption,
   StageRecord,
   StageStatus,
   StageValidation,
@@ -88,24 +89,78 @@ export interface RunnerOptions {
    * shorter budget, because neither writes a gradient.
    */
   readonly deadlineMinutes?: number;
+  /**
+   * The stage that a manual resume continues.
+   *
+   * The runner adds a resume section to the prompt of that stage and it offers the subagent
+   * session of the earlier attempt to the provider. Every later stage runs as usual.
+   */
+  readonly resumeFrom?: ResumePoint;
+}
+
+/** The point where a manual resume continues a session. */
+export interface ResumePoint {
+  readonly stage: StageId;
+  /** The subagent session of the interrupted attempt. An empty string means none. */
+  readonly childId: string;
+  /** The subagent provider of the interrupted attempt. An empty string means none. */
+  readonly provider: string;
+  /** The cause of the stop: a manual interrupt or an automatic failure. */
+  readonly interruption: StageInterruption;
+  /** The human message that the resume prompt must carry. */
+  readonly reason: string;
 }
 
 /** Create the initial record map for a new session. */
 export function initialStageRecords(): Record<StageId, StageRecord> {
   const records = {} as Record<StageId, StageRecord>;
   for (const id of STAGE_IDS) {
-    records[id] = {
-      id,
-      status: "pending",
-      attempts: 0,
-      startedAt: "",
-      finishedAt: "",
-      summary: "",
-      error: "",
-      artifacts: [],
-    };
+    records[id] = emptyStageRecord(id);
   }
   return records;
+}
+
+/** Build one empty stage record. */
+export function emptyStageRecord(id: StageId): StageRecord {
+  return {
+    id,
+    status: "pending",
+    attempts: 0,
+    startedAt: "",
+    finishedAt: "",
+    summary: "",
+    error: "",
+    artifacts: [],
+    childId: "",
+    provider: "",
+    interruption: "",
+    resumes: 0,
+  };
+}
+
+/** Fill the resume fields of a record that an earlier plugin version wrote. */
+function normalizeStageRecord(value: unknown, id: StageId): StageRecord {
+  const record = isRecord(value) ? value : {};
+  const status = typeof record["status"] === "string" ? (record["status"] as StageStatus) : "pending";
+  return {
+    id,
+    status,
+    attempts: typeof record["attempts"] === "number" ? record["attempts"] : 0,
+    startedAt: typeof record["startedAt"] === "string" ? record["startedAt"] : "",
+    finishedAt: typeof record["finishedAt"] === "string" ? record["finishedAt"] : "",
+    summary: typeof record["summary"] === "string" ? record["summary"] : "",
+    error: typeof record["error"] === "string" ? record["error"] : "",
+    artifacts: stringArray(record["artifacts"]),
+    childId: typeof record["childId"] === "string" ? record["childId"] : "",
+    provider: typeof record["provider"] === "string" ? record["provider"] : "",
+    interruption:
+      record["interruption"] === "manual" ||
+      record["interruption"] === "network" ||
+      record["interruption"] === "automatic"
+        ? record["interruption"]
+        : "",
+    resumes: typeof record["resumes"] === "number" ? record["resumes"] : 0,
+  };
 }
 
 /** Build a fresh session state. */
@@ -150,7 +205,11 @@ export async function readRunState(layout: PaperLoopLayout): Promise<RunState | 
   if (typeof value.sessionId !== "string" || !isRecord(value.stages)) {
     return undefined;
   }
-  return value;
+  const stages = {} as Record<StageId, StageRecord>;
+  for (const id of STAGE_IDS) {
+    stages[id] = normalizeStageRecord(value.stages[id], id);
+  }
+  return { ...value, stages };
 }
 
 /** Save the session state. */
@@ -329,14 +388,11 @@ export class PaperLoopRunner {
   private markSkipped(stage: StageDefinition, reason: string): void {
     const now = new Date().toISOString();
     this.options.state.stages[stage.id] = {
-      id: stage.id,
+      ...emptyStageRecord(stage.id),
       status: "skipped",
-      attempts: 0,
       startedAt: now,
       finishedAt: now,
       summary: reason,
-      error: "",
-      artifacts: [],
     };
   }
 
@@ -366,23 +422,32 @@ export class PaperLoopRunner {
   private async runStage(stage: StageDefinition): Promise<StageRecord> {
     const { state, rsi } = this.options;
     const maxAttempts = Math.max(1, rsi.maxRetries + 1);
+    const previous = state.stages[stage.id] ?? emptyStageRecord(stage.id);
     const record: StageRecord = {
-      id: stage.id,
+      ...emptyStageRecord(stage.id),
       status: "running",
-      attempts: 0,
       startedAt: new Date().toISOString(),
-      finishedAt: "",
-      summary: "",
-      error: "",
-      artifacts: [],
+      childId: previous.childId,
+      provider: previous.provider,
+      resumes: previous.resumes,
     };
     const nextConfigVersion =
       stage.id === "self_evolve" ? await nextVersion(this.options.layout.configsReadWrite) : 0;
+    const resumePoint = this.resumePointFor(stage.id);
 
     for (let attemptNumber = 1; attemptNumber <= maxAttempts; attemptNumber += 1) {
       if (this.options.signal.aborted) {
         record.status = "cancelled";
-        record.error = "The session was cancelled.";
+        record.interruption = "manual";
+        record.error = "The human interrupted the session.";
+        break;
+      }
+      if (attemptNumber > 1 && this.isBeyondDeadline()) {
+        record.status = "failed";
+        record.interruption = "automatic";
+        record.error =
+          `The pass reached its ${this.deadlineMinutes()}-minute wall-clock budget before ` +
+          `attempt ${attemptNumber}.`;
         break;
       }
       const loaded = await loadSubagentConfig(this.options.layout, stage.subagent);
@@ -392,6 +457,7 @@ export class PaperLoopRunner {
         rsi,
         this.options.timeLimitOverrides ?? {},
       );
+      const resumed = attemptNumber === 1 && resumePoint !== undefined;
       const prompt = renderStagePrompt({
         stage,
         config,
@@ -413,6 +479,7 @@ export class PaperLoopRunner {
         extraNotes: this.attemptNotes(stage, attemptNumber, record),
         explorationRound: isExplorationStage(stage.id) ? this.explorationRound : undefined,
         language: state.language,
+        ...(resumed ? { resume: resumePoint } : {}),
       });
       this.log(
         `${stage.id}: attempt ${attemptNumber}/${maxAttempts} started with ${config.name} configuration.`,
@@ -432,7 +499,10 @@ export class PaperLoopRunner {
           prompt,
           timeLimitSeconds,
           signal: this.options.signal,
+          resumeChildId: resumed ? (resumePoint?.childId ?? "") : "",
         });
+        record.childId = outcome.childId;
+        record.provider = outcome.provider;
         const parsed = parseStageResult(outcome.structured, outcome.resultText);
         const validation = await this.validateStage(stage);
         const status = combineStatus(parsed, validation);
@@ -452,14 +522,17 @@ export class PaperLoopRunner {
         record.artifacts = parsed.artifacts;
         if (status === "ok") {
           record.status = "ok";
+          record.interruption = "";
           record.summary = validation.passed ? parsed.summary : validation.summary;
           state.notes.push(...parsed.notes);
         } else if (status === "blocked") {
           record.status = "blocked";
+          record.interruption = "automatic";
           record.summary = parsed.summary;
           record.error = parsed.retryReason;
         } else {
           record.status = attemptNumber < maxAttempts ? "retry" : "failed";
+          record.interruption = "automatic";
           record.summary = parsed.summary;
           record.error = validation.passed
             ? parsed.retryReason
@@ -467,23 +540,38 @@ export class PaperLoopRunner {
         }
       } catch (error) {
         const message = errorMessage(error);
+        const cause = classifyStop(error, this.options.signal.aborted);
+        const stopped = cause !== "automatic";
         const timedOut = error instanceof PaperLoopError && error.code === "STAGE_TIMEOUT";
         attempt = {
           attempt: attemptNumber,
-          status: timedOut || attemptNumber >= maxAttempts ? "failed" : "retry",
+          status:
+            cause === "manual"
+              ? "cancelled"
+              : timedOut || stopped || attemptNumber >= maxAttempts
+                ? "failed"
+                : "retry",
           startedAt,
           endedAt: new Date().toISOString(),
           durationMilliseconds: Date.now() - startedMilliseconds,
-          childId: "",
-          provider: "",
+          childId: record.childId,
+          provider: record.provider,
           summary: "",
           error: message,
           resultText: "",
         };
         record.status = attempt.status;
-        record.summary = `The stage stopped with an error: ${message}`;
+        record.summary =
+          cause === "manual"
+            ? "The human interrupted the stage."
+            : cause === "network"
+              ? `The stage stopped on a network failure: ${message}`
+              : `The stage stopped with an error: ${message}`;
         record.error = message;
-        if (timedOut) {
+        record.interruption = cause;
+        if (stopped || timedOut) {
+          await this.writeHistory(stage, attempt);
+          this.log(`${stage.id}: attempt ${attemptNumber} ended ${attempt.status}.`);
           break;
         }
       }
@@ -498,10 +586,18 @@ export class PaperLoopRunner {
     }
 
     record.finishedAt = new Date().toISOString();
-    if (record.status === "blocked" || record.status === "failed") {
+    const countsAsIntervention = record.interruption === "" || record.interruption === "automatic";
+    if ((record.status === "blocked" || record.status === "failed") && countsAsIntervention) {
+      record.interruption = "automatic";
       this.recordIntervention(stage.id, record.error);
     }
     return record;
+  }
+
+  /** Return the resume point of one stage. */
+  private resumePointFor(stageId: StageId): ResumePoint | undefined {
+    const point = this.options.resumeFrom;
+    return point !== undefined && point.stage === stageId ? point : undefined;
   }
 
   private async validateStage(stage: StageDefinition): Promise<StageValidation> {
@@ -564,7 +660,11 @@ export class PaperLoopRunner {
         if (manifest === undefined) {
           missing.push("run_manifest.json");
         } else {
-          missing.push(...manifestProblems(manifest, { runs: 2, direction: false }));
+          missing.push(...manifestProblems(manifest, {
+            runs: 2,
+            direction: false,
+            minimalSeconds: this.options.rsi.minimalScaleSeconds,
+          }));
         }
         if (missing.length === 0) {
           await writeJsonFile(path.join(layout.reproductionCode, REPRODUCTION_FINGERPRINT_FILE_NAME), {
@@ -628,7 +728,11 @@ export class PaperLoopRunner {
         if (manifest === undefined) {
           missing.push("run_manifest.json");
         } else {
-          missing.push(...manifestProblems(manifest, { runs: 1, direction: true }));
+          missing.push(...manifestProblems(manifest, {
+            runs: 1,
+            direction: true,
+            minimalSeconds: this.options.rsi.minimalScaleSeconds,
+          }));
         }
         missing.push(...(await reproductionChanges(layout)));
         break;
@@ -646,7 +750,11 @@ export class PaperLoopRunner {
         if (manifest === undefined) {
           missing.push("run_manifest.json");
         } else {
-          missing.push(...manifestProblems(manifest, { runs: 2, direction: true }));
+          missing.push(...manifestProblems(manifest, {
+            runs: 2,
+            direction: true,
+            minimalSeconds: this.options.rsi.minimalScaleSeconds,
+          }));
         }
         missing.push(...(await reproductionChanges(layout)));
         break;
@@ -908,7 +1016,11 @@ async function requireReport(
 /** Describe the problems of a run manifest. */
 function manifestProblems(
   manifest: Record<string, unknown>,
-  expectation: { readonly runs: number; readonly direction: boolean },
+  expectation: {
+    readonly runs: number;
+    readonly direction: boolean;
+    readonly minimalSeconds: number;
+  },
 ): string[] {
   const problems: string[] = [];
   const runs = Array.isArray(manifest["runs"]) ? (manifest["runs"] as unknown[]) : [];
@@ -919,17 +1031,25 @@ function manifestProblems(
   if (first === undefined || first["scale"] !== "minimal") {
     problems.push("a first run at minimal scale in run_manifest.json");
   }
-  if (expectation.runs >= 2) {
-    const second = isRecord(runs[1]) ? runs[1] : undefined;
-    if (second === undefined) {
-      problems.push("a second run record in run_manifest.json");
-    } else if (second["scale"] !== "reduced" && second["scale"] !== "minimal") {
-      problems.push("a second run at reduced scale, or at minimal scale again");
-    } else if (second["scale"] === "reduced") {
-      const seconds = second["seconds"];
-      if (typeof seconds !== "number" || seconds > 120) {
-        problems.push("a reduced run at or below 120 seconds");
-      }
+  if (expectation.runs >= 2 && !isRecord(runs[1])) {
+    problems.push("a second run record in run_manifest.json");
+  }
+  for (const [index, run] of runs.entries()) {
+    if (!isRecord(run)) {
+      continue;
+    }
+    if (run["scale"] !== "minimal") {
+      problems.push(
+        `run ${index + 1} of run_manifest.json at minimal scale, because every subagent runs ` +
+          "the minimal scale only",
+      );
+      continue;
+    }
+    const seconds = run["seconds"];
+    if (typeof seconds !== "number" || seconds > expectation.minimalSeconds) {
+      problems.push(
+        `run ${index + 1} of run_manifest.json at or below ${expectation.minimalSeconds} seconds`,
+      );
     }
   }
   if (!hasDeviceSupport(manifest)) {
@@ -1225,6 +1345,37 @@ function combineStatus(parsed: ParsedStageResult, validation: StageValidation): 
     return "retry";
   }
   return parsed.status === "OK" ? "ok" : "retry";
+}
+
+/**
+ * Classify the cause of a stopped attempt.
+ *
+ * A manual interrupt and a network failure are not human interventions. They stay resumable
+ * and they add no weight to the intervention burden. Every other stop is an automatic stop.
+ */
+export function classifyStop(error: unknown, aborted: boolean): StageInterruption {
+  if (aborted) {
+    return "manual";
+  }
+  if (error instanceof PaperLoopError && error.code === "SUBAGENT_FAILED") {
+    const cause = `${error.message} ${error.cause instanceof Error ? error.cause.message : ""}`;
+    if (isNetworkFailure(cause)) {
+      return "network";
+    }
+  }
+  if (error instanceof Error && isNetworkFailure(error.message)) {
+    return "network";
+  }
+  return "automatic";
+}
+
+/** The network failure patterns that the plugin treats as no human intervention. */
+const NETWORK_FAILURE_PATTERN =
+  /(econnreset|econnrefused|econnaborted|etimedout|enotfound|eai_again|epipe|enetunreach|ehostunreach|socket hang up|fetch failed|network error|network is unreachable|connection reset|connection refused|temporary failure in name resolution|tls handshake|502 bad gateway|503 service unavailable|504 gateway timeout)/i;
+
+/** Tell whether one message describes a network failure. */
+export function isNetworkFailure(message: string): boolean {
+  return NETWORK_FAILURE_PATTERN.test(message);
 }
 
 function inferInterventionKind(reason: string): InterventionKind {

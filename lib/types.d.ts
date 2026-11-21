@@ -136,6 +136,13 @@ export interface PaperLoopConfig {
     readonly report: ReportConfig;
 }
 /** One stage record inside a session state. */
+/**
+ * The cause of a stage that stopped before it finished. An empty string means no stop.
+ *
+ * A manual interrupt and a network failure are not human interventions. An agent failure and
+ * a program failure are human interventions.
+ */
+export type StageInterruption = "" | "manual" | "network" | "automatic";
 export interface StageRecord {
     readonly id: StageId;
     status: StageStatus;
@@ -145,6 +152,19 @@ export interface StageRecord {
     summary: string;
     error: string;
     artifacts: readonly string[];
+    /** The subagent session of the last attempt. An empty string means no attempt yet. */
+    childId: string;
+    /** The subagent provider of the last attempt. An empty string means no attempt yet. */
+    provider: string;
+    /**
+     * The cause of the last stop.
+     *
+     * A manual interrupt and a network failure record no human intervention. An automatic
+     * stop is an agent failure, a program failure, or a time limit, and it records one.
+     */
+    interruption: StageInterruption;
+    /** The number of manual resumes that this stage received. */
+    resumes: number;
 }
 /** One human intervention record. */
 export interface Intervention {
@@ -439,6 +459,23 @@ export interface TestResult {
 export interface FeedbackOptions {
     readonly appData?: string;
     readonly items: readonly FeedbackItem[];
+}
+/** Options for one manual resume of an interrupted session. */
+export interface ResumeOptions {
+    readonly appData?: string;
+    /** A session identifier or a 1-based session index. An empty string selects the latest. */
+    readonly sessionId?: string;
+    /** The stage to continue. An empty string selects the stage where the session stopped. */
+    readonly stage?: string;
+}
+/** The result of one manual resume. */
+export interface ResumeResult {
+    readonly asked: boolean;
+    readonly appData: string;
+    readonly sessions: readonly ForwardSessionResult[];
+    /** The stage that the resume continued. An empty string means no stage needed work. */
+    readonly stage: StageId | "";
+    readonly message: string;
 }
 /** Options for one backward pass. */
 export interface BackwardOptions {

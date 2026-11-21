@@ -1,5 +1,17 @@
 import type { PaperLoopLayout } from "./paths.js";
-import type { FeedbackRecord, Intervention, PaperLoopConfig, RsiConfig, StageDefinition, Split, StageRecord, SubagentConfig, SubagentName } from "./types.js";
+import type { FeedbackRecord, Intervention, PaperLoopConfig, RsiConfig, StageDefinition, Split, StageId, StageInterruption, StageRecord, SubagentConfig, SubagentName } from "./types.js";
+/** The point where a manual resume continues a session. */
+export interface StageResumeInfo {
+    readonly stage: StageId;
+    /** The subagent session of the stopped attempt. An empty string means none. */
+    readonly childId: string;
+    /** The subagent provider of the stopped attempt. An empty string means none. */
+    readonly provider: string;
+    /** The cause of the stop: a manual interrupt or an automatic failure. */
+    readonly interruption: StageInterruption;
+    /** The human message of the resume. */
+    readonly reason: string;
+}
 export interface StagePromptInput {
     readonly stage: StageDefinition;
     readonly config: SubagentConfig;
@@ -27,6 +39,8 @@ export interface StagePromptInput {
     readonly explorationRound?: number;
     /** The language specification of the files under the paper workspace. */
     readonly language: string;
+    /** The resume point of this attempt. Absent during a normal attempt. */
+    readonly resume?: StageResumeInfo;
 }
 /** Render the full prompt for one stage attempt. */
 export declare function renderStagePrompt(input: StagePromptInput): string;

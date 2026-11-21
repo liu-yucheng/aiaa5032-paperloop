@@ -17,6 +17,7 @@ export declare const Config: z<Schemastery.ObjectS<NoInfer<{
     stageRuntimeSetupSeconds: z<number, number, "volatile-defined">;
     stageReproductionCodeSeconds: z<number, number, "volatile-defined">;
     stageReproductionReportSeconds: z<number, number, "volatile-defined">;
+    stageExplorationCodeSeconds: z<number, number, "volatile-defined">;
     stageInnovationCodeSeconds: z<number, number, "volatile-defined">;
     stageInnovationReportSeconds: z<number, number, "volatile-defined">;
     stageSelfEvaluationSeconds: z<number, number, "volatile-defined">;
@@ -27,6 +28,7 @@ export declare const Config: z<Schemastery.ObjectS<NoInfer<{
     stageRuntimeSetupSeconds: z<number, number, "volatile-defined">;
     stageReproductionCodeSeconds: z<number, number, "volatile-defined">;
     stageReproductionReportSeconds: z<number, number, "volatile-defined">;
+    stageExplorationCodeSeconds: z<number, number, "volatile-defined">;
     stageInnovationCodeSeconds: z<number, number, "volatile-defined">;
     stageInnovationReportSeconds: z<number, number, "volatile-defined">;
     stageSelfEvaluationSeconds: z<number, number, "volatile-defined">;
