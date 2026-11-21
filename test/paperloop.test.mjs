@@ -27,6 +27,7 @@ import {
   STAGE_BY_ID,
   STAGE_IDS,
   STAGES,
+  TEMPORARY_FILE_RULES,
   defaultSubagentConfig,
   isCoderSourcePath,
 } from "../lib/constants.js";
@@ -709,6 +710,54 @@ test("a stage prompt states the validation rules and both time limits", () => {
   assert.match(text, /soft time limit: 90 seconds/u);
   assert.match(text, /hard time limit: 180 seconds/u);
   assert.match(text, /A repair continuation is not a retry/u);
+});
+
+test("every stage prompt states the host command policy", () => {
+  const base = path.join(os.tmpdir(), "paperloop-prompt-host");
+  const layout = buildLayout(path.join(base, "app"), path.join(base, "workspace"), 0, "session-host");
+  for (const id of STAGE_IDS) {
+    const stage = STAGE_BY_ID[id];
+    const text = renderStagePrompt({
+      stage,
+      config: defaultSubagentConfig(stage.subagent),
+      rsi: DEFAULT_RSI_CONFIG,
+      paperloop: DEFAULT_PAPERLOOP_CONFIG,
+      layout,
+      sessionId: "session-host",
+      configVersion: 1,
+      nextConfigVersion: 0,
+      attempt: 1,
+      maxAttempts: 3,
+      timeLimitSeconds: 90,
+      hardTimeLimitSeconds: 180,
+      paper: "paper.pdf",
+      split: "train",
+      feedback: [],
+      repository: "",
+      previousStages: [],
+      interventions: [],
+      extraNotes: [],
+      language: "English stone",
+    });
+    assert.match(text, /## Host command policy/u, `${id} states the host command policy`);
+    assert.match(text, /`find -delete`/u, `${id} names a blocked command`);
+    assert.match(text, /do not retry the command/u, `${id} states the blocked-command rule`);
+    assert.doesNotMatch(text, /rm -rf/u, `${id} never asks for a forced recursive delete`);
+  }
+});
+
+test("a subagent configuration prompt states the host command policy", () => {
+  for (const name of ["runtime", "coder", "researcher", "evaluator", "evolver"]) {
+    const text = renderSubagentConfigMarkdown(defaultSubagentConfig(name));
+    assert.match(text, /## Host command policy/u, `${name} states the host command policy`);
+    assert.match(text, /`git reset --hard`/u, `${name} names a blocked git command`);
+  }
+});
+
+test("the temporary file rules name one explicit path per cleanup command", () => {
+  assert.match(TEMPORARY_FILE_RULES, /Delete one explicit path per command/u);
+  assert.match(TEMPORARY_FILE_RULES, /rm -r PATH/u);
+  assert.doesNotMatch(TEMPORARY_FILE_RULES, /rm -rf/u);
 });
 
 test("the evolution stage states the fixed maximum weight step", () => {

@@ -94,6 +94,7 @@ Use `uv` to manage Python and every dependency of a Python project. `pyproject.t
 Use the native package manager of another language. Record the exact command in `run_manifest.json`.
 Support a CPU-only device. A code stage also supports a CPU and GPU device. Select the device from one explicit flag or one environment variable, and fall back to the CPU when no GPU is present.
 A code stage records the supported devices as `deviceSupport` with the entries `cpu` and `cpu+gpu`. A researcher stage runs on a CPU-only device.
+Install `uv` from a package index, for example `pip install uv`. Do not install `uv` with a shell script that a download pipes into a shell.
 
 ## Scale policy
 
@@ -121,7 +122,20 @@ A stage has a soft time limit and a hard time limit. The soft time limit is the 
 - `self_evolve` `self_evolution_notes`: The new revision holds `EVOLUTION.md` with the reason of each change.
 - `self_evolve` `self_evolution_subagents`: The new revision holds `config.json` and `prompt.md` for each of the five subagents.
 - `self_evolve` `self_evolution_weights`: Each score weight of the Evaluator changes by at most `evaluation.maxWeightStep` of `rsi.json`, the five aspect weights sum to 1, and the weight `weakest` stays from 0 to 0.5.
-- `self_evolve` `workspace_hygiene`: The session workspace holds no temporary file and no temporary directory. Delete every cache, virtual environment, and scratch file before you return.
+- `self_evolve` `workspace_hygiene`: The session workspace holds no temporary file and no temporary directory. Delete every cache, virtual environment, and scratch file before you return. Delete one explicit path per command with `rm PATH` or `rm -r PATH` inside the paper workspace, because the host command policy blocks a broader deletion.
+
+## Host command policy
+
+A host command policy checks every command before the command runs. The policy blocks a destructive command and a read of a secret file. A blocked command does not run.
+Delete one explicit path per command. Use `rm PATH` for a file and `rm -r PATH` for a directory. Give a path inside the paper workspace.
+Do not delete `.`, a home directory, a root directory, or a path outside the paper workspace. Do not delete a target that contains a glob or a variable.
+Do not use `find -delete`, `find -exec rm`, `git clean -f`, `git reset --hard`, `git checkout --`, `git restore`, `git stash drop`, `git push --force`, `git tag -d`, or `git branch -D`.
+Do not read `.env`, an SSH key, a cloud credential file, or a configuration file of a coding CLI. Read a path inside the paper workspace instead.
+Do not install a tool with a script that a command downloads and pipes into a shell. Install the tool from a package index.
+Do not run a command through `os.system` inside `python -c`. Run the command directly.
+Run every command in the paper workspace directory. Do not select another working directory.
+Write a long command into a script file and run the script file. The host policy reads one short command.
+When the host policy blocks a command, do not retry the command and do not try a variant of it. Report the blocked command in the stage result and continue with the other work.
 
 ## Temporary files
 
@@ -130,10 +144,12 @@ Do not write a temporary file at the workspace root or in an input or output dir
 Before you return, delete every temporary file and every temporary directory that you created. This cleanup includes every `**/.venv/` directory.
 Delete every `__pycache__/`, `node_modules/`, `target/`, `.pytest_cache/`, `.mypy_cache/`, `.ruff_cache/`, and `.ipynb_checkpoints/` directory that you created. A runtime creates these names without a dot, so the dot rule does not cover them, and the cleanup rule still applies.
 Delete every `*.pyc`, `*.pyo`, `*.tmp`, `.DS_Store`, `Thumbs.db`, and `Rplots.pdf` file that you created.
+Delete one explicit path per command, because the host command policy reads each command. Use `rm PATH` for a file and `rm -r PATH` for a directory. Give a path that starts with the name of the task directory, for example `rm -r reproduction/code/source/__pycache__`.
+Do not delete a target that is `.`, a glob, a variable, a home directory, a root directory, or a path outside the paper workspace.
 Keep the required artifacts. A required artifact is not a temporary file.
 A temporary file is a scratch copy, a log, a cache, a downloaded archive, a virtual environment, or an intermediate data file. It is not a stage deliverable.
-The plugin scans the original code tree, the three code task trees, and the two report trees after each stage. A leftover path fails the stage with a RETRY, so delete the leftovers before you return.
-The plugin deletes your virtual environment with the other temporary paths. A later run prepares the environment again with `uv sync` or `uv run`.
+The plugin scans the original code tree, the three code task trees, and the two report trees after each stage. A leftover path fails the validation, so the plugin sends one repair message. Delete the leftovers before you return.
+A later run prepares the virtual environment again with `uv sync` or `uv run`.
 
 ## Integrity
 

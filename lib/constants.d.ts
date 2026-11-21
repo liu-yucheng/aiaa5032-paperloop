@@ -1,7 +1,7 @@
 /** Aggregate of identifiers, defaults, and prompt fragments. */
 import type { InterventionKind, ScaleMode, Split, PaperLoopConfig, RsiConfig, StageDefinition, StageId, SubagentConfig, SubagentName, TaskDefinition } from "./types.js";
 export declare const PLUGIN_NAME = "dsh-aiaa5032-paperloop";
-export declare const PLUGIN_VERSION = "0.14.1";
+export declare const PLUGIN_VERSION = "0.14.2";
 export declare const CONFIG_SCHEMA_VERSION = 3;
 export declare const STATE_SCHEMA_VERSION = 3;
 export declare const DEFAULT_APP_DATA_DIRECTORY = ".dsh-aiaa5032-paperloop";
@@ -198,6 +198,8 @@ export declare const TYPST_FORMAT_RULES: string;
 /** The content rules that separate the report from the paper result. */
 export declare const REPORT_CONTENT_RULES: string;
 export declare const TEMPORARY_FILE_RULES: string;
+/** The rule that keeps a stage away from a command that the host policy blocks. */
+export declare const HOST_COMMAND_RULES: string;
 export declare const INTEGRITY_RULES: string;
 export declare const OUTPUT_CONTRACT: string;
 export declare const LOSS_RULES: string;
