@@ -11,6 +11,13 @@ export interface StageSubagentSpec {
     readonly prompt: string;
     readonly timeLimitSeconds: number;
     readonly signal: AbortSignal;
+    /**
+     * The subagent session that this attempt continues.
+     *
+     * An empty string starts a new child. The function offers the earlier session to the
+     * provider first, and it starts a new child when the provider refuses the session.
+     */
+    readonly resumeChildId?: string;
 }
 /** Start one stage subagent and wait for its bounded result. */
 export declare function runStageSubagent(spec: StageSubagentSpec): Promise<SubagentRunOutcome>;

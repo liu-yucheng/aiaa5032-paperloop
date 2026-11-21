@@ -4,9 +4,9 @@
 /**
  * DeepSeek Harness entry point for the AIAA5032 PaperLoop plugin.
  *
- * The plugin adds eight tools, a short system-prompt section, and the
- * `/paperloop` command family with eight commands. Cordis needs every host service that the plugin reads
- * to appear in `inject`.
+ * The plugin adds nine tools, a short system-prompt section, and the
+ * `/paperloop` command family with nine commands. Cordis needs every host service that the
+ * plugin reads to appear in `inject`.
  */
 
 import path from "node:path";
@@ -19,6 +19,7 @@ import {
   COMMAND_NAME,
   FEEDBACK_COMMAND_NAME,
   HELP_COMMAND_NAME,
+  RESUME_COMMAND_NAME,
   CORE_PROMPT,
   PLUGIN_NAME,
   PLUGIN_VERSION,
@@ -77,6 +78,7 @@ export const Config = z.object({
   stageRuntimeSetupSeconds: z.number().default(0).volatile(),
   stageReproductionCodeSeconds: z.number().default(0).volatile(),
   stageReproductionReportSeconds: z.number().default(0).volatile(),
+  stageExplorationCodeSeconds: z.number().default(0).volatile(),
   stageInnovationCodeSeconds: z.number().default(0).volatile(),
   stageInnovationReportSeconds: z.number().default(0).volatile(),
   stageSelfEvaluationSeconds: z.number().default(0).volatile(),
@@ -132,10 +134,12 @@ export function apply(ctx: PluginContext, config?: unknown): void {
           name: COMMAND_NAME,
           description:
             "Run a PaperLoop pass. Usage: /paperloop forward|validate|test <paper.pdf ...>, " +
-            "/paperloop feedback --session=<id> --feedback=<text>, or " +
-            "/paperloop backward [session ...].",
+            "/paperloop feedback --session=<id> --feedback=<text>, " +
+            "/paperloop backward [session ...], or /paperloop resume [session].",
           input: {
-            hint: "forward|validate|test <pdf ...> | feedback ... | backward [session ...]",
+            hint:
+              "forward|validate|test <pdf ...> | feedback ... | backward [session ...] | " +
+              "resume [session]",
             attachments: true,
           },
           handler: (invocation: CommandInvocation) =>
@@ -168,6 +172,16 @@ export function apply(ctx: PluginContext, config?: unknown): void {
           input: { hint: "[session ... | --all]" },
           handler: (invocation: CommandInvocation) =>
             handleBackward(service, ctx, invocation.rawInput, invocation),
+        }),
+        commands.register({
+          name: RESUME_COMMAND_NAME,
+          description:
+            "Continue one stopped session from the stage where it stopped. A manual interrupt " +
+            "and a network failure record no human intervention. The pass keeps every stage " +
+            "that already has an ok status.",
+          input: { hint: "[<index|session_id>] [--stage <stage_id>]" },
+          handler: (invocation: CommandInvocation) =>
+            handleResume(service, ctx, invocation.rawInput, invocation),
         }),
         commands.register({
           name: HELP_COMMAND_NAME,
@@ -223,6 +237,9 @@ async function handleMainCommand(
   if (action === "backward" || action === "b") {
     return handleBackward(service, ctx, rest.join(" "), invocation);
   }
+  if (action === "resume" || action === "r") {
+    return handleResume(service, ctx, rest.join(" "), invocation);
+  }
   if (action === "feedback" || action === "fb") {
     return handleFeedback(service, ctx, rest.join(" "), invocation);
   }
@@ -238,8 +255,8 @@ async function handleMainCommand(
       `Unknown action: ${action}. Use "/paperloop forward <paper.pdf ...>", ` +
       `"/paperloop validate <paper.pdf ...>", "/paperloop test <paper.pdf ...>", ` +
       `"/paperloop feedback --session=<id> --feedback=<text>", ` +
-      `"/paperloop backward [session ...]", "/paperloop help [<question>]", or ` +
-      `"/paperloop clear [--yes]".`,
+      `"/paperloop backward [session ...]", "/paperloop resume [session] [--stage <id>]", ` +
+      `"/paperloop help [<question>]", or "/paperloop clear [--yes]".`,
   };
 }
 
@@ -349,6 +366,66 @@ async function handleBackward(
       }
     }
     return await titled(ctx, invocation, BACKWARD_COMMAND_NAME, rawInput, {
+      kind: "success",
+      text: lines.join("\n"),
+    });
+  } catch (error) {
+    return { kind: "error", text: errorMessage(error) };
+  }
+}
+
+/**
+ * Run one manual resume.
+ *
+ * The arguments are an optional session selector and an optional `--stage` value. The command
+ * reports the stage that it continued and the status of the pass.
+ */
+async function handleResume(
+  service: PaperLoopService,
+  ctx: PluginContext,
+  rawInput: string,
+  invocation: CommandInvocation,
+): Promise<CommandResult> {
+  const refused = refuseAttachments(invocation, RESUME_COMMAND_NAME);
+  if (refused !== undefined) {
+    return { kind: "error", text: refused };
+  }
+  const tokens = splitCommandArguments(rawInput);
+  let stage = "";
+  const plain: string[] = [];
+  for (let index = 0; index < tokens.length; index += 1) {
+    const token = tokens[index] ?? "";
+    if (token === "--stage") {
+      stage = tokens[index + 1] ?? "";
+      index += 1;
+      continue;
+    }
+    if (token.startsWith("--stage=")) {
+      stage = token.slice("--stage=".length);
+      continue;
+    }
+    plain.push(token);
+  }
+  const sessionId = plain.join(" ").trim();
+  try {
+    const startedAt = Date.now();
+    const result = await service.resume(
+      invocation.agent,
+      { sessionId, stage },
+      invocation.signal,
+    );
+    const lines: string[] = [result.message];
+    lines.push(elapsedLine(startedAt));
+    for (const session of result.sessions) {
+      lines.push(
+        `${session.sessionId}: ${session.status} at ${result.stage || "(no stage)"}.`,
+      );
+      if (session.error !== "") {
+        lines.push(`Error: ${session.error}`);
+      }
+    }
+    lines.push(`App data: ${result.appData}`);
+    return await titled(ctx, invocation, RESUME_COMMAND_NAME, rawInput, {
       kind: "success",
       text: lines.join("\n"),
     });

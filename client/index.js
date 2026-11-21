@@ -365,7 +365,26 @@ window.__ModuleLoader__.load({
         line-height: 14px;
       }
       /* The PaperLoop tab fills the conversation column exactly like the top toolbar: the
-         same horizontal padding, the full column width, and its own vertical scroll. */
+         same horizontal padding, the full column width, and its own vertical scroll.
+
+         The host gives the view column a definite height only when the view root declares
+         the attribute data-conversation-composer-overlay. This frame declares it, so the host
+         makes the
+         view area a flex item that fills the column, and the page below owns the wheel. When
+         the host ignores the attribute, the frame keeps an automatic height, the page grows
+         with its content, and the host scroll body keeps the wheel. Both paths scroll. */
+      .dshpl-view {
+        box-sizing: border-box;
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        width: 100%;
+        max-width: 100%;
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+        padding-bottom: calc(var(--dsh-composer-height, 152px) + 8px);
+      }
       .dshpl-dash.dshpl-dash-page {
         box-sizing: border-box;
         display: flex;
@@ -1938,6 +1957,23 @@ window.__ModuleLoader__.load({
       );
     }
 
+    /**
+     * Draw the slot root of the PaperLoop tab.
+     *
+     * The root carries `data-conversation-composer-overlay`, which tells the host that this
+     * view owns its own vertical scroll. The host then gives the view area a definite height,
+     * and the mouse wheel scrolls the page instead of a hidden parent box.
+     *
+     * @returns the view frame with the dashboard inside it.
+     */
+    function PaperLoopView() {
+      return h(
+        "div",
+        { className: "dshpl-view", "data-conversation-composer-overlay": "" },
+        h(Dashboard, null),
+      );
+    }
+
     const inject = ["slots"];
 
     /**
@@ -1987,7 +2023,7 @@ window.__ModuleLoader__.load({
       ctx.slots.inject("conversation.view", () =>
         ctx.slots.register(
           { name: "conversation.view", id: "paperloop", label: "PaperLoop", order: 50 },
-          Dashboard,
+          PaperLoopView,
         ),
       );
       ctx.slots.inject("conversation.chat.commandview", () => {

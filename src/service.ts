@@ -7,9 +7,11 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 
 import {
+  BACKWARD_PASS_MINUTES,
   DEFAULT_PAPERLOOP_CONFIG,
   DEFAULT_RSI_CONFIG,
   DEFAULT_STAGE_TIME_LIMITS,
+  FORWARD_PASS_MINUTES,
   FORWARD_STAGE_IDS,
   SPLIT_COMMAND,
   SPLIT_DEADLINE_FACTORS,
@@ -87,7 +89,14 @@ import {
 } from "./optimizer.js";
 import type { ValidationPoint } from "./optimizer.js";
 import { renderAppReadme, renderSubagentConfigMarkdown } from "./prompts.js";
-import { PaperLoopRunner, createRunState, readRunState, saveRunState } from "./runner.js";
+import {
+  PaperLoopRunner,
+  createRunState,
+  emptyStageRecord,
+  readRunState,
+  saveRunState,
+} from "./runner.js";
+import type { ResumePoint } from "./runner.js";
 import { inspectArtifacts, runAudit } from "./audit.js";
 import { STAGE_TIME_LIMIT_SETTINGS } from "./timeLimits.js";
 import { resolveRollbackStreak } from "./rollbackPolicy.js";
@@ -117,6 +126,8 @@ import type {
   PaperLoopConfig,
   PendingEvolution,
   PendingSelection,
+  ResumeOptions,
+  ResumeResult,
   RsiConfig,
   TimeBudgetInfo,
   RunState,
@@ -474,6 +485,146 @@ export class PaperLoopService {
     };
   }
 
+  /**
+   * Continue one stopped session from the stage where it stopped.
+   *
+   * A manual interrupt and a network failure record no human intervention. The pass keeps
+   * every stage that already has an ok status, and it runs the target stage again with a
+   * resume prompt that names the earlier subagent session. The pass writes no gradient unless
+   * it is a training session that ends with an ok status.
+   */
+  async resume(
+    agent: Agent,
+    options: ResumeOptions,
+    signal: AbortSignal,
+  ): Promise<ResumeResult> {
+    const base = await this.requireBaseDirectory(agent);
+    const appData = await this.resolveAppDataPath(base, options.appData);
+    const indexes = await this.sessionIndexes(appData);
+    const selector = (options.sessionId ?? "").trim();
+    const sessionId = selector === "" ? "" : resolveSessionSelector(selector, indexes);
+    const record = await this.requireSession(appData, sessionId);
+    const split = splitFromEvaluationDirectory(record.evaluationDirectory);
+    const layout = buildLayout(
+      appData,
+      record.workspace,
+      await latestVersion(path.join(appData, "configs_ro")),
+      record.sessionId,
+      split,
+    );
+    const state = await readRunState(layout);
+    if (state === undefined) {
+      throw new PaperLoopError(
+        "NOT_INITIALIZED",
+        `The session state is absent: ${layout.currentRunFile}`,
+      );
+    }
+    const target = resumeTarget(state, (options.stage ?? "").trim());
+    const rsi = (await loadRsiConfig(layout)).value;
+    const paperloop = (await loadPaperLoopConfig(layout)).value;
+    const previous = state.stages[target];
+    const resumeFrom: ResumePoint = {
+      stage: target,
+      childId: previous.childId,
+      provider: previous.provider,
+      interruption: previous.interruption,
+      reason: resumeReason(previous),
+    };
+    state.status = "running";
+    state.stages[target] = {
+      ...emptyStageRecord(target),
+      status: "pending",
+      resumes: previous.resumes + 1,
+      childId: previous.childId,
+      provider: previous.provider,
+      interruption: previous.interruption,
+    };
+    state.notes.push(
+      `The human resumed the session at ${target}. A manual interrupt and a network failure ` +
+        "record no human intervention.",
+    );
+    await saveRunState(layout, state);
+
+    const startIndex = FORWARD_STAGE_IDS.indexOf(target);
+    const stages = FORWARD_STAGE_IDS.slice(startIndex).map((id) => STAGE_BY_ID[id]);
+    try {
+      const runner = new PaperLoopRunner({
+        ctx: this.ctx,
+        agent,
+        layout,
+        rsi,
+        paperloop,
+        state,
+        signal,
+        force: false,
+        timeLimitOverrides: this.readTimeLimits(),
+        deadlineMinutes: splitDeadlineMinutes(split, paperloop),
+        resumeFrom,
+      });
+      const result = await runner.run(stages);
+      state.status = result.status;
+      await saveRunState(layout, state);
+      const audit = await this.tryAudit(layout, rsi, paperloop, state);
+      const loss = await this.recordLoss(layout, state, split);
+      await this.writeSessionRecord(
+        layout,
+        state,
+        audit === undefined ? result.summary : `${result.summary} ${audit.message}`,
+      );
+      if (split === "train" && state.status === "ok") {
+        await this.publishEvolution(layout, state, state.topic, loss);
+      }
+      return {
+        asked: false,
+        appData: toPromptPath(appData),
+        sessions: [
+          {
+            paper: toPromptPath(state.paper),
+            sessionId: state.sessionId,
+            workspace: toPromptPath(state.workspace),
+            status: state.status,
+            evaluationDirectory: toPromptPath(layout.evaluationDirectory),
+            evolutionDirectory: toPromptPath(layout.evolutionDirectory),
+            loss,
+            stages: STAGE_IDS.map((id) => state.stages[id]),
+            summary: result.summary,
+            error: "",
+          },
+        ],
+        stage: target,
+        message:
+          `The resume pass continued ${state.sessionId} at ${target} and ended with status ` +
+          `${state.status}. A manual interrupt and a network failure record no human ` +
+          "intervention.",
+      };
+    } catch (error) {
+      state.status = "failed";
+      state.notes.push(errorMessage(error));
+      await saveRunState(layout, state);
+      await this.writeSessionRecord(layout, state, errorMessage(error));
+      return {
+        asked: false,
+        appData: toPromptPath(appData),
+        sessions: [
+          {
+            paper: toPromptPath(state.paper),
+            sessionId: state.sessionId,
+            workspace: toPromptPath(state.workspace),
+            status: "failed",
+            evaluationDirectory: toPromptPath(layout.evaluationDirectory),
+            evolutionDirectory: toPromptPath(layout.evolutionDirectory),
+            loss: null,
+            stages: STAGE_IDS.map((id) => state.stages[id]),
+            summary: "The resume pass stopped with an error.",
+            error: errorMessage(error),
+          },
+        ],
+        stage: target,
+        message: `The resume pass stopped with an error: ${errorMessage(error)}`,
+      };
+    }
+  }
+
   /** Report the pending evolutions and the latest session. */
   async status(agent: Agent, appDataInput: string): Promise<StatusResult> {
     const base = await this.requireBaseDirectory(agent);
@@ -481,12 +632,18 @@ export class PaperLoopService {
     const pending = await this.listPendingEvolutions(appData);
     const lastSession = await this.lastSession(appData);
     const training = await this.trainingState(appData);
+    const stoppedAt = lastSession === undefined ? "" : resumableStage(lastSession);
     const message =
       lastSession === undefined
         ? "No PaperLoop session exists yet. Run `/paperloop_forward` with a paper PDF."
         : `The parameters are at v${training.configVersion}. ` +
           `The last session is ${lastSession.sessionId} with status ${lastSession.status}. ` +
-          `${pending.length} evolution plan(s) wait for a backward pass.`;
+          `${pending.length} evolution plan(s) wait for a backward pass.` +
+          (stoppedAt === ""
+            ? ""
+            : ` The session stopped at ${stoppedAt}. Run \`/paperloop_resume\` to continue it ` +
+              "from where it left. A manual interrupt and a network failure record no human " +
+              "intervention.");
     return {
       appData: toPromptPath(appData),
       workspace: toPromptPath(base),
@@ -1042,7 +1199,7 @@ ${renderHelpState(snapshot)}
       const feedback = await readFeedbackRecords(layout.evaluationDirectory);
       state.notes.push(`Human feedback ${record.id} was recorded for ${sessionId}.`);
       state.status = "running";
-      state.stages["self_eval"] = emptyRecord("self_eval");
+      state.stages["self_eval"] = emptyStageRecord("self_eval");
       await saveRunState(layout, state);
       const runner = new PaperLoopRunner({
         ctx: this.ctx,
@@ -1142,7 +1299,7 @@ ${renderHelpState(snapshot)}
       }
       const parentVersion = state.configVersion;
       state.status = "running";
-      state.stages["self_evolve"] = emptyRecord("self_evolve");
+      state.stages["self_evolve"] = emptyStageRecord("self_evolve");
       await saveRunState(layout, state);
       const runner = new PaperLoopRunner({
         ctx: this.ctx,
@@ -1154,6 +1311,7 @@ ${renderHelpState(snapshot)}
         signal,
         force: true,
         timeLimitOverrides: this.readTimeLimits(),
+        deadlineMinutes: BACKWARD_PASS_MINUTES,
       });
       const result = await runner.run([STAGE_BY_ID["self_evolve"]]);
       if (result.status !== "ok") {
@@ -1829,19 +1987,6 @@ ${renderHelpState(snapshot)}
   }
 }
 
-function emptyRecord(id: StageId): StageRecord {
-  return {
-    id,
-    status: "pending",
-    attempts: 0,
-    startedAt: "",
-    finishedAt: "",
-    summary: "",
-    error: "",
-    artifacts: [],
-  };
-}
-
 /** The message of a feedback request without a session and a text. */
 /** Return the message of a feedback pass that named no session. */
 function noFeedbackMessage(appData: string): string {
@@ -2055,6 +2200,78 @@ function resolveSessionSelector(
   );
 }
 
+/**
+ * Choose the stage that a manual resume continues.
+ *
+ * A named stage wins. Without a name, the target is the first forward stage that did not
+ * finish with an ok status.
+ */
+function resumeTarget(state: RunState, requested: string): StageId {
+  const stages = FORWARD_STAGE_IDS.map((id) => state.stages[id]).filter(
+    (record) => record !== undefined,
+  );
+  if (requested !== "") {
+    if (requested === "self_evolve") {
+      throw new PaperLoopError(
+        "INVALID_ARGUMENT",
+        "Stage 8 runs in a backward pass. Run `/paperloop_backward` for the pending plan.",
+      );
+    }
+    const named = FORWARD_STAGE_IDS.find((id) => id === requested);
+    if (named === undefined) {
+      throw new PaperLoopError(
+        "INVALID_ARGUMENT",
+        `The stage ${requested} is not a forward stage. The forward stages are ` +
+          `${FORWARD_STAGE_IDS.join(", ")}.`,
+      );
+    }
+    return named;
+  }
+  const stopped = stages.find(
+    (record) =>
+      record.status !== "ok" && record.status !== "skipped",
+  );
+  if (stopped === undefined) {
+    throw new PaperLoopError(
+      "INVALID_ARGUMENT",
+      `Every forward stage of ${state.sessionId} has an ok status, so no stage needs a ` +
+        "resume. Run `/paperloop_forward` to start a new pass.",
+    );
+  }
+  return stopped.id;
+}
+
+/** Name the stage where a session stopped and can continue. */
+function resumableStage(record: SessionRecord): string {
+  const stopped = record.stages.find(
+    (stage) => stage.status !== "ok" && stage.status !== "skipped",
+  );
+  return stopped === undefined ? "" : stopped.stage;
+}
+
+/** Build the human message of one resume. */
+function resumeReason(record: StageRecord): string {
+  const cause =
+    record.interruption === "manual"
+      ? "The human interrupted the stage."
+      : record.interruption === "network"
+        ? "The stage stopped on a network failure."
+        : "The stage stopped with an error, or it reached its time limit.";
+  const detail = record.error !== "" ? record.error : record.summary;
+  return detail === "" ? cause : `${cause} The plugin reported: ${detail}`;
+}
+
+/** Read the split of one session from its evaluation directory. */
+function splitFromEvaluationDirectory(directory: string): Split {
+  const normalized = directory.split(path.sep).join("/");
+  for (const split of ["validation", "test"] as const) {
+    if (normalized.includes(`/evals/${SPLIT_EVAL_DIRECTORY[split]}/`)) {
+      return split;
+    }
+  }
+  return "train";
+}
+
 /** Return the result of one feedback item that the plugin rejected before a run. */
 function failedFeedback(sessionId: string, error: string): FeedbackSessionResult {
   return {
@@ -2097,9 +2314,15 @@ const PLACEHOLDER_SESSION_ID = "_session";
  * A forward pass uses `maxRunMinutes`. A validation pass and a test pass use the factor of
  * `SPLIT_DEADLINE_FACTORS`, so they finish sooner than a forward pass by design.
  */
+/**
+ * Return the wall-clock budget of one paper in a forward, validation, or test pass.
+ *
+ * A forward pass keeps the configured maximum, and it never exceeds the pass limit of
+ * FORWARD_PASS_MINUTES. A validation pass and a test pass keep the shorter split fraction.
+ */
 function splitDeadlineMinutes(split: Split, paperloop: PaperLoopConfig): number {
     const factor = SPLIT_DEADLINE_FACTORS[split];
-    const minutes = paperloop.maxRunMinutes * factor;
+    const minutes = Math.min(FORWARD_PASS_MINUTES, paperloop.maxRunMinutes * factor);
     return Math.max(1, Math.round(minutes * 10) / 10);
 }
 

@@ -34,6 +34,13 @@ export interface StageSubagentSpec {
   readonly prompt: string;
   readonly timeLimitSeconds: number;
   readonly signal: AbortSignal;
+  /**
+   * The subagent session that this attempt continues.
+   *
+   * An empty string starts a new child. The function offers the earlier session to the
+   * provider first, and it starts a new child when the provider refuses the session.
+   */
+  readonly resumeChildId?: string;
 }
 
 const PROVIDER_PREFERENCES: readonly string[] = ["task", "general", "default", "spawn"];
@@ -87,19 +94,7 @@ export async function runStageSubagent(spec: StageSubagentSpec): Promise<Subagen
 
   try {
     const activation = await Promise.race([
-      service.startActivation({
-        provider: provider.name,
-        label: `PaperLoop ${spec.stage.number}: ${spec.stage.title}`,
-        request: {
-          cwd: spec.layout.workspace,
-          prompt: promptBlocks(spec.prompt),
-          parent: spec.parent,
-          agentOptions: buildAgentOptions(spec.config),
-          maxDepth: 1,
-        },
-        signal: controller.signal,
-        delivery: "caller",
-      }),
+      startStageActivation(service, spec, provider, controller.signal),
       deadline,
       cancelled,
     ]);
@@ -138,6 +133,46 @@ export async function runStageSubagent(spec: StageSubagentSpec): Promise<Subagen
       clearTimeout(timer);
     }
     spec.signal.removeEventListener("abort", onParentAbort);
+  }
+}
+
+/**
+ * Start one stage activation, and continue the earlier subagent session when it exists.
+ *
+ * A local provider resumes a persisted child session. A provider that cannot host the session
+ * throws at this point, so the function starts a new child with the same prompt. The prompt
+ * holds the resume steps, so a new child still continues the work on disk.
+ */
+async function startStageActivation(
+  service: NonNullable<PluginContext["subagents"]>,
+  spec: StageSubagentSpec,
+  provider: SubagentProvider,
+  signal: AbortSignal,
+): Promise<SubagentActivation> {
+  const request = {
+    provider: provider.name,
+    label: `PaperLoop ${spec.stage.number}: ${spec.stage.title}`,
+    cwd: spec.layout.workspace,
+    prompt: promptBlocks(spec.prompt),
+    parent: spec.parent,
+    agentOptions: buildAgentOptions(spec.config),
+    maxDepth: 1,
+    signal,
+    delivery: "caller" as const,
+  };
+  const childId = (spec.resumeChildId ?? "").trim();
+  if (childId === "") {
+    return service.startActivation(request);
+  }
+  try {
+    return await service.startActivation({ ...request, childId });
+  } catch (error) {
+    const log = spec.ctx.logger;
+    log?.info(
+      `PaperLoop continues ${spec.stage.id} with a new subagent session, because the provider ` +
+        `refused the earlier session ${childId}: ${errorMessage(error)}`,
+    );
+    return service.startActivation(request);
   }
 }
 
@@ -190,7 +225,9 @@ export async function runPromptSubagent(
       service.startActivation({
         provider: provider.name,
         label,
-        request: { prompt: promptBlocks(prompt), parent, maxDepth: 1 },
+        prompt: promptBlocks(prompt),
+        parent,
+        maxDepth: 1,
         signal: controller.signal,
         delivery: "caller",
       }),
@@ -216,18 +253,18 @@ export function selectProvider(
   requested: string,
 ): SubagentProvider {
   const configured = requested.trim();
+  const names = providerNames(service);
   if (configured !== "") {
     const provider = service.getProvider(configured);
     if (provider === undefined) {
       throw new PaperLoopError(
         "SUBAGENT_UNAVAILABLE",
         `The configured subagent provider "${configured}" is not registered. ` +
-          `Available providers: ${service.list().join(", ") || "(none)"}.`,
+          `Available providers: ${names.join(", ") || "(none)"}.`,
       );
     }
     return provider;
   }
-  const names = service.list();
   for (const name of PROVIDER_PREFERENCES) {
     if (!names.includes(name)) {
       continue;
@@ -253,6 +290,26 @@ export function selectProvider(
     }
   }
   throw new PaperLoopError("SUBAGENT_UNAVAILABLE", "No DSH subagent provider is registered.");
+}
+
+/**
+ * List the registered provider names. DSH releases after 0.2 dropped
+ * `subagents.list()`, so fall back to probing the names this build can host.
+ */
+function providerNames(service: NonNullable<PluginContext["subagents"]>): string[] {
+  const probe = service as unknown as { list?: () => readonly string[] };
+  if (typeof probe.list === "function") {
+    try {
+      const names = probe.list();
+      if (Array.isArray(names)) {
+        return [...names];
+      }
+    } catch {
+      // A throwing list() means the API moved on; probe below instead.
+    }
+  }
+  const candidates = [...PROVIDER_PREFERENCES, "fork", "subagent", "in-process"];
+  return candidates.filter((name) => service.getProvider(name) !== undefined);
 }
 
 /** Build the optional LLM overrides of one subagent configuration. */
