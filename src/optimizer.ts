@@ -26,6 +26,7 @@ import {
 } from "./constants.js";
 import { TASKS } from "./constants.js";
 import { isRecord } from "./errors.js";
+import { QUALITY_ASPECT_IDS } from "./evaluation.js";
 import { ensureDir, pathExists, readJsonFile, writeJsonFile } from "./files.js";
 import { normalizeRollbackStreak } from "./rollbackPolicy.js";
 import type {
@@ -47,12 +48,22 @@ export interface LossComputation {
   readonly unsupportedTasks: readonly number[];
 }
 
+/** The weight of the aspect mean in the score of one task. */
+const ASPECT_MEAN_WEIGHT = 0.6;
+
+/** The weight of the weakest aspect in the score of one task. */
+const ASPECT_FLOOR_WEIGHT = 0.4;
+
 /**
  * Compute the scalar loss of one evaluation record.
  *
- * Each of the five tasks contributes `1 - qualityScore / 5`. A task without a
- * numeric score contributes the maximum loss of 1.0. The loss is the mean of the
- * five contributions, so it stays between 0 and 1.
+ * Each task record carries five aspect scores: completion, correctness, depth,
+ * presentation, and reproducibility. The score of a task is
+ * `0.6 * mean(aspects) + 0.4 * min(aspects)`, so one weak aspect lowers the score of
+ * the whole task and the loss stays distinguishable between two close runs. A task
+ * contributes `1 - score / 5`. A task without five valid aspect scores contributes the
+ * maximum loss of 1.0. The loss is the mean of the five contributions, so it stays
+ * between 0 and 1.
  */
 export function computeLoss(document: unknown): LossComputation {
   const scoresByTask = new Map<number, number>();
@@ -62,8 +73,8 @@ export function computeLoss(document: unknown): LossComputation {
         continue;
       }
       const task = raw["task"];
-      const score = raw["qualityScore"];
-      if (typeof task !== "number" || typeof score !== "number" || !Number.isFinite(score)) {
+      const score = taskScore(raw["quality"]);
+      if (typeof task !== "number" || score === undefined) {
         continue;
       }
       scoresByTask.set(task, score);
@@ -85,6 +96,29 @@ export function computeLoss(document: unknown): LossComputation {
     scoredTasks: TASKS.length - unsupportedTasks.length,
     unsupportedTasks,
   };
+}
+
+/**
+ * Reduce the five aspect scores of one task to one score from 0 to 5.
+ *
+ * @param value The raw `quality` field of one task record.
+ * @returns The weighted score, or undefined when the field is incomplete.
+ */
+export function taskScore(value: unknown): number | undefined {
+  if (!isRecord(value)) {
+    return undefined;
+  }
+  const aspects: number[] = [];
+  for (const aspect of QUALITY_ASPECT_IDS) {
+    const score = value[aspect];
+    if (typeof score !== "number" || !Number.isFinite(score)) {
+      return undefined;
+    }
+    aspects.push(Math.min(5, Math.max(0, score)));
+  }
+  const mean = aspects.reduce((sum, score) => sum + score, 0) / aspects.length;
+  const floor = Math.min(...aspects);
+  return ASPECT_MEAN_WEIGHT * mean + ASPECT_FLOOR_WEIGHT * floor;
 }
 
 /** Return the mean of the values that are numbers. */

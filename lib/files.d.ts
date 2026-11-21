@@ -51,12 +51,6 @@ export interface ImageLimits {
     readonly maxWidth: number;
     readonly maxHeight: number;
 }
-/** The frame limit of one report video. */
-export interface VideoLimits {
-    readonly maxSeconds: number;
-    readonly width: number;
-    readonly height: number;
-}
 /**
  * Validate a PNG or JPEG image against the width and the height limit.
  *
@@ -65,13 +59,5 @@ export interface VideoLimits {
  * @returns The check result, with the observed size when the header is valid.
  */
 export declare function validateMedia(file: string, limits: ImageLimits): Promise<MediaCheck>;
-/**
- * Validate an MP4 video against the duration limit and the frame size.
- *
- * @param file The video file.
- * @param limits The maximum duration in seconds and the required frame size.
- * @returns The check result, with the observed duration when the file is readable.
- */
-export declare function validateVideo(file: string, limits: VideoLimits): Promise<MediaCheck>;
 /** Return a heading for a generated Markdown report. */
 export declare function markdownHeading(title: string): string;

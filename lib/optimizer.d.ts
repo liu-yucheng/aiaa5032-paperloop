@@ -9,11 +9,22 @@ export interface LossComputation {
 /**
  * Compute the scalar loss of one evaluation record.
  *
- * Each of the five tasks contributes `1 - qualityScore / 5`. A task without a
- * numeric score contributes the maximum loss of 1.0. The loss is the mean of the
- * five contributions, so it stays between 0 and 1.
+ * Each task record carries five aspect scores: completion, correctness, depth,
+ * presentation, and reproducibility. The score of a task is
+ * `0.6 * mean(aspects) + 0.4 * min(aspects)`, so one weak aspect lowers the score of
+ * the whole task and the loss stays distinguishable between two close runs. A task
+ * contributes `1 - score / 5`. A task without five valid aspect scores contributes the
+ * maximum loss of 1.0. The loss is the mean of the five contributions, so it stays
+ * between 0 and 1.
  */
 export declare function computeLoss(document: unknown): LossComputation;
+/**
+ * Reduce the five aspect scores of one task to one score from 0 to 5.
+ *
+ * @param value The raw `quality` field of one task record.
+ * @returns The weighted score, or undefined when the field is incomplete.
+ */
+export declare function taskScore(value: unknown): number | undefined;
 /** Return the mean of the values that are numbers. */
 export declare function meanLoss(values: readonly (number | null)[]): number | null;
 /** Return the loss file of one evaluation directory. */

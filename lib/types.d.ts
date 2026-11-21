@@ -165,6 +165,15 @@ export interface StageRecord {
     interruption: StageInterruption;
     /** The number of manual resumes that this stage received. */
     resumes: number;
+    /**
+     * The number of repair passes that this stage received.
+     *
+     * A repair pass continues the same subagent session with the missing validation rules. A
+     * repair pass is not an attempt and not a retry.
+     */
+    repairs: number;
+    /** The seconds that the last attempt spent after the soft time limit. Zero means none. */
+    overrunSeconds: number;
 }
 /** One human intervention record. */
 export interface Intervention {
@@ -173,6 +182,22 @@ export interface Intervention {
     readonly reason: string;
     readonly at: string;
     readonly weight: number;
+}
+/**
+ * One time limit event of one stage.
+ *
+ * The plugin records an event when a stage finishes after its soft time limit and when the
+ * plugin stops a stage at its hard time limit. The self-evaluation reads these events.
+ */
+export interface TimeLimitEvent {
+    readonly stage: StageId;
+    readonly attempt: number;
+    readonly softSeconds: number;
+    readonly hardSeconds: number;
+    readonly elapsedSeconds: number;
+    /** `kept` means the stage finished and kept its result. `stopped` means the hard stop. */
+    readonly outcome: "kept" | "stopped";
+    readonly at: string;
 }
 /** One attempt of one stage. */
 export interface StageAttempt {
@@ -255,6 +280,7 @@ export interface RunState {
     currentStage: StageId | "";
     readonly stages: Record<StageId, StageRecord>;
     readonly interventions: Intervention[];
+    readonly timeLimitEvents: TimeLimitEvent[];
     notes: string[];
 }
 /** The durable record of one completed or blocked session. */

@@ -51,3 +51,38 @@ export declare function readStageTimeLimitOverrides(config: unknown): Partial<Re
 export declare function resolveStageTimeLimit(stage: StageId, rsi: Pick<RsiConfig, "stageTimeLimitSeconds">, overrides?: Partial<Record<StageId, number>>): number;
 /** Format a time limit for a prompt or a message. */
 export declare function formatTimeLimit(seconds: number): string;
+/**
+ * The hard time limit is this multiple of the soft time limit.
+ *
+ * The soft limit is the value that the settings page and `rsi.json` define. A stage may
+ * finish after the soft limit and keep its result. The plugin stops a stage at the hard
+ * limit and starts one fresh attempt.
+ */
+export declare const HARD_TIME_LIMIT_FACTOR = 2;
+/** The soft limit, the hard limit, and the overrun window of one stage. */
+export interface StageTimeBudget {
+    /** The announced limit of the stage, in seconds. */
+    readonly softSeconds: number;
+    /** The limit at which the plugin stops the stage, in seconds. */
+    readonly hardSeconds: number;
+    /** The seconds that a stage may spend between the soft limit and the hard limit. */
+    readonly overrunSeconds: number;
+}
+/**
+ * Resolve both time limits of one stage.
+ *
+ * @param stage The stage identifier.
+ * @param rsi The read-only run configuration.
+ * @param overrides The settings values that a human set for this machine.
+ * @returns The soft limit, the hard limit, and the overrun window, in seconds.
+ */
+export declare function resolveStageTimeBudget(stage: StageId, rsi: Pick<RsiConfig, "stageTimeLimitSeconds">, overrides?: Partial<Record<StageId, number>>): StageTimeBudget;
+/**
+ * Return the hard time limit that belongs to one soft time limit.
+ *
+ * @param softSeconds The soft time limit, in seconds.
+ * @returns The hard time limit, in seconds. It is twice the soft limit.
+ */
+export declare function hardTimeLimit(softSeconds: number): number;
+/** Tell whether an attempt spent more time than the soft limit allows. */
+export declare function exceededSoftLimit(budget: StageTimeBudget, elapsedSeconds: number): boolean;

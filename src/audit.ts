@@ -13,9 +13,6 @@ import {
   INTERVENTION_WEIGHTS,
   MEDIA_IMAGE_MAX_HEIGHT,
   MEDIA_IMAGE_MAX_WIDTH,
-  MEDIA_VIDEO_HEIGHT,
-  MEDIA_VIDEO_MAX_SECONDS,
-  MEDIA_VIDEO_WIDTH,
   MINIMAL_RUN_FILE_NAME,
   PYPROJECT_FILE_NAME,
   REPORT_PDF_FILE_NAME,
@@ -33,7 +30,6 @@ import {
   readTextFile,
   validateMedia,
   validatePdf,
-  validateVideo,
   writeJsonFile,
   writeTextFile,
 } from "./files.js";
@@ -296,6 +292,9 @@ export async function runAudit(
     limits,
   );
   const tasksComplete = completedTaskCount(run);
+  const timeLimitEvents = run?.timeLimitEvents ?? [];
+  const keptOverruns = timeLimitEvents.filter((event) => event.outcome === "kept").length;
+  const hardStops = timeLimitEvents.filter((event) => event.outcome === "stopped").length;
 
   const metrics: MetricValue[] = [
     metric(
@@ -338,7 +337,21 @@ export async function runAudit(
       mediaValidity,
       rsi.evaluation.mediaValidityRateTarget,
       "ratio",
-      "The share of image and video files that is readable and within the configured limits.",
+      "The share of PNG image files that is readable and within the configured limits.",
+    ),
+    metric(
+      "soft_limit_overruns",
+      keptOverruns,
+      0,
+      "count",
+      "The number of stages that finished after the soft time limit and kept their result.",
+    ),
+    metric(
+      "hard_limit_stops",
+      hardStops,
+      0,
+      "count",
+      "The number of stages that the plugin stopped at the hard time limit for a fresh retry.",
     ),
   ];
 
@@ -582,29 +595,22 @@ async function addReportChecks(
     });
   }
   const files = await listFiles(mediaDirectory);
-  const images = files.filter((file) => /\.(png|jpe?g)$/i.test(file.relativePath));
-  const videos = files.filter((file) => /\.mp4$/i.test(file.relativePath));
-  const imageFindings = await Promise.all(
+  const images = files.filter((file) => /\.png$/i.test(file.relativePath));
+  const findings = await Promise.all(
     images.map((file) => validateMediaFile(file.absolutePath, file.relativePath, limits)),
   );
-  const videoFindings = await Promise.all(
-    videos.map((file) => validateVideoFile(file.absolutePath, file.relativePath)),
-  );
-  const findings = [...imageFindings, ...videoFindings];
   const invalid = findings.find((finding) => !finding.valid);
   checks.push({
     name: `${prefix}_media`,
-    ok: invalid === undefined && images.length >= 1 && videos.length >= 1,
+    ok: invalid === undefined && images.length >= 1,
     detail:
       invalid !== undefined
         ? invalid.reason
         : images.length === 0
           ? "The report needs at least one PNG image in the media directory."
-          : videos.length === 0
-            ? "The report needs one MP4 video of at most 30 seconds at 1920 by 1080."
-            : `${images.length} image(s) and ${videos.length} video(s) are valid.`,
+          : `${images.length} PNG image(s) are valid.`,
   });
-  const referenced = hasTyp ? await mediaReferences(typ, [...images, ...videos]) : [];
+  const referenced = hasTyp ? await mediaReferences(typ, images) : [];
   const missing = referenced.filter((name) => !name.referenced);
   checks.push({
     name: `${prefix}_media_reference`,
@@ -616,7 +622,7 @@ async function addReportChecks(
           ? "The report names every media file."
           : `The report does not name ${missing.map((entry) => entry.file).join(", ")}.`,
   });
-  await addMediaTitleCheck(checks, prefix, mediaDirectory, typ, [...images, ...videos]);
+  await addMediaTitleCheck(checks, prefix, mediaDirectory, typ, images);
 }
 
 /**
@@ -693,15 +699,11 @@ async function mediaValidityRate(
   for (const directory of directories) {
     const files = await listFiles(directory);
     for (const file of files) {
-      const isImage = /\.(png|jpe?g)$/i.test(file.relativePath);
-      const isVideo = /\.mp4$/i.test(file.relativePath);
-      if (!isImage && !isVideo) {
+      if (!/\.png$/i.test(file.relativePath)) {
         continue;
       }
       total += 1;
-      const finding = isImage
-        ? await validateMediaFile(file.absolutePath, file.relativePath, limits)
-        : await validateVideoFile(file.absolutePath, file.relativePath);
+      const finding = await validateMediaFile(file.absolutePath, file.relativePath, limits);
       if (finding.valid) {
         valid += 1;
       }
@@ -716,19 +718,6 @@ async function validateMediaFile(
   limits: MediaLimits,
 ): Promise<Finding> {
   const check = await validateMedia(absolutePath, limits);
-  return {
-    path: relativePath,
-    valid: check.valid,
-    reason: `${relativePath}: ${check.reason}`,
-  };
-}
-
-async function validateVideoFile(absolutePath: string, relativePath: string): Promise<Finding> {
-  const check = await validateVideo(absolutePath, {
-    maxSeconds: MEDIA_VIDEO_MAX_SECONDS,
-    width: MEDIA_VIDEO_WIDTH,
-    height: MEDIA_VIDEO_HEIGHT,
-  });
   return {
     path: relativePath,
     valid: check.valid,
