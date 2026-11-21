@@ -8,6 +8,7 @@ import path from "node:path";
 
 import {
   DIRECTION_TAIL_CHARACTERS,
+  FORWARD_PASS_SECONDS,
   INTERVENTION_LABELS,
   INTERVENTION_WEIGHTS,
   MAX_REPAIR_PASSES,
@@ -37,8 +38,14 @@ import {
   validatePdf,
   writeJsonFile,
 } from "./files.js";
-import { latestVersion, loadSubagentConfig, nextVersion } from "./config.js";
+import {
+  latestVersion,
+  loadSubagentConfig,
+  nextVersion,
+  readSubagentConfigAtVersion,
+} from "./config.js";
 import type { Agent, PluginContext } from "./dsh.js";
+import { DEFAULT_EVALUATOR_WEIGHTS, weightStepProblems } from "./weights.js";
 import { validateSelfEvaluation } from "./evaluation.js";
 import { workspaceHygieneProblems } from "./hygiene.js";
 import type { PaperLoopLayout } from "./paths.js";
@@ -86,12 +93,13 @@ export interface RunnerOptions {
   /** Human feedback that the evaluator must address in this pass. */
   readonly feedback?: readonly FeedbackRecord[];
   /**
-   * The wall-clock budget of this pass, in minutes.
+   * The wall-clock budget of this pass, in seconds.
    *
-   * A missing value uses `paperloop.maxRunMinutes`. A validation pass and a test pass pass a
-   * shorter budget, because neither writes a gradient.
+   * A missing value uses `FORWARD_PASS_SECONDS`. A backward pass passes
+   * `BACKWARD_PASS_SECONDS`. A validation pass and a test pass pass a shorter budget, because
+   * neither writes a gradient.
    */
-  readonly deadlineMinutes?: number;
+  readonly deadlineSeconds?: number;
   /**
    * The stage that a manual resume continues.
    *
@@ -276,18 +284,23 @@ export async function readExplorationDecision(
   };
 }
 
+/** Return the current wall-clock time, in seconds. */
+function clockSeconds(): number {
+  return Date.now() / 1000;
+}
+
 /** Run a list of stages for one session. */
 export class PaperLoopRunner {
   private readonly options: RunnerOptions;
-  private readonly startedMilliseconds: number;
+  private readonly startedAtSeconds: number;
   private initialConfigVersion = 0;
   private explorationRound = 0;
-  private explorationMilliseconds = 0;
+  private explorationSeconds = 0;
   private explorationStopped = false;
 
   constructor(options: RunnerOptions) {
     this.options = options;
-    this.startedMilliseconds = Date.now();
+    this.startedAtSeconds = clockSeconds();
   }
 
   /** Execute the given stages in order and return the pass summary. */
@@ -325,7 +338,7 @@ export class PaperLoopRunner {
       if (this.isBeyondDeadline()) {
         state.status = "failed";
         state.notes.push(
-          `The session exceeded the ${this.deadlineMinutes()}-minute wall-clock budget.`,
+          `The session exceeded the ${this.deadlineSeconds()}-second wall-clock budget.`,
         );
         break;
       }
@@ -333,10 +346,10 @@ export class PaperLoopRunner {
       state.updatedAt = new Date().toISOString();
       await saveRunState(this.options.layout, state);
 
-      const startedAt = Date.now();
+      const startedAt = clockSeconds();
       const record = await this.runStage(stage);
       if (isRoundStage(stage.id)) {
-        this.explorationMilliseconds += Date.now() - startedAt;
+        this.explorationSeconds += clockSeconds() - startedAt;
       }
       executed += 1;
       state.stages[stage.id] = record;
@@ -373,7 +386,7 @@ export class PaperLoopRunner {
           await saveRunState(this.options.layout, state);
         } else if (
           nextRound <= this.options.rsi.maxExplorationRounds &&
-          this.explorationMilliseconds < this.options.rsi.explorationBudgetSeconds * 1000 &&
+          this.explorationSeconds < this.options.rsi.explorationBudgetSeconds &&
           !this.isBeyondDeadline()
         ) {
           this.explorationRound = nextRound;
@@ -385,7 +398,7 @@ export class PaperLoopRunner {
             `The plugin stops the exploration loop after round ${this.explorationRound}: ` +
               `the round limit is ${this.options.rsi.maxExplorationRounds}, the exploration ` +
               `budget is ${this.options.rsi.explorationBudgetSeconds} seconds, and the ` +
-              `wall-clock limit is ${this.deadlineMinutes()} minutes.`,
+              `wall-clock limit is ${this.deadlineSeconds()} seconds.`,
           );
           await saveRunState(this.options.layout, state);
         }
@@ -442,13 +455,13 @@ export class PaperLoopRunner {
     }
   }
 
-  /** Return the wall-clock budget of this pass, in minutes. */
-  private deadlineMinutes(): number {
-    const configured = this.options.deadlineMinutes;
+  /** Return the wall-clock budget of this pass, in seconds. */
+  private deadlineSeconds(): number {
+    const configured = this.options.deadlineSeconds;
     if (typeof configured === "number" && Number.isFinite(configured) && configured > 0) {
       return configured;
     }
-    return this.options.paperloop.maxRunMinutes;
+    return FORWARD_PASS_SECONDS;
   }
 
   /**
@@ -458,9 +471,7 @@ export class PaperLoopRunner {
    * budget would let one stage overshoot the pass, so the smaller value wins.
    */
   private clampToDeadline(timeLimitSeconds: number): number {
-    const remainingMilliseconds =
-      this.deadlineMinutes() * 60_000 - (Date.now() - this.startedMilliseconds);
-    const remainingSeconds = remainingMilliseconds / 1000;
+    const remainingSeconds = this.deadlineSeconds() - (clockSeconds() - this.startedAtSeconds);
     if (remainingSeconds <= 0) {
       return MIN_STAGE_TIME_LIMIT_SECONDS;
     }
@@ -471,7 +482,7 @@ export class PaperLoopRunner {
   }
 
   private isBeyondDeadline(): boolean {
-    return Date.now() - this.startedMilliseconds > this.deadlineMinutes() * 60_000;
+    return clockSeconds() - this.startedAtSeconds > this.deadlineSeconds();
   }
 
   /**
@@ -511,7 +522,7 @@ export class PaperLoopRunner {
         record.status = "failed";
         record.interruption = "automatic";
         record.error =
-          `The pass reached its ${this.deadlineMinutes()}-minute wall-clock budget before ` +
+          `The pass reached its ${this.deadlineSeconds()}-second wall-clock budget before ` +
           `attempt ${attemptNumber}.`;
         break;
       }
@@ -556,7 +567,7 @@ export class PaperLoopRunner {
           repairPass > 0 ? `repair pass ${repairPass}` : `attempt ${attemptNumber}/${maxAttempts}`;
         this.log(`${stage.id}: ${passLabel} started with ${config.name} configuration.`);
         const startedAt = new Date().toISOString();
-        const startedMilliseconds = Date.now();
+        const startedAtSeconds = clockSeconds();
         record.attempts = attemptNumber;
         let attempt: StageAttempt;
         let requestRepair = false;
@@ -578,7 +589,7 @@ export class PaperLoopRunner {
           record.childId = outcome.childId;
           record.provider = outcome.provider;
           resumeChildId = outcome.childId;
-          const elapsedSeconds = this.elapsedSeconds(startedMilliseconds);
+          const elapsedSeconds = this.elapsedSeconds(startedAtSeconds);
           const parsed = parseStageResult(outcome.structured, outcome.resultText);
           const validation = await this.validateStage(stage);
           const status = combineStatus(parsed, validation);
@@ -587,7 +598,7 @@ export class PaperLoopRunner {
             status,
             startedAt,
             endedAt: new Date().toISOString(),
-            durationMilliseconds: Date.now() - startedMilliseconds,
+            durationSeconds: this.elapsedSeconds(startedAtSeconds),
             childId: outcome.childId,
             provider: outcome.provider,
             summary: parsed.summary,
@@ -638,7 +649,7 @@ export class PaperLoopRunner {
           const cause = classifyStop(error, this.options.signal.aborted);
           stoppedEarly = cause !== "automatic";
           hardStop = error instanceof PaperLoopError && error.code === "STAGE_TIMEOUT";
-          const elapsedSeconds = this.elapsedSeconds(startedMilliseconds);
+          const elapsedSeconds = this.elapsedSeconds(startedAtSeconds);
           if (hardStop) {
             this.recordTimeLimitEvent(stage.id, attemptNumber, budget, elapsedSeconds, "stopped");
             resumeChildId = "";
@@ -653,7 +664,7 @@ export class PaperLoopRunner {
                   : "retry",
             startedAt,
             endedAt: new Date().toISOString(),
-            durationMilliseconds: Date.now() - startedMilliseconds,
+            durationSeconds: this.elapsedSeconds(startedAtSeconds),
             childId: record.childId,
             provider: record.provider,
             summary: "",
@@ -729,9 +740,34 @@ export class PaperLoopRunner {
     return { softSeconds, hardSeconds, overrunSeconds: hardSeconds - softSeconds };
   }
 
-  /** Return the seconds that one pass took, rounded to one decimal place. */
-  private elapsedSeconds(startedMilliseconds: number): number {
-    return Math.round((Date.now() - startedMilliseconds) / 100) / 10;
+  /**
+   * Name each score weight that the new parameters version moves too far.
+   *
+   * The largest accepted change of one weight is `evaluation.maxWeightStep` in
+   * `configs_ro/v<N>/rsi.json`. The plugin stops an evolution that exceeds the step, because
+   * the step keeps one version inside a range that a human set.
+   */
+  private async weightStepProblems(version: number): Promise<string[]> {
+    const next = await readSubagentConfigAtVersion(this.options.layout, "evaluator", version);
+    const previous = await readSubagentConfigAtVersion(
+      this.options.layout,
+      "evaluator",
+      this.initialConfigVersion,
+    );
+    if (next === undefined || previous === undefined) {
+      return [];
+    }
+    const problems = weightStepProblems(
+      previous.weights ?? DEFAULT_EVALUATOR_WEIGHTS,
+      next.weights ?? DEFAULT_EVALUATOR_WEIGHTS,
+      this.options.rsi.evaluation.maxWeightStep,
+    );
+    return problems.map((problem) => `the evaluator ${problem}`);
+  }
+
+  /** Return the seconds that one attempt took, rounded to one decimal place. */
+  private elapsedSeconds(startedAtSeconds: number): number {
+    return Math.round((clockSeconds() - startedAtSeconds) * 10) / 10;
   }
 
   /** Append one time limit event to the session state. */
@@ -991,6 +1027,7 @@ export class PaperLoopRunner {
             }
           }
         }
+        missing.push(...(await this.weightStepProblems(latest)));
         break;
       }
       default:
@@ -1418,7 +1455,7 @@ async function mediaProblems(
   const files = await listFiles(directory);
   const images = files.filter((file) => /\.png$/i.test(file.relativePath));
   if (images.length === 0) {
-    problems.push(`at least one PNG image in the ${prefix} media directory`);
+    problems.push(`one or more PNG images in the ${prefix} media directory`);
   }
   for (const image of images) {
     const check = await validateMedia(image.absolutePath, limits);

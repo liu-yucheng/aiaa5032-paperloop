@@ -7,11 +7,11 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 
 import {
-  BACKWARD_PASS_MINUTES,
+  BACKWARD_PASS_SECONDS,
   DEFAULT_PAPERLOOP_CONFIG,
   DEFAULT_RSI_CONFIG,
   DEFAULT_STAGE_TIME_LIMITS,
-  FORWARD_PASS_MINUTES,
+  FORWARD_PASS_SECONDS,
   FORWARD_STAGE_IDS,
   SPLIT_COMMAND,
   SPLIT_DEADLINE_FACTORS,
@@ -558,7 +558,7 @@ export class PaperLoopService {
         signal,
         force: false,
         timeLimitOverrides: this.readTimeLimits(),
-        deadlineMinutes: splitDeadlineMinutes(split, paperloop),
+        deadlineSeconds: splitDeadlineSeconds(split),
         resumeFrom,
       });
       const result = await runner.run(stages);
@@ -812,7 +812,7 @@ export class PaperLoopService {
         defaultStreak: configuredStreak,
         effectiveStreak: resolveRollbackStreak(overrideStreak, configuredStreak),
       },
-      budget: timeBudgetInfo(stageTimeLimits, rsi, DEFAULT_PAPERLOOP_CONFIG.maxRunMinutes),
+      budget: timeBudgetInfo(stageTimeLimits, rsi),
     };
   }
 
@@ -1071,7 +1071,7 @@ ${renderHelpState(snapshot)}
         signal,
         force: options.force ?? false,
         timeLimitOverrides: this.readTimeLimits(),
-        deadlineMinutes: splitDeadlineMinutes(split, paperloop),
+        deadlineSeconds: splitDeadlineSeconds(split),
       });
       const stages = FORWARD_STAGE_IDS.map((id) => STAGE_BY_ID[id]);
       const result = await runner.run(stages);
@@ -1134,7 +1134,9 @@ ${renderHelpState(snapshot)}
       await saveRunState(layout, state);
       return null;
     }
-    const computation = computeLoss(value);
+    const evaluator = await loadSubagentConfig(layout, "evaluator");
+    const weights = evaluator.value.weights;
+    const computation = computeLoss(value, weights);
     const record: LossRecord = {
       schemaVersion: STATE_SCHEMA_VERSION,
       sessionId: layout.sessionId,
@@ -1311,7 +1313,7 @@ ${renderHelpState(snapshot)}
         signal,
         force: true,
         timeLimitOverrides: this.readTimeLimits(),
-        deadlineMinutes: BACKWARD_PASS_MINUTES,
+        deadlineSeconds: BACKWARD_PASS_SECONDS,
       });
       const result = await runner.run([STAGE_BY_ID["self_evolve"]]);
       if (result.status !== "ok") {
@@ -1842,6 +1844,7 @@ ${renderHelpState(snapshot)}
           layout,
           (await loadRsiConfig(layout)).value,
           (await loadPaperLoopConfig(layout)).value,
+          (await loadSubagentConfig(layout, "evaluator")).value.weights,
         ),
       );
     }
@@ -2309,21 +2312,14 @@ export const APP_DATA_NAME = ".dsh-aiaa5032-paperloop";
 const PLACEHOLDER_SESSION_ID = "_session";
 
 /**
- * Return the wall-clock budget of one split, in minutes.
- *
- * A forward pass uses `maxRunMinutes`. A validation pass and a test pass use the factor of
- * `SPLIT_DEADLINE_FACTORS`, so they finish sooner than a forward pass by design.
- */
-/**
  * Return the wall-clock budget of one paper in a forward, validation, or test pass.
  *
- * A forward pass keeps the configured maximum, and it never exceeds the pass limit of
- * FORWARD_PASS_MINUTES. A validation pass and a test pass keep the shorter split fraction.
+ * The plugin enforces `FORWARD_PASS_SECONDS` on each pass. A validation pass and a test pass
+ * keep the shorter split fraction, because neither writes a gradient.
  */
-function splitDeadlineMinutes(split: Split, paperloop: PaperLoopConfig): number {
+function splitDeadlineSeconds(split: Split): number {
     const factor = SPLIT_DEADLINE_FACTORS[split];
-    const minutes = Math.min(FORWARD_PASS_MINUTES, paperloop.maxRunMinutes * factor);
-    return Math.max(1, Math.round(minutes * 10) / 10);
+    return Math.max(1, Math.round(FORWARD_PASS_SECONDS * factor * 10) / 10);
 }
 
 /**
@@ -2334,14 +2330,13 @@ function splitDeadlineMinutes(split: Split, paperloop: PaperLoopConfig): number 
 function timeBudgetInfo(
     limits: Readonly<Record<StageId, number>>,
     rsi: RsiConfig,
-    maxRunMinutes: number,
 ): TimeBudgetInfo {
     const forwardStages = FORWARD_STAGE_IDS.map((id) => limits[id] ?? 0);
     const stageTotalSeconds = roundSeconds(
         forwardStages.reduce((sum, value) => sum + value, 0),
     );
     const explorationSeconds = roundSeconds(Math.max(0, rsi.explorationBudgetSeconds));
-    const forwardSeconds = roundSeconds(maxRunMinutes * 60);
+    const forwardSeconds = FORWARD_PASS_SECONDS;
     const factor = SPLIT_DEADLINE_FACTORS;
     return {
         forwardSeconds,

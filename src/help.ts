@@ -20,7 +20,7 @@ import {
   STAGE_IDS,
   TASKS,
   DEFAULT_SCALE_SECONDS,
-  FORWARD_PASS_MINUTES,
+  FORWARD_PASS_SECONDS,
   MEDIA_IMAGE_MAX_HEIGHT,
   MEDIA_IMAGE_MAX_WIDTH,
 } from "./constants.js";
@@ -303,7 +303,7 @@ export function helpFacts(snapshot: HelpSnapshot): string {
   );
   lines.push(
     `  Every subagent runs experiment code at ${SCALE_FLAGS.minimal} only, because a pass has ` +
-      `an ${FORWARD_PASS_MINUTES}-minute wall clock.`,
+      `a wall clock of ${FORWARD_PASS_SECONDS} seconds.`,
   );
   lines.push(
     `  ${SCALE_FLAGS.reduced} finishes within ${DEFAULT_SCALE_SECONDS.reduced} seconds and ` +
@@ -327,8 +327,9 @@ export function helpFacts(snapshot: HelpSnapshot): string {
   lines.push(
     "  The Evaluator scores five quality aspects of each task from 0 to 5: completion, " +
       "correctness, depth, presentation, and reproducibility. It estimates the human hours " +
-      "of each task. The loss of one task is `1 - (0.6 * mean + 0.4 * min) / 5` over the " +
-      "five aspects. The loss is the mean task loss over the five tasks.",
+      "of each task. The score weights live in the Evaluator configuration under " +
+      "`configs_rw`. The loss of one task is `1 - score / 5`, and the loss is the mean task " +
+      "loss over the five tasks.",
   );
   lines.push(
     "  The scorecard reports the task completion rate, the human intervention burden, the " +
@@ -337,7 +338,7 @@ export function helpFacts(snapshot: HelpSnapshot): string {
   );
   lines.push("Media");
   lines.push(
-    `  Each report holds at least one PNG image at or below ${MEDIA_IMAGE_MAX_WIDTH} by ` +
+    `  Each report holds one or more PNG images at or below ${MEDIA_IMAGE_MAX_WIDTH} by ` +
       `${MEDIA_IMAGE_MAX_HEIGHT} pixels. A report renders no video, because a video does not ` +
       `fit in the stage time limit.`,
   );
@@ -349,6 +350,11 @@ export function helpFacts(snapshot: HelpSnapshot): string {
   lines.push(
     "  The Evolver writes configs_rw/v<N+1>/ with one config.json and one prompt.md for each " +
       "subagent, and one EVOLUTION.md.",
+  );
+  lines.push(
+    "  The Evolver may adjust the score weights in configs_rw/v<N>/evaluator/config.json. One " +
+      "weight changes by at most evaluation.maxWeightStep of configs_ro/v<N>/rsi.json in one " +
+      "version.",
   );
   lines.push("Settings");
   lines.push(

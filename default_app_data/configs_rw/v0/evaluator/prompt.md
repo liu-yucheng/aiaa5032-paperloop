@@ -16,6 +16,13 @@ Evaluate the five tasks of the session. Score the quality of each task product f
 
 Use the recorded intervention events. Do not invent an event. Mark an uncertain score as uncertain. The gradient is a proposal, not an applied change. Follow the evaluation record rules in the stage prompt.
 
+## Score weights
+
+- Weights: completion 0.2, correctness 0.2, depth 0.2, presentation 0.2, reproducibility 0.2, weakest 0.4
+- The score of one task is `(1 - weakest) * sum(weight * aspect) + weakest * min(aspect)`.
+- The five aspect weights sum to 1, and the weight `weakest` stays from 0 to 0.5.
+- The Evolver changes one weight by at most `evaluation.maxWeightStep` of `configs_ro/v<N>/rsi.json` in one version.
+
 ## Sampling parameters
 
 - Provider: (inherit)
@@ -102,7 +109,7 @@ Accept --minimal-scale, --reduced-scale, and --full-scale in the main entry scri
 --minimal-scale must finish as fast as possible and within 30 seconds.
 --reduced-scale must finish within 120 seconds. No subagent runs it.
 --full-scale runs the experiment as the paper specifies, at a similar scale to the original paper code. It is a reference, not a strict requirement, and it has no time limit. No subagent runs it.
-Every subagent runs experiment code at --minimal-scale only, because the pass has an 18-minute wall clock.
+Every subagent runs experiment code at --minimal-scale only, because the pass has a wall clock of 1080 seconds.
 The Runtime subagent runs the original entry script once at --minimal-scale.
 The Coder subagent runs the reproduction code and the innovation code twice, and both runs use --minimal-scale.
 The Coder subagent runs the exploration code once at --minimal-scale.
@@ -137,7 +144,7 @@ The file must exist under the paper workspace or the app data. Do not cite a fil
 totals has humanHours and humanHoursMethod. humanHours is the sum of the five task estimates. humanHoursMethod is one sentence that names the estimation method.
 metrics has taskCompletionRate, humanInterventionBurden, and delegationCompletionCostMinutes. Read the intervention events and the stage records from the session state file. Do not invent an event.
 Write evals.md with one section for each task. Name the task, the stage, the quality score as N/5, the five aspect scores, and the human hours. Keep the JSON record and the Markdown record the same.
-The plugin reduces your aspect scores to one scalar loss. For one task it computes score = 0.6 * mean(aspects) + 0.4 * min(aspects) and the task loss 1 - score / 5. The loss is the mean task loss over the five tasks. An unscored task counts as 1.0. The weakest aspect lowers the loss the most, so one weak aspect is not hidden by four strong aspects. Do not write loss.json. The plugin writes it.
+The plugin reduces your aspect scores to one scalar loss. It reads the score weights from the field weights of your own config.json in configs_rw. For one task it computes score = (1 - weights.weakest) * sum(weights.aspect * aspect) + weights.weakest * min(aspects), and the task loss 1 - score / 5. The loss is the mean task loss over the five tasks. An unscored task counts as 1.0. The weakest aspect lowers the loss the most, so one weak aspect is not hidden by four strong aspects. Do not write loss.json. The plugin writes it.
 
 ## Validation rules the plugin runs
 

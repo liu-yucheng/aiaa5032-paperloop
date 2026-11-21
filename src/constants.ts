@@ -15,8 +15,9 @@ import type {
     SubagentName,
     TaskDefinition,
 } from "./types.js";
+import { DEFAULT_EVALUATOR_WEIGHTS, DEFAULT_MAX_WEIGHT_STEP } from "./weights.js";
 export const PLUGIN_NAME = "dsh-aiaa5032-paperloop";
-export const PLUGIN_VERSION = "0.14.0";
+export const PLUGIN_VERSION = "0.14.1";
 export const CONFIG_SCHEMA_VERSION = 3;
 export const STATE_SCHEMA_VERSION = 3;
 export const DEFAULT_APP_DATA_DIRECTORY = ".dsh-aiaa5032-paperloop";
@@ -178,14 +179,14 @@ export const SUBAGENT_TITLES: Readonly<Record<SubagentName, string>> = {
     evolver: "Evolver",
 };
 /**
- * The wall-clock budget of one forward, validation, or test pass, in minutes.
+ * The enforced wall-clock budget of one forward, validation, or test pass, in seconds.
  *
  * The deadline stops the pass even when an attempt still has a stage limit left. A validation
  * pass and a test pass use a shorter budget, because neither writes a gradient.
  */
-export const FORWARD_PASS_MINUTES = 18;
-/** The wall-clock budget of one backward pass, in minutes. */
-export const BACKWARD_PASS_MINUTES = 3;
+export const FORWARD_PASS_SECONDS = 1080;
+/** The enforced wall-clock budget of one backward pass, in seconds. */
+export const BACKWARD_PASS_SECONDS = 180;
 /**
  * The default time limit of each stage, in seconds.
  *
@@ -215,9 +216,9 @@ export const DEFAULT_EXPLORATION_BUDGET_SECONDS = 240;
 /**
  * The wall-clock factor of a split.
  *
- * A forward pass uses the whole `maxRunMinutes` budget. A validation pass and a test pass use
- * a shorter deadline, because neither writes a gradient and neither applies a parameters
- * version.
+ * A forward pass uses the whole `FORWARD_PASS_SECONDS` budget. A validation pass and a test
+ * pass use a shorter deadline, because neither writes a gradient and neither applies a
+ * parameters version.
  */
 export const SPLIT_DEADLINE_FACTORS: Readonly<Record<Split, number>> = {
     train: 1,
@@ -356,12 +357,12 @@ export const DEFAULT_RSI_CONFIG: RsiConfig = {
         reportCompileRateTarget: 0.95,
         mediaValidityRateTarget: 0.95,
         outputParityTargetPercent: 100,
+        maxWeightStep: DEFAULT_MAX_WEIGHT_STEP,
     },
 };
 export const DEFAULT_PAPERLOOP_CONFIG: PaperLoopConfig = {
     schemaVersion: CONFIG_SCHEMA_VERSION,
     agentProvider: "",
-    maxRunMinutes: FORWARD_PASS_MINUTES,
     language: DEFAULT_LANGUAGE_SPEC,
     validation: {
         rollbackStreak: DEFAULT_VALIDATION_ROLLBACK_STREAK,
@@ -500,7 +501,7 @@ export function defaultSubagentConfig(name: SubagentName): SubagentConfig {
             return {
                 ...common,
                 description: "Write concise critical Typst reports, select one exploration direction, " +
-                    "and generate one PNG figure for each report.",
+                    "and generate one or more PNG figures for each report.",
                 prompt: {
                     role: "You are the Researcher subagent of PaperLoop. You compare the paper claims " +
                         "with the observed evidence. You write a concise critical report about the " +
@@ -510,23 +511,24 @@ export function defaultSubagentConfig(name: SubagentName): SubagentConfig {
                         "runs. State what the evidence supports about the computational results of " +
                         "the paper. Do not state a computational result of the paper as reproduced; " +
                         "cite the paper result instead. Write the limitations and the future work. " +
-                        "Generate one PNG figure with Python, put it in `media/`, and insert it in " +
-                        "the report. End report.typ with one clearly " +
+                        "Generate one or more PNG figures with Python, put them in `media/`, and " +
+                        "insert them in the report. End report.typ with one clearly " +
                         "selected exploration direction heading. Write decision.json in the " +
                         "directions directory. For an exploration round, analyze the round, update " +
                         "decision.json, and decide whether one more round is needed. For the " +
                         "innovation report, analyze the innovation code and distinguish the " +
                         "innovation direction from the directions of the original paper.",
-                    extra: "Keep each figure a PNG image at or below 3840 by 2160 pixels. Use a " +
-                        "CPU-only device. State what the evidence supports and what it does not " +
-                        "support. Run at most three exploration rounds.",
+                    extra: "Keep every figure a PNG image at or below 3840 by 2160 pixels. A " +
+                        "report holds one or more figures. Use a CPU-only device. State what the " +
+                        "evidence supports and what it does not support. Run at most three " +
+                        "exploration rounds.",
                 },
                 skills: ["typst", "scientific-writing", "critical-analysis", "data-visualization"],
                 tools: ["bash", "read", "write", "edit", "glob", "grep"],
                 memories: [
                     "Use IEEE numbered citations in square brackets.",
                     "A report must include limitations and future work.",
-                    "Each report needs one PNG figure in `media/`.",
+                    "Each report needs one or more PNG figures in `media/`.",
                     "The reproduction report ends with the selected exploration direction.",
                 ],
             };
@@ -557,6 +559,7 @@ export function defaultSubagentConfig(name: SubagentName): SubagentConfig {
                     "HIB is a weighted sum of human intervention events.",
                     "DCC is the minutes for delegate, retrieve, verify, repair, and apply.",
                 ],
+                weights: DEFAULT_EVALUATOR_WEIGHTS,
             };
         case "evolver":
             return {
@@ -645,8 +648,8 @@ export const SCALE_RULES = [
     "--full-scale runs the experiment as the paper specifies, at a similar scale to the " +
         "original paper code. It is a reference, not a strict requirement, and it has no " +
         "time limit. No subagent runs it.",
-    "Every subagent runs experiment code at --minimal-scale only, because the pass has an " +
-        "18-minute wall clock.",
+    "Every subagent runs experiment code at --minimal-scale only, because the pass has a " +
+        "wall clock of 1080 seconds.",
     "The Runtime subagent runs the original entry script once at --minimal-scale.",
     "The Coder subagent runs the reproduction code and the innovation code twice, and both " +
         "runs use --minimal-scale.",
@@ -857,11 +860,13 @@ export const EVALUATION_RECORD_RULES = [
     "Write evals.md with one section for each task. Name the task, the stage, the quality " +
         "score as N/5, the five aspect scores, and the human hours. Keep the JSON record " +
         "and the Markdown record the same.",
-    "The plugin reduces your aspect scores to one scalar loss. For one task it computes " +
-        "score = 0.6 * mean(aspects) + 0.4 * min(aspects) and the task loss 1 - score / 5. " +
-        "The loss is the mean task loss over the five tasks. An unscored task counts as " +
-        "1.0. The weakest aspect lowers the loss the most, so one weak aspect is not hidden " +
-        "by four strong aspects. Do not write loss.json. The plugin writes it.",
+    "The plugin reduces your aspect scores to one scalar loss. It reads the score weights " +
+        "from the field weights of your own config.json in configs_rw. For one task it " +
+        "computes score = (1 - weights.weakest) * sum(weights.aspect * aspect) + " +
+        "weights.weakest * min(aspects), and the task loss 1 - score / 5. The loss is the " +
+        "mean task loss over the five tasks. An unscored task counts as 1.0. The weakest " +
+        "aspect lowers the loss the most, so one weak aspect is not hidden by four strong " +
+        "aspects. Do not write loss.json. The plugin writes it.",
 ].join("\n");
 export const TYPST_FORMAT_RULES = [
     "Use A4 paper with 25 mm margins.",
@@ -953,9 +958,10 @@ export const LOSS_RULES = [
         "aspects from 0 to 5: completion, correctness, depth, presentation, and " +
         "reproducibility.",
     "Your aspect scores become one scalar loss. The plugin computes it after your stage " +
-        "ends. For one task it computes score = 0.6 * mean(aspects) + 0.4 * min(aspects) " +
-        "and the task loss 1 - score / 5. The loss is the mean task loss over the five " +
-        "tasks. A task without five aspect scores counts as 1.0.",
+        "ends, with the score weights of your own config.json. For one task it computes " +
+        "score = (1 - weights.weakest) * sum(weights.aspect * aspect) + weights.weakest * " +
+        "min(aspects), and the task loss 1 - score / 5. The loss is the mean task loss over " +
+        "the five tasks. A task without five aspect scores counts as 1.0.",
     "Score the task completion and the deliverable quality. A finished artifact with weak " +
         "analysis scores low on depth. An unverified number scores low on correctness.",
     "gradient.json is the gradient of this loss with respect to configs_rw. " +
@@ -1054,9 +1060,10 @@ export const CORE_PROMPT = [
     "- The reduced scale finishes within 120 seconds. The full scale is a reference to the " +
         "paper scale, not a strict requirement, and it has no time limit.",
     "- The eight stage time limits sum to 1140 seconds, and the exploration rounds draw from " +
-        "a shared budget of 480 seconds. A complete forward pass therefore stays within 30 " +
-        "minutes. A validation pass and a test pass keep a shorter wall clock, because neither " +
-        "writes a gradient.",
+        "a shared budget of 480 seconds. The plugin enforces a wall clock of 1080 seconds on " +
+        "each forward, validation, and test pass, and 180 seconds on each backward pass. A " +
+        "validation pass and a test pass keep a shorter wall clock, because neither writes a " +
+        "gradient.",
     "- Each stage has one soft time limit and one hard time limit. The soft limit is the " +
         "value in the prompt. The hard limit is twice the soft limit.",
     "- A stage may finish after the soft limit. The plugin keeps that result and records one " +

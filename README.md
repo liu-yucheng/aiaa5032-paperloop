@@ -13,7 +13,9 @@ A forward pass runs six stages through isolated subagents: runtime setup, reprod
 reproduction report, innovation code, innovation report, and self-evaluation.
 A backward pass runs stage 7, self-evolution, and writes the next configuration revision.
 The plugin treats one paper as one data item and the evaluator as the loss function.
-Each stage has one time limit, and a forward pass finishes within 18 minutes.
+Each stage has one soft time limit and one hard time limit of twice the soft limit.
+The plugin enforces a wall clock of 1080 seconds on each forward, validation, and test pass,
+and 180 seconds on each backward pass.
 
 The Coder subagent writes Python, C, C++, R, MATLAB, Fortran, TypeScript, JavaScript, and SQL.
 These nine languages cover more than 93 percent of the academic papers that publish a code
