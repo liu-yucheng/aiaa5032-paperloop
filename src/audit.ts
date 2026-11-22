@@ -41,6 +41,7 @@ import {
 } from "./files.js";
 import type { PaperLoopLayout } from "./paths.js";
 import { toPromptPath } from "./paths.js";
+import { externalEnvironmentProblems } from "./environment.js";
 import { formatLeftovers, workspaceLeftovers } from "./hygiene.js";
 import { readRunState } from "./runner.js";
 import type {
@@ -96,6 +97,16 @@ export async function inspectArtifacts(
     leftovers.length === 0
       ? "No temporary file and no temporary directory remains in the session workspace."
       : `The workspace holds a leftover temporary path: ${formatLeftovers(leftovers)}.`,
+  );
+
+  const boundary = await externalEnvironmentProblems(layout);
+  add(
+    "write_boundary",
+    boundary.length === 0,
+    boundary.length === 0
+      ? "No workspace file points an environment variable outside the four write roots."
+      : `A workspace file points an environment variable outside the write roots: ` +
+          `${boundary.join(", ")}.`,
   );
 
   const input = await readJsonFile<Record<string, unknown>>(layout.inputFile);

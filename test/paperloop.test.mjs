@@ -74,11 +74,22 @@ import {
   resolveStageTimeBudget,
 } from "../lib/timeLimits.js";
 import {
+  cleanupSessionTemporaryPaths,
+  externalEnvironmentProblems,
+  isInsideWriteRoots,
+  prepareSessionEnvironment,
+  removeSessionEnvironment,
+  renderSessionEnvironmentCommands,
+  sessionEnvironmentVariables,
+} from "../lib/environment.js";
+import {
+  deleteLeftovers,
   hygieneRoots,
   isTemporaryDirectoryName,
   isTemporaryFileName,
   temporaryLeftovers,
   workspaceHygieneProblems,
+  workspaceLeftovers,
 } from "../lib/hygiene.js";
 import { apply, inject, name } from "../lib/index.js";
 import {
@@ -104,7 +115,7 @@ import {
   worseValidationStreak,
   writeLossRecord,
 } from "../lib/optimizer.js";
-import { buildLayout, resolveAppData } from "../lib/paths.js";
+import { buildLayout, resolveAppData, safePathSegment } from "../lib/paths.js";
 import { UI_REFRESH_SECONDS, readUiState } from "../lib/uiState.js";
 import {
   appendAppliedPlan,
@@ -703,6 +714,10 @@ test("every stage has named validation requirements", () => {
     assert.ok(
       rules.some((rule) => rule.id === "workspace_hygiene"),
       `${id} states the workspace hygiene rule`,
+    );
+    assert.ok(
+      rules.some((rule) => rule.id === "write_boundary"),
+      `${id} states the write boundary rule`,
     );
     assert.equal(
       new Set(rules.map((rule) => rule.id)).size,
@@ -3081,7 +3096,7 @@ test("the hygiene scan reports a temporary directory and keeps a required artifa
   }
 });
 
-test("a clean workspace produces no hygiene problem and the roots cover the six trees", async () => {
+test("a clean workspace produces no hygiene problem and the root is the paper workspace", async () => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "paperloop-hygiene-clean-"));
   try {
     const workspace = path.join(root, "workspace");
@@ -3092,22 +3107,148 @@ test("a clean workspace produces no hygiene problem and the roots cover the six 
       await fs.mkdir(directory, { recursive: true });
       await fs.writeFile(path.join(directory, "keep.py"), "print(1)", "utf8");
     }
-    assert.deepEqual(hygieneRoots(layout), [
-      layout.originalCode,
-      layout.reproductionCode,
-      layout.explorationCode,
-      layout.innovationCode,
-      layout.reproductionReport,
-      layout.innovationReport,
-    ]);
+    assert.deepEqual(hygieneRoots(layout), [layout.workspace]);
     assert.deepEqual(await workspaceHygieneProblems(layout), []);
 
     await fs.mkdir(path.join(layout.reproductionSource, ".tmp"), { recursive: true });
     const problems = await workspaceHygieneProblems(layout);
     assert.equal(problems.length, 1);
     assert.match(problems[0], /a workspace without a leftover temporary path/u);
-    assert.match(problems[0], /\.tmp\//u);
+    assert.match(problems[0], /reproduction\/code\/source\/\.tmp\//u);
+    assert.deepEqual(await deleteLeftovers(layout), ["reproduction/code/source/.tmp/"]);
+    assert.equal(await exists(path.join(layout.reproductionSource, ".tmp")), false);
+    assert.deepEqual(await workspaceHygieneProblems(layout), []);
   } finally {
     await fs.rm(root, { recursive: true, force: true });
   }
+});
+
+test("the session environment stays inside one short temporary root", async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "paperloop-environment-"));
+  try {
+    const workspace = path.join(root, "deep", "paper workspace", "session_1");
+    const layout = buildLayout(path.join(root, "app-data"), workspace, 0, "20261121T054601_1 a/b");
+    assert.equal(path.dirname(layout.temporaryRoot), path.resolve(os.tmpdir()));
+    assert.match(path.basename(layout.temporaryRoot), /^paperloop-/u);
+    assert.ok(layout.temporaryRoot.length < 80);
+    assert.equal(safePathSegment("0 a/b:"), "0_a_b_");
+    assert.equal(safePathSegment("..."), "_session");
+
+    const variables = sessionEnvironmentVariables(layout);
+    const names = variables.map((variable) => variable.name);
+    for (const required of ["UV_PROJECT_ENVIRONMENT", "UV_CACHE_DIR", "PIP_CACHE_DIR"]) {
+      assert.ok(names.includes(required), required);
+    }
+    const temporary = layout.temporaryRoot.replaceAll("\\", "/");
+    for (const variable of variables) {
+      assert.ok(variable.value.startsWith(temporary), variable.name);
+      assert.ok(isInsideWriteRoots(layout, variable.value), variable.name);
+    }
+    assert.equal(isInsideWriteRoots(layout, "C:/Users/other/AppData/Local/uv"), false);
+    assert.equal(isInsideWriteRoots(layout, "%LOCALAPPDATA%/uv/envs/timevae"), false);
+    assert.equal(isInsideWriteRoots(layout, "../elsewhere/.venv"), false);
+
+    const commands = renderSessionEnvironmentCommands(layout);
+    assert.match(commands, /export UV_PROJECT_ENVIRONMENT="/u);
+    assert.match(commands, /# PowerShell:/u);
+
+    await prepareSessionEnvironment(layout);
+    assert.equal(await exists(layout.cacheDirectory), true);
+
+    await fs.mkdir(layout.workspace, { recursive: true });
+    await fs.writeFile(
+      path.join(layout.workspace, "run.sh"),
+      'export UV_PROJECT_ENVIRONMENT="C:/Users/other/AppData/Local/uv/envs/timevae"',
+      "utf8",
+    );
+    await fs.writeFile(
+      path.join(layout.workspace, "run.ps1"),
+      '$env:UV_CACHE_DIR = "%LOCALAPPDATA%/uv/cache"',
+      "utf8",
+    );
+    await fs.writeFile(
+      path.join(layout.workspace, "clean.sh"),
+      `export UV_PROJECT_ENVIRONMENT="${temporary}/environment"`,
+      "utf8",
+    );
+    await fs.mkdir(path.join(layout.workspace, ".venv"), { recursive: true });
+    await fs.writeFile(
+      path.join(layout.workspace, ".venv", "activate.sh"),
+      "export VIRTUAL_ENV=/home/other/.venv",
+      "utf8",
+    );
+
+    const problems = await externalEnvironmentProblems(layout);
+    assert.equal(problems.length, 2);
+    assert.ok(problems.some((problem) => problem.includes("`run.sh` line 1")), problems.join(" | "));
+    assert.ok(problems.some((problem) => problem.includes("`run.ps1` line 1")), problems.join(" | "));
+
+    const cleaned = await cleanupSessionTemporaryPaths(layout);
+    assert.equal(cleaned.removedEnvironmentRoot, true);
+    assert.deepEqual(cleaned.removedWorkspacePaths, [".venv/"]);
+    assert.equal(await exists(layout.temporaryRoot), false);
+    assert.equal(await exists(path.join(layout.workspace, ".venv")), false);
+    assert.equal(await removeSessionEnvironment(layout), false);
+  } finally {
+    await fs.rm(root, { recursive: true, force: true });
+  }
+});
+
+test("the cleanup keeps the app data directory that sits inside the workspace", async () => {
+  const base = await fs.mkdtemp(path.join(os.tmpdir(), "paperloop-protect-"));
+  try {
+    const appData = path.join(base, ".paperloop");
+    const plan = path.join(appData, "evolutions", "pending", "session-1", "plan.json");
+    await fs.mkdir(path.dirname(plan), { recursive: true });
+    await fs.writeFile(plan, "{}", "utf8");
+
+    const session = buildLayout(appData, path.join(base, "session-1"), 0, "session-1");
+    await fs.mkdir(path.join(session.workspace, ".venv"), { recursive: true });
+    const sessionLeftovers = await workspaceLeftovers(session);
+    assert.deepEqual(
+      sessionLeftovers.map((leftover) => leftover.relativePath),
+      [".venv/"],
+    );
+    assert.deepEqual(await deleteLeftovers(session), [".venv/"]);
+    assert.deepEqual(await workspaceLeftovers(session), []);
+    assert.equal(await exists(plan), true);
+
+    const fallback = buildLayout(appData, base, 0, "session-2");
+    await fs.mkdir(path.join(base, ".venv"), { recursive: true });
+    assert.deepEqual(await deleteLeftovers(fallback), []);
+    assert.equal(await exists(path.join(base, ".venv")), true);
+    assert.equal(await exists(plan), true);
+  } finally {
+    await fs.rm(base, { recursive: true, force: true });
+  }
+});
+
+test("the stage prompt states the write boundary and the exports", async () => {
+  const base = path.join(os.tmpdir(), "paperloop-boundary-prompt");
+  const layout = buildLayout(path.join(base, "app"), path.join(base, "workspace"), 0, "session-a");
+  const text = renderStagePrompt({
+    stage: STAGE_BY_ID["runtime_setup"],
+    config: defaultSubagentConfig("runtime"),
+    rsi: DEFAULT_RSI_CONFIG,
+    paperloop: DEFAULT_PAPERLOOP_CONFIG,
+    layout,
+    sessionId: "session-a",
+    configVersion: 1,
+    nextConfigVersion: 0,
+    attempt: 1,
+    maxAttempts: 3,
+    timeLimitSeconds: 120,
+    paper: "papers/alpha.pdf",
+    split: "train",
+    feedback: [],
+    repository: "",
+    previousStages: [],
+    interventions: [],
+    extraNotes: [],
+    language: DEFAULT_PAPERLOOP_CONFIG.language,
+  });
+  assert.match(text, /## Write boundary/u);
+  assert.match(text, /export UV_PROJECT_ENVIRONMENT=/u);
+  assert.match(text, /Session temporary root/u);
+  assert.match(text, /write_boundary|four write roots/u);
 });

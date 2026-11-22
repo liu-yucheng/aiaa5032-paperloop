@@ -19,6 +19,7 @@ import {
   REPORT_HTML_FILE_NAME,
   RUNTIME_NOTES_FILE_NAME,
   SPLIT_EVAL_DIRECTORY,
+  TEMPORARY_ROOT_PREFIX,
 } from "./constants.js";
 import { PaperLoopError } from "./errors.js";
 import type { Split } from "./types.js";
@@ -52,6 +53,12 @@ export interface PaperLoopLayout {
   readonly history: string;
   readonly state: string;
   readonly currentRunFile: string;
+  /** The temporary root of one session. It lives in the temporary directory of the system. */
+  readonly temporaryRoot: string;
+  /** The virtual environment of one session. */
+  readonly virtualEnvironment: string;
+  /** The tool cache of one session. */
+  readonly cacheDirectory: string;
   readonly originalPaper: string;
   readonly originalCode: string;
   readonly originalSource: string;
@@ -167,6 +174,18 @@ export function defaultAppData(): string {
 }
 
 /**
+ * Convert one identifier to a single path segment.
+ *
+ * A session identifier holds a timestamp and a paper stem, so it may hold a character that a
+ * filesystem rejects. The function keeps a letter, a digit, a dot, a hyphen, and an underscore,
+ * and it replaces every other character with an underscore.
+ */
+export function safePathSegment(identifier: string): string {
+  const segment = identifier.replace(/[^A-Za-z0-9._-]/gu, "_").replace(/^\.+/u, "");
+  return segment === "" ? "_session" : segment;
+}
+
+/**
  * Build the full path layout for one paper sub-workspace and one session.
  *
  * A version of 0 or higher selects `configs_ro/v<N>/`. A negative version
@@ -188,6 +207,10 @@ export function buildLayout(
   const evolutions = path.join(appData, "evolutions");
   const sessions = path.join(appData, "sessions");
   const sessionDirectory = path.join(sessions, sessionId);
+  const temporaryRoot = path.join(
+    os.tmpdir(),
+    `${TEMPORARY_ROOT_PREFIX}${safePathSegment(sessionId)}`,
+  );
   return {
     appData,
     workspace,
@@ -216,6 +239,9 @@ export function buildLayout(
     history: path.join(appData, "history"),
     state: sessionDirectory,
     currentRunFile: path.join(sessionDirectory, "state.json"),
+    temporaryRoot,
+    virtualEnvironment: path.join(temporaryRoot, "environment"),
+    cacheDirectory: path.join(temporaryRoot, "cache"),
     originalPaper: path.join(workspace, "original", "paper"),
     originalCode: path.join(workspace, "original", "code"),
     originalSource: path.join(workspace, "original", "code", "source"),
