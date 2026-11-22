@@ -28,6 +28,7 @@ import {
   OUTPUT_CONTRACT,
   PYTHON_STYLE_RULES,
   REPORT_CONTENT_RULES,
+  RESEARCH_TREE_RULES,
   SCALE_RULES,
   STAGE_IDS,
   STAGE_INDEX,
@@ -245,6 +246,7 @@ export function renderStagePrompt(input: StagePromptInput): string {
   }
   if (stage.subagent === "researcher") {
     parts.push(section("Report content", [REPORT_CONTENT_RULES]));
+    parts.push(section("Research tree", [RESEARCH_TREE_RULES]));
   }
   if (stage.id === "self_eval") {
     parts.push(section("Evaluation record", [EVALUATION_RECORD_RULES]));
@@ -325,7 +327,18 @@ export function renderSubagentConfigMarkdown(config: SubagentConfig): string {
   REPORT_HTML_FILE_NAME,
   REPORT_PAGE_RULES,
     "",
-    ...(config.name === "researcher" ? [REPORT_CONTENT_RULES, ""] : []),
+    ...(config.name === "researcher"
+      ? [
+          "## Report content",
+          "",
+          REPORT_CONTENT_RULES,
+          "",
+          "## Research tree",
+          "",
+          RESEARCH_TREE_RULES,
+          "",
+        ]
+      : []),
     "## Environment and device",
     "",
     ENVIRONMENT_RULES,
@@ -669,6 +682,17 @@ function stageGuidance(stage: StageDefinition, input: StagePromptInput): string 
         "   - Keep the page close to a printed report: a text column near 46 em, a line",
         "     height near 1.5, numbered sections, and one numbered caption per asset.",
       ];
+      steps.push(
+        "6a. Add one `research tree` section to the page before the direction section.",
+        "    The section holds the bounded research tree of the recorded work: at most 40",
+        "    nodes, at most 3 children per node, and depth 3. A node states a verdict, a",
+        "    rationale, and its evidence. A retained node also states a hypothesis and an",
+        "    experiment. A pruned node has no children. Render the tree as one inline",
+        "    interactive diagram with one button per node, one detail panel, a control that",
+        "    shows or hides the pruned nodes, a previous button and a next button for the",
+        "    priority order, and a parent path. Keep a nested-list copy for a reader",
+        "    without JavaScript.",
+      );
       if (round === 0) {
         steps.push(
           "7. End the page body with one heading that contains the words `exploration",
@@ -701,8 +725,8 @@ function stageGuidance(stage: StageDefinition, input: StagePromptInput): string 
         "    with one sentence for each.",
         "11. Read `report.html` back with a Python script and check that it holds one",
         "    base64 value for each asset file, the title of each asset file, the KaTeX",
-        "    output, the Cambria, Cascadia Mono, and XITS font rules, and the direction",
-        "    statement.",
+        "    output, the Cambria, Cascadia Mono, and XITS font rules, the research tree,",
+        "    and the direction statement.",
         "12. Keep the stage within 25 tool calls. Return the JSON result.",
       );
       return steps.join("\n");
@@ -759,6 +783,13 @@ function stageGuidance(stage: StageDefinition, input: StagePromptInput): string 
         `2. Write \`${REPORT_HTML_FILE_NAME}\` in the innovation report directory before`,
         "   any optional work. Explain the hypothesis, the method, the recorded runs, what",
         "   the evidence proves, what it does not prove, the limits, and the next step.",
+        "2a. Add one `research tree` section to the page. It records the innovation",
+        "    attempt and the next directions. The tree has at most 40 nodes, at most 3",
+        "    children per node, and depth 3. A retained node states a hypothesis and an",
+        "    experiment. A pruned node has no children. Keep the evidence separate from",
+        "    the hypothesis. Render the tree as one inline interactive diagram with one",
+        "    button per node and one detail panel, and keep a nested-list copy for a reader",
+        "    without JavaScript.",
         "3. Clearly distinguish the explored innovation direction from the directions of",
         "   the original paper. Name the paper direction and the innovation direction in",
         "   the same section.",
@@ -769,8 +800,8 @@ function stageGuidance(stage: StageDefinition, input: StagePromptInput): string 
         "   and one `frontpage` value for each asset. Run the asset script under a hard",
         "   time limit, for example `timeout 180 python make_assets.py`.",
         "5. Build the page with one Python script: the fonts Cambria, Cascadia Mono, and",
-        "   XITS, KaTeX for every formula, one inline `<style>` block, one inline",
-        "   `<script>` block, and one base64 data URI of the form",
+        "   XITS, KaTeX for every formula, one inline `<style>` block, the inline",
+        "   `<script>` blocks of the page and the research tree, and one base64 data URI of the form",
         "   `<img src=\"data:image/png;base64,...\">` or `<img src=\"data:image/gif;base64,...\">`",
         "   for every asset. The page must open",
         "   with no network access and no second file.",
