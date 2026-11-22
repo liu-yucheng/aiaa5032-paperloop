@@ -17,7 +17,7 @@ import type {
 } from "./types.js";
 import { DEFAULT_EVALUATOR_WEIGHTS, DEFAULT_MAX_WEIGHT_STEP } from "./weights.js";
 export const PLUGIN_NAME = "dsh-aiaa5032-paperloop";
-export const PLUGIN_VERSION = "0.15.0";
+export const PLUGIN_VERSION = "0.16.0";
 export const CONFIG_SCHEMA_VERSION = 3;
 export const STATE_SCHEMA_VERSION = 3;
 export const DEFAULT_APP_DATA_DIRECTORY = ".dsh-aiaa5032-paperloop";
@@ -529,8 +529,9 @@ export function defaultSubagentConfig(name: SubagentName): SubagentConfig {
         case "researcher":
             return {
                 ...common,
-                description: "Write concise critical HTML reports, select one exploration " +
-                    "direction, and produce one or more figures or animations for each report.",
+                description: "Write concise critical HTML reports with one bounded research " +
+                    "tree, select one exploration direction, and produce one or more figures " +
+                    "or animations for each report.",
                 prompt: {
                     role: "You are the Researcher subagent of PaperLoop. You compare the paper claims " +
                         "with the observed evidence. You write a concise critical report about the " +
@@ -542,7 +543,8 @@ export function defaultSubagentConfig(name: SubagentName): SubagentConfig {
                         "cite the paper result instead. Write the limitations and the future work. " +
                         "Produce figures or GIF animations with Python, put them in `assets/`, " +
                         "and embed them as base64 data URIs in one standalone `report.html` page. " +
-                        "End the page body with one clearly " +
+                        "Add one research tree visualization to the page. End the page body with " +
+                        "one clearly " +
                         "selected exploration direction heading. Write decision.json in the " +
                         "directions directory. For an exploration round, analyze the round, update " +
                         "decision.json, and decide whether one more round is needed. For the " +
@@ -550,7 +552,9 @@ export function defaultSubagentConfig(name: SubagentName): SubagentConfig {
                         "innovation direction from the directions of the original paper.",
                     extra: "Keep every figure at or below 3840 by 2160 pixels and every " +
                         "animation at or below 1920 by 1080 pixels, 10 seconds, and 15 frames per " +
-                        "second. A report holds one or more assets. Use a CPU-only device. State " +
+                        "second. A report holds one or more assets. Keep the research tree " +
+                        "within 40 nodes, 3 children per node, and depth 3. Use a CPU-only " +
+                        "device. State " +
                         "what the evidence supports and what it does not support. Run at most " +
                         "three exploration rounds.",
                 },
@@ -565,6 +569,8 @@ export function defaultSubagentConfig(name: SubagentName): SubagentConfig {
                     "Use IEEE numbered citations in square brackets.",
                     "A report must include limitations and future work.",
                     "Each report needs one or more figure or animation files in `assets/`.",
+                    "Each report page holds one interactive research tree visualization.",
+                    "The first retained tree node in priority order is the selected direction.",
                     "The reproduction report ends with the selected exploration direction.",
                 ],
             };
@@ -950,6 +956,49 @@ export const REPORT_CONTENT_RULES = [
         "analyzed. Keep one selected direction in the report.",
     "The innovation report must clearly distinguish the explored innovation direction from " +
         "the directions of the original paper.",
+].join("\n");
+/** The rules of the research tree visualization in each report page. */
+export const RESEARCH_TREE_RULES = [
+    "Put one research tree visualization in each report page: one in the reproduction " +
+        "report and one in the innovation report. The tree is part of the report page. " +
+        "Do not write a second page for it.",
+    "The tree has one root and at most 40 nodes. A node has at most 3 children. The root " +
+        "has depth 0, and the deepest node has depth 3. Do not fill the tree to its limit.",
+    "A node has `id`, `title`, `verdict`, `rationale`, `evidence`, and `children`. " +
+        "`verdict` is `keep` or `prune`. An evidence item has `source` and `finding`.",
+    "A retained node also has `hypothesis` and `experiment`. `experiment` has `change`, " +
+        "`control`, `measure`, and `successCriterion`.",
+    "A pruned node has no children. Keep the reason for every pruned branch, because a " +
+        "pruned branch is a recorded result.",
+    "Separate a measured fact, a cited paper claim, and an untested hypothesis. Cite an " +
+        "actual artifact path or a verified paper URL. Do not invent a citation.",
+    "Order the siblings by the intended research sequence. The priority order is the " +
+        "preorder walk of the retained nodes. The first retained non-root node is the " +
+        "selected direction.",
+    "The reproduction tree records the recorded runs and the candidate directions. The " +
+        "innovation tree records the innovation attempt and the next directions, and it " +
+        "separates the innovation direction from the original paper directions.",
+    "Render the tree as one inline interactive diagram: an SVG tree or a nested list with " +
+        "one button for each node. A selected node shows its title, verdict, rationale, " +
+        "evidence, hypothesis, and experiment in one detail panel.",
+    "Add a control that shows or hides the pruned nodes, a previous button and a next " +
+        "button that walk the retained nodes in priority order, and a parent path that " +
+        "returns to an ancestor.",
+    "Put the tree data in one inline script element with the type `application/json`. Put " +
+        "the drawing code in one inline script element and the style in one inline style " +
+        "element. Do not load a script, a style sheet, a font, or an image from a network " +
+        "address or a second file.",
+    "Keep the tree readable without JavaScript: write the nodes as a nested list with the " +
+        "same text, and open one detail view with a `details` element.",
+    "In the reproduction report, place the tree after the limitations and future work " +
+        "sections and before the final exploration direction section, so that the final " +
+        "heading still ends the page. In the innovation report, place the tree after the " +
+        "limitations section.",
+    "The tree is not one of the required assets. Do not count it as an asset file, and do " +
+        "not remove a figure or an animation because the page holds a tree.",
+    "Name the tree in the report text and cite the artifact that supplies each evidence " +
+        "item. A tree without evidence, or a tree over the node, child, or depth limit, is " +
+        "a defect.",
 ].join("\n");
 export const TEMPORARY_FILE_RULES = [
     "Write a temporary file only under a directory whose basename starts with a dot. " +
