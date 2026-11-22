@@ -9,13 +9,18 @@ import path from "node:path";
 import {
   DIRECTION_TAIL_CHARACTERS,
   FORWARD_PASS_SECONDS,
+  INSTRUCTION_PAGE_EXTENSION,
   INTERVENTION_LABELS,
   INTERVENTION_WEIGHTS,
+  ASSET_ANIMATION_MAX_FPS,
+  ASSET_ANIMATION_MAX_HEIGHT,
+  ASSET_ANIMATION_MAX_SECONDS,
+  ASSET_ANIMATION_MAX_WIDTH,
+  ASSET_IMAGE_MAX_HEIGHT,
+  ASSET_IMAGE_MAX_WIDTH,
   MAX_REPAIR_PASSES,
-  MEDIA_IMAGE_MAX_HEIGHT,
-  MEDIA_IMAGE_MAX_WIDTH,
-  REPORT_PDF_FILE_NAME,
-  REPORT_TYP_FILE_NAME,
+  REPORT_HTML_FILE_NAME,
+  REPORT_MINIMUM_BYTES,
   REPRODUCTION_FINGERPRINT_FILE_NAME,
   SCALE_FLAGS,
   STAGE_BY_ID,
@@ -32,11 +37,14 @@ import {
   fileSha256,
   listFiles,
   pathExists,
+  ASSET_EXTENSIONS,
   readJsonFile,
   readTextFile,
-  validateMedia,
+  validateAsset,
+  validateHtmlPage,
   validatePdf,
   writeJsonFile,
+  type AssetLimits,
 } from "./files.js";
 import {
   latestVersion,
@@ -50,11 +58,13 @@ import { validateSelfEvaluation } from "./evaluation.js";
 import { workspaceHygieneProblems } from "./hygiene.js";
 import type { PaperLoopLayout } from "./paths.js";
 import { toPromptPath } from "./paths.js";
+import { learningEvidence } from "./effects.js";
 import { renderStagePrompt } from "./prompts.js";
 import { runStageSubagent } from "./subagents.js";
 import {
   MIN_STAGE_TIME_LIMIT_SECONDS,
   exceededSoftLimit,
+  minimumStageSeconds,
   resolveStageTimeBudget,
   type StageTimeBudget,
 } from "./timeLimits.js";
@@ -227,7 +237,9 @@ export async function createRunState(
     repo,
     topic,
     language,
-    configVersion: Math.max(1, await latestVersion(layout.configsReadWrite)),
+    // The run state names the parameters version that exists on disk, so the
+    // split ledger, the checkpoint, and the change record of a pass all agree.
+    configVersion: Math.max(0, await latestVersion(layout.configsReadWrite)),
     evaluationDirectory: layout.evaluationDirectory,
     evolutionDirectory: layout.evolutionDirectory,
     createdAt: now,
@@ -336,10 +348,24 @@ export class PaperLoopRunner {
         continue;
       }
       if (this.isBeyondDeadline()) {
-        state.status = "failed";
+        state.status = "pending";
         state.notes.push(
-          `The session exceeded the ${this.deadlineSeconds()}-second wall-clock budget.`,
+          `The pass used its ${this.deadlineSeconds()}-second wall-clock budget before ` +
+            `${stage.id}. Run /paperloop_resume to continue from this stage.`,
         );
+        break;
+      }
+      const remainingSeconds = this.remainingSeconds();
+      const minimumSeconds = minimumStageSeconds(stage.id);
+      if (remainingSeconds < minimumSeconds) {
+        state.status = "pending";
+        state.notes.push(
+          `The pass stopped before ${stage.id}: ${Math.max(0, Math.round(remainingSeconds))} ` +
+            `seconds remains of the ${this.deadlineSeconds()}-second wall-clock budget, and the ` +
+            `stage needs at least ${minimumSeconds} seconds. Run /paperloop_resume to continue ` +
+            `from this stage.`,
+        );
+        await saveRunState(this.options.layout, state);
         break;
       }
       state.currentStage = stage.id;
@@ -358,6 +384,10 @@ export class PaperLoopRunner {
 
       if (record.status === "blocked") {
         state.status = "blocked";
+        break;
+      }
+      if (record.status === "pending") {
+        state.status = "pending";
         break;
       }
       if (record.status === "failed" || record.status === "cancelled") {
@@ -481,6 +511,11 @@ export class PaperLoopRunner {
     );
   }
 
+  /** Return the wall-clock seconds that remain in this pass. */
+  private remainingSeconds(): number {
+    return this.deadlineSeconds() - (clockSeconds() - this.startedAtSeconds);
+  }
+
   private isBeyondDeadline(): boolean {
     return clockSeconds() - this.startedAtSeconds > this.deadlineSeconds();
   }
@@ -511,6 +546,7 @@ export class PaperLoopRunner {
       stage.id === "self_evolve" ? await nextVersion(this.options.layout.configsReadWrite) : 0;
     const resumePoint = this.resumePointFor(stage.id);
 
+    let timeLimitStop = false;
     for (let attemptNumber = 1; attemptNumber <= maxAttempts; attemptNumber += 1) {
       if (this.options.signal.aborted) {
         record.status = "cancelled";
@@ -535,6 +571,13 @@ export class PaperLoopRunner {
       let resumeChildId = resumed ? (resumePoint?.childId ?? "") : "";
 
       for (;;) {
+        const learning = isEvaluationStage(stage.id)
+          ? await learningEvidence(
+              this.options.layout.appData,
+              state.sessionId,
+              rsi.evaluation.stallStreakLimit,
+            )
+          : undefined;
         const prompt = renderStagePrompt({
           stage,
           config,
@@ -555,6 +598,7 @@ export class PaperLoopRunner {
           previousStages: this.previousStages(stage.id),
           interventions: state.interventions,
           timeLimitEvents: state.timeLimitEvents,
+          ...(learning === undefined ? {} : { learning }),
           extraNotes: this.attemptNotes(stage, attemptNumber, record),
           explorationRound: isExplorationStage(stage.id) ? this.explorationRound : undefined,
           language: state.language,
@@ -649,6 +693,7 @@ export class PaperLoopRunner {
           const cause = classifyStop(error, this.options.signal.aborted);
           stoppedEarly = cause !== "automatic";
           hardStop = error instanceof PaperLoopError && error.code === "STAGE_TIMEOUT";
+          timeLimitStop = timeLimitStop || hardStop;
           const elapsedSeconds = this.elapsedSeconds(startedAtSeconds);
           if (hardStop) {
             this.recordTimeLimitEvent(stage.id, attemptNumber, budget, elapsedSeconds, "stopped");
@@ -717,7 +762,14 @@ export class PaperLoopRunner {
     }
 
     record.finishedAt = new Date().toISOString();
-    const countsAsIntervention = record.interruption === "" || record.interruption === "automatic";
+    if (timeLimitStop && record.status === "failed") {
+      record.status = "pending";
+      record.summary =
+        `The stage reached the wall-clock budget at ${record.error}. The pass stops and ` +
+        `/paperloop_resume continues from this stage.`;
+    }
+    const countsAsIntervention =
+      !timeLimitStop && (record.interruption === "" || record.interruption === "automatic");
     if ((record.status === "blocked" || record.status === "failed") && countsAsIntervention) {
       record.interruption = "automatic";
       this.recordIntervention(stage.id, record.error);
@@ -816,9 +868,13 @@ export class PaperLoopRunner {
 
   private async validateStage(stage: StageDefinition): Promise<StageValidation> {
     const layout = this.options.layout;
-    const limits = {
-      maxWidth: MEDIA_IMAGE_MAX_WIDTH,
-      maxHeight: MEDIA_IMAGE_MAX_HEIGHT,
+    const limits: AssetLimits = {
+      maxImageWidth: ASSET_IMAGE_MAX_WIDTH,
+      maxImageHeight: ASSET_IMAGE_MAX_HEIGHT,
+      maxAnimationWidth: ASSET_ANIMATION_MAX_WIDTH,
+      maxAnimationHeight: ASSET_ANIMATION_MAX_HEIGHT,
+      maxAnimationSeconds: ASSET_ANIMATION_MAX_SECONDS,
+      maxAnimationFramesPerSecond: ASSET_ANIMATION_MAX_FPS,
     };
     const missing: string[] = [];
     switch (stage.id) {
@@ -912,9 +968,9 @@ export class PaperLoopRunner {
           );
         }
         missing.push(
-          ...(await mediaProblems(
-            layout.reproductionMedia,
-            layout.reproductionMediaIndex,
+          ...(await assetProblems(
+            layout.reproductionAssets,
+            layout.reproductionAssetIndex,
             layout.reproductionReport,
             "reproduction",
             limits,
@@ -981,9 +1037,9 @@ export class PaperLoopRunner {
           );
         }
         missing.push(
-          ...(await mediaProblems(
-            layout.innovationMedia,
-            layout.innovationMediaIndex,
+          ...(await assetProblems(
+            layout.innovationAssets,
+            layout.innovationAssetIndex,
             layout.innovationReport,
             "innovation",
             limits,
@@ -1214,18 +1270,54 @@ async function requireDocsEntry(directory: string, label: string, missing: strin
   }
 }
 
+/**
+ * Require one standalone report page with the configured typography.
+ *
+ * @param directory The report directory.
+ * @param label The task name that the messages name.
+ * @param missing The list that receives each missing item.
+ */
 async function requireReport(
   directory: string,
   label: string,
   missing: string[],
 ): Promise<void> {
-  if (!(await pathExists(path.join(directory, REPORT_TYP_FILE_NAME)))) {
-    missing.push(`${label} report.typ`);
+  const page = await validateHtmlPage(path.join(directory, REPORT_HTML_FILE_NAME), REPORT_MINIMUM_BYTES);
+  if (!page.valid) {
+    missing.push(`${label} report.html (${page.reason})`);
   }
-  const pdf = await validatePdf(path.join(directory, REPORT_PDF_FILE_NAME));
-  if (!pdf.valid) {
-    missing.push(`${label} report.pdf`);
+  missing.push(...(await pageTypographyProblems(directory, label)));
+}
+
+/**
+ * Name each typography rule that one report page does not follow.
+ *
+ * A page must declare the body font Cambria, the code font Cascadia Mono, the math font XITS,
+ * and it must render its mathematics with KaTeX.
+ *
+ * @param directory The report directory.
+ * @param label The task name that the messages name.
+ * @returns The list of missing typography rules.
+ */
+async function pageTypographyProblems(directory: string, label: string): Promise<string[]> {
+  let text = "";
+  try {
+    text = await readTextFile(path.join(directory, REPORT_HTML_FILE_NAME));
+  } catch {
+    return [];
   }
+  const problems: string[] = [];
+  for (const [name, token] of [
+    ["Cambria", "Cambria"],
+    ["Cascadia Mono", "Cascadia Mono"],
+    ["XITS", "XITS"],
+    ["KaTeX", "katex"],
+  ] as const) {
+    if (!text.toLowerCase().includes(token.toLowerCase())) {
+      problems.push(`the ${name} typography rule in the ${label} report.html`);
+    }
+  }
+  return problems;
 }
 
 /** Describe the problems of a run manifest. */
@@ -1319,7 +1411,7 @@ async function mainScriptAcceptsScales(file: string): Promise<boolean> {
 /** Tell whether the report ends with the selected exploration direction. */
 async function reportEndsWithDirection(directory: string): Promise<boolean> {
   try {
-    const text = await readTextFile(path.join(directory, REPORT_TYP_FILE_NAME));
+    const text = await readTextFile(path.join(directory, REPORT_HTML_FILE_NAME));
     const tail = text.length <= DIRECTION_TAIL_CHARACTERS
       ? text
       : text.slice(text.length - DIRECTION_TAIL_CHARACTERS);
@@ -1332,7 +1424,7 @@ async function reportEndsWithDirection(directory: string): Promise<boolean> {
 /** Tell whether the innovation report distinguishes both directions. */
 async function reportDistinguishesDirection(directory: string): Promise<boolean> {
   try {
-    const text = await readTextFile(path.join(directory, REPORT_TYP_FILE_NAME));
+    const text = await readTextFile(path.join(directory, REPORT_HTML_FILE_NAME));
     return /innovation\s+direction/i.test(text) && /original\s+paper/i.test(text);
   } catch {
     return false;
@@ -1374,39 +1466,34 @@ export async function reproductionChanges(layout: PaperLoopLayout): Promise<stri
   return ["an unchanged reproduction code tree"];
 }
 
-/** Describe the problems of a report media directory. */
-/**
- * Returns the file name of the instruction file of one exploration round.
- *
- * @param round The 1-based number of the round.
- * @returns The file name inside the instructions directory.
- */
+/** Return the file name of one instruction page. */
 function instructionFileName(round: number): string {
-  return `round_${round}.md`;
+  return `round_${round}${INSTRUCTION_PAGE_EXTENSION}`;
 }
 
 /**
- * Checks the media index of one report.
+ * Checks the asset index of one report.
  *
- * The index gives every media file one title. One item is the front page. The report must contain
- * the title and the file name of every media file.
+ * The index gives every asset one title. One item is the front page. The report page must embed
+ * every asset as a base64 data URI, and it must contain the title and the file name of every
+ * asset.
  *
- * @param indexFile The path of the `media.json` index.
- * @param reportDirectory The directory of the report source.
+ * @param indexFile The path of the `assets.json` index.
+ * @param reportDirectory The directory of the report page.
  * @param prefix The task name that the messages name.
- * @param mediaFiles The relative paths of the media files on disk.
+ * @param assetFiles The relative paths of the asset files on disk.
  * @returns The list of missing or invalid items.
  */
-async function mediaIndexProblems(
+async function assetIndexProblems(
   indexFile: string,
   reportDirectory: string,
   prefix: string,
-  mediaFiles: readonly string[],
+  assetFiles: readonly string[],
 ): Promise<string[]> {
   const problems: string[] = [];
   const index = await readJsonFile<Record<string, unknown>>(indexFile);
   if (index === undefined) {
-    problems.push(`${prefix} report media/media.json with one title for each media file`);
+    problems.push(`${prefix} report assets/assets.json with one title for each asset file`);
     return problems;
   }
   const items = Array.isArray(index["items"]) ? index["items"] : [];
@@ -1421,50 +1508,69 @@ async function mediaIndexProblems(
       titled.set(file, title);
     }
   }
-  for (const file of mediaFiles) {
+  for (const file of assetFiles) {
     if (!titled.has(file)) {
-      problems.push(`a media title for ${file} in ${prefix} report media/media.json`);
+      problems.push(`an asset title for ${file} in ${prefix} report assets/assets.json`);
     }
   }
   if (!items.some((item) => isRecord(item) && item["frontpage"] === true)) {
-    problems.push(`${prefix} report media/media.json with one item that has frontpage true`);
+    problems.push(`${prefix} report assets/assets.json with one item that has frontpage true`);
   }
-  const report = await readTextFile(path.join(reportDirectory, REPORT_TYP_FILE_NAME));
+  const report = await readTextFile(path.join(reportDirectory, REPORT_HTML_FILE_NAME));
   if (report === undefined) {
     return problems;
   }
+  const embedded = (report.toLowerCase().match(/data:image\//g) ?? []).length;
+  if (embedded < assetFiles.length) {
+    problems.push(
+      `${assetFiles.length} base64 data URI value(s) in the ${prefix} report.html, because the ` +
+        `page embeds ${embedded}`,
+    );
+  }
   for (const [file, title] of titled) {
     if (!report.includes(file)) {
-      problems.push(`the file name ${file} in the ${prefix} report`);
+      problems.push(`the file name ${file} in the ${prefix} report page`);
     }
     if (!report.includes(title)) {
-      problems.push(`the media title ${title} in the ${prefix} report`);
+      problems.push(`the asset title ${title} in the ${prefix} report page`);
     }
   }
   return problems;
 }
 
-async function mediaProblems(
+/**
+ * Describe the problems of one report asset directory.
+ *
+ * @param directory The asset directory of the report.
+ * @param indexFile The path of the `assets.json` index.
+ * @param reportDirectory The directory of the report page.
+ * @param prefix The task name that the messages name.
+ * @param limits The pixel, duration, and frame rate limits.
+ * @returns The list of missing or invalid items.
+ */
+async function assetProblems(
   directory: string,
   indexFile: string,
   reportDirectory: string,
   prefix: string,
-  limits: { readonly maxWidth: number; readonly maxHeight: number },
+  limits: AssetLimits,
 ): Promise<string[]> {
   const problems: string[] = [];
   const files = await listFiles(directory);
-  const images = files.filter((file) => /\.png$/i.test(file.relativePath));
-  if (images.length === 0) {
-    problems.push(`one or more PNG images in the ${prefix} media directory`);
+  const assets = files.filter((file) =>
+    ASSET_EXTENSIONS.includes(path.extname(file.relativePath).toLowerCase()),
+  );
+  if (assets.length === 0) {
+    problems.push(`one or more figure or animation files in the ${prefix} assets directory`);
   }
-  for (const image of images) {
-    const check = await validateMedia(image.absolutePath, limits);
+  for (const asset of assets) {
+    const check = await validateAsset(asset.absolutePath, limits);
     if (!check.valid) {
-      problems.push(`${image.relativePath}: ${check.reason}`);
+      problems.push(`${asset.relativePath}: ${check.reason}`);
     }
   }
-  const media = images.map((file) => file.relativePath);
-  problems.push(...(await mediaIndexProblems(indexFile, reportDirectory, prefix, media)));
+  const names = assets.map((file) => file.relativePath);
+  problems.push(...(await assetIndexProblems(indexFile, reportDirectory, prefix, names)));
   return problems;
 }
 
@@ -1624,4 +1730,9 @@ function truncate(text: string, limit: number): string {
 /** Return true when self-evolution is requested without self-evaluation. */
 export function evolutionNeedsEvaluation(rsi: RsiConfig): boolean {
   return rsi.self_evolution_enabled && !rsi.self_evaluation_enabled;
+}
+
+/** Return true for the two stages that read the learning evidence. */
+function isEvaluationStage(stageId: string): boolean {
+  return stageId === "self_eval" || stageId === "self_evolve";
 }

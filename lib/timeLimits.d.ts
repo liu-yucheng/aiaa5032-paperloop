@@ -78,6 +78,21 @@ export interface StageTimeBudget {
  */
 export declare function resolveStageTimeBudget(stage: StageId, rsi: Pick<RsiConfig, "stageTimeLimitSeconds">, overrides?: Partial<Record<StageId, number>>): StageTimeBudget;
 /**
+ * The smallest useful time limit of each stage in seconds.
+ *
+ * The plugin does not start a stage when less than this time remains in the pass. A stage that
+ * starts with a smaller limit cannot finish, and the stop would record a failure that the agent
+ * did not cause.
+ */
+export declare const MINIMUM_STAGE_SECONDS: Readonly<Record<StageId, number>>;
+/**
+ * Return the smallest useful time limit of one stage.
+ *
+ * @param stage The stage identifier.
+ * @returns The minimum in seconds.
+ */
+export declare function minimumStageSeconds(stage: StageId): number;
+/**
  * Return the hard time limit that belongs to one soft time limit.
  *
  * @param softSeconds The soft time limit, in seconds.

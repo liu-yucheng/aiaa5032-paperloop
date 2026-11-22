@@ -22,9 +22,18 @@
     "paperCount": 6,
     "sessionCount": 3,
     "taskCompletionRateTarget": 0.667,
-    "reportCompileRateTarget": 0.95,
-    "mediaValidityRateTarget": 0.95,
+    "reportRenderRateTarget": 0.95,
+    "assetValidityRateTarget": 0.95,
     "outputParityTargetPercent": 100,
-    "maxWeightStep": 0.05
+    "maxWeightStep": 0.05,
+    "aspectWeights": {
+      "completion": 0.2,
+      "correctness": 0.2,
+      "depth": 0.2,
+      "presentation": 0.2,
+      "reproducibility": 0.2,
+      "weakest": 0.4
+    },
+    "stallStreakLimit": 2
   }
 }

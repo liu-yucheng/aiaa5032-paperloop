@@ -48,9 +48,12 @@ export interface PaperLoopLayout {
     /** The documentation website of the refactored reproduction code. */
     readonly reproductionDocs: string;
     readonly reproductionReport: string;
-    readonly reproductionMedia: string;
-    /** The index of the media files of the reproduction report. */
-    readonly reproductionMediaIndex: string;
+    /** The directory that holds the figures and the animations of the reproduction report. */
+    readonly reproductionAssets: string;
+    /** The index of the figures and the animations of the reproduction report. */
+    readonly reproductionAssetIndex: string;
+    /** The standalone HTML page of the reproduction report. */
+    readonly reproductionReportPage: string;
     readonly explorationCode: string;
     readonly explorationSource: string;
     readonly explorationInputs: string;
@@ -72,9 +75,12 @@ export interface PaperLoopLayout {
     /** The documentation website of the refactored innovation code. */
     readonly innovationDocs: string;
     readonly innovationReport: string;
-    readonly innovationMedia: string;
-    /** The index of the media files of the innovation report. */
-    readonly innovationMediaIndex: string;
+    /** The directory that holds the figures and the animations of the innovation report. */
+    readonly innovationAssets: string;
+    /** The index of the figures and the animations of the innovation report. */
+    readonly innovationAssetIndex: string;
+    /** The standalone HTML page of the innovation report. */
+    readonly innovationReportPage: string;
     readonly appReadme: string;
 }
 /** Return true when `candidate` is `root` or a descendant of `root`. */
@@ -102,7 +108,7 @@ export declare function buildLayout(appData: string, workspace: string, configsR
 export declare function assertSafeRelativePath(relativePath: string): string;
 /** Join a safe relative path to a base path and verify the result. */
 export declare function joinInside(base: string, relativePath: string): string;
-/** Format a path for a prompt. Typst and Python both accept forward slashes. */
+/** Format a path for a prompt. A browser and Python both accept forward slashes. */
 export declare function toPromptPath(value: string): string;
 /** Return true when the value looks like a network or Git URL instead of a path. */
 export declare function isRemoteLocation(value: string): boolean;

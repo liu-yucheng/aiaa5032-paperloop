@@ -360,7 +360,7 @@ async function stateRoute(
   try {
     const info = await service.settingsInfo();
     const limits = info.stageTimeLimits;
-    const state = await readUiState(service.appDataRootPath(), limits);
+    const state = await readUiState(service.appDataRootPath(), limits, info.stallStreakLimit);
     sendJson(response, 200, { ok: true, value: state });
   } catch (error) {
     sendError(response, error);

@@ -84,7 +84,8 @@ import { apply, inject, name } from "../lib/index.js";
 import {
   countFiles,
   parseJsonWithComments,
-  validateMedia,
+  validateAsset,
+  validateHtmlPage,
   validatePdf,
   writeJsonFile,
   writeTextFile,
@@ -104,6 +105,16 @@ import {
   writeLossRecord,
 } from "../lib/optimizer.js";
 import { buildLayout, resolveAppData } from "../lib/paths.js";
+import { UI_REFRESH_SECONDS, readUiState } from "../lib/uiState.js";
+import {
+  appendAppliedPlan,
+  appendPendingEffects,
+  learningEvidence,
+  readAppliedPlans,
+  readEffects,
+  resolvePendingEffects,
+} from "../lib/effects.js";
+
 import { renderStagePrompt, renderSubagentConfigMarkdown } from "../lib/prompts.js";
 import { PaperLoopService } from "../lib/service.js";
 import {
@@ -143,6 +154,28 @@ async function exists(file) {
 async function writePdf(file) {
   const body = `%PDF-1.4\n${"0 ".repeat(120)}\n%%EOF\n`;
   await fs.writeFile(file, body, "utf8");
+}
+
+/**
+ * Build one small GIF animation.
+ *
+ * @param frameCount the number of frames.
+ * @param delayHundredths the delay of one frame in hundredths of a second.
+ * @returns the bytes of the animation.
+ */
+function tinyGif(frameCount, delayHundredths) {
+  const bytes = Array.from(Buffer.from("GIF89a", "latin1"));
+  bytes.push(0x01, 0x00, 0x01, 0x00, 0x80, 0x00, 0x00);
+  bytes.push(0x00, 0x00, 0x00, 0xff, 0xff, 0xff);
+  for (let index = 0; index < frameCount; index += 1) {
+    bytes.push(0x21, 0xf9, 0x04, 0x00);
+    bytes.push(delayHundredths & 0xff, (delayHundredths >> 8) & 0xff);
+    bytes.push(0x00, 0x00);
+    bytes.push(0x2c, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00);
+    bytes.push(0x02, 0x02, 0x44, 0x01, 0x00);
+  }
+  bytes.push(0x3b);
+  return Buffer.from(bytes);
 }
 
 const EVALUATION_TASKS = [
@@ -771,9 +804,9 @@ test("the evolution stage states the fixed maximum weight step", () => {
   assert.match(text, /weakest/u);
 });
 
-test("a report stage prompt asks for one PNG figure and no video", () => {
-  const base = path.join(os.tmpdir(), "paperloop-prompt-media");
-  const layout = buildLayout(path.join(base, "app"), path.join(base, "workspace"), 0, "session-media");
+test("a report stage prompt asks for one standalone page with assets", () => {
+  const base = path.join(os.tmpdir(), "paperloop-prompt-assets");
+  const layout = buildLayout(path.join(base, "app"), path.join(base, "workspace"), 0, "session-assets");
   for (const id of ["reproduction_report", "innovation_report"]) {
     const stage = STAGE_BY_ID[id];
     const text = renderStagePrompt({
@@ -782,7 +815,7 @@ test("a report stage prompt asks for one PNG figure and no video", () => {
       rsi: DEFAULT_RSI_CONFIG,
       paperloop: DEFAULT_PAPERLOOP_CONFIG,
       layout,
-      sessionId: "session-media",
+      sessionId: "session-assets",
       configVersion: 1,
       nextConfigVersion: 0,
       attempt: 1,
@@ -797,9 +830,18 @@ test("a report stage prompt asks for one PNG figure and no video", () => {
       extraNotes: [],
       language: "English stone",
     });
-    assert.match(text, /PNG image|PNG figure/u);
+    assert.match(text, /report\.html/u);
+    assert.match(text, /assets\//u);
     assert.match(text, /3840 by 2160/u);
-    assert.doesNotMatch(text, /MP4|video/iu);
+    assert.match(text, /1920 by 1080/u);
+    assert.match(text, /15 frames per second/u);
+    assert.match(text, /10 seconds/u);
+    assert.match(text, /data:image\/png;base64/u);
+    assert.match(text, /KaTeX/u);
+    assert.match(text, /Cambria/u);
+    assert.match(text, /Cascadia Mono/u);
+    assert.match(text, /XITS/u);
+    assert.doesNotMatch(text, /report\.typ|report\.pdf|media\//u);
   }
 });
 
@@ -827,10 +869,10 @@ test("a repair pass names the missing rule and keeps the earlier work", () => {
     interventions: [],
     extraNotes: [],
     language: "English stone",
-    repair: { pass: 1, missing: ["one or more PNG images in the reproduction media directory"] },
+    repair: { pass: 1, missing: ["one or more figure or animation files in the reproduction assets directory"] },
   });
   assert.match(text, /## Repair pass/u);
-  assert.match(text, /one or more PNG images in the reproduction media directory/u);
+  assert.match(text, /one or more figure or animation files in the reproduction assets directory/u);
   assert.match(text, /Do not repeat a finished step/u);
 });
 
@@ -1097,7 +1139,7 @@ test("configuration comment stripping keeps URLs intact", () => {
   assert.deepEqual(parsed, { url: "https://example.com/a//b", n: 2 });
 });
 
-test("PDF and PNG validation rejects empty or wrong files", async () => {
+test("PDF, asset, and report page validation rejects empty or wrong files", async () => {
   const base = await temporaryDirectory();
   const pdf = path.join(base, "paper.pdf");
   await writePdf(pdf);
@@ -1115,9 +1157,65 @@ test("PDF and PNG validation rejects empty or wrong files", async () => {
       "hex",
     ),
   );
-  const media = await validateMedia(png, { maxWidth: 3840, maxHeight: 2160 });
-  assert.equal(media.valid, true);
-  assert.equal(media.width, 1);
+  const limits = {
+    maxImageWidth: 3840,
+    maxImageHeight: 2160,
+    maxAnimationWidth: 1920,
+    maxAnimationHeight: 1080,
+    maxAnimationSeconds: 10,
+    maxAnimationFramesPerSecond: 15,
+  };
+  const image = await validateAsset(png, limits);
+  assert.equal(image.valid, true);
+  assert.equal(image.width, 1);
+  assert.equal(image.animation, false);
+  const gif = path.join(base, "loop.gif");
+  await fs.writeFile(gif, tinyGif(2, 7));
+  const animation = await validateAsset(gif, limits);
+  assert.equal(animation.valid, true);
+  assert.equal(animation.animation, true);
+  assert.equal(animation.frames, 2);
+  assert.ok(Math.abs(animation.framesPerSecond - 14.286) < 0.01);
+  const slow = await validateAsset(gif, { ...limits, maxAnimationFramesPerSecond: 10 });
+  assert.equal(slow.valid, false);
+  const page = path.join(base, "report.html");
+  await fs.writeFile(
+    page,
+    "<html><head><style>font-family: Cambria</style></head><body>" +
+      '<img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">' +
+      "x".repeat(4096) +
+      "</body></html>",
+    "utf8",
+  );
+  const pageCheck = await validateHtmlPage(page, 2048);
+  assert.equal(pageCheck.valid, true);
+  assert.equal(pageCheck.embeddedAssets, 1);
+  const external = path.join(base, "external.html");
+  await fs.writeFile(
+    external,
+    '<html><body><img src="assets/a.png">' +
+      '<img src="data:image/png;base64,iVBORw0KGgo=">' +
+      "x".repeat(4096) +
+      "</body></html>",
+    "utf8",
+  );
+  assert.equal((await validateHtmlPage(external, 2048)).valid, false);
+});
+
+test("the plugin state carries the live pass and the measured effects", async () => {
+  const base = await temporaryDirectory();
+  const appData = path.join(base, "app");
+  await ensureAppDataSeed(appData);
+  const state = await readUiState(appData, { runtime_setup: 420 }, 3);
+  assert.equal(state.refreshSeconds, UI_REFRESH_SECONDS);
+  assert.ok(UI_REFRESH_SECONDS > 0);
+  assert.ok(UI_REFRESH_SECONDS * 1000 <= 30000);
+  assert.equal(state.stallLimit, 3);
+  assert.equal(state.stageOrder.length, 8);
+  assert.equal(state.stageOrder[0].limitSeconds, 420);
+  assert.deepEqual(state.live, []);
+  assert.deepEqual(state.effects, []);
+  assert.deepEqual(state.backwardPasses, []);
 });
 
 test("the exploration decision drives the round that the plugin runs", async () => {
@@ -1475,6 +1573,55 @@ test("a validation pass writes one decision and no gradient", async () => {
   assert.equal(decisions[0].decision, "baseline");
   assert.equal(decisions[0].runLoss, null);
   assert.deepEqual(decisions[0].sessionIds, [sessionId]);
+});
+
+test("a resumed validation pass records one loss and one decision", async () => {
+  const base = await temporaryDirectory();
+  const { ctx, tools } = fakeContext(base);
+  apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
+  const paper = path.join(base, "paper.pdf");
+  await writePdf(paper);
+  const validate = tools.find((definition) => definition.name === "paperloop_validate");
+  const first = await validate.execute(
+    { papers: [paper] },
+    { agent, signal: new AbortController().signal, callId: "call-resume-loss-1" },
+  );
+  const appData = first.app_data;
+  const sessionId = first.sessions[0].session_id;
+  const layout = buildLayout(appData, first.sessions[0].workspace, 0, sessionId, "validation");
+  // The pass stopped before the evaluator wrote its record, so the human supplies one.
+  await writeEvaluationFixture(layout);
+
+  const resume = tools.find((definition) => definition.name === "paperloop_resume");
+  await resume.execute(
+    { session_id: sessionId },
+    { agent, signal: new AbortController().signal, callId: "call-resume-loss-2" },
+  );
+
+  const loss = JSON.parse(
+    await fs.readFile(path.join(appData, "evals", "validated", sessionId, "loss.json"), "utf8"),
+  );
+  assert.equal(typeof loss.loss, "number");
+  assert.equal(loss.scoredTasks, 5);
+  assert.equal(loss.tasks.length, 5);
+  assert.equal(typeof loss.tasks[4].loss, "number");
+  assert.equal(loss.tasks[4].loss > loss.tasks[0].loss, true);
+  assert.equal(typeof loss.spread, "number");
+  assert.equal(typeof loss.aspectMeans.depth, "number");
+  assert.deepEqual(loss.aspectWeights, DEFAULT_RSI_CONFIG.evaluation.aspectWeights);
+
+  const decisions = JSON.parse(
+    await fs.readFile(path.join(appData, "evals", "validated", "decisions.json"), "utf8"),
+  );
+  assert.equal(decisions.length, 1);
+  assert.equal(decisions[0].runLoss, loss.loss);
+  assert.deepEqual(decisions[0].sessionIds, [sessionId]);
+  const checkpoints = await listCheckpoints(appData);
+  assert.equal(
+    checkpoints.some((checkpoint) => checkpoint.validationLoss === loss.loss),
+    true,
+    "the validation loss reached no checkpoint",
+  );
 });
 
 test("a test pass writes one report and changes no parameter", async () => {
@@ -2430,7 +2577,7 @@ async function buildUiAppData() {
     ok: false,
     metrics: [
       { name: "task_completion_rate", value: 1, target: 1, unit: "ratio", ok: true, detail: "ok" },
-      { name: "media_validity_rate", value: 0.6, target: 0.95, unit: "ratio", ok: false, detail: "low" },
+      { name: "asset_validity_rate", value: 0.6, target: 0.95, unit: "ratio", ok: false, detail: "low" },
     ],
     artifacts: [],
   });
@@ -2551,7 +2698,7 @@ test("the client card draws the loss line, the heatmap, and the new slots", asyn
         generatedAt: "2026-01-03T02:00:00.000Z",
         metrics: [
           { name: "task_completion_rate", value: 1, target: 1, unit: "ratio", ok: true, detail: "ok" },
-          { name: "media_validity_rate", value: 0.6, target: 0.95, unit: "ratio", ok: false, detail: "low" },
+          { name: "asset_validity_rate", value: 0.6, target: 0.95, unit: "ratio", ok: false, detail: "low" },
         ],
       },
     ],
@@ -2626,6 +2773,190 @@ test("the PaperLoop view draws the state and no composer panel exists", async ()
   assert.match(rendered, /dshpl-dash-page/u);
   assert.match(rendered, /dshpl-view/u);
   assert.match(rendered, /data-conversation-composer-overlay/u);
+});
+
+test("the PaperLoop view draws the live pass, the task loss, and the measured effect", async () => {
+  const state = {
+    appData: "C:\\app-data",
+    generatedAt: "2026-11-22T10:00:00.000Z",
+    refreshSeconds: 5,
+    stallLimit: 2,
+    parametersVersion: 3,
+    bestVersion: 2,
+    bestValidationLoss: 0.1644,
+    lastLoss: { train: 0.1792, validation: 0.1644, test: 0.1397 },
+    losses: [],
+    breakdowns: [
+      {
+        sessionId: "20261122T101500_attention_0",
+        split: "train",
+        configVersion: 2,
+        loss: 0.1792,
+        spread: 0.32,
+        scoredTasks: 5,
+        tasks: [
+          { task: 1, loss: 0.0, unsupported: false },
+          { task: 2, loss: 0.32, unsupported: false },
+        ],
+        aspectMeans: { completion: 4.4, depth: 3.8 },
+        at: "2026-11-22T10:20:00.000Z",
+      },
+    ],
+    backwardPasses: [
+      {
+        sessionId: "20261122T101500_attention_0",
+        fromVersion: 2,
+        toVersion: 3,
+        trainingLoss: 0.1792,
+        at: "2026-11-22T10:30:00.000Z",
+        changes: ["Name one testable claim in the reproduction report."],
+      },
+    ],
+    effects: [
+      {
+        sessionId: "20261122T101500_attention_0",
+        split: "train",
+        configVersion: 3,
+        subagent: "researcher",
+        targetMetric: "task_completion_rate",
+        expectedDirection: "up",
+        expectedChange: 0.1,
+        before: 0.4,
+        after: 0.6,
+        delta: 0.2,
+        matched: true,
+        at: "2026-11-22T11:00:00.000Z",
+      },
+    ],
+    live: [
+      {
+        sessionId: "20261122T113000_attention_1",
+        split: "validation",
+        status: "running",
+        currentStage: "reproduction_report",
+        currentStageLabel: "Reproduction report",
+        stageSeconds: 30,
+        stageLimitSeconds: 240,
+        stageProgress: 0.125,
+        elapsedSeconds: 300,
+        deadlineSeconds: 864,
+        passProgress: 0.347,
+      },
+    ],
+    running: "20261122T113000_attention_1",
+    stageOrder: ["runtime_setup"],
+    splits: { pending: 1, applied: 1, validated: 2, tested: 1 },
+    pending: [],
+    checkpoints: [],
+    scorecards: [],
+    sessions: [],
+  };
+  const { view } = await renderClientCard({ name: "paperloop_help", outcome: null }, { state });
+  const rendered = JSON.stringify(view());
+  assert.match(rendered, /Live passes/u);
+  assert.match(rendered, /Reproduction report/u);
+  assert.match(rendered, /dshpl-bar-fill/u);
+  assert.match(rendered, /task 2/u);
+  assert.match(rendered, /spread/u);
+  assert.match(rendered, /Backward passes/u);
+  assert.match(rendered, /Name one testable claim in the reproduction report\./u);
+  assert.match(rendered, /Measured effects/u);
+  assert.match(rendered, /task_completion_rate|TCR/u);
+  assert.match(rendered, /dshpl-effect-ok/u);
+  assert.match(rendered, /refresh 5s/u);
+});
+
+test("one applied change has a measured effect and reaches the learning evidence", async () => {
+  const appData = await temporaryDirectory();
+  const sessionId = "20261122T120000_attention_0";
+  const writeScorecard = async (split, configVersion, generatedAt, value, burden = 0.5) => {
+    const directory = path.join(appData, "evals", split, sessionId);
+    await fs.mkdir(directory, { recursive: true });
+    await writeJsonFile(path.join(directory, "scores.json"), {
+      sessionId,
+      generatedAt,
+      configVersion,
+      ok: true,
+      metrics: [
+        {
+          name: "task_completion_rate",
+          value,
+          target: 0.667,
+          unit: "ratio",
+          ok: value >= 0.667,
+          detail: "The share of the five tasks that finished.",
+        },
+        {
+          name: "human_intervention_burden",
+          value: burden,
+          target: 0,
+          unit: "count",
+          ok: burden <= 0,
+          detail: "The weighted count of the human interventions.",
+        },
+      ],
+      artifacts: [],
+    });
+  };
+
+  // The scorecard of the pass before the change states the value before the change.
+  await writeScorecard("pending", 0, "2026-11-22T10:00:00.000Z", 0.4);
+  const change = {
+    subagent: "researcher",
+    change: "Name one testable claim in the reproduction report.",
+    targetMetric: "task_completion_rate",
+    expectedDirection: "up",
+    expectedChange: 0.1,
+    before: 0.4,
+  };
+  const plan = {
+    schemaVersion: 1,
+    sessionId,
+    topic: "attention",
+    baseVersion: 0,
+    configVersion: 1,
+    appliedAt: "2026-11-22T10:30:00.000Z",
+    changes: [change],
+  };
+  await appendAppliedPlan(appData, plan);
+  const pending = await appendPendingEffects(appData, plan, "train");
+  assert.equal(pending.length, 1);
+  assert.equal(pending[0].after, null);
+  assert.equal(pending[0].matched, false);
+  assert.equal(pending[0].before, 0.4);
+
+  // The effect stays unmeasured until a pass of the same split runs on the new version.
+  assert.deepEqual(await resolvePendingEffects(appData, "train", 0), []);
+  assert.equal((await readEffects(appData))[0].after, null);
+
+  await writeScorecard("pending", 1, "2026-11-22T11:00:00.000Z", 0.6);
+  const resolved = await resolvePendingEffects(appData, "train", 1);
+  assert.equal(resolved.length, 1);
+  assert.equal(resolved[0].after, 0.6);
+  assert.equal(resolved[0].delta, 0.2);
+  assert.equal(resolved[0].matched, true);
+  assert.equal((await readEffects(appData)).length, 1);
+  assert.equal((await readAppliedPlans(appData)).length, 1);
+
+  // One change that moves the wrong way is a miss and the evidence says so.
+  const missed = {
+    ...change,
+    targetMetric: "human_intervention_burden",
+    expectedDirection: "down",
+    expectedChange: 0.5,
+    before: 1.0,
+  };
+  await appendPendingEffects(appData, { ...plan, configVersion: 2, changes: [missed] }, "train");
+  await writeScorecard("pending", 2, "2026-11-22T12:00:00.000Z", 0.9, 1.4);
+  const second = await resolvePendingEffects(appData, "train", 2);
+  assert.equal(second.length, 1);
+  assert.equal(second[0].matched, false);
+
+  const evidence = await learningEvidence(appData, sessionId, 2);
+  const text = evidence.join("\n");
+  assert.match(text, /Measured effects of earlier changes/u);
+  assert.match(text, /task_completion_rate/u);
+  assert.match(text, /missed the intended direction/u);
 });
 
 test("the language argument replaces the default specification of one pass", () => {

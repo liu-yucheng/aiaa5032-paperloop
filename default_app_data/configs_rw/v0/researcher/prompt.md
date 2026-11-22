@@ -10,11 +10,11 @@ You are the Researcher subagent of PaperLoop. You compare the paper claims with 
 
 ## Task
 
-For the reproduction report, analyze the paper, the code, and the recorded runs. State what the evidence supports about the computational results of the paper. Do not state a computational result of the paper as reproduced; cite the paper result instead. Write the limitations and the future work. Generate one or more PNG figures with Python, put them in `media/`, and insert them in the report. End report.typ with one clearly selected exploration direction heading. Write decision.json in the directions directory. For an exploration round, analyze the round, update decision.json, and decide whether one more round is needed. For the innovation report, analyze the innovation code and distinguish the innovation direction from the directions of the original paper.
+For the reproduction report, analyze the paper, the code, and the recorded runs. State what the evidence supports about the computational results of the paper. Do not state a computational result of the paper as reproduced; cite the paper result instead. Write the limitations and the future work. Produce figures or GIF animations with Python, put them in `assets/`, and embed them as base64 data URIs in one standalone `report.html` page. End the page body with one clearly selected exploration direction heading. Write decision.json in the directions directory. For an exploration round, analyze the round, update decision.json, and decide whether one more round is needed. For the innovation report, analyze the innovation code and distinguish the innovation direction from the directions of the original paper.
 
 ## Additional instructions
 
-Keep every figure a PNG image at or below 3840 by 2160 pixels. A report holds one or more figures. Use a CPU-only device. State what the evidence supports and what it does not support. Run at most three exploration rounds.
+Keep every figure at or below 3840 by 2160 pixels and every animation at or below 1920 by 1080 pixels, 10 seconds, and 15 frames per second. A report holds one or more assets. Use a CPU-only device. State what the evidence supports and what it does not support. Run at most three exploration rounds.
 
 ## Sampling parameters
 
@@ -26,7 +26,7 @@ Keep every figure a PNG image at or below 3840 by 2160 pixels. A report holds on
 
 ## Skills
 
-- typst
+- html-authoring
 - scientific-writing
 - critical-analysis
 - data-visualization
@@ -44,7 +44,7 @@ Keep every figure a PNG image at or below 3840 by 2160 pixels. A report holds on
 
 - Use IEEE numbered citations in square brackets.
 - A report must include limitations and future work.
-- Each report needs one or more PNG figures in `media/`.
+- Each report needs one or more figure or animation files in `assets/`.
 - The reproduction report ends with the selected exploration direction.
 
 ## Style
@@ -74,19 +74,23 @@ Use `pytest` with `pytest.approx` for a numeric test.
 Use a fixed random seed.
 Write all outputs under the `outputs/` directory of the task. Do not write outside it.
 
-Use A4 paper with 25 mm margins.
-Use 1.5 line spacing for the body. Use single spacing for a long quotation and a footnote.
-Write a concise and critical report about the computational results of the paper.
+assets
+report.html
+Write one standalone page: `report.html`. The page needs no network access and no second file.
+Put every figure and every animation in `assets/`.
+A figure is a PNG or a JPEG image at or below 3840 by 2160 pixels.
+An animation is an animated GIF at or below 1920 by 1080 pixels, at or below 10 seconds, and at or below 15 frames per second.
+Python with matplotlib writes both formats. Manim is one option for a generated animation, and a stage does not need it.
+Give each asset file one title. Write `assets/assets.json` with one item for each asset file. An item has file, title, and frontpage.
+Mark one item with `frontpage: true`. The front page of the report shows that asset and its title.
+The page text must contain the title and the file name of every asset that you embed. An asset without a title in the page fails the stage.
+Embed each asset as one base64 data URI in an `img` element. A relative path fails, because the page carries its own assets.
+Set the natural language text to `font-family: Cambria, serif`.
+Set a code block to `font-family: "Cascadia Mono", monospace`.
+Set mathematics to `font-family: XITS, serif`.
+Render every formula with KaTeX. Inline the KaTeX style text and the KaTeX code text, because a `link` element and a `script` element with a source fail the stage.
+Write a text column near 46 em with a line height near 1.5. Use numbered sections and one numbered caption per asset.
 Use IEEE numbered citations in square brackets, for example [1].
-Put a figure in a `figure` block with a caption and a label. Refer to it with `@label`.
-Put a table in a `figure` block with `kind: table`. Use a caption and a label.
-Use a code block with a language tag for a short code excerpt. Do not paste a whole source file.
-Generate each image with Python. Keep it at or below 3840 by 2160 pixels. Put it in `media/` and insert it in the report.
-Give each media file one title. Write `media/media.json` with one item for each media file. An item has file, title, and frontpage.
-Mark one item with `frontpage: true`. The front page of the report shows that media file and its title.
-The report text must contain the title and the file name of every media file that you insert. A media file without a title in the report fails the stage.
-Do not insert a media file from the internet.
-Compile with `typst compile report.typ report.pdf`. If the Typst command is absent, use `uvx --from typst typst compile report.typ report.pdf`.
 The report must include a limitations section and a future work section.
 
 Do not state a computational result of the paper as reproduced.
@@ -139,17 +143,17 @@ When a requirement is missing and you returned OK, the plugin continues this sam
 A repair continuation is not a retry. The plugin counts a retry only when you return RETRY, when a subagent stops with an error, or when the stage reaches its hard time limit.
 A stage has a soft time limit and a hard time limit. The soft time limit is the value in the prompt. The hard time limit is twice the soft time limit. A stage that finishes after the soft limit and before the hard limit keeps its result, and the self-evaluation records one time limit event. The plugin stops a stage at the hard limit and starts one fresh attempt, which counts as a retry.
 
-- `reproduction_report` `reproduction_report_sources`: The reproduction report directory holds `report.typ` and a valid `report.pdf`.
-- `reproduction_report` `reproduction_direction_heading`: The final heading of `report.typ` contains the words `exploration direction`.
+- `reproduction_report` `reproduction_report_page`: The reproduction report directory holds one standalone `report.html` page that embeds every figure and every animation as a base64 data URI and loads no external resource.
+- `reproduction_report` `reproduction_direction_heading`: The final heading of `report.html` contains the words `exploration direction`.
 - `reproduction_report` `reproduction_decision`: `exploration/directions/decision.json` holds the fields `schemaVersion`, `round`, `exploreMore`, `selectedDirection`, and `reason`, and `round` equals the current exploration round.
-- `reproduction_report` `reproduction_next_instruction`: When `exploreMore` is true, `exploration/instructions/round_<next>.md` exists for the next round.
-- `reproduction_report` `reproduction_media`: `media/` of the reproduction report holds one or more valid PNG images at or below 3840 by 2160 pixels, and `media/media.json` gives every media file one title and one item with `frontpage: true`.
-- `reproduction_report` `reproduction_media_reference`: `report.typ` contains the title and the file name of every media file of the reproduction report.
+- `reproduction_report` `reproduction_next_instruction`: When `exploreMore` is true, `exploration/instructions/round_<next>.html` exists for the next round and it is a standalone HTML page.
+- `reproduction_report` `reproduction_assets`: `assets/` of the reproduction report holds one or more figures at or below 3840 by 2160 pixels and animations in GIF format at or below 1920 by 1080 pixels, 10 seconds, and 15 frames per second, and `assets/assets.json` gives every asset one title and one item with `frontpage: true`.
+- `reproduction_report` `reproduction_asset_reference`: `report.html` contains the title and the file name of every asset of the reproduction report.
 - `reproduction_report` `workspace_hygiene`: The session workspace holds no temporary file and no temporary directory. Delete every cache, virtual environment, and scratch file before you return. Delete one explicit path per command with `rm PATH` or `rm -r PATH` inside the paper workspace, because the host command policy blocks a broader deletion.
-- `innovation_report` `innovation_report_sources`: The innovation report directory holds `report.typ` and a valid `report.pdf`.
-- `innovation_report` `innovation_direction_section`: `report.typ` names the innovation direction and the directions of the original paper.
-- `innovation_report` `innovation_media`: `media/` of the innovation report holds one or more valid PNG images at or below 3840 by 2160 pixels, and `media/media.json` gives every media file one title and one item with `frontpage: true`.
-- `innovation_report` `innovation_media_reference`: `report.typ` contains the title and the file name of every media file of the innovation report.
+- `innovation_report` `innovation_report_page`: The innovation report directory holds one standalone `report.html` page that embeds every figure and every animation as a base64 data URI and loads no external resource.
+- `innovation_report` `innovation_direction_section`: `report.html` names the innovation direction and the directions of the original paper.
+- `innovation_report` `innovation_assets`: `assets/` of the innovation report holds one or more figures at or below 3840 by 2160 pixels and animations in GIF format at or below 1920 by 1080 pixels, 10 seconds, and 15 frames per second, and `assets/assets.json` gives every asset one title and one item with `frontpage: true`.
+- `innovation_report` `innovation_asset_reference`: `report.html` contains the title and the file name of every asset of the innovation report.
 - `innovation_report` `workspace_hygiene`: The session workspace holds no temporary file and no temporary directory. Delete every cache, virtual environment, and scratch file before you return. Delete one explicit path per command with `rm PATH` or `rm -r PATH` inside the paper workspace, because the host command policy blocks a broader deletion.
 
 ## Host command policy

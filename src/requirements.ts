@@ -86,13 +86,15 @@ export const STAGE_REQUIREMENTS: Readonly<Record<StageId, readonly StageRequirem
   ],
   reproduction_report: [
     {
-      id: "reproduction_report_sources",
-      statement: "The reproduction report directory holds `report.typ` and a valid `report.pdf`.",
+      id: "reproduction_report_page",
+      statement:
+        "The reproduction report directory holds one standalone `report.html` page that " +
+        "embeds every figure and every animation as a base64 data URI and loads no " +
+        "external resource.",
     },
     {
       id: "reproduction_direction_heading",
-      statement:
-        "The final heading of `report.typ` contains the words `exploration direction`.",
+      statement: "The final heading of `report.html` contains the words `exploration direction`.",
     },
     {
       id: "reproduction_decision",
@@ -104,20 +106,21 @@ export const STAGE_REQUIREMENTS: Readonly<Record<StageId, readonly StageRequirem
     {
       id: "reproduction_next_instruction",
       statement:
-        "When `exploreMore` is true, `exploration/instructions/round_<next>.md` exists for " +
-        "the next round.",
+        "When `exploreMore` is true, `exploration/instructions/round_<next>.html` exists for " +
+        "the next round and it is a standalone HTML page.",
     },
     {
-      id: "reproduction_media",
+      id: "reproduction_assets",
       statement:
-        "`media/` of the reproduction report holds one or more valid PNG images at or below " +
-        "3840 by 2160 pixels, and `media/media.json` gives every media file one title and " +
-        "one item with `frontpage: true`.",
+        "`assets/` of the reproduction report holds one or more figures at or below 3840 by " +
+        "2160 pixels and animations in GIF format at or below 1920 by 1080 pixels, 10 " +
+        "seconds, and 15 frames per second, and `assets/assets.json` gives every asset one " +
+        "title and one item with `frontpage: true`.",
     },
     {
-      id: "reproduction_media_reference",
+      id: "reproduction_asset_reference",
       statement:
-        "`report.typ` contains the title and the file name of every media file of the " +
+        "`report.html` contains the title and the file name of every asset of the " +
         "reproduction report.",
     },
     ...COMMON_REQUIREMENTS,
@@ -134,7 +137,8 @@ export const STAGE_REQUIREMENTS: Readonly<Record<StageId, readonly StageRequirem
     {
       id: "exploration_instruction",
       statement:
-        "`exploration/instructions/round_<current>.md` exists for the current exploration round.",
+        "`exploration/instructions/round_<current>.html` exists for the current exploration " +
+        "round and it is a standalone HTML page.",
     },
     {
       id: "exploration_manifest",
@@ -177,26 +181,29 @@ export const STAGE_REQUIREMENTS: Readonly<Record<StageId, readonly StageRequirem
   ],
   innovation_report: [
     {
-      id: "innovation_report_sources",
-      statement: "The innovation report directory holds `report.typ` and a valid `report.pdf`.",
+      id: "innovation_report_page",
+      statement:
+        "The innovation report directory holds one standalone `report.html` page that embeds " +
+        "every figure and every animation as a base64 data URI and loads no external resource.",
     },
     {
       id: "innovation_direction_section",
       statement:
-        "`report.typ` names the innovation direction and the directions of the original paper.",
+        "`report.html` names the innovation direction and the directions of the original paper.",
     },
     {
-      id: "innovation_media",
+      id: "innovation_assets",
       statement:
-        "`media/` of the innovation report holds one or more valid PNG images at or below " +
-        "3840 by 2160 pixels, and `media/media.json` gives every media file one title and " +
-        "one item with `frontpage: true`.",
+        "`assets/` of the innovation report holds one or more figures at or below 3840 by " +
+        "2160 pixels and animations in GIF format at or below 1920 by 1080 pixels, 10 " +
+        "seconds, and 15 frames per second, and `assets/assets.json` gives every asset one " +
+        "title and one item with `frontpage: true`.",
     },
     {
-      id: "innovation_media_reference",
+      id: "innovation_asset_reference",
       statement:
-        "`report.typ` contains the title and the file name of every media file of the " +
-        "innovation report.",
+        "`report.html` contains the title and the file name of every asset of the innovation " +
+        "report.",
     },
     ...COMMON_REQUIREMENTS,
   ],
