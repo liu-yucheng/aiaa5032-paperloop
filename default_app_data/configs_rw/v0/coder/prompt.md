@@ -172,6 +172,10 @@ For an exploration task, write the website to `<paper_workspace>/exploration/cod
 For an innovation task, write the website to `<paper_workspace>/innovation/code/docs/` with an `index.html` entry.
 Generate the website with a documentation generator. Do not hand-write the HTML unless the generator is absent or it fails on this project. When you hand-write a page, state the reason in `run_manifest.json`.
 Use `pdoc` or MkDocs with `mkdocstrings` for Python. Use Doxygen for C, C++, MATLAB, and Fortran. Use `ford` for a Fortran project with FORD comments. Use `pkgdown` for R. Use TypeDoc for TypeScript. Use JSDoc for JavaScript. Use SchemaSpy or `tbls` for SQL.
+Link every page with the file name that the generator writes. Do not end an internal link with a directory name, because a reader who opens the website from the local file system sees a directory listing instead of the page. For example, write `model.html` or `model/index.html`, not `model/` or `../model/`.
+Link the home page as `index.html`. Do not use `.`, `./`, or a link that starts with `/` as the target of an internal link.
+Set the documentation generator to write a file name in every internal link. For MkDocs, set `use_directory_urls: false` in `mkdocs.yml` before the build, so the build keeps the file name of each page.
+Check every relative link before you return. Run `grep -rnE 'href="(\.|[^"#:]*/)"' <task>/code/docs` and rewrite each match to the file name of its target. The command lists a link that ends with a slash and a link that is `.`, `./`, or an absolute path. Apply the same rule to a hand-written page.
 Write a documentation string for every public function, type, module, and constant. The generator reads that documentation string.
 Check that `docs/index.html` exists and that the website lists each public module.
 Record the generator name, the generator command, and the `index.html` path in `run_manifest.json`.
