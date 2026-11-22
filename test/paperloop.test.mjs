@@ -845,6 +845,56 @@ test("a report stage prompt asks for one standalone page with assets", () => {
   }
 });
 
+test("both report prompts require one bounded research tree visualization", () => {
+  const base = path.join(os.tmpdir(), "paperloop-prompt-tree");
+  const layout = buildLayout(path.join(base, "app"), path.join(base, "workspace"), 0, "session-tree");
+  for (const id of ["reproduction_report", "innovation_report"]) {
+    const stage = STAGE_BY_ID[id];
+    const text = renderStagePrompt({
+      stage,
+      config: defaultSubagentConfig("researcher"),
+      rsi: DEFAULT_RSI_CONFIG,
+      paperloop: DEFAULT_PAPERLOOP_CONFIG,
+      layout,
+      sessionId: "session-tree",
+      configVersion: 1,
+      nextConfigVersion: 0,
+      attempt: 1,
+      maxAttempts: 3,
+      timeLimitSeconds: 90,
+      paper: "paper.pdf",
+      split: "train",
+      feedback: [],
+      repository: "",
+      previousStages: [],
+      interventions: [],
+      extraNotes: [],
+      language: "English stone",
+    });
+    assert.match(text, /## Research tree/u);
+    assert.match(text, /at most 40 nodes/u);
+    assert.match(text, /at most 3 children/u);
+    assert.match(text, /depth 3/u);
+    assert.match(text, /preorder/u);
+    assert.match(text, /selected direction/u);
+    assert.match(text, /application\/json/u);
+    assert.match(text, /`details` element/u);
+    assert.match(text, /hypothesis/u);
+    assert.match(text, /successCriterion/u);
+    assert.match(text, /pruned/u);
+  }
+});
+
+test("the researcher configuration states the bounded research tree", () => {
+  const markdown = renderSubagentConfigMarkdown(defaultSubagentConfig("researcher"));
+  assert.ok(markdown.includes("## Report content"));
+  assert.ok(markdown.includes("## Research tree"));
+  assert.ok(markdown.includes("The first retained non-root node is the selected direction."));
+  assert.ok(markdown.includes("Do not write a second page for it."));
+  const coder = renderSubagentConfigMarkdown(defaultSubagentConfig("coder"));
+  assert.ok(!coder.includes("## Research tree"));
+});
+
 test("a repair pass names the missing rule and keeps the earlier work", () => {
   const base = path.join(os.tmpdir(), "paperloop-prompt-repair");
   const layout = buildLayout(path.join(base, "app"), path.join(base, "workspace"), 0, "session-repair");
