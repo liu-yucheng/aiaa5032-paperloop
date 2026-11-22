@@ -1030,6 +1030,15 @@ test("the coder configuration states the library layout and both documentation w
   assert.ok(markdown.includes("## Documentation website"));
 });
 
+test("the coder documentation rule links a page by its file name", () => {
+  const markdown = renderSubagentConfigMarkdown(defaultSubagentConfig("coder"));
+  assert.ok(markdown.includes("`model.html` or `model/index.html`"));
+  assert.ok(markdown.includes("`use_directory_urls: false` in `mkdocs.yml`"));
+  assert.ok(markdown.includes("grep -rnE 'href=\"(\\.|[^\"#:]*/)\"'"));
+  assert.ok(markdown.includes("Link the home page as `index.html`"));
+  assert.ok(!markdown.includes("href=\"model/\""));
+});
+
 test("the researcher configuration states no language scope", () => {
   const markdown = renderSubagentConfigMarkdown(defaultSubagentConfig("researcher"));
   assert.ok(!markdown.includes("## Supported languages"));
