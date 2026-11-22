@@ -1,10 +1,12 @@
 /** Aggregate of identifiers, defaults, and prompt fragments. */
 import type { InterventionKind, ScaleMode, Split, PaperLoopConfig, RsiConfig, StageDefinition, StageId, SubagentConfig, SubagentName, TaskDefinition } from "./types.js";
 export declare const PLUGIN_NAME = "dsh-aiaa5032-paperloop";
-export declare const PLUGIN_VERSION = "0.17.0";
+export declare const PLUGIN_VERSION = "0.17.1";
 export declare const CONFIG_SCHEMA_VERSION = 3;
 export declare const STATE_SCHEMA_VERSION = 3;
 export declare const DEFAULT_APP_DATA_DIRECTORY = ".dsh-aiaa5032-paperloop";
+/** The name prefix of the temporary root of one session. One session keeps one such root. */
+export declare const TEMPORARY_ROOT_PREFIX = "paperloop-";
 export declare const SETTINGS_NAMESPACE = "aiaa5032-paperloop";
 export declare const SETTINGS_ROUTE_PREFIX = "/api/dsh-aiaa5032-paperloop-settings";
 /** The command that starts any pass of the training loop. */
@@ -226,6 +228,15 @@ export declare const REPORT_PAGE_RULES: string;
 export declare const REPORT_CONTENT_RULES: string;
 /** The rules of the research tree visualization in each report page. */
 export declare const RESEARCH_TREE_RULES: string;
+/**
+ * The rule that keeps every write inside one of the four write roots.
+ *
+ * The plugin, each subagent, and each tool of a subagent write only under the current DSH
+ * workspace, the paper sub-workspace, the app data directory, and the temporary directory of
+ * the system. A tool that keeps its cache, its Python environment, or its download in the user
+ * profile breaks the rule, and the plugin cannot delete that path after the pass.
+ */
+export declare const WRITE_BOUNDARY_RULES: string;
 export declare const TEMPORARY_FILE_RULES: string;
 /** The rule that keeps a stage away from a command that the host policy blocks. */
 export declare const HOST_COMMAND_RULES: string;

@@ -361,6 +361,20 @@ export function helpFacts(snapshot: HelpSnapshot): string {
     "  The page uses Cambria for text, Cascadia Mono for code, XITS for mathematics, and " +
       "KaTeX for each formula. The page loads no external file.",
   );
+  lines.push("Write boundary");
+  lines.push(
+    "  A pass writes only under four roots: the current DSH workspace, the paper " +
+      "sub-workspace, the app data directory, and the temporary directory of the system.",
+  );
+  lines.push(
+    "  One session keeps one short temporary root in the temporary directory of the system. " +
+      "The root holds the virtual environment and each tool cache, so a Python environment " +
+      "never appears in a code directory and never appears in the user profile.",
+  );
+  lines.push(
+    "  The plugin deletes the temporary root and each leftover temporary path of the paper " +
+      "sub-workspace after the stage sequence of a pass.",
+  );
   lines.push("Host command policy");
   lines.push(
     "  Every stage prompt states the host command policy. A subagent deletes one explicit " +

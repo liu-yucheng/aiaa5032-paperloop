@@ -16,7 +16,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
-import type { PaperLoopLayout } from "./paths.js";
+import { isInside, samePath, type PaperLoopLayout } from "./paths.js";
 
 /** The maximum number of leftover paths that one scan reports. */
 export const MAX_LEFTOVER_PATHS = 20;
@@ -48,6 +48,7 @@ export const NON_DOT_DIRECTORY_NAMES: readonly string[] = [
   "__pycache__",
   "node_modules",
   "target",
+  "venv",
 ];
 
 /** File names that hold a scratch artifact, whatever their directory. */
@@ -96,29 +97,37 @@ export function isTemporaryFileName(name: string): boolean {
 }
 
 /**
+ * Return the paths that the scan never reports and never enters.
+ *
+ * The app data directory and the session temporary root hold the records of the plugin, so the
+ * scan must not report them and the cleanup must not delete them. The paper sub-workspace can be
+ * an ancestor of the app data directory when the caller names one directory for both, and the
+ * scan of that directory would otherwise report the app data as a temporary dot directory.
+ */
+export function protectedHygienePaths(layout: PaperLoopLayout): string[] {
+  return [layout.appData, layout.temporaryRoot];
+}
+
+/**
  * Return the directories that the scan covers.
  *
- * The scan covers the original code tree, the three code task trees, and the two report trees. It
- * does not cover the original paper directory, because that directory holds the input PDF only.
+ * The scan covers the whole paper sub-workspace of the session. A temporary path outside the six
+ * task trees is also a temporary path of the workspace, so one root covers every write of a
+ * subagent. The scan skips the ignored directory names.
  */
 export function hygieneRoots(layout: PaperLoopLayout): string[] {
-  return [
-    layout.originalCode,
-    layout.reproductionCode,
-    layout.explorationCode,
-    layout.innovationCode,
-    layout.reproductionReport,
-    layout.innovationReport,
-  ];
+  return [layout.workspace];
 }
 
 /** List the leftover temporary paths under the named roots. */
 export async function temporaryLeftovers(
   roots: readonly string[],
+  limit: number = MAX_LEFTOVER_PATHS,
+  protectedPaths: readonly string[] = [],
 ): Promise<TemporaryLeftover[]> {
   const leftovers: TemporaryLeftover[] = [];
   for (const root of roots) {
-    await walk(root, root, leftovers);
+    await walk(root, root, leftovers, { limit, protectedPaths });
   }
   leftovers.sort((left, right) =>
     left.relativePath < right.relativePath ? -1 : left.relativePath > right.relativePath ? 1 : 0,
@@ -129,8 +138,43 @@ export async function temporaryLeftovers(
 /** Return the leftover temporary paths of one session workspace. */
 export async function workspaceLeftovers(
   layout: PaperLoopLayout,
+  limit: number = MAX_LEFTOVER_PATHS,
 ): Promise<TemporaryLeftover[]> {
-  return temporaryLeftovers(hygieneRoots(layout));
+  return temporaryLeftovers(hygieneRoots(layout), limit, protectedHygienePaths(layout));
+}
+
+/**
+ * Delete each leftover temporary path of one session workspace.
+ *
+ * The plugin calls this function after the stage sequence of a pass, so a temporary path never
+ * stays on disk after the pass. The function never deletes a path outside the paper sub-workspace
+ * and never reports a protected directory. The result lists the removed workspace-relative paths.
+ *
+ * The function deletes nothing when the paper sub-workspace is the parent directory of the app data
+ * directory. A backward pass uses that fallback when a pending record holds no workspace, and the
+ * fallback directory belongs to the host and not to the plugin.
+ */
+export async function deleteLeftovers(layout: PaperLoopLayout): Promise<string[]> {
+  const workspace = path.resolve(layout.workspace);
+  if (samePath(workspace, path.dirname(path.resolve(layout.appData)))) {
+    return [];
+  }
+  const removed: string[] = [];
+  const leftovers = await workspaceLeftovers(layout, Number.MAX_SAFE_INTEGER);
+  for (const leftover of leftovers) {
+    const absolute = path.resolve(workspace, leftover.relativePath);
+    const relative = path.relative(workspace, absolute);
+    if (relative === "" || relative.startsWith("..") || path.isAbsolute(relative)) {
+      continue;
+    }
+    try {
+      await fs.rm(absolute, { recursive: true, force: true });
+      removed.push(leftover.relativePath);
+    } catch {
+      continue;
+    }
+  }
+  return removed;
 }
 
 /**
@@ -161,8 +205,9 @@ async function walk(
   root: string,
   current: string,
   leftovers: TemporaryLeftover[],
+  options: { limit: number; protectedPaths: readonly string[] },
 ): Promise<void> {
-  if (leftovers.length >= MAX_LEFTOVER_PATHS) {
+  if (leftovers.length >= options.limit) {
     return;
   }
   let dirents;
@@ -172,13 +217,16 @@ async function walk(
     return;
   }
   for (const dirent of dirents) {
-    if (leftovers.length >= MAX_LEFTOVER_PATHS) {
+    if (leftovers.length >= options.limit) {
       return;
     }
     const absolute = path.join(current, dirent.name);
     const relativePath = path.relative(root, absolute).replaceAll("\\", "/");
     if (dirent.isDirectory()) {
       if (isIgnoredDirectoryName(dirent.name)) {
+        continue;
+      }
+      if (isProtectedPath(absolute, options.protectedPaths)) {
         continue;
       }
       if (isTemporaryDirectoryName(dirent.name)) {
@@ -189,7 +237,7 @@ async function walk(
         });
         continue;
       }
-      await walk(root, absolute, leftovers);
+      await walk(root, absolute, leftovers, options);
       continue;
     }
     if (dirent.isFile() && isTemporaryFileName(dirent.name)) {
@@ -200,4 +248,11 @@ async function walk(
       });
     }
   }
+}
+
+/** Tell whether a path is a protected path or a child of one. */
+function isProtectedPath(candidate: string, protectedPaths: readonly string[]): boolean {
+  return protectedPaths.some(
+    (protectedPath) => samePath(protectedPath, candidate) || isInside(protectedPath, candidate),
+  );
 }

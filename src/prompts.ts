@@ -21,6 +21,7 @@ import {
   EXPLORATION_RULES,
   FEEDBACK_RULES,
   HOST_COMMAND_RULES,
+  WRITE_BOUNDARY_RULES,
   INTEGRITY_RULES,
   APP_DATA_LANGUAGE_SPEC,
   NATURAL_LANGUAGE_RULES,
@@ -40,6 +41,7 @@ import {
 } from "./constants.js";
 import type { PaperLoopLayout } from "./paths.js";
 import { toPromptPath } from "./paths.js";
+import { renderSessionEnvironmentCommands } from "./environment.js";
 import { stageRequirements, requirementLabel, VALIDATION_POLICY } from "./requirements.js";
 import { formatTimeLimit, hardTimeLimit } from "./timeLimits.js";
 import { DEFAULT_EVALUATOR_WEIGHTS, formatWeights } from "./weights.js";
@@ -253,6 +255,17 @@ export function renderStagePrompt(input: StagePromptInput): string {
   }
   parts.push(section("Report page format", [REPORT_PAGE_RULES]));
   parts.push(section("Host command policy", [HOST_COMMAND_RULES]));
+  parts.push(
+    section("Write boundary", [
+      WRITE_BOUNDARY_RULES,
+      "",
+      "Run these commands before the first command that installs a package. Each stage runs " +
+        "in its own process, so export them again in each stage. The plugin deletes the " +
+        "session temporary root after the stage sequence of the pass:",
+      "",
+      renderSessionEnvironmentCommands(input.layout),
+    ]),
+  );
   parts.push(section("Temporary files", [TEMPORARY_FILE_RULES]));
   parts.push(section("Integrity rules", [INTEGRITY_RULES]));
   parts.push(section("Return value", [OUTPUT_CONTRACT]));
@@ -386,6 +399,10 @@ export function renderSubagentConfigMarkdown(config: SubagentConfig): string {
     "## Host command policy",
     "",
     HOST_COMMAND_RULES,
+    "",
+    "## Write boundary",
+    "",
+    WRITE_BOUNDARY_RULES,
     "",
     "## Temporary files",
     "",
@@ -960,6 +977,9 @@ function pathLines(input: StagePromptInput): string[] {
     `- Pending evaluation directory: \`${toPromptPath(layout.evaluationDirectory)}\``,
     `- Pending evolution directory: \`${toPromptPath(layout.evolutionDirectory)}\``,
     `- Original paper: \`${toPromptPath(layout.originalPaper)}\``,
+    `- Session temporary root: \`${toPromptPath(layout.temporaryRoot)}\``,
+    `- Session virtual environment: \`${toPromptPath(layout.virtualEnvironment)}\``,
+    `- Session cache root: \`${toPromptPath(layout.cacheDirectory)}\``,
   ];
   const stagePaths: Partial<Record<StageDefinition["id"], readonly [string, string][]>> = {
     runtime_setup: [

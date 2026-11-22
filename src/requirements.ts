@@ -30,6 +30,15 @@ const COMMON_REQUIREMENTS: readonly StageRequirement[] = [
       "Delete one explicit path per command with `rm PATH` or `rm -r PATH` inside the " +
       "paper workspace, because the host command policy blocks a broader deletion.",
   },
+  {
+    id: "write_boundary",
+    statement:
+      "No text file of the paper workspace sets `UV_PROJECT_ENVIRONMENT`, `UV_CACHE_DIR`, " +
+      "`PIP_CACHE_DIR`, or `VIRTUAL_ENV` to a path outside the four write roots: the DSH " +
+      "workspace, the paper sub-workspace, the app data directory, and the temporary " +
+      "directory of the system. A virtual environment and a tool cache live in the session " +
+      "temporary root, because the plugin deletes that root after the stage sequence.",
+  },
 ];
 
 /** The requirements of one stage, in the order that the runner checks them. */

@@ -108,6 +108,7 @@ import {
 } from "./runner.js";
 import type { ResumePoint } from "./runner.js";
 import { inspectArtifacts, runAudit } from "./audit.js";
+import { cleanupSessionTemporaryPaths, prepareSessionEnvironment } from "./environment.js";
 import { STAGE_TIME_LIMIT_SETTINGS } from "./timeLimits.js";
 import { resolveRollbackStreak } from "./rollbackPolicy.js";
 import {
@@ -557,6 +558,7 @@ export class PaperLoopService {
     );
     await saveRunState(layout, state);
 
+    await prepareSessionEnvironment(layout);
     const startIndex = FORWARD_STAGE_IDS.indexOf(target);
     const stages = FORWARD_STAGE_IDS.slice(startIndex).map((id) => STAGE_BY_ID[id]);
     try {
@@ -588,6 +590,7 @@ export class PaperLoopService {
       if (split === "train" && state.status === "ok") {
         await this.publishEvolution(layout, state, state.topic, loss);
       }
+      await this.releaseSession(layout, state);
       return {
         asked: false,
         appData: toPromptPath(appData),
@@ -612,6 +615,7 @@ export class PaperLoopService {
           "intervention.",
       };
     } catch (error) {
+      await this.releaseSession(layout, state);
       state.status = "failed";
       state.notes.push(errorMessage(error));
       await saveRunState(layout, state);
@@ -1052,6 +1056,7 @@ ${renderHelpState(snapshot)}
       split,
     );
     await this.ensureDirectories(layout);
+    await prepareSessionEnvironment(layout);
 
     const target = path.join(layout.originalPaper, paperFileName);
     if (!samePath(source, target)) {
@@ -1103,6 +1108,7 @@ ${renderHelpState(snapshot)}
       if (split === "train" && state.status === "ok") {
         await this.publishEvolution(layout, state, topic, loss);
       }
+      await this.releaseSession(layout, state);
       return {
         paper: toPromptPath(target),
         sessionId,
@@ -1117,6 +1123,7 @@ ${renderHelpState(snapshot)}
         error: "",
       };
     } catch (error) {
+      await this.releaseSession(layout, state);
       state.status = "failed";
       state.notes.push(errorMessage(error));
       await saveRunState(layout, state);
@@ -1133,6 +1140,51 @@ ${renderHelpState(snapshot)}
         summary: `The ${split} pass stopped with an error.`,
         error: errorMessage(error),
       };
+    }
+  }
+
+  /**
+   * Delete the session temporary root and each leftover temporary path of the paper sub-workspace.
+   *
+   * The pass keeps its stage results when the deletion fails, so the function records the failure
+   * in the session notes instead of raising an error. The plugin never deletes a path outside the
+   * temporary root of the session and the paper sub-workspace.
+   */
+  private async releaseSession(layout: PaperLoopLayout, state: RunState): Promise<void> {
+    try {
+      const result = await cleanupSessionTemporaryPaths(layout);
+      const notes: string[] = [];
+      if (result.removedWorkspacePaths.length > 0) {
+        const count = result.removedWorkspacePaths.length;
+        notes.push(
+          `The plugin deleted ${count} leftover temporary path${count === 1 ? "" : "s"} ` +
+            "of the paper sub-workspace.",
+        );
+      }
+      if (result.removedEnvironmentRoot) {
+        notes.push("The plugin deleted the session temporary root.");
+      }
+      if (notes.length === 0) {
+        return;
+      }
+      state.notes.push(...notes);
+      await saveRunState(layout, state);
+    } catch (error) {
+      state.notes.push(`The plugin could not delete a temporary path: ${errorMessage(error)}`);
+    }
+  }
+
+  /**
+   * Delete the temporary paths of one session when the state is out of scope.
+   *
+   * A failure of the deletion never hides the original error, so the function discards its own
+   * error.
+   */
+  private async discardSessionTemporaryPaths(layout: PaperLoopLayout): Promise<void> {
+    try {
+      await cleanupSessionTemporaryPaths(layout);
+    } catch {
+      return;
     }
   }
 
@@ -1340,6 +1392,7 @@ ${renderHelpState(snapshot)}
       state.status = "running";
       state.stages["self_eval"] = emptyStageRecord("self_eval");
       await saveRunState(layout, state);
+      await prepareSessionEnvironment(layout);
       const runner = new PaperLoopRunner({
         ctx: this.ctx,
         agent,
@@ -1353,6 +1406,7 @@ ${renderHelpState(snapshot)}
         feedback,
       });
       const result = await runner.run([STAGE_BY_ID["self_eval"]]);
+      await this.releaseSession(layout, state);
       const evaluationPath = toPromptPath(layout.evaluationDirectory);
       if (result.status !== "ok") {
         state.status = result.status === "blocked" ? "blocked" : "failed";
@@ -1388,6 +1442,7 @@ ${renderHelpState(snapshot)}
         error: "",
       };
     } catch (error) {
+      await this.discardSessionTemporaryPaths(buildLayout(appData, base, 0, sessionId));
       return {
         sessionId,
         status: "failed",
@@ -1440,6 +1495,7 @@ ${renderHelpState(snapshot)}
       state.status = "running";
       state.stages["self_evolve"] = emptyStageRecord("self_evolve");
       await saveRunState(layout, state);
+      await prepareSessionEnvironment(layout);
       const runner = new PaperLoopRunner({
         ctx: this.ctx,
         agent,
@@ -1453,6 +1509,7 @@ ${renderHelpState(snapshot)}
         deadlineSeconds: BACKWARD_PASS_SECONDS,
       });
       const result = await runner.run([STAGE_BY_ID["self_evolve"]]);
+      await this.releaseSession(layout, state);
       if (result.status !== "ok") {
         return {
           sessionId: item.sessionId,
@@ -1494,6 +1551,7 @@ ${renderHelpState(snapshot)}
         error: "",
       };
     } catch (error) {
+      await this.discardSessionTemporaryPaths(layout);
       return {
         sessionId: item.sessionId,
         topic: item.topic,
