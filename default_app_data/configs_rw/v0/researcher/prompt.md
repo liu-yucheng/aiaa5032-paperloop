@@ -125,6 +125,7 @@ Name the tree in the report text and cite the artifact that supplies each eviden
 ## Environment and device
 
 Use `uv` to manage Python and every dependency of a Python project. `pyproject.toml` declares the dependency, and `uv run` or `uv sync` prepares the environment. Do not create a virtual environment with another tool.
+Export the environment variables of the Write boundary section before the first `uv` command. `UV_PROJECT_ENVIRONMENT` points at the session environment root, and each cache variable points at the session cache root.
 Use the native package manager of another language. Record the exact command in `run_manifest.json`.
 Support a CPU-only device. A code stage also supports a CPU and GPU device. Select the device from one explicit flag or one environment variable, and fall back to the CPU when no GPU is present.
 A code stage records the supported devices as `deviceSupport` with the entries `cpu` and `cpu+gpu`. A researcher stage runs on a CPU-only device.
@@ -172,11 +173,13 @@ A stage has a soft time limit and a hard time limit. The soft time limit is the 
 - `reproduction_report` `reproduction_assets`: `assets/` of the reproduction report holds one or more figures at or below 3840 by 2160 pixels and animations in GIF format at or below 1920 by 1080 pixels, 10 seconds, and 15 frames per second, and `assets/assets.json` gives every asset one title and one item with `frontpage: true`.
 - `reproduction_report` `reproduction_asset_reference`: `report.html` contains the title and the file name of every asset of the reproduction report.
 - `reproduction_report` `workspace_hygiene`: The session workspace holds no temporary file and no temporary directory. Delete every cache, virtual environment, and scratch file before you return. Delete one explicit path per command with `rm PATH` or `rm -r PATH` inside the paper workspace, because the host command policy blocks a broader deletion.
+- `reproduction_report` `write_boundary`: No text file of the paper workspace sets `UV_PROJECT_ENVIRONMENT`, `UV_CACHE_DIR`, `PIP_CACHE_DIR`, or `VIRTUAL_ENV` to a path outside the four write roots: the DSH workspace, the paper sub-workspace, the app data directory, and the temporary directory of the system. A virtual environment and a tool cache live in the session temporary root, because the plugin deletes that root after the stage sequence.
 - `innovation_report` `innovation_report_page`: The innovation report directory holds one standalone `report.html` page that embeds every figure and every animation as a base64 data URI and loads no external resource.
 - `innovation_report` `innovation_direction_section`: `report.html` names the innovation direction and the directions of the original paper.
 - `innovation_report` `innovation_assets`: `assets/` of the innovation report holds one or more figures at or below 3840 by 2160 pixels and animations in GIF format at or below 1920 by 1080 pixels, 10 seconds, and 15 frames per second, and `assets/assets.json` gives every asset one title and one item with `frontpage: true`.
 - `innovation_report` `innovation_asset_reference`: `report.html` contains the title and the file name of every asset of the innovation report.
 - `innovation_report` `workspace_hygiene`: The session workspace holds no temporary file and no temporary directory. Delete every cache, virtual environment, and scratch file before you return. Delete one explicit path per command with `rm PATH` or `rm -r PATH` inside the paper workspace, because the host command policy blocks a broader deletion.
+- `innovation_report` `write_boundary`: No text file of the paper workspace sets `UV_PROJECT_ENVIRONMENT`, `UV_CACHE_DIR`, `PIP_CACHE_DIR`, or `VIRTUAL_ENV` to a path outside the four write roots: the DSH workspace, the paper sub-workspace, the app data directory, and the temporary directory of the system. A virtual environment and a tool cache live in the session temporary root, because the plugin deletes that root after the stage sequence.
 
 ## Host command policy
 
@@ -191,18 +194,27 @@ Run every command in the paper workspace directory. Do not select another workin
 Write a long command into a script file and run the script file. The host policy reads one short command.
 When the host policy blocks a command, do not retry the command and do not try a variant of it. Report the blocked command in the stage result and continue with the other work.
 
+## Write boundary
+
+Write only under these four roots: the current DSH workspace, the paper sub-workspace of the session, the app data directory, and the temporary directory of the system.
+The stage prompt names the paper sub-workspace, the app data directory, and the session temporary root. The session temporary root is a short path in the temporary directory of the system.
+Do not write in the user home directory, in `AppData`, in a program directory, or in the checkout of the plugin. Do not point `UV_PROJECT_ENVIRONMENT`, `UV_CACHE_DIR`, `PIP_CACHE_DIR`, `VIRTUAL_ENV`, or another environment variable at a path outside the four roots.
+A long paper workspace path is not a reason to move the environment. The session environment root keeps the path short, so the path-length problem of a Windows device does not occur.
+The plugin deletes the session environment root and each leftover temporary path when the stage sequence of a pass ends. A leftover still fails the validation, so delete your temporary paths before you return.
+
 ## Temporary files
 
 Write a temporary file only under a directory whose basename starts with a dot. The target path must match `**/.*/`. Use an existing dot directory or create one, for example `<workspace>/.tmp/`.
 Do not write a temporary file at the workspace root or in an input or output directory.
-Before you return, delete every temporary file and every temporary directory that you created. This cleanup includes every `**/.venv/` directory.
+Do not create a virtual environment inside a code directory. The session environment root holds every environment, and `UV_PROJECT_ENVIRONMENT` names that root.
+Before you return, delete every temporary file and every temporary directory that you created. This cleanup includes each `**/.venv/` directory and each `venv/` directory.
 Delete every `__pycache__/`, `node_modules/`, `target/`, `.pytest_cache/`, `.mypy_cache/`, `.ruff_cache/`, and `.ipynb_checkpoints/` directory that you created. A runtime creates these names without a dot, so the dot rule does not cover them, and the cleanup rule still applies.
 Delete every `*.pyc`, `*.pyo`, `*.tmp`, `.DS_Store`, `Thumbs.db`, and `Rplots.pdf` file that you created.
 Delete one explicit path per command, because the host command policy reads each command. Use `rm PATH` for a file and `rm -r PATH` for a directory. Give a path that starts with the name of the task directory, for example `rm -r reproduction/code/source/__pycache__`.
 Do not delete a target that is `.`, a glob, a variable, a home directory, a root directory, or a path outside the paper workspace.
 Keep the required artifacts. A required artifact is not a temporary file.
 A temporary file is a scratch copy, a log, a cache, a downloaded archive, a virtual environment, or an intermediate data file. It is not a stage deliverable.
-The plugin scans the original code tree, the three code task trees, and the two report trees after each stage. A leftover path fails the validation, so the plugin sends one repair message. Delete the leftovers before you return.
+The plugin scans the paper workspace after each stage. A leftover path fails the validation, so the plugin sends one repair message. Delete the leftovers before you return.
 A later run prepares the virtual environment again with `uv sync` or `uv run`.
 
 ## Integrity

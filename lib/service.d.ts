@@ -103,6 +103,21 @@ export declare class PaperLoopService {
      */
     private runSplitOne;
     /**
+     * Delete the session temporary root and each leftover temporary path of the paper sub-workspace.
+     *
+     * The pass keeps its stage results when the deletion fails, so the function records the failure
+     * in the session notes instead of raising an error. The plugin never deletes a path outside the
+     * temporary root of the session and the paper sub-workspace.
+     */
+    private releaseSession;
+    /**
+     * Delete the temporary paths of one session when the state is out of scope.
+     *
+     * A failure of the deletion never hides the original error, so the function discards its own
+     * error.
+     */
+    private discardSessionTemporaryPaths;
+    /**
      * Record the plan that a backward pass applied and the metric that it targets.
      *
      * The record holds the value of each target metric before the change. The next pass of

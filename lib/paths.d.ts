@@ -28,6 +28,12 @@ export interface PaperLoopLayout {
     readonly history: string;
     readonly state: string;
     readonly currentRunFile: string;
+    /** The temporary root of one session. It lives in the temporary directory of the system. */
+    readonly temporaryRoot: string;
+    /** The virtual environment of one session. */
+    readonly virtualEnvironment: string;
+    /** The tool cache of one session. */
+    readonly cacheDirectory: string;
     readonly originalPaper: string;
     readonly originalCode: string;
     readonly originalSource: string;
@@ -97,6 +103,14 @@ export declare function samePath(left: string, right: string): boolean;
 export declare function resolveAppData(appDataInput: string, baseDirectory: string): string;
 /** Return the default app-data path in the user home directory. */
 export declare function defaultAppData(): string;
+/**
+ * Convert one identifier to a single path segment.
+ *
+ * A session identifier holds a timestamp and a paper stem, so it may hold a character that a
+ * filesystem rejects. The function keeps a letter, a digit, a dot, a hyphen, and an underscore,
+ * and it replaces every other character with an underscore.
+ */
+export declare function safePathSegment(identifier: string): string;
 /**
  * Build the full path layout for one paper sub-workspace and one session.
  *

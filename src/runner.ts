@@ -55,6 +55,7 @@ import {
 import type { Agent, PluginContext } from "./dsh.js";
 import { DEFAULT_EVALUATOR_WEIGHTS, weightStepProblems } from "./weights.js";
 import { validateSelfEvaluation } from "./evaluation.js";
+import { externalEnvironmentProblems } from "./environment.js";
 import { workspaceHygieneProblems } from "./hygiene.js";
 import type { PaperLoopLayout } from "./paths.js";
 import { toPromptPath } from "./paths.js";
@@ -1090,6 +1091,7 @@ export class PaperLoopRunner {
         break;
     }
     missing.push(...(await workspaceHygieneProblems(layout)));
+    missing.push(...(await externalEnvironmentProblems(layout)));
     return {
       passed: missing.length === 0,
       summary:

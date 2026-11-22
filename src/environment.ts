@@ -1,0 +1,378 @@
+// Copyright (C) 2026 The PaperLoop Team. Released under the GNU AGPL 3.0 License.
+// GNU AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt.
+
+/**
+ * Session environment of a PaperLoop pass.
+ *
+ * A stage subagent runs a Python environment, a package manager, and several tool caches. Each of
+ * them writes in the user profile by default: `uv` keeps a virtual environment beside the project
+ * and a cache in `AppData`, and PyTorch, Matplotlib, Hugging Face, and NumPy keep a cache in the
+ * user home directory. Those paths are outside the four write roots of the plugin.
+ *
+ * This module names one short temporary root for each session and points every such variable at
+ * that root. The module also prepares the root before a stage runs and deletes it after the
+ * stage sequence, so the plugin writes nothing outside the four roots and leaves nothing behind.
+ *
+ * The module has three tasks:
+ *
+ * - `prepareSessionEnvironment` creates the temporary root of one session.
+ * - `removeSessionEnvironment` deletes that root, and `cleanupSessionTemporaryPaths` also deletes
+ *   each leftover path of the paper sub-workspace.
+ * - `externalEnvironmentProblems` reads the workspace text files and reports an assignment that
+ *   points outside the four roots.
+ */
+
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+
+import { TEMPORARY_ROOT_PREFIX } from "./constants.js";
+import {
+  deleteLeftovers,
+  isIgnoredDirectoryName,
+  isTemporaryDirectoryName,
+  protectedHygienePaths,
+} from "./hygiene.js";
+import { isInside, samePath, toPromptPath, type PaperLoopLayout } from "./paths.js";
+
+/** The largest file that the boundary scan reads, in bytes. */
+export const MAX_SCANNED_FILE_SIZE = 262_144;
+
+/** The largest number of files that the boundary scan reads. */
+export const MAX_SCANNED_FILES = 500;
+
+/** The file name suffixes that the boundary scan reads. */
+export const SCANNED_FILE_SUFFIXES: readonly string[] = [
+  ".bat",
+  ".cfg",
+  ".cmd",
+  ".ini",
+  ".js",
+  ".json",
+  ".md",
+  ".mjs",
+  ".ps1",
+  ".py",
+  ".r",
+  ".sh",
+  ".toml",
+  ".ts",
+  ".txt",
+  ".yaml",
+  ".yml",
+];
+
+/** The names of the environment variables that name a write path of a tool. */
+export const BOUNDARY_VARIABLE_NAMES: readonly string[] = [
+  "HF_HOME",
+  "MPLCONFIGDIR",
+  "NUMBA_CACHE_DIR",
+  "PIP_CACHE_DIR",
+  "PYTHONPYCACHEPREFIX",
+  "TORCH_HOME",
+  "UV_CACHE_DIR",
+  "UV_PROJECT_ENVIRONMENT",
+  "UV_PYTHON_INSTALL_DIR",
+  "VIRTUAL_ENV",
+  "XDG_CACHE_HOME",
+];
+
+/** One environment variable that the plugin sets for a session. */
+export interface SessionEnvironmentVariable {
+  /** The name of the environment variable. */
+  readonly name: string;
+  /** The absolute value, with forward slashes. */
+  readonly value: string;
+  /** One sentence that states what the variable controls. */
+  readonly purpose: string;
+}
+
+/** The result of one cleanup of the temporary paths of a session. */
+export interface SessionCleanupResult {
+  /** True when the plugin deleted the temporary root of the session. */
+  readonly removedEnvironmentRoot: boolean;
+  /** The removed workspace-relative paths, with forward slashes. */
+  readonly removedWorkspacePaths: readonly string[];
+}
+
+/**
+ * Return the environment variables of one session.
+ *
+ * Every value is inside the temporary root of the session. The plugin uses one short root, so a
+ * deep paper path cannot exceed the path-length limit of a Windows device.
+ */
+export function sessionEnvironmentVariables(
+  layout: PaperLoopLayout,
+): SessionEnvironmentVariable[] {
+  const cache = toPromptPath(layout.cacheDirectory);
+  return [
+    {
+      name: "UV_PROJECT_ENVIRONMENT",
+      value: toPromptPath(layout.virtualEnvironment),
+      purpose: "The virtual environment of every Python task.",
+    },
+    { name: "UV_CACHE_DIR", value: `${cache}/uv`, purpose: "The uv download cache." },
+    {
+      name: "UV_PYTHON_INSTALL_DIR",
+      value: `${cache}/python`,
+      purpose: "The Python interpreters that uv installs.",
+    },
+    { name: "PIP_CACHE_DIR", value: `${cache}/pip`, purpose: "The pip download cache." },
+    {
+      name: "PYTHONPYCACHEPREFIX",
+      value: `${cache}/pycache`,
+      purpose: "The bytecode cache of the Python interpreter.",
+    },
+    { name: "HF_HOME", value: `${cache}/huggingface`, purpose: "The Hugging Face cache." },
+    { name: "TORCH_HOME", value: `${cache}/torch`, purpose: "The PyTorch model cache." },
+    { name: "MPLCONFIGDIR", value: `${cache}/matplotlib`, purpose: "The Matplotlib cache." },
+    { name: "NUMBA_CACHE_DIR", value: `${cache}/numba`, purpose: "The Numba cache." },
+    {
+      name: "XDG_CACHE_HOME",
+      value: `${cache}/xdg`,
+      purpose: "The cache of a tool that follows the XDG rule.",
+    },
+    { name: "npm_config_cache", value: `${cache}/npm`, purpose: "The npm download cache." },
+  ];
+}
+
+/**
+ * Render the environment variables as shell commands.
+ *
+ * The result holds one `export` line for the Bash shell and one `$env:` line for PowerShell. A
+ * subagent runs the commands before the first command that installs a package.
+ */
+export function renderSessionEnvironmentCommands(layout: PaperLoopLayout): string {
+  const variables = sessionEnvironmentVariables(layout);
+  const bash = variables.map((variable) => `export ${variable.name}="${variable.value}"`);
+  const powershell = variables.map(
+    (variable) => `$env:${variable.name} = "${variable.value}"`,
+  );
+  return [...bash, "# PowerShell:", ...powershell].join("\n");
+}
+
+/**
+ * Create the temporary root of one session.
+ *
+ * The function creates the root, the virtual environment directory, and the cache directory. A
+ * second call is safe.
+ */
+export async function prepareSessionEnvironment(layout: PaperLoopLayout): Promise<void> {
+  await fs.mkdir(layout.temporaryRoot, { recursive: true });
+  await fs.mkdir(layout.cacheDirectory, { recursive: true });
+  await fs.mkdir(path.dirname(layout.virtualEnvironment), { recursive: true });
+}
+
+/**
+ * Delete the temporary root of one session.
+ *
+ * The function deletes only a path that is a direct child of the temporary directory of the
+ * system and whose name starts with the temporary prefix, so a wrong layout cannot delete a user
+ * directory. The result reports whether the root existed.
+ */
+export async function removeSessionEnvironment(layout: PaperLoopLayout): Promise<boolean> {
+  const temporaryDirectory = path.resolve(os.tmpdir());
+  const target = path.resolve(layout.temporaryRoot);
+  const parent = path.dirname(target);
+  const name = path.basename(target);
+  if (parent !== temporaryDirectory || !name.startsWith(TEMPORARY_ROOT_PREFIX)) {
+    return false;
+  }
+  let exists = true;
+  try {
+    await fs.access(target);
+  } catch {
+    exists = false;
+  }
+  if (!exists) {
+    return false;
+  }
+  await fs.rm(target, { recursive: true, force: true });
+  return true;
+}
+
+/**
+ * Delete the temporary root of one session and each leftover path of the paper sub-workspace.
+ *
+ * The plugin calls this function after the stage sequence of a pass, so the pass leaves no
+ * temporary path on disk. The function is safe when the directories are absent.
+ */
+export async function cleanupSessionTemporaryPaths(
+  layout: PaperLoopLayout,
+): Promise<SessionCleanupResult> {
+  const removedWorkspacePaths = await deleteLeftovers(layout);
+  const removedEnvironmentRoot = await removeSessionEnvironment(layout);
+  return { removedEnvironmentRoot, removedWorkspacePaths };
+}
+
+/**
+ * Return the paths outside the four write roots that a workspace file names.
+ *
+ * The scan reads the text files of the paper sub-workspace and reports each assignment of a
+ * boundary variable whose value is not inside the paper sub-workspace, the app data directory, or
+ * the temporary directory of the system. An indirect value, for example `%LOCALAPPDATA%/uv`, is
+ * also a problem, because the plugin cannot verify an indirect value and the value usually points
+ * in the user profile.
+ *
+ * The result is empty when the workspace names no such path. Each entry is one sentence.
+ */
+export async function externalEnvironmentProblems(
+  layout: PaperLoopLayout,
+): Promise<string[]> {
+  const problems: string[] = [];
+  const counter = { files: 0 };
+  await scanDirectory(layout.workspace, layout, problems, counter);
+  return problems;
+}
+
+/**
+ * Tell whether a path value stays inside the four write roots of one session.
+ *
+ * A relative value is inside the paper sub-workspace, because a subagent runs there. An indirect
+ * value, for example `%LOCALAPPDATA%/uv`, is never inside a write root, because the plugin cannot
+ * verify the expanded path and the expansion usually points at the user profile.
+ */
+export function isInsideWriteRoots(layout: PaperLoopLayout, value: string): boolean {
+  if (value.includes("..")) {
+    return false;
+  }
+  if (value.startsWith("%") || value.startsWith("$") || value.startsWith("~")) {
+    return false;
+  }
+  if (/^[A-Za-z_][A-Za-z0-9_]*%|\$\{/u.test(value)) {
+    return false;
+  }
+  const normalized = value.replaceAll("\\", "/");
+  if (!path.isAbsolute(normalized)) {
+    return true;
+  }
+  return (
+    isInside(layout.workspace, normalized) ||
+    isInside(layout.appData, normalized) ||
+    isInside(layout.temporaryRoot, normalized)
+  );
+}
+
+/** Read one directory and append each problem of a boundary assignment. */
+async function scanDirectory(
+  directory: string,
+  layout: PaperLoopLayout,
+  problems: string[],
+  counter: { files: number },
+): Promise<void> {
+  if (counter.files >= MAX_SCANNED_FILES) {
+    return;
+  }
+  let dirents;
+  try {
+    dirents = await fs.readdir(directory, { withFileTypes: true });
+  } catch {
+    return;
+  }
+  for (const dirent of dirents) {
+    if (counter.files >= MAX_SCANNED_FILES) {
+      return;
+    }
+    const absolute = path.join(directory, dirent.name);
+    if (dirent.isDirectory()) {
+      if (isIgnoredDirectoryName(dirent.name) || isTemporaryDirectoryName(dirent.name)) {
+        continue;
+      }
+      if (isProtectedDirectory(absolute, layout)) {
+        continue;
+      }
+      await scanDirectory(absolute, layout, problems, counter);
+      continue;
+    }
+    if (!dirent.isFile() || !isScannedFileName(dirent.name)) {
+      continue;
+    }
+    counter.files += 1;
+    const text = await readSmallFile(absolute);
+    if (text === undefined) {
+      continue;
+    }
+    for (const problem of fileBoundaryProblems(absolute, text, layout)) {
+      problems.push(problem);
+    }
+  }
+}
+
+/** Tell whether the boundary scan reads a file with the given name. */
+function isScannedFileName(name: string): boolean {
+  const lower = name.toLowerCase();
+  return SCANNED_FILE_SUFFIXES.some((suffix) => lower.endsWith(suffix));
+}
+
+/** Read a file that is no larger than the scan limit. Return `undefined` for a larger file. */
+async function readSmallFile(file: string): Promise<string | undefined> {
+  try {
+    const stat = await fs.stat(file);
+    if (stat.size > MAX_SCANNED_FILE_SIZE) {
+      return undefined;
+    }
+    return await fs.readFile(file, "utf8");
+  } catch {
+    return undefined;
+  }
+}
+
+/** Return each problem of one file text. */
+function fileBoundaryProblems(
+  file: string,
+  text: string,
+  layout: PaperLoopLayout,
+): string[] {
+  const problems: string[] = [];
+  const lines = text.split("\n");
+  for (const [index, line] of lines.entries()) {
+    const assignment = readBoundaryAssignment(line);
+    if (assignment === undefined) {
+      continue;
+    }
+    if (isInsideWriteRoots(layout, assignment)) {
+      continue;
+    }
+    const shown = assignment.replaceAll("\\", "/");
+    problems.push(
+      "a write boundary that keeps each environment variable inside the write roots " +
+        `(\`${relativeName(file, layout.workspace)}\` line ${index + 1} sets a variable to ` +
+        `\`${shown}\`)`,
+    );
+    if (problems.length >= 5) {
+      return problems;
+    }
+  }
+  return problems;
+}
+
+/** Return the value of a boundary variable on one line, or `undefined`. */
+function readBoundaryAssignment(line: string): string | undefined {
+  for (const name of BOUNDARY_VARIABLE_NAMES) {
+    const pattern =
+      `(?:^|[^A-Za-z0-9_])${name}\\s*[=:]\\s*("([^"]*)"|'([^']*)'|(\\S+))`;
+    const match = new RegExp(pattern, "u").exec(line);
+    if (match === null) {
+      continue;
+    }
+    const value = match[2] ?? match[3] ?? match[4] ?? "";
+    const trimmed = value.trim();
+    if (trimmed === "") {
+      continue;
+    }
+    return trimmed;
+  }
+  return undefined;
+}
+
+/** Return the workspace-relative name of a file, with forward slashes. */
+function relativeName(file: string, workspace: string): string {
+  return path.relative(workspace, file).replaceAll("\\", "/");
+}
+
+/** Tell whether a directory holds the records of the plugin. */
+function isProtectedDirectory(candidate: string, layout: PaperLoopLayout): boolean {
+  return protectedHygienePaths(layout).some(
+    (protectedPath) => samePath(protectedPath, candidate) || isInside(protectedPath, candidate),
+  );
+}
