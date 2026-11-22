@@ -1,7 +1,7 @@
 /** Aggregate of identifiers, defaults, and prompt fragments. */
 import type { InterventionKind, ScaleMode, Split, PaperLoopConfig, RsiConfig, StageDefinition, StageId, SubagentConfig, SubagentName, TaskDefinition } from "./types.js";
 export declare const PLUGIN_NAME = "dsh-aiaa5032-paperloop";
-export declare const PLUGIN_VERSION = "0.16.0";
+export declare const PLUGIN_VERSION = "0.17.0";
 export declare const CONFIG_SCHEMA_VERSION = 3;
 export declare const STATE_SCHEMA_VERSION = 3;
 export declare const DEFAULT_APP_DATA_DIRECTORY = ".dsh-aiaa5032-paperloop";
