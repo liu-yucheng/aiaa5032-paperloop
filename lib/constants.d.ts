@@ -1,7 +1,7 @@
 /** Aggregate of identifiers, defaults, and prompt fragments. */
 import type { InterventionKind, ScaleMode, Split, PaperLoopConfig, RsiConfig, StageDefinition, StageId, SubagentConfig, SubagentName, TaskDefinition } from "./types.js";
 export declare const PLUGIN_NAME = "dsh-aiaa5032-paperloop";
-export declare const PLUGIN_VERSION = "0.14.2";
+export declare const PLUGIN_VERSION = "0.15.0";
 export declare const CONFIG_SCHEMA_VERSION = 3;
 export declare const STATE_SCHEMA_VERSION = 3;
 export declare const DEFAULT_APP_DATA_DIRECTORY = ".dsh-aiaa5032-paperloop";
@@ -47,6 +47,12 @@ export declare const TEST_HISTORY_FILE_NAME = "reports.json";
 export declare const FEEDBACK_FILE_NAME = "feedback.json";
 /** A validation pass accepts a change that is no worse than this. */
 export declare const VALIDATION_TOLERANCE = 0.02;
+/** The number of consecutive applied plans without a measured effect that ends a stall. */
+export declare const DEFAULT_STALL_STREAK_LIMIT = 2;
+/** The file that records whether one applied plan moved its target metric. */
+export declare const EFFECTS_FILE_NAME = "effects.json";
+/** The file that records the applied plan of one gradient. */
+export declare const APPLIED_PLAN_FILE_NAME = "applied.json";
 /** The default number of consecutive worse validation passes that trigger a rollback. */
 export declare const DEFAULT_VALIDATION_ROLLBACK_STREAK = 3;
 /** A stage deliverable that a validator checks by name. */
@@ -59,8 +65,10 @@ export declare const DECISION_FILE_NAME = "decision.json";
 export declare const DIRECTIONS_FILE_NAME = "directions.md";
 /** The directory that holds the code instructions of the exploration loop. */
 export declare const INSTRUCTIONS_DIRECTORY_NAME = "instructions";
-/** The index of the media files of one report. */
-export declare const MEDIA_INDEX_FILE_NAME = "media.json";
+/** The directory that holds the figure and the animation files of one report. */
+export declare const ASSETS_DIRECTORY_NAME = "assets";
+/** The index of the figure and the animation files of one report. */
+export declare const ASSET_INDEX_FILE_NAME = "assets.json";
 /** The default language specification of one pass. */
 export declare const DEFAULT_LANGUAGE_SPEC = "ASD-STE100 non-strict mode with academic US English fallback";
 /** The language specification of every file under the app data. */
@@ -77,16 +85,24 @@ export declare const EVALS_FILE_NAME = "evals.json";
 export declare const EVALS_MARKDOWN_FILE_NAME = "evals.md";
 /** The gradient of one forward pass. */
 export declare const GRADIENT_FILE_NAME = "gradient.json";
-/** The Typst source of one report. */
-export declare const REPORT_TYP_FILE_NAME = "report.typ";
-/** The compiled PDF of one report. */
-export declare const REPORT_PDF_FILE_NAME = "report.pdf";
+/** The standalone HTML page of one report. */
+export declare const REPORT_HTML_FILE_NAME = "report.html";
+/** The file name extension of one exploration instruction page. */
+export declare const INSTRUCTION_PAGE_EXTENSION = ".html";
+/** The smallest accepted size of one standalone HTML page in bytes. */
+export declare const REPORT_MINIMUM_BYTES = 2048;
+/** The default natural language font of one standalone HTML page. */
+export declare const REPORT_BODY_FONT = "Cambria";
+/** The default code font of one standalone HTML page. */
+export declare const REPORT_CODE_FONT = "Cascadia Mono";
+/** The default math font of one standalone HTML page. */
+export declare const REPORT_MATH_FONT = "XITS";
 /** The entry page of a documentation website. */
 export declare const DOCS_ENTRY_FILE_NAME = "index.html";
 /** The fingerprint of the reproduction code. */
 export declare const REPRODUCTION_FINGERPRINT_FILE_NAME = "reproduction_fingerprint.json";
 /** The maximum length of the direction statement that ends a reproduction report. */
-export declare const DIRECTION_TAIL_CHARACTERS = 2000;
+export declare const DIRECTION_TAIL_CHARACTERS = 6000;
 export declare const STAGE_IDS: readonly StageId[];
 /** The seven stages of a forward pass. Only the backward pass runs the last stage. */
 export declare const FORWARD_STAGE_IDS: readonly StageId[];
@@ -142,8 +158,18 @@ export declare const MAX_REPAIR_PASSES = 1;
 export declare const HELP_DIRECTORY_NAME = "help";
 /** The exploration round count as it appears in a help page. */
 export declare const MAX_EXPLORATION_ROUND_TEXT = "three exploration";
-export declare const MEDIA_IMAGE_MAX_WIDTH = 3840;
-export declare const MEDIA_IMAGE_MAX_HEIGHT = 2160;
+/** The maximum width of one report figure in pixels. */
+export declare const ASSET_IMAGE_MAX_WIDTH = 3840;
+/** The maximum height of one report figure in pixels. */
+export declare const ASSET_IMAGE_MAX_HEIGHT = 2160;
+/** The maximum width of one report animation in pixels. */
+export declare const ASSET_ANIMATION_MAX_WIDTH = 1920;
+/** The maximum height of one report animation in pixels. */
+export declare const ASSET_ANIMATION_MAX_HEIGHT = 1080;
+/** The maximum duration of one report animation in seconds. */
+export declare const ASSET_ANIMATION_MAX_SECONDS = 10;
+/** The maximum frame rate of one report animation in frames per second. */
+export declare const ASSET_ANIMATION_MAX_FPS = 15;
 export declare const STAGES: readonly StageDefinition[];
 export declare const STAGE_BY_ID: {
     [k: string]: StageDefinition;
@@ -194,7 +220,8 @@ export declare const CODER_DOCUMENTATION_RULES: string;
 /** The exploration loop rules of the Researcher and the Coder. */
 export declare const EXPLORATION_RULES: string;
 export declare const EVALUATION_RECORD_RULES: string;
-export declare const TYPST_FORMAT_RULES: string;
+/** The format rules of a standalone HTML report page. */
+export declare const REPORT_PAGE_RULES: string;
 /** The content rules that separate the report from the paper result. */
 export declare const REPORT_CONTENT_RULES: string;
 export declare const TEMPORARY_FILE_RULES: string;

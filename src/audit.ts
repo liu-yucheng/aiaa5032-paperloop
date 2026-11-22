@@ -7,28 +7,34 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 
 import {
+  ASSET_ANIMATION_MAX_FPS,
+  ASSET_ANIMATION_MAX_HEIGHT,
+  ASSET_ANIMATION_MAX_SECONDS,
+  ASSET_ANIMATION_MAX_WIDTH,
+  ASSET_IMAGE_MAX_HEIGHT,
+  ASSET_IMAGE_MAX_WIDTH,
+  ASSET_INDEX_FILE_NAME,
   DEFAULT_SCALE_SECONDS,
-  MEDIA_INDEX_FILE_NAME,
   DIRECTION_TAIL_CHARACTERS,
   INTERVENTION_WEIGHTS,
-  MEDIA_IMAGE_MAX_HEIGHT,
-  MEDIA_IMAGE_MAX_WIDTH,
   MINIMAL_RUN_FILE_NAME,
   PYPROJECT_FILE_NAME,
-  REPORT_PDF_FILE_NAME,
-  REPORT_TYP_FILE_NAME,
+  REPORT_HTML_FILE_NAME,
+  REPORT_MINIMUM_BYTES,
   STATE_SCHEMA_VERSION,
   TASKS,
 } from "./constants.js";
 import { isRecord } from "./errors.js";
 import {
+  ASSET_EXTENSIONS,
   countFiles,
   ensureDir,
   listFiles,
   pathExists,
   readJsonFile,
   readTextFile,
-  validateMedia,
+  validateAsset,
+  validateHtmlPage,
   validatePdf,
   writeJsonFile,
   writeTextFile,
@@ -46,16 +52,11 @@ import type {
   RsiConfig,
   Scorecard,
 } from "./types.js";
+import type { AssetLimits } from "./files.js";
 
 export interface AuditOptions {
   readonly run?: RunState;
   readonly writeScorecard?: boolean;
-}
-
-/** The largest accepted width and height of one report image. */
-export interface MediaLimits {
-  readonly maxWidth: number;
-  readonly maxHeight: number;
 }
 
 interface Finding {
@@ -64,18 +65,22 @@ interface Finding {
   readonly reason: string;
 }
 
-/** Read the media limits of one session from the configuration. */
-function mediaLimits(paperloop: PaperLoopConfig): MediaLimits {
+/** Read the asset limits of one session from the configuration. */
+function assetLimits(paperloop: PaperLoopConfig): AssetLimits {
   return {
-    maxWidth: paperloop.audit.maxMediaPixels,
-    maxHeight: paperloop.audit.maxMediaHeight,
+    maxImageWidth: paperloop.audit.maxImageWidth,
+    maxImageHeight: paperloop.audit.maxImageHeight,
+    maxAnimationWidth: paperloop.audit.maxAnimationWidth,
+    maxAnimationHeight: paperloop.audit.maxAnimationHeight,
+    maxAnimationSeconds: ASSET_ANIMATION_MAX_SECONDS,
+    maxAnimationFramesPerSecond: ASSET_ANIMATION_MAX_FPS,
   };
 }
 
 /** Inspect every expected artifact under one session workspace. */
 export async function inspectArtifacts(
   layout: PaperLoopLayout,
-  limits: MediaLimits,
+  limits: AssetLimits,
 ): Promise<ArtifactCheck[]> {
   const checks: ArtifactCheck[] = [];
   const add = (name: string, ok: boolean, detail: string): void => {
@@ -215,7 +220,7 @@ export async function inspectArtifacts(
     checks,
     "reproduction",
     layout.reproductionReport,
-    layout.reproductionMedia,
+    layout.reproductionAssets,
     limits,
     true,
   );
@@ -223,7 +228,7 @@ export async function inspectArtifacts(
     checks,
     "innovation",
     layout.innovationReport,
-    layout.innovationMedia,
+    layout.innovationAssets,
     limits,
     false,
   );
@@ -238,27 +243,27 @@ export async function inspectArtifacts(
     "The decision file records the exploration round.",
   );
 
-  const compiled = checks.filter(
+  const pages = checks.filter(
     (check) => check.name === "reproduction_report" || check.name === "innovation_report",
   );
-  const compileRate =
-    compiled.length === 0 ? 0 : compiled.filter((check) => check.ok).length / compiled.length;
+  const renderRate =
+    pages.length === 0 ? 0 : pages.filter((check) => check.ok).length / pages.length;
   add(
-    "report_compile_rate",
-    compileRate >= 0.95,
-    `Compiled reports: ${(compileRate * 100).toFixed(0)} percent.`,
+    "report_render_rate",
+    renderRate >= 0.95,
+    `Valid report pages: ${(renderRate * 100).toFixed(0)} percent.`,
   );
 
-  const mediaRate = await mediaValidityRate(
-    [layout.reproductionMedia, layout.innovationMedia],
+  const assetRate = await assetValidityRate(
+    [layout.reproductionAssets, layout.innovationAssets],
     limits,
   );
   add(
-    "media_validity_rate",
-    mediaRate >= 0.95,
-    mediaRate === 1
-      ? "Every media file is readable and within the configured limits."
-      : "At least one media file is invalid or outside the configured limits.",
+    "asset_validity_rate",
+    assetRate >= 0.95,
+    assetRate === 1
+      ? "Every asset file is readable and within the configured limits."
+      : "At least one asset file is invalid or outside the configured limits.",
   );
 
   return checks;
@@ -271,7 +276,7 @@ export async function runAudit(
   paperloop: PaperLoopConfig,
   options: AuditOptions = {},
 ): Promise<AuditResult> {
-  const limits = mediaLimits(paperloop);
+  const limits = assetLimits(paperloop);
   const run = options.run ?? (await readRunState(layout));
   const checks = await inspectArtifacts(layout, limits);
   const reproductionManifest = await readManifest(layout.reproductionCode);
@@ -280,15 +285,15 @@ export async function runAudit(
   const interventions = run?.interventions ?? [];
   const hib = interventions.reduce((total, event) => total + INTERVENTION_WEIGHTS[event.kind], 0);
   const durationMinutes = sessionMinutes(run);
-  const compileRate = ratio(
+  const renderRate = ratio(
     checks.filter(
       (check) =>
         (check.name === "reproduction_report" || check.name === "innovation_report") && check.ok,
     ).length,
     2,
   );
-  const mediaValidity = await mediaValidityRate(
-    [layout.reproductionMedia, layout.innovationMedia],
+  const assetValidity = await assetValidityRate(
+    [layout.reproductionAssets, layout.innovationAssets],
     limits,
   );
   const tasksComplete = completedTaskCount(run);
@@ -326,18 +331,18 @@ export async function runAudit(
       "No stage claims a reproduced paper result, so parity defaults to 100.",
     ),
     metric(
-      "report_compile_rate",
-      compileRate,
-      rsi.evaluation.reportCompileRateTarget,
+      "report_render_rate",
+      renderRate,
+      rsi.evaluation.reportRenderRateTarget,
       "ratio",
-      "The share of the two reports that has a Typst source and a valid PDF.",
+      "The share of the two reports that holds a valid standalone HTML page.",
     ),
     metric(
-      "media_validity_rate",
-      mediaValidity,
-      rsi.evaluation.mediaValidityRateTarget,
+      "asset_validity_rate",
+      assetValidity,
+      rsi.evaluation.assetValidityRateTarget,
       "ratio",
-      "The share of PNG image files that is readable and within the configured limits.",
+      "The share of figure and animation files that is readable and within the limits.",
     ),
     metric(
       "soft_limit_overruns",
@@ -357,8 +362,8 @@ export async function runAudit(
 
   const ok =
     checks.every((check) => check.ok) &&
-    compileRate >= 0.95 &&
-    mediaValidity >= 0.95 &&
+    renderRate >= rsi.evaluation.reportRenderRateTarget &&
+    assetValidity >= rsi.evaluation.assetValidityRateTarget &&
     durationMinutes <= 30;
   const scorecard: Scorecard = {
     sessionId: run?.sessionId ?? layout.sessionId,
@@ -564,27 +569,35 @@ async function addOriginalPaperCheck(
   checks.push({ name: "original_paper", ok: passed, detail });
 }
 
+/**
+ * Add the checks of one report page and its asset directory.
+ *
+ * @param checks The artifact checks of this audit.
+ * @param prefix The task name that the check name starts with.
+ * @param reportDirectory The directory of the report page.
+ * @param assetDirectory The directory of the figures and the animations.
+ * @param limits The pixel, duration, and frame rate limits.
+ * @param requiresDirection True when the report must end with the exploration direction.
+ */
 async function addReportChecks(
   checks: ArtifactCheck[],
   prefix: string,
   reportDirectory: string,
-  mediaDirectory: string,
-  limits: MediaLimits,
+  assetDirectory: string,
+  limits: AssetLimits,
   requiresDirection: boolean,
 ): Promise<void> {
-  const typ = path.join(reportDirectory, REPORT_TYP_FILE_NAME);
-  const pdf = path.join(reportDirectory, REPORT_PDF_FILE_NAME);
-  const hasTyp = await pathExists(typ);
-  const pdfResult = await validatePdf(pdf);
+  const pagePath = path.join(reportDirectory, REPORT_HTML_FILE_NAME);
+  const page = await validateHtmlPage(pagePath, REPORT_MINIMUM_BYTES);
   checks.push({
     name: `${prefix}_report`,
-    ok: hasTyp && pdfResult.valid,
-    detail: hasTyp
-      ? pdfResult.reason
-      : "report.typ is absent. The report source is a required artifact.",
+    ok: page.valid,
+    detail: page.valid
+      ? `The report page is valid: ${page.reason}`
+      : `${REPORT_HTML_FILE_NAME} is not usable: ${page.reason}`,
   });
   if (requiresDirection) {
-    const tail = hasTyp ? await readTail(typ, DIRECTION_TAIL_CHARACTERS) : "";
+    const tail = page.valid ? await readTail(pagePath, DIRECTION_TAIL_CHARACTERS) : "";
     const ok = /exploration\s+direction/i.test(tail);
     checks.push({
       name: `${prefix}_direction`,
@@ -594,58 +607,60 @@ async function addReportChecks(
         : "The report must end with a heading that contains the words exploration direction.",
     });
   }
-  const files = await listFiles(mediaDirectory);
-  const images = files.filter((file) => /\.png$/i.test(file.relativePath));
+  const files = await listFiles(assetDirectory);
+  const assets = files.filter((file) =>
+    ASSET_EXTENSIONS.includes(path.extname(file.relativePath).toLowerCase()),
+  );
   const findings = await Promise.all(
-    images.map((file) => validateMediaFile(file.absolutePath, file.relativePath, limits)),
+    assets.map((file) => validateAssetFile(file.absolutePath, file.relativePath, limits)),
   );
   const invalid = findings.find((finding) => !finding.valid);
   checks.push({
-    name: `${prefix}_media`,
-    ok: invalid === undefined && images.length >= 1,
+    name: `${prefix}_assets`,
+    ok: invalid === undefined && assets.length >= 1,
     detail:
       invalid !== undefined
         ? invalid.reason
-        : images.length === 0
-          ? "The report needs one or more PNG images in the media directory."
-          : `${images.length} PNG image(s) are valid.`,
+        : assets.length === 0
+          ? "The report needs one or more figure or animation files in the assets directory."
+          : `${assets.length} asset file(s) are valid.`,
   });
-  const referenced = hasTyp ? await mediaReferences(typ, images) : [];
-  const missing = referenced.filter((name) => !name.referenced);
+  const embedded = page.valid ? page.embeddedAssets : 0;
   checks.push({
-    name: `${prefix}_media_reference`,
-    ok: findings.length > 0 && missing.length === 0,
+    name: `${prefix}_asset_embedding`,
+    ok: page.valid && embedded >= assets.length && assets.length >= 1,
     detail:
-      findings.length === 0
-        ? "The report has no media file to reference."
-        : missing.length === 0
-          ? "The report names every media file."
-          : `The report does not name ${missing.map((entry) => entry.file).join(", ")}.`,
+      assets.length === 0
+        ? "The report has no asset to embed."
+        : embedded >= assets.length
+          ? `The page embeds ${embedded} base64 asset(s) for ${assets.length} asset file(s).`
+          : `The page embeds ${embedded} base64 asset(s) and the report holds ` +
+            `${assets.length} asset file(s).`,
   });
-  await addMediaTitleCheck(checks, prefix, mediaDirectory, typ, images);
+  await addAssetTitleCheck(checks, prefix, assetDirectory, pagePath, assets);
 }
 
 /**
- * Check the media titles of one report.
+ * Check the asset titles of one report.
  *
- * The index gives every media file one title and one front page. The report must contain the
- * title of every media file.
+ * The index gives every asset file one title and one front page. The page must contain the title
+ * of every asset file.
  *
  * @param checks The artifact checks of this audit.
  * @param prefix The task name that the check name starts with.
- * @param mediaDirectory The directory of the media files.
- * @param typPath The path of the report source.
- * @param mediaFiles The media files of the report.
+ * @param assetDirectory The directory of the asset files.
+ * @param pagePath The path of the report page.
+ * @param assetFiles The asset files of the report.
  */
-async function addMediaTitleCheck(
+async function addAssetTitleCheck(
   checks: ArtifactCheck[],
   prefix: string,
-  mediaDirectory: string,
-  typPath: string,
-  mediaFiles: readonly { readonly relativePath: string }[],
+  assetDirectory: string,
+  pagePath: string,
+  assetFiles: readonly { readonly relativePath: string }[],
 ): Promise<void> {
   const index = await readJsonFile<Record<string, unknown>>(
-    path.join(mediaDirectory, MEDIA_INDEX_FILE_NAME),
+    path.join(assetDirectory, ASSET_INDEX_FILE_NAME),
   );
   const items = Array.isArray(index?.["items"]) ? index["items"] : [];
   const titles = new Map<string, string>();
@@ -664,46 +679,53 @@ async function addMediaTitleCheck(
       frontpage = true;
     }
   }
-  const report = await readTextFile(typPath);
-  const untitled = mediaFiles
+  const page = await readTextFile(pagePath);
+  const untitled = assetFiles
     .map((file) => file.relativePath)
     .filter((file) => !titles.has(file));
   const uncited: string[] = [];
   for (const [file, title] of titles) {
-    if (report === undefined || !report.includes(title)) {
+    if (page === undefined || !page.includes(title)) {
       uncited.push(file);
     }
   }
   const ok = index !== undefined && frontpage && untitled.length === 0 && uncited.length === 0;
   checks.push({
-    name: `${prefix}_media_titles`,
+    name: `${prefix}_asset_titles`,
     ok,
     detail: ok
-      ? "Every media file has one title, one front page, and a title in the report."
+      ? "Every asset file has one title, one front page, and a title in the report page."
       : index === undefined
-        ? "media/media.json is absent. The index gives every media file one title."
+        ? "assets/assets.json is absent. The index gives every asset file one title."
         : !frontpage
-          ? "media/media.json needs one item with frontpage true."
+          ? "assets/assets.json needs one item with frontpage true."
           : untitled.length > 0
-            ? `media/media.json has no title for ${untitled.join(", ")}.`
-            : `The report does not contain the title of ${uncited.join(", ")}.`,
+            ? `assets/assets.json has no title for ${untitled.join(", ")}.`
+            : `The report page does not contain the title of ${uncited.join(", ")}.`,
   });
 }
 
-async function mediaValidityRate(
+/**
+ * Return the share of asset files that is readable and inside the configured limits.
+ *
+ * @param directories The asset directories of the two reports.
+ * @param limits The pixel, duration, and frame rate limits.
+ * @returns A value from 0 to 1. A report without an asset file scores 1.
+ */
+async function assetValidityRate(
   directories: readonly string[],
-  limits: MediaLimits,
+  limits: AssetLimits,
 ): Promise<number> {
   let total = 0;
   let valid = 0;
   for (const directory of directories) {
     const files = await listFiles(directory);
     for (const file of files) {
-      if (!/\.png$/i.test(file.relativePath)) {
+      if (!ASSET_EXTENSIONS.includes(path.extname(file.relativePath).toLowerCase())) {
         continue;
       }
       total += 1;
-      const finding = await validateMediaFile(file.absolutePath, file.relativePath, limits);
+      const finding = await validateAssetFile(file.absolutePath, file.relativePath, limits);
       if (finding.valid) {
         valid += 1;
       }
@@ -712,12 +734,20 @@ async function mediaValidityRate(
   return total === 0 ? 1 : valid / total;
 }
 
-async function validateMediaFile(
+/**
+ * Validate one asset file and describe the result.
+ *
+ * @param absolutePath The absolute path of the file.
+ * @param relativePath The path of the file inside the asset directory.
+ * @param limits The pixel, duration, and frame rate limits.
+ * @returns The finding of this file.
+ */
+async function validateAssetFile(
   absolutePath: string,
   relativePath: string,
-  limits: MediaLimits,
+  limits: AssetLimits,
 ): Promise<Finding> {
-  const check = await validateMedia(absolutePath, limits);
+  const check = await validateAsset(absolutePath, limits);
   return {
     path: relativePath,
     valid: check.valid,
@@ -725,30 +755,20 @@ async function validateMediaFile(
   };
 }
 
+/** Tell whether the innovation report distinguishes both directions. */
+async function innovationDistinguishes(layout: PaperLoopLayout): Promise<boolean> {
+  const page = path.join(layout.innovationReport, REPORT_HTML_FILE_NAME);
+  if (!(await pathExists(page))) {
+    return false;
+  }
+  const text = await readTextFile(page);
+  return /innovation\s+direction/i.test(text) && /original\s+paper/i.test(text);
+}
+
 /** Read the final characters of a text file. */
 async function readTail(file: string, characters: number): Promise<string> {
   const text = await readTextFile(file);
   return text.length <= characters ? text : text.slice(text.length - characters);
-}
-
-/** Tell which media files a report names. */
-async function mediaReferences(
-  reportFile: string,
-  files: readonly { readonly relativePath: string }[],
-): Promise<Array<{ file: string; referenced: boolean }>> {
-  const text = await readTextFile(reportFile);
-  const baseNames = files.map((file) => path.basename(file.relativePath));
-  return baseNames.map((name) => ({ file: name, referenced: text.includes(name) }));
-}
-
-/** Tell whether the innovation report distinguishes both directions. */
-async function innovationDistinguishes(layout: PaperLoopLayout): Promise<boolean> {
-  const typ = path.join(layout.innovationReport, REPORT_TYP_FILE_NAME);
-  if (!(await pathExists(typ))) {
-    return false;
-  }
-  const text = await readTextFile(typ);
-  return /innovation\s+direction/i.test(text) && /original\s+paper/i.test(text);
 }
 
 /** Read a run manifest and return its run entries. */

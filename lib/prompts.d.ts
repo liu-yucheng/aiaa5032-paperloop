@@ -46,6 +46,8 @@ export interface StagePromptInput {
     readonly hardTimeLimitSeconds?: number;
     /** The recorded time limit events of this session. */
     readonly timeLimitEvents?: readonly TimeLimitEvent[];
+    /** The measured loss breakdown and effect table, for the evaluation stages. */
+    readonly learning?: readonly string[];
     /** The repair pass of this attempt. Absent during a normal attempt. */
     readonly repair?: StageRepairInfo;
 }

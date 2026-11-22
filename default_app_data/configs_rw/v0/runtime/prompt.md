@@ -82,19 +82,23 @@ Use `pytest` with `pytest.approx` for a numeric test.
 Use a fixed random seed.
 Write all outputs under the `outputs/` directory of the task. Do not write outside it.
 
-Use A4 paper with 25 mm margins.
-Use 1.5 line spacing for the body. Use single spacing for a long quotation and a footnote.
-Write a concise and critical report about the computational results of the paper.
+assets
+report.html
+Write one standalone page: `report.html`. The page needs no network access and no second file.
+Put every figure and every animation in `assets/`.
+A figure is a PNG or a JPEG image at or below 3840 by 2160 pixels.
+An animation is an animated GIF at or below 1920 by 1080 pixels, at or below 10 seconds, and at or below 15 frames per second.
+Python with matplotlib writes both formats. Manim is one option for a generated animation, and a stage does not need it.
+Give each asset file one title. Write `assets/assets.json` with one item for each asset file. An item has file, title, and frontpage.
+Mark one item with `frontpage: true`. The front page of the report shows that asset and its title.
+The page text must contain the title and the file name of every asset that you embed. An asset without a title in the page fails the stage.
+Embed each asset as one base64 data URI in an `img` element. A relative path fails, because the page carries its own assets.
+Set the natural language text to `font-family: Cambria, serif`.
+Set a code block to `font-family: "Cascadia Mono", monospace`.
+Set mathematics to `font-family: XITS, serif`.
+Render every formula with KaTeX. Inline the KaTeX style text and the KaTeX code text, because a `link` element and a `script` element with a source fail the stage.
+Write a text column near 46 em with a line height near 1.5. Use numbered sections and one numbered caption per asset.
 Use IEEE numbered citations in square brackets, for example [1].
-Put a figure in a `figure` block with a caption and a label. Refer to it with `@label`.
-Put a table in a `figure` block with `kind: table`. Use a caption and a label.
-Use a code block with a language tag for a short code excerpt. Do not paste a whole source file.
-Generate each image with Python. Keep it at or below 3840 by 2160 pixels. Put it in `media/` and insert it in the report.
-Give each media file one title. Write `media/media.json` with one item for each media file. An item has file, title, and frontpage.
-Mark one item with `frontpage: true`. The front page of the report shows that media file and its title.
-The report text must contain the title and the file name of every media file that you insert. A media file without a title in the report fails the stage.
-Do not insert a media file from the internet.
-Compile with `typst compile report.typ report.pdf`. If the Typst command is absent, use `uvx --from typst typst compile report.typ report.pdf`.
 The report must include a limitations section and a future work section.
 
 ## Environment and device

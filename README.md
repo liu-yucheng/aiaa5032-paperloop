@@ -35,7 +35,7 @@ Read the full documentation at https://github.com/liu-yucheng/aiaa5032-paperloop
 - At least one documentation generator: `pdoc` or MkDocs for Python, Doxygen for C, C++,
   MATLAB, and Fortran, `pkgdown` for R, TypeDoc or JSDoc for TypeScript and JavaScript, and
   SchemaSpy or `tbls` for SQL.
-- Typst, or `uvx --from typst typst` as a fallback.
+- Python with matplotlib for the report figures and the report animations.
 - Git when the paper links a code repository.
 
 ## Install
@@ -104,9 +104,12 @@ The first PaperLoop command of a session writes the title
 `PaperLoop: <command> <paper stem>` once, and later commands keep it.
 
 The plugin adds one `PaperLoop` tab next to Chat, Trajectory, and Git Graph.
-The tab shows the parameters version, the loss of each split, the checkpoint table, the
-metric heatmap, and the sessions with the artifact paths.
-It reads one projection from the read-only route
+The tab refreshes itself every five seconds, so it never lags the loop by more than half a
+minute. It shows the live passes with one bar for the current stage and one bar for the
+wall-clock budget, the loss of each split with the loss of each task, the backward passes
+with the changes that each plan wrote, the measured effect of each change, the parameters
+versions, the aspect heatmap, and the sessions with the artifact paths. It reads one
+projection from the read-only route
 `GET /api/dsh-aiaa5032-paperloop-settings/state`, and it reports only what the files on disk
 support.
 

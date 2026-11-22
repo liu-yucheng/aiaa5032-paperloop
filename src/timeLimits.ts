@@ -197,6 +197,34 @@ export function resolveStageTimeBudget(
 }
 
 /**
+ * The smallest useful time limit of each stage in seconds.
+ *
+ * The plugin does not start a stage when less than this time remains in the pass. A stage that
+ * starts with a smaller limit cannot finish, and the stop would record a failure that the agent
+ * did not cause.
+ */
+export const MINIMUM_STAGE_SECONDS: Readonly<Record<StageId, number>> = {
+  runtime_setup: 60,
+  reproduction_code: 90,
+  reproduction_report: 90,
+  exploration_code: 60,
+  innovation_code: 90,
+  innovation_report: 60,
+  self_eval: 45,
+  self_evolve: 45,
+};
+
+/**
+ * Return the smallest useful time limit of one stage.
+ *
+ * @param stage The stage identifier.
+ * @returns The minimum in seconds.
+ */
+export function minimumStageSeconds(stage: StageId): number {
+  return MINIMUM_STAGE_SECONDS[stage];
+}
+
+/**
  * Return the hard time limit that belongs to one soft time limit.
  *
  * @param softSeconds The soft time limit, in seconds.

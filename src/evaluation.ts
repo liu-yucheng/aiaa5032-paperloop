@@ -54,7 +54,8 @@ export const QUALITY_ASPECT_STATEMENTS: Readonly<Record<QualityAspectId, string>
     "The deliverable analyzes the method and the evidence. It names the gap, the limit, " +
     "and the reason, not only the outcome.",
   presentation:
-    "The report, the documentation website, and the media are complete, readable, and " +
+    "The report page, the documentation website, and the report assets are complete, " +
+    "readable, and " +
     "consistent with the recorded evidence.",
   reproducibility:
     "The commands, the seed, the versions, and the input data reproduce each recorded run " +

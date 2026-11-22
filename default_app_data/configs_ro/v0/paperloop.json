@@ -6,10 +6,11 @@
     "rollbackStreak": 3
   },
   "audit": {
-    "runTypst": false,
     "runMediaScripts": false,
-    "maxMediaPixels": 3840,
-    "maxMediaHeight": 2160
+    "maxImageWidth": 3840,
+    "maxImageHeight": 2160,
+    "maxAnimationWidth": 1920,
+    "maxAnimationHeight": 1080
   },
   "report": {
     "paperSize": "a4",

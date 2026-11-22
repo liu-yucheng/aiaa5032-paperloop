@@ -21,8 +21,12 @@ import {
   TASKS,
   DEFAULT_SCALE_SECONDS,
   FORWARD_PASS_SECONDS,
-  MEDIA_IMAGE_MAX_HEIGHT,
-  MEDIA_IMAGE_MAX_WIDTH,
+  ASSET_ANIMATION_MAX_FPS,
+  ASSET_ANIMATION_MAX_HEIGHT,
+  ASSET_ANIMATION_MAX_SECONDS,
+  ASSET_ANIMATION_MAX_WIDTH,
+  ASSET_IMAGE_MAX_HEIGHT,
+  ASSET_IMAGE_MAX_WIDTH,
 } from "./constants.js";
 import { extractTopicNames, splitArguments, splitFlags } from "./arguments.js";
 import { hardTimeLimit } from "./timeLimits.js";
@@ -316,13 +320,15 @@ export function helpFacts(snapshot: HelpSnapshot): string {
   );
   lines.push(
     "  A round runs the Coder exploration stage and then the Researcher stage again. The " +
-      "Researcher delegates the code with an instruction file in " +
-      "`exploration/instructions/round_<n>.md`.",
+      "Researcher delegates the code with an instruction page in " +
+      "`exploration/instructions/round_<n>.html`.",
   );
   lines.push("Workspace layout");
   lines.push("  One pass has the sub-workspace <workspace>/<timestamp>_<paper_stem>_<rerun>.");
   lines.push("  Every code task has <task>/code/{source,docs,inputs,outputs}.");
-  lines.push("  A report sits in <task>/report with report.typ, report.pdf, and media/.");
+  lines.push(
+    "  A report sits in <task>/report with one standalone report.html page and assets/.",
+  );
   lines.push("Evaluation");
   lines.push(
     "  The Evaluator scores five quality aspects of each task from 0 to 5: completion, " +
@@ -333,18 +339,27 @@ export function helpFacts(snapshot: HelpSnapshot): string {
   );
   lines.push(
     "  The scorecard reports the task completion rate, the human intervention burden, the " +
-      "delegation completion cost, the output parity, the report compile rate, and the media " +
+      "delegation completion cost, the output parity, the report render rate, and the asset " +
       "validity rate.",
   );
-  lines.push("Media");
+  lines.push("Report assets");
   lines.push(
-    `  Each report holds one or more PNG images at or below ${MEDIA_IMAGE_MAX_WIDTH} by ` +
-      `${MEDIA_IMAGE_MAX_HEIGHT} pixels. A report renders no video, because a video does not ` +
-      `fit in the stage time limit.`,
+    `  A report holds one or more figure or animation files in assets/. A figure is a PNG ` +
+      `or a JPEG image at or below ${ASSET_IMAGE_MAX_WIDTH} by ${ASSET_IMAGE_MAX_HEIGHT} ` +
+      `pixels.`,
   );
   lines.push(
-    "  Every media file has one entry in media/media.json with a title and a frontpage flag, " +
-      "and the report holds each title and each file name.",
+    `  An animation is an animated GIF at or below ${ASSET_ANIMATION_MAX_WIDTH} by ` +
+      `${ASSET_ANIMATION_MAX_HEIGHT} pixels, at or below ${ASSET_ANIMATION_MAX_SECONDS} ` +
+      `seconds, and at or below ${ASSET_ANIMATION_MAX_FPS} frames per second.`,
+  );
+  lines.push(
+    "  Every asset file has one entry in assets/assets.json with a title and a frontpage " +
+      "flag. The page holds each title, each file name, and one base64 data URI per asset.",
+  );
+  lines.push(
+    "  The page uses Cambria for text, Cascadia Mono for code, XITS for mathematics, and " +
+      "KaTeX for each formula. The page loads no external file.",
   );
   lines.push("Host command policy");
   lines.push(

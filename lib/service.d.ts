@@ -102,8 +102,31 @@ export declare class PaperLoopService {
      * the same file name stem never share one identifier.
      */
     private runSplitOne;
-    /** Reduce the evaluation record to one scalar loss and write it. */
+    /**
+     * Record the plan that a backward pass applied and the metric that it targets.
+     *
+     * The record holds the value of each target metric before the change. The next pass of
+     * the same split measures the value after the change, so the table states whether the
+     * change worked instead of asserting it.
+     */
+    private recordAppliedPlan;
+    /**
+     * Reduce the evaluation record to one scalar loss and write it.
+     *
+     * The loss uses the aspect weights of the read-only configuration, so two parameters
+     * versions produce comparable numbers. A task that carries no score counts as the worst
+     * score. A pass that wrote no evaluation record counts as the worst result, so a failed
+     * pass moves the ledger instead of leaving it empty.
+     */
     private recordLoss;
+    /**
+     * Rewrite the split ledger after a resumed pass.
+     *
+     * The first call of a pass writes the report with the loss it knew. A resumed pass
+     * replaces that report with the loss of the completed run, so the validation decision
+     * and the test verdict always see a number.
+     */
+    private recordSplitLedger;
     /**
      * Append one feedback record and re-run the evaluator for one session.
      *

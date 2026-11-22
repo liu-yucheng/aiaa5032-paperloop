@@ -3,6 +3,7 @@
 
 /** Prompt construction for stages, configuration revisions, and the host agent. */
 
+import { TARGET_METRIC_IDS } from "./effects.js";
 import {
   CODE_STYLE_RULES,
   STAGES,
@@ -32,7 +33,9 @@ import {
   STAGE_INDEX,
   TASKS,
   TEMPORARY_FILE_RULES,
-  TYPST_FORMAT_RULES,
+  ASSETS_DIRECTORY_NAME,
+  REPORT_HTML_FILE_NAME,
+  REPORT_PAGE_RULES,
 } from "./constants.js";
 import type { PaperLoopLayout } from "./paths.js";
 import { toPromptPath } from "./paths.js";
@@ -101,6 +104,8 @@ export interface StagePromptInput {
   readonly hardTimeLimitSeconds?: number;
   /** The recorded time limit events of this session. */
   readonly timeLimitEvents?: readonly TimeLimitEvent[];
+  /** The measured loss breakdown and effect table, for the evaluation stages. */
+  readonly learning?: readonly string[];
   /** The repair pass of this attempt. Absent during a normal attempt. */
   readonly repair?: StageRepairInfo;
 }
@@ -133,6 +138,14 @@ export function renderStagePrompt(input: StagePromptInput): string {
       stageGuidance(stage, input),
     ]),
   );
+
+  if (
+    (stage.id === "self_eval" || stage.id === "self_evolve") &&
+    input.learning !== undefined &&
+    input.learning.length > 0
+  ) {
+    parts.push(section("Learning evidence", input.learning));
+  }
 
   parts.push(
     section("Session context", [
@@ -236,7 +249,7 @@ export function renderStagePrompt(input: StagePromptInput): string {
   if (stage.id === "self_eval") {
     parts.push(section("Evaluation record", [EVALUATION_RECORD_RULES]));
   }
-  parts.push(section("Typst report format", [TYPST_FORMAT_RULES]));
+  parts.push(section("Report page format", [REPORT_PAGE_RULES]));
   parts.push(section("Host command policy", [HOST_COMMAND_RULES]));
   parts.push(section("Temporary files", [TEMPORARY_FILE_RULES]));
   parts.push(section("Integrity rules", [INTEGRITY_RULES]));
@@ -308,7 +321,9 @@ export function renderSubagentConfigMarkdown(config: SubagentConfig): string {
     "",
     PYTHON_STYLE_RULES,
     "",
-    TYPST_FORMAT_RULES,
+    ASSETS_DIRECTORY_NAME,
+  REPORT_HTML_FILE_NAME,
+  REPORT_PAGE_RULES,
     "",
     ...(config.name === "researcher" ? [REPORT_CONTENT_RULES, ""] : []),
     "## Environment and device",
@@ -607,6 +622,7 @@ function stageGuidance(stage: StageDefinition, input: StagePromptInput): string 
     case "reproduction_report": {
       const round = input.explorationRound ?? 0;
       const nextRound = round + 1;
+      const assetDirectory = ASSETS_DIRECTORY_NAME;
       const steps = [
         "1. Read the reproduction code source, its run manifest, and the paper.",
         "2. Write a concise critical report about the computational results of the paper.",
@@ -616,49 +632,77 @@ function stageGuidance(stage: StageDefinition, input: StagePromptInput): string 
         "3. Analyse the directions that the paper leaves open. The reproduction analysis",
         "   explores the paper up to three times, so select the first direction that a",
         "   minimal-scale experiment can test.",
-        "4. Generate one or more PNG figures with Python and save them in `media/`. Keep",
-        "   every figure at or below 3840 by 2160 pixels. One figure is enough to pass the",
-        "   check, and more figures are allowed. Do not copy media from the internet. Run",
-        "   the media script under a hard time limit, for example `timeout 120 python",
-        "   script.py`. A media script that needs more than two minutes is too expensive:",
-        "   simplify the figures.",
-        "5. Give every media file one title. Write `media/media.json` with one item for",
-        "   each media file. An item has `file`, `title`, and `frontpage`. Mark exactly",
+        "4. Produce the report assets and save every file in the asset directory `" +
+          assetDirectory + "/`.",
+        "   - A figure is a PNG or a JPEG image at or below 3840 by 2160 pixels.",
+        "   - An animation is an animated GIF at or below 1920 by 1080 pixels, at or below",
+        "     10 seconds, and at or below 15 frames per second. Use an animation only when",
+        "     motion shows the result better than a still figure.",
+        "   - Python with matplotlib writes both formats. Manim is one option for a",
+        "     generated animation, and this stage does not need it.",
+        "   - Do not copy an asset from the internet. Run each asset script under a hard",
+        "     time limit, for example `timeout 180 python make_assets.py`. A script that",
+        "     needs more than three minutes is too expensive: simplify the asset.",
+        "5. Give every asset file one title. Write `assets/assets.json` with one item for",
+        "   each asset file. An item has `file`, `title`, and `frontpage`. Mark exactly",
         "   one item with `frontpage: true`.",
-        "6. Write `report.typ` in the report directory. Use the Typst report format. State",
-        "   the limitations and the future work. Insert the figure and put its title and",
-        "   its file name in the text.",
+        "6. Write `report.html` as one standalone page. Build it with one Python script",
+        "   that writes the page text, so that the script inlines each asset.",
+        "   - Put the style block and the script blocks in the page head, and let the page",
+        "     body end with the direction section of step 7.",
+        '   - Set the natural language text to `font-family: Cambria, Georgia, serif`.',
+        '   - Set a code block to `font-family: "Cascadia Mono", Consolas, monospace`.',
+        "   - Set mathematics to `font-family: XITS, Cambria, serif`.",
+        "   - Render every formula with KaTeX. Write the formula as one span element with",
+        "     the class `math` that holds the LaTeX source, and render every such span with",
+        "     KaTeX in one inline script block that holds the KaTeX code itself.",
+        "   - Inline the KaTeX style text in one style block. Do not use a link element and",
+        "     do not use a script element with a source: the page must open with no network",
+        "     access and no second file. Get the KaTeX files once with `npm pack katex` in",
+        "     `.outputs/`, then paste the text of `dist/katex.min.js` and",
+        "     `dist/katex.min.css` into the page.",
+        "   - Embed every asset as one base64 data URI of the form",
+        '     `<img src="data:image/png;base64,...">` or `<img src="data:image/gif;base64,...">`.',
+        "     A relative path does not work, because the page carries its own assets.",
+        "   - Put the title and the file name of each asset in the text below its image.",
+        "   - Use IEEE numbered citations in square brackets.",
+        "   - Keep the page close to a printed report: a text column near 46 em, a line",
+        "     height near 1.5, numbered sections, and one numbered caption per asset.",
       ];
       if (round === 0) {
         steps.push(
-          "7. End `report.typ` with one heading that contains the words `exploration",
+          "7. End the page body with one heading that contains the words `exploration",
           "   direction`. Under that heading, state the one selected direction, the gap",
           "   that it addresses, and the smallest experiment that can test it.",
         );
       } else {
         steps.push(
-          `7. End \`report.typ\` with the heading that contains the words \`exploration direction\`.`,
-          `   Replace its body with the analysis of round ${round}: what the round shows, what`,
-          "   it does not show, and whether the direction is worth one more round. Keep one",
-          "   selected direction in the report.",
+          "7. End the page body with the heading that contains the words `exploration",
+          "   direction`. Replace its text with the analysis of round " + String(round) +
+            ": what the round shows, what it does not show, and whether the direction is",
+          "   worth one more round. Keep one selected direction in the report.",
         );
       }
       steps.push(
-        `8. Write \`${toPromptPath(layout.explorationDirections)}\` with the fields`,
-        `   \`schemaVersion\` (the number 1), \`round\` (the number ${round}),`,
+        "8. Write `" + toPromptPath(layout.explorationDirections) + "` with the fields",
+        "   `schemaVersion` (the number 1), `round` (the number " + String(round) + "),",
         "   `exploreMore` (a boolean), `selectedDirection` (the same direction as the",
         "   report), and `reason` (one sentence).",
         "9. When `exploreMore` is true, you delegate the coding of the next round to the",
-        "   Coder. Write one instruction file in",
-        `   \`${toPromptPath(layout.explorationInstructions)}\` and name it`,
-        `   \`round_${nextRound}.md\`. The file names the selected direction, the question of`,
-        "   the round, the input data, the expected output, and the run command. Do not",
-        "   write code yourself.",
+        "   Coder. Write one instruction page in `" +
+          toPromptPath(layout.explorationInstructions) + "` and name it `round_" +
+          String(nextRound) + ".html`. The page names the selected direction, the",
+        "   question of the round, the input data, the expected output, and the run",
+        "   command. It is one standalone HTML page with the same typography and the same",
+        "   KaTeX rule as `report.html`, and it embeds its own figures. Do not write code",
+        "   yourself.",
         "10. When `exploreMore` is true, also write `directions.md` in the directions",
         "    directory. It lists the next round of candidate directions, one per line,",
         "    with one sentence for each.",
-        "11. Compile `report.pdf` and check that the figure, the media title, and the",
-        "    direction statement are present.",
+        "11. Read `report.html` back with a Python script and check that it holds one",
+        "    base64 value for each asset file, the title of each asset file, the KaTeX",
+        "    output, the Cambria, Cascadia Mono, and XITS font rules, and the direction",
+        "    statement.",
         "12. Keep the stage within 25 tool calls. Return the JSON result.",
       );
       return steps.join("\n");
@@ -710,19 +754,28 @@ function stageGuidance(stage: StageDefinition, input: StagePromptInput): string 
       return [
         "This stage is a writing stage. Do not train, evaluate, or rerun the experiment.",
         "1. Reuse the evidence that already exists: the run manifest, the outputs, and the",
-        "   media directory. Generate a figure only when `media/` has no usable image.",
-        "2. Write `report.typ` in the innovation report directory before any optional",
-        "   work. Explain the hypothesis, the method, the recorded runs, what the evidence",
-        "   proves, what it does not prove, the limits, and the next step.",
+        "   assets directory of the reproduction report. Produce an asset only when the",
+        "   innovation result has no usable figure.",
+        `2. Write \`${REPORT_HTML_FILE_NAME}\` in the innovation report directory before`,
+        "   any optional work. Explain the hypothesis, the method, the recorded runs, what",
+        "   the evidence proves, what it does not prove, the limits, and the next step.",
         "3. Clearly distinguish the explored innovation direction from the directions of",
         "   the original paper. Name the paper direction and the innovation direction in",
         "   the same section.",
-        "4. Generate one or more PNG figures with Python and save them in `media/`. Keep",
-        "   every figure at or below 3840 by 2160 pixels. One figure is enough to pass the",
-        "   check, and more figures are allowed. Insert the figures and run the media",
-        "   script under a hard time limit, for example `timeout 120 python script.py`.",
-        "5. Compile `report.pdf` with Typst. Fix compile errors only.",
-        "6. Check that each figure has a caption and that the text names the source file.",
+        "4. Produce the assets with the rules of the reproduction report: a figure is a",
+        "   PNG or a JPEG image at or below 3840 by 2160 pixels, and an animated GIF is at",
+        "   or below 1920 by 1080 pixels, at or below 10 seconds, and at or below 15",
+        "   frames per second. Write `assets/assets.json` with one `file`, one `title`,",
+        "   and one `frontpage` value for each asset. Run the asset script under a hard",
+        "   time limit, for example `timeout 180 python make_assets.py`.",
+        "5. Build the page with one Python script: the fonts Cambria, Cascadia Mono, and",
+        "   XITS, KaTeX for every formula, one inline `<style>` block, one inline",
+        "   `<script>` block, and one base64 data URI of the form",
+        "   `<img src=\"data:image/png;base64,...\">` or `<img src=\"data:image/gif;base64,...\">`",
+        "   for every asset. The page must open",
+        "   with no network access and no second file.",
+        "6. Check that each asset has one numbered caption and that the text names the",
+        "   source file of the asset.",
         "7. Keep the stage within 25 tool calls. Do not write a new analysis script.",
         "8. Return the JSON result. The result is more important than more analysis.",
       ].join("\n");
@@ -740,8 +793,8 @@ function stageGuidance(stage: StageDefinition, input: StagePromptInput): string 
         "   correctness, depth, presentation, and reproducibility. Score each aspect from",
         "   0 to 5, and write one concise critical evaluation. Cite at least one existing",
         "   file for each score. The overall qualityScore must stay within 1.0 of the",
-        `   weighted aspect score, which uses the weights ${formatWeights(weights)} from your`,
-        "   own config.json.",
+        `   weighted aspect score, which uses the weights ${formatWeights(weights)} from the`,
+        "   read-only evaluation configuration.",
         "4a. Read the recorded time limit events. A stage that finished after its soft time",
         "    limit and before its hard time limit kept its result. Record that event in the",
         "    human intervention burden and name it in the critical evaluation. Do not lower",
@@ -758,9 +811,20 @@ function stageGuidance(stage: StageDefinition, input: StagePromptInput): string 
           `\`${toPromptPath(layout.evaluationDirectory)}\`. Do not write \`rubrics.json\`.`,
         "8. The gradient is the evolution plan input. Use the fields `session_id`, `topic`,",
         "   `evidence_summary`, `weakness`, `proposed_changes` (one entry for each",
-        "   subagent that the evidence concerns, with `subagent`, `change`, `reason`, and",
-        "   `expected_effect`), `risks`, and `decision` (the string `apply` or `keep`).",
-        "   Do not propose a change to a stage time limit, a scale limit, an exploration",
+        "   subagent that the evidence concerns, with `subagent`, `change`, `reason`,",
+        "   `expected_effect`, `target_metric`, `expected_direction`, and",
+        "   `expected_change`), `risks`, and `decision` (the string `apply` or `keep`).",
+        "8a. `target_metric` is one identifier from this list: " +
+          TARGET_METRIC_IDS.join(", ") + ".",
+        "    `expected_direction` is `up` or `down`. `expected_change` is the size of the",
+        "    move in the unit of the metric. The plugin measures the metric before and after",
+        "    the change, so name a metric that the audit writes and a size that the change",
+        "    can cause. A change without a target metric is unmeasurable and cannot be",
+        "    applied.",
+        "8b. Read the learning evidence of this session. When a measured change missed its",
+        "    target, state the miss in `weakness` and propose a revert or a different lever.",
+        "    Do not propose a change that an earlier plan already proposed and that missed.",
+        "8c. Do not propose a change to a stage time limit, a scale limit, an exploration",
         "   round limit, an evaluation target, or an integrity rule.",
         "9. Keep the stage within 20 tool calls. Return the JSON result when the files",
         "   exist.",
@@ -886,8 +950,9 @@ function pathLines(input: StagePromptInput): string[] {
       ["Reproduction inputs", layout.reproductionInputs],
       ["Reproduction outputs", layout.reproductionOutputs],
       ["Report directory", layout.reproductionReport],
-      ["Media directory", layout.reproductionMedia],
-      ["Media index", layout.reproductionMediaIndex],
+      ["Report page", layout.reproductionReportPage],
+      ["Asset directory", layout.reproductionAssets],
+      ["Asset index", layout.reproductionAssetIndex],
       ["Direction directory", layout.explorationDirections],
       ["Instructions directory", layout.explorationInstructions],
     ],
@@ -915,7 +980,9 @@ function pathLines(input: StagePromptInput): string[] {
       ["Innovation inputs", layout.innovationInputs],
       ["Innovation outputs", layout.innovationOutputs],
       ["Report directory", layout.innovationReport],
-      ["Media directory", layout.innovationMedia],
+      ["Report page", layout.innovationReportPage],
+      ["Asset directory", layout.innovationAssets],
+      ["Asset index", layout.innovationAssetIndex],
       ["Reproduction report", layout.reproductionReport],
     ],
     self_eval: [
@@ -960,14 +1027,14 @@ function artifactLines(input: StagePromptInput): string[] {
       ];
     case "reproduction_report":
       return [
-        `- \`${toPromptPath(layout.reproductionReport)}/report.typ\``,
-        `- \`${toPromptPath(layout.reproductionReport)}/report.pdf\``,
+        `- \`${toPromptPath(layout.reproductionReportPage)}\` as one standalone page`,
         "- A final heading that contains the words `exploration direction`",
-        `- One or more PNG images in \`${toPromptPath(layout.reproductionMedia)}\``,
-        `- \`${toPromptPath(layout.reproductionMediaIndex)}\` with one title for each media file`,
-        "- The title and the file name of every media file in `report.typ`",
+        `- One or more figures or animations in \`${toPromptPath(layout.reproductionAssets)}\``,
+        `- \`${toPromptPath(layout.reproductionAssetIndex)}\` with one title for each asset file`,
+        "- The title and the file name of every asset file in the page text",
+        "- The Cambria, Cascadia Mono, and XITS font rules and KaTeX for every formula",
         `- \`${toPromptPath(layout.explorationDecision)}\` with this round number`,
-        `- \`${toPromptPath(layout.explorationInstructions)}/round_${(input.explorationRound ?? 0) + 1}.md\`` +
+        `- \`${toPromptPath(layout.explorationInstructions)}/round_${(input.explorationRound ?? 0) + 1}.html\`` +
           " when one more round is needed",
         `- \`${toPromptPath(layout.explorationDirectionsFile)}\` when one more round is needed`,
       ];
@@ -978,7 +1045,7 @@ function artifactLines(input: StagePromptInput): string[] {
         `- Run outputs in \`${toPromptPath(layout.explorationOutputs)}\``,
         `- A main entry script with the three scale flags`,
         `- The documentation website with its entry at \`${toPromptPath(layout.explorationDocs)}/index.html\``,
-        `- The instruction file \`${toPromptPath(layout.explorationInstructions)}/round_${input.explorationRound ?? 1}.md\``,
+        `- The instruction page \`${toPromptPath(layout.explorationInstructions)}/round_${input.explorationRound ?? 1}.html\``,
         `- \`run_manifest.json\` in \`${toPromptPath(layout.explorationCode)}\` with one minimal run`,
         "- The `exploration_direction` field in the manifest",
       ];
@@ -994,9 +1061,9 @@ function artifactLines(input: StagePromptInput): string[] {
       ];
     case "innovation_report":
       return [
-        `- \`${toPromptPath(layout.innovationReport)}/report.typ\``,
-        `- \`${toPromptPath(layout.innovationReport)}/report.pdf\``,
-        `- One or more PNG images in \`${toPromptPath(layout.innovationMedia)}\``,
+        `- \`${toPromptPath(layout.innovationReportPage)}\` as one standalone page`,
+        `- One or more figures or animations in \`${toPromptPath(layout.innovationAssets)}\``,
+        `- \`${toPromptPath(layout.innovationAssetIndex)}\` with one title for each asset file`,
         "- A section that distinguishes the innovation direction from the paper directions",
       ];
     case "self_eval":

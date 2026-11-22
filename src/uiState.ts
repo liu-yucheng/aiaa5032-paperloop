@@ -7,17 +7,34 @@
  * The browser half of the plugin cannot read the file system. It asks the host for one JSON
  * document instead. This module builds that document from the same files that the tools read. It
  * starts no subagent, writes no file, and changes no parameters version.
+ *
+ * The document holds four views of the training loop:
+ * - the live pass: the stage that runs now, its elapsed time, and its time limit;
+ * - the loss history: one point for each pass, with the per-task breakdown of the last pass;
+ * - the backward passes: each version that a gradient produced, with the change that it applied;
+ * - the measured effect: the metric value before and after each applied change.
  */
 
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
-import { SPLIT_EVAL_DIRECTORY } from "./constants.js";
+import {
+  APPLIED_PLAN_FILE_NAME,
+  BACKWARD_PASS_SECONDS,
+  EFFECTS_FILE_NAME,
+  FORWARD_PASS_SECONDS,
+  LOSS_FILE_NAME,
+  SPLIT_DEADLINE_FACTORS,
+  SPLIT_EVAL_DIRECTORY,
+} from "./constants.js";
 import { latestVersion } from "./config.js";
 import { readJsonFile } from "./files.js";
 import { bestCheckpoint, listCheckpoints, readSplitLosses } from "./optimizer.js";
 import { STAGE_TIME_LIMIT_SETTINGS } from "./timeLimits.js";
 import type { Split, StageId } from "./types.js";
+
+/** The poll interval of the browser panels, in seconds. The panels refresh at least this often. */
+export const UI_REFRESH_SECONDS = 5;
 
 /** One stage of one session, with the elapsed time and the configured limit. */
 export interface UiStageState {
@@ -29,6 +46,8 @@ export interface UiStageState {
   readonly finishedAt: string;
   readonly seconds: number;
   readonly limitSeconds: number;
+  /** The share of the stage time limit that the stage used, from zero to one. */
+  readonly progress: number;
 }
 
 /** One loss value of one split, ordered by its creation time. */
@@ -40,12 +59,60 @@ export interface UiLossPoint {
   readonly at: string;
 }
 
+/** The loss of one task inside one pass. */
+export interface UiTaskLoss {
+  readonly task: number;
+  readonly loss: number;
+  readonly unsupported: boolean;
+}
+
+/** The loss of one pass, split into the part that each task contributes. */
+export interface UiLossBreakdown {
+  readonly sessionId: string;
+  readonly split: Split;
+  readonly configVersion: number;
+  readonly loss: number;
+  readonly spread: number;
+  readonly scoredTasks: number;
+  readonly tasks: readonly UiTaskLoss[];
+  readonly aspectMeans: Readonly<Record<string, number>>;
+  readonly at: string;
+}
+
 /** One parameters version. */
 export interface UiCheckpoint {
   readonly version: number;
   readonly kind: string;
+  readonly parent: number | null;
+  readonly sessionId: string;
   readonly trainingLoss: number | null;
   readonly validationLoss: number | null;
+  readonly at: string;
+}
+
+/** One backward pass: the version that a gradient produced. */
+export interface UiBackwardPass {
+  readonly sessionId: string;
+  readonly fromVersion: number | null;
+  readonly toVersion: number;
+  readonly trainingLoss: number | null;
+  readonly at: string;
+  /** The changes that the pass applied, one short line for each. */
+  readonly changes: readonly string[];
+}
+
+/** One measured effect of one applied change. */
+export interface UiEffect {
+  readonly sessionId: string;
+  readonly split: string;
+  readonly subagent: string;
+  readonly targetMetric: string;
+  readonly expectedDirection: string;
+  readonly expectedChange: number;
+  readonly before: number | null;
+  readonly after: number | null;
+  readonly delta: number | null;
+  readonly matched: boolean;
   readonly at: string;
 }
 
@@ -60,13 +127,33 @@ export interface UiArtifact {
 export interface UiSession {
   readonly sessionId: string;
   readonly topic: string;
+  readonly split: string;
   readonly status: string;
   readonly paperFileName: string;
   readonly workspace: string;
   readonly updatedAt: string;
   readonly currentStage: string;
+  /** The elapsed seconds of the whole pass, from its first stage record to now. */
+  readonly elapsedSeconds: number;
+  /** The wall clock budget of the pass, in seconds. */
+  readonly deadlineSeconds: number;
   readonly stages: readonly UiStageState[];
   readonly artifacts: readonly UiArtifact[];
+}
+
+/** One pass that runs now or waits for a resume. */
+export interface UiLivePass {
+  readonly sessionId: string;
+  readonly split: string;
+  readonly status: string;
+  readonly currentStage: string;
+  readonly currentStageLabel: string;
+  readonly stageSeconds: number;
+  readonly stageLimitSeconds: number;
+  readonly stageProgress: number;
+  readonly elapsedSeconds: number;
+  readonly deadlineSeconds: number;
+  readonly passProgress: number;
 }
 
 /** One evolution plan that waits for a backward pass. */
@@ -109,17 +196,24 @@ export interface UiScorecard {
 export interface UiState {
   readonly appData: string;
   readonly generatedAt: string;
+  readonly refreshSeconds: number;
   readonly parametersVersion: number;
   readonly bestVersion: number | null;
   readonly bestValidationLoss: number | null;
   readonly lastLoss: Readonly<Record<Split, number | null>>;
   readonly losses: readonly UiLossPoint[];
+  readonly breakdowns: readonly UiLossBreakdown[];
   readonly checkpoints: readonly UiCheckpoint[];
+  readonly backwardPasses: readonly UiBackwardPass[];
+  readonly effects: readonly UiEffect[];
   readonly splits: UiSplitCounts;
   readonly pending: readonly UiPendingPlan[];
   readonly sessions: readonly UiSession[];
   readonly running: UiSession | null;
+  readonly live: readonly UiLivePass[];
   readonly scorecards: readonly UiScorecard[];
+  readonly stageOrder: readonly UiStageState[];
+  readonly stallLimit: number;
 }
 
 /** The stage labels, in pipeline order. */
@@ -130,13 +224,8 @@ const STAGE_LABELS: Readonly<Record<string, string>> = Object.fromEntries(
 /** The order of the stage sequence that the progress strip shows. */
 const STAGE_ORDER: readonly StageId[] = STAGE_TIME_LIMIT_SETTINGS.map((setting) => setting.stage);
 
-/** The four evaluation directories, keyed by the split name that the panels show. */
-const EVAL_DIRECTORIES: readonly { readonly split: string; readonly directory: string }[] = [
-  { split: "pending", directory: "pending" },
-  { split: "applied", directory: "applied" },
-  { split: "validated", directory: "validated" },
-  { split: "tested", directory: "tested" },
-];
+/** The four evaluation directories, keyed by the split directory that holds them. */
+const EVAL_DIRECTORIES: readonly string[] = ["pending", "applied", "validated", "tested"];
 
 /** Return the names of the subdirectories of one directory, sorted. A missing directory is empty. */
 async function listDirectoryNames(directory: string): Promise<string[]> {
@@ -179,6 +268,30 @@ function elapsedSeconds(startedAt: string, finishedAt: string): number {
   return Math.max(0, Math.round((end - start) / 1000));
 }
 
+/** Return a share from zero to one. A zero denominator returns zero. */
+function share(value: number, total: number): number {
+  if (!Number.isFinite(value) || !Number.isFinite(total) || total <= 0) {
+    return 0;
+  }
+  return Math.min(1, Math.max(0, value / total));
+}
+
+/** Return the split name of one evaluation directory path. */
+function splitOf(evaluationDirectory: string): Split {
+  const normalized = evaluationDirectory.split(path.sep).join("/");
+  for (const split of ["validation", "test"] as const) {
+    if (normalized.includes(`/evals/${SPLIT_EVAL_DIRECTORY[split]}/`)) {
+      return split;
+    }
+  }
+  return "train";
+}
+
+/** Return the wall clock budget of one split, in seconds. */
+function passSeconds(split: Split): number {
+  return Math.round(FORWARD_PASS_SECONDS * SPLIT_DEADLINE_FACTORS[split]);
+}
+
 /** Build the stage list of one session from its run state or its session record. */
 function stageStates(
   record: Record<string, unknown> | undefined,
@@ -198,13 +311,14 @@ function stageStates(
   for (const entry of fallback) {
     known.set(entry.stage, { status: entry.status, summary: entry.summary });
   }
-  const ids =
-    stages.size > 0 ? STAGE_ORDER.filter((id) => stages.has(id)) : STAGE_ORDER;
+  const ids = stages.size > 0 ? STAGE_ORDER.filter((id) => stages.has(id)) : STAGE_ORDER;
   return ids.map((id) => {
     const stage = stages.get(id);
     const summary = known.get(id);
     const startedAt = textField(stage, "startedAt");
     const finishedAt = textField(stage, "finishedAt");
+    const limitSeconds = limits[id] ?? 0;
+    const seconds = elapsedSeconds(startedAt, finishedAt);
     return {
       id,
       label: STAGE_LABELS[id] ?? id,
@@ -212,8 +326,9 @@ function stageStates(
       attempts: numberField(stage, "attempts") ?? 0,
       startedAt,
       finishedAt,
-      seconds: elapsedSeconds(startedAt, finishedAt),
-      limitSeconds: limits[id] ?? 0,
+      seconds,
+      limitSeconds,
+      progress: share(seconds, limitSeconds),
     };
   });
 }
@@ -226,15 +341,15 @@ async function sessionArtifacts(
   const candidates: { label: string; file: string }[] = [
     { label: "scores.md", file: path.join(evaluationDirectory, "scores.md") },
     { label: "scores.json", file: path.join(evaluationDirectory, "scores.json") },
-    { label: "loss.json", file: path.join(evaluationDirectory, "loss.json") },
+    { label: "loss.json", file: path.join(evaluationDirectory, LOSS_FILE_NAME) },
     { label: "evals.json", file: path.join(evaluationDirectory, "evals.json") },
     {
       label: "reproduction report",
-      file: path.join(workspace, "reproduction", "report", "report.typ"),
+      file: path.join(workspace, "reproduction", "report", "report.html"),
     },
     {
       label: "innovation report",
-      file: path.join(workspace, "innovation", "report", "report.typ"),
+      file: path.join(workspace, "innovation", "report", "report.html"),
     },
   ];
   const artifacts: UiArtifact[] = [];
@@ -276,16 +391,43 @@ async function readSession(
   const sessionId = textField(record, "sessionId") || path.basename(directory);
   const workspace = textField(record, "workspace");
   const evaluationDirectory = textField(record, "evaluationDirectory");
+  const split = splitOf(evaluationDirectory);
+  const stages = stageStates(run, limits, fallback);
+  const firstStart = stages.map((stage) => stage.startedAt).find((value) => value !== "") ?? "";
   return {
     sessionId,
     topic: textField(record, "topic"),
+    split,
     status: textField(run, "status") || textField(record, "status"),
     paperFileName: textField(record, "paperFileName"),
     workspace,
     updatedAt: textField(run, "updatedAt") || textField(record, "updatedAt"),
     currentStage: textField(run, "currentStage"),
-    stages: stageStates(run, limits, fallback),
+    elapsedSeconds: elapsedSeconds(firstStart, ""),
+    deadlineSeconds: passSeconds(split),
+    stages,
     artifacts: await sessionArtifacts(evaluationDirectory, workspace),
+  };
+}
+
+/** Build the live pass view of one session. */
+function livePass(session: UiSession): UiLivePass {
+  const active =
+    session.stages.find((stage) => stage.status === "running") ??
+    session.stages.find((stage) => stage.status === "pending") ??
+    session.stages[session.stages.length - 1];
+  return {
+    sessionId: session.sessionId,
+    split: session.split,
+    status: session.status,
+    currentStage: active === undefined ? "" : active.id,
+    currentStageLabel: active === undefined ? "" : active.label,
+    stageSeconds: active === undefined ? 0 : active.seconds,
+    stageLimitSeconds: active === undefined ? 0 : active.limitSeconds,
+    stageProgress: active === undefined ? 0 : active.progress,
+    elapsedSeconds: session.elapsedSeconds,
+    deadlineSeconds: session.deadlineSeconds,
+    passProgress: share(session.elapsedSeconds, session.deadlineSeconds),
   };
 }
 
@@ -304,7 +446,8 @@ async function readPendingPlan(directory: string): Promise<UiPendingPlan | undef
     }
   }
   return {
-    sessionId: textField(session, "sessionId") || textField(plan, "sessionId") || path.basename(directory),
+    sessionId:
+      textField(session, "sessionId") || textField(plan, "sessionId") || path.basename(directory),
     topic: textField(session, "topic") || textField(plan, "topic"),
     baseVersion: numberField(plan, "baseVersion") ?? numberField(session, "baseVersion"),
     loss: numberField(session, "loss") ?? numberField(plan, "loss"),
@@ -348,15 +491,131 @@ async function readScorecard(
   };
 }
 
+/** Read one loss record and keep the part that the panels draw. */
+async function readBreakdown(
+  directory: string,
+  split: Split,
+): Promise<UiLossBreakdown | undefined> {
+  const raw = await readJsonFile<Record<string, unknown>>(
+    path.join(directory, LOSS_FILE_NAME),
+  );
+  if (raw === undefined) {
+    return undefined;
+  }
+  const tasks: UiTaskLoss[] = [];
+  const rawTasks = raw["tasks"];
+  if (Array.isArray(rawTasks)) {
+    for (const entry of rawTasks) {
+      if (typeof entry !== "object" || entry === null || Array.isArray(entry)) {
+        continue;
+      }
+      const value = entry as Record<string, unknown>;
+      const task = numberField(value, "task");
+      const loss = numberField(value, "loss");
+      if (task === null || loss === null) {
+        continue;
+      }
+      tasks.push({ task, loss, unsupported: value["unsupported"] === true });
+    }
+  }
+  const aspectMeans: Record<string, number> = {};
+  const rawMeans = raw["aspectMeans"];
+  if (typeof rawMeans === "object" && rawMeans !== null && !Array.isArray(rawMeans)) {
+    for (const [aspect, value] of Object.entries(rawMeans as Record<string, unknown>)) {
+      if (typeof value === "number" && Number.isFinite(value)) {
+        aspectMeans[aspect] = value;
+      }
+    }
+  }
+  return {
+    sessionId: textField(raw, "sessionId") || path.basename(directory),
+    split,
+    configVersion: numberField(raw, "configVersion") ?? 0,
+    loss: numberField(raw, "loss") ?? 0,
+    spread: numberField(raw, "spread") ?? 0,
+    scoredTasks: numberField(raw, "scoredTasks") ?? tasks.filter((task) => !task.unsupported).length,
+    tasks,
+    aspectMeans,
+    at: textField(raw, "at"),
+  };
+}
+
+/** Read the measured effects of the app data directory. */
+async function readEffectList(appData: string): Promise<UiEffect[]> {
+  const raw = await readJsonFile<unknown>(path.join(appData, EFFECTS_FILE_NAME));
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  const effects: UiEffect[] = [];
+  for (const entry of raw) {
+    if (typeof entry !== "object" || entry === null || Array.isArray(entry)) {
+      continue;
+    }
+    const value = entry as Record<string, unknown>;
+    effects.push({
+      sessionId: textField(value, "sessionId"),
+      split: textField(value, "split"),
+      subagent: textField(value, "subagent"),
+      targetMetric: textField(value, "targetMetric"),
+      expectedDirection: textField(value, "expectedDirection"),
+      expectedChange: numberField(value, "expectedChange") ?? 0,
+      before: numberField(value, "before"),
+      after: numberField(value, "after"),
+      delta: numberField(value, "delta"),
+      matched: value["matched"] === true,
+      at: textField(value, "at"),
+    });
+  }
+  return effects;
+}
+
+/** Read the applied plans and reduce each one to the changes that it wrote. */
+async function readAppliedChanges(appData: string): Promise<Map<number, string[]>> {
+  const changes = new Map<number, string[]>();
+  const raw = await readJsonFile<unknown>(path.join(appData, APPLIED_PLAN_FILE_NAME));
+  if (!Array.isArray(raw)) {
+    return changes;
+  }
+  for (const entry of raw) {
+    if (typeof entry !== "object" || entry === null || Array.isArray(entry)) {
+      continue;
+    }
+    const value = entry as Record<string, unknown>;
+    const configVersion = numberField(value, "configVersion");
+    if (configVersion === null) {
+      continue;
+    }
+    const lines: string[] = [];
+    const rawChanges = value["changes"];
+    if (Array.isArray(rawChanges)) {
+      for (const change of rawChanges) {
+        if (typeof change !== "object" || change === null || Array.isArray(change)) {
+          continue;
+        }
+        const item = change as Record<string, unknown>;
+        lines.push(
+          `${textField(item, "subagent")}: ${textField(item, "change")} ` +
+            `(${textField(item, "targetMetric")} ${textField(item, "expectedDirection")} by ` +
+            `${numberField(item, "expectedChange") ?? 0})`,
+        );
+      }
+    }
+    changes.set(configVersion, lines);
+  }
+  return changes;
+}
+
 /**
  * Read the complete state that the browser panels show.
  *
  * `limits` holds the effective seconds of each stage. The caller reads it from the settings
  * service, so the progress strip compares a stage with the limit that this machine uses.
+ * `stallLimit` is the number of consecutive missed changes that counts as a stall.
  */
 export async function readUiState(
   appData: string,
   limits: Readonly<Partial<Record<StageId, number>>> = {},
+  stallLimit = 2,
 ): Promise<UiState> {
   const parametersVersion = Math.max(0, await latestVersion(path.join(appData, "configs_rw")));
   const checkpoints = await listCheckpoints(appData);
@@ -398,36 +657,66 @@ export async function readUiState(
   }
 
   const scorecards: UiScorecard[] = [];
+  const breakdowns: UiLossBreakdown[] = [];
   const splits: Record<string, number> = {};
-  for (const entry of EVAL_DIRECTORIES) {
-    const directory = path.join(appData, "evals", entry.directory);
+  for (const splitDirectory of EVAL_DIRECTORIES) {
+    const directory = path.join(appData, "evals", splitDirectory);
     const sessionDirectories = await listDirectoryNames(directory);
-    splits[entry.split] = sessionDirectories.length;
+    splits[splitDirectory] = sessionDirectories.length;
     for (const sessionDirectory of sessionDirectories) {
-      const scorecard = await readScorecard(path.join(directory, sessionDirectory), entry.split);
+      const entry = path.join(directory, sessionDirectory);
+      const scorecard = await readScorecard(entry, splitDirectory);
       if (scorecard !== undefined) {
         scorecards.push(scorecard);
+      }
+      const split = splitOf(entry);
+      const breakdown = await readBreakdown(entry, split);
+      if (breakdown !== undefined) {
+        breakdowns.push(breakdown);
       }
     }
   }
   scorecards.sort((left, right) => left.generatedAt.localeCompare(right.generatedAt));
+  breakdowns.sort((left, right) => left.at.localeCompare(right.at));
+
+  const effects = await readEffectList(appData);
+  const appliedChanges = await readAppliedChanges(appData);
+  const backwardPasses: UiBackwardPass[] = checkpoints
+    .filter((checkpoint) => checkpoint.kind === "gradient")
+    .map((checkpoint) => ({
+      sessionId: checkpoint.sessionId,
+      fromVersion: checkpoint.parent,
+      toVersion: checkpoint.version,
+      trainingLoss: checkpoint.trainingLoss,
+      at: checkpoint.at,
+      changes: appliedChanges.get(checkpoint.version) ?? [],
+    }));
 
   const running = sessions.find((session) => session.status === "running") ?? null;
+  const live = sessions
+    .filter((session) => session.status === "running" || session.status === "pending")
+    .map(livePass);
   return {
     appData,
     generatedAt: new Date().toISOString(),
+    refreshSeconds: UI_REFRESH_SECONDS,
     parametersVersion,
     bestVersion: best?.version ?? null,
     bestValidationLoss: best?.validationLoss ?? null,
     lastLoss,
     losses,
+    breakdowns: breakdowns.slice(-9),
     checkpoints: checkpoints.map((checkpoint) => ({
       version: checkpoint.version,
       kind: checkpoint.kind,
+      parent: checkpoint.parent,
+      sessionId: checkpoint.sessionId,
       trainingLoss: checkpoint.trainingLoss,
       validationLoss: checkpoint.validationLoss,
       at: checkpoint.at,
     })),
+    backwardPasses,
+    effects: effects.slice(-40),
     splits: {
       pending: splits["pending"] ?? 0,
       applied: splits["applied"] ?? 0,
@@ -437,6 +726,24 @@ export async function readUiState(
     pending,
     sessions,
     running,
+    live,
     scorecards: scorecards.slice(-12),
+    stageOrder: STAGE_ORDER.map((id) => ({
+      id,
+      label: STAGE_LABELS[id] ?? id,
+      status: "pending",
+      attempts: 0,
+      startedAt: "",
+      finishedAt: "",
+      seconds: 0,
+      limitSeconds: limits[id] ?? 0,
+      progress: 0,
+    })),
+    stallLimit,
   };
+}
+
+/** Return the backward budget in seconds, for the panels that show a backward pass. */
+export function backwardBudgetSeconds(): number {
+  return BACKWARD_PASS_SECONDS;
 }
