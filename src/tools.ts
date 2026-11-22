@@ -638,7 +638,7 @@ function auditTool(service: PaperLoopService) {
   return defineTool({
     name: "paperloop_audit",
     description:
-      "Recompute TCR, HIB, DCC, report compile rate, media validity, and output parity from the " +
+      "Recompute TCR, HIB, DCC, report render rate, asset validity, and output parity from the " +
       "files on disk. It writes scores.json and scores.md to the session evaluation directory.",
     parameters: {
       app_data: {

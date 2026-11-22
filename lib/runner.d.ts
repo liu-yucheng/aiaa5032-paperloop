@@ -76,6 +76,8 @@ export declare class PaperLoopRunner {
      * budget would let one stage overshoot the pass, so the smaller value wins.
      */
     private clampToDeadline;
+    /** Return the wall-clock seconds that remain in this pass. */
+    private remainingSeconds;
     private isBeyondDeadline;
     /**
      * Run one stage with attempts, repair passes, and the two time limits.

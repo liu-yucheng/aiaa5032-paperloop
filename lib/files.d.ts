@@ -38,26 +38,73 @@ export declare function validatePdf(file: string): Promise<{
     valid: boolean;
     reason: string;
 }>;
-/** The result of one media file check. */
-export interface MediaCheck {
+/** The result of one standalone HTML page check. */
+export interface PageCheck {
+    readonly valid: boolean;
+    readonly bytes: number;
+    readonly embeddedAssets: number;
+    readonly reason: string;
+}
+/**
+ * Validate a standalone HTML page.
+ *
+ * A standalone page carries its figures and its animations as base64 data URIs. The check
+ * rejects a page that loads an asset from a relative path or from a remote URL, because such a
+ * page is not portable and it does not show its figure when another program reads it.
+ *
+ * @param file The HTML file.
+ * @param minimumBytes The smallest accepted size in bytes.
+ * @returns The check result, with the number of embedded assets when the page is valid.
+ */
+export declare function validateHtmlPage(file: string, minimumBytes: number, requireAsset?: boolean): Promise<PageCheck>;
+/** The result of one asset file check. */
+export interface AssetCheck {
     readonly valid: boolean;
     readonly format: string;
     readonly width: number;
     readonly height: number;
+    readonly frames: number;
+    readonly seconds: number;
+    readonly framesPerSecond: number;
+    readonly animation: boolean;
     readonly reason: string;
 }
-/** The pixel limit of one report image. */
-export interface ImageLimits {
-    readonly maxWidth: number;
-    readonly maxHeight: number;
+/** The pixel, duration, and frame rate limits of one report asset. */
+export interface AssetLimits {
+    readonly maxImageWidth: number;
+    readonly maxImageHeight: number;
+    readonly maxAnimationWidth: number;
+    readonly maxAnimationHeight: number;
+    readonly maxAnimationSeconds: number;
+    readonly maxAnimationFramesPerSecond: number;
 }
+/** The formats that one report asset may use. */
+export declare const ASSET_EXTENSIONS: readonly string[];
 /**
- * Validate a PNG or JPEG image against the width and the height limit.
+ * Validate one figure or one animation against the configured limits.
  *
- * @param file The image file.
- * @param limits The maximum width and the maximum height in pixels.
+ * A PNG file and a JPEG file are figures. A GIF file is an animation, so it must also stay
+ * inside the animation duration limit and the animation frame rate limit.
+ *
+ * @param file The asset file.
+ * @param limits The pixel, duration, and frame rate limits.
  * @returns The check result, with the observed size when the header is valid.
  */
-export declare function validateMedia(file: string, limits: ImageLimits): Promise<MediaCheck>;
+export declare function validateAsset(file: string, limits: AssetLimits): Promise<AssetCheck>;
+/** The measured timing of one GIF animation. */
+export interface GifInfo {
+    readonly width: number;
+    readonly height: number;
+    readonly frames: number;
+    readonly seconds: number;
+    readonly framesPerSecond: number;
+}
+/**
+ * Measure the size, the frame count, and the duration of a GIF file.
+ *
+ * @param data The bytes of the GIF file.
+ * @returns The measured values, or undefined when the header is not a GIF header.
+ */
+export declare function gifInfo(data: Buffer): GifInfo | undefined;
 /** Return a heading for a generated Markdown report. */
 export declare function markdownHeading(title: string): string;

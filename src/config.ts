@@ -128,8 +128,16 @@ export function validateRsiConfig(value: unknown): string[] {
     checkInteger(problems, evaluation, "paperCount", 1, 100);
     checkInteger(problems, evaluation, "sessionCount", 1, 100);
     checkNumber(problems, evaluation, "taskCompletionRateTarget", 0, 1);
-    checkNumber(problems, evaluation, "reportCompileRateTarget", 0, 1);
-    checkNumber(problems, evaluation, "mediaValidityRateTarget", 0, 1);
+    checkNumber(problems, evaluation, "reportRenderRateTarget", 0, 1);
+    checkNumber(problems, evaluation, "assetValidityRateTarget", 0, 1);
+    checkInteger(problems, evaluation, "stallStreakLimit", 1, 10);
+    if (evaluation["aspectWeights"] !== undefined) {
+      problems.push(
+        ...validateEvaluatorWeights(evaluation["aspectWeights"]).map(
+          (problem) => `evaluation.aspectWeights: ${problem}`,
+        ),
+      );
+    }
     checkNumber(problems, evaluation, "outputParityTargetPercent", 0, 100);
     checkNumber(
       problems,
@@ -204,17 +212,27 @@ export function normalizeRsiConfig(value: unknown): ConfigLoadResult<RsiConfig> 
         0,
         1,
       ),
-      reportCompileRateTarget: boundedNumber(
-        evaluation["reportCompileRateTarget"],
-        fallback.evaluation.reportCompileRateTarget,
+      reportRenderRateTarget: boundedNumber(
+        evaluation["reportRenderRateTarget"],
+        fallback.evaluation.reportRenderRateTarget,
         0,
         1,
       ),
-      mediaValidityRateTarget: boundedNumber(
-        evaluation["mediaValidityRateTarget"],
-        fallback.evaluation.mediaValidityRateTarget,
+      assetValidityRateTarget: boundedNumber(
+        evaluation["assetValidityRateTarget"],
+        fallback.evaluation.assetValidityRateTarget,
         0,
         1,
+      ),
+      aspectWeights: normalizeEvaluatorWeights(
+        evaluation["aspectWeights"],
+        fallback.evaluation.aspectWeights,
+      ),
+      stallStreakLimit: boundedInteger(
+        evaluation["stallStreakLimit"],
+        fallback.evaluation.stallStreakLimit,
+        1,
+        10,
       ),
       outputParityTargetPercent: boundedNumber(
         evaluation["outputParityTargetPercent"],
@@ -261,8 +279,10 @@ export function validatePaperLoopConfig(value: unknown): string[] {
   if (!isRecord(value["audit"])) {
     problems.push("audit must be an object.");
   } else {
-    checkInteger(problems, value["audit"], "maxMediaPixels", 256, 8192);
-    checkInteger(problems, value["audit"], "maxMediaHeight", 256, 8192);
+    checkInteger(problems, value["audit"], "maxImageWidth", 256, 8192);
+    checkInteger(problems, value["audit"], "maxImageHeight", 256, 8192);
+    checkInteger(problems, value["audit"], "maxAnimationWidth", 256, 8192);
+    checkInteger(problems, value["audit"], "maxAnimationHeight", 256, 8192);
   }
   if (!isRecord(value["report"])) {
     problems.push("report must be an object.");
@@ -313,17 +333,28 @@ export function normalizePaperLoopConfig(value: unknown): ConfigLoadResult<Paper
         ),
       },
       audit: {
-        runTypst: booleanOr(audit["runTypst"], fallback.audit.runTypst),
         runMediaScripts: booleanOr(audit["runMediaScripts"], fallback.audit.runMediaScripts),
-        maxMediaPixels: boundedInteger(
-          audit["maxMediaPixels"],
-          fallback.audit.maxMediaPixels,
+        maxImageWidth: boundedInteger(
+          audit["maxImageWidth"],
+          fallback.audit.maxImageWidth,
           256,
           8192,
         ),
-        maxMediaHeight: boundedInteger(
-          audit["maxMediaHeight"],
-          fallback.audit.maxMediaHeight,
+        maxImageHeight: boundedInteger(
+          audit["maxImageHeight"],
+          fallback.audit.maxImageHeight,
+          256,
+          8192,
+        ),
+        maxAnimationWidth: boundedInteger(
+          audit["maxAnimationWidth"],
+          fallback.audit.maxAnimationWidth,
+          256,
+          8192,
+        ),
+        maxAnimationHeight: boundedInteger(
+          audit["maxAnimationHeight"],
+          fallback.audit.maxAnimationHeight,
           256,
           8192,
         ),

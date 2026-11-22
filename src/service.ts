@@ -20,6 +20,7 @@ import {
   STAGE_IDS,
   STATE_SCHEMA_VERSION,
   SUBAGENT_NAMES,
+  TASKS,
   defaultSubagentConfig,
 } from "./constants.js";
 import {
@@ -35,6 +36,12 @@ import {
   validateSubagentConfig,
   writeSubagentConfigRevision,
 } from "./config.js";
+import {
+  appendAppliedPlan,
+  appendPendingEffects,
+  readPlanChange,
+  resolvePendingEffects,
+} from "./effects.js";
 import { PaperLoopError, errorMessage, isRecord } from "./errors.js";
 import {
   ensureDir,
@@ -81,8 +88,11 @@ import {
   readFeedbackRecords,
   readLossRecord,
   readSplitLosses,
+  readTestReports,
   readValidationReports,
   recordValidationLoss,
+  replaceTestReport,
+  replaceValidationReport,
   rollbackParameters,
   writeGradientCheckpoint,
   writeLossRecord,
@@ -108,6 +118,8 @@ import {
 } from "./help.js";
 import { runPromptSubagent } from "./subagents.js";
 import type {
+  AppliedChangeRecord,
+  AppliedPlanRecord,
   AppDataInventory,
   AuditResult,
   BackwardOptions,
@@ -566,6 +578,8 @@ export class PaperLoopService {
       await saveRunState(layout, state);
       const audit = await this.tryAudit(layout, rsi, paperloop, state);
       const loss = await this.recordLoss(layout, state, split);
+      await resolvePendingEffects(layout.appData, split, state.configVersion);
+      await this.recordSplitLedger(layout, state, split, loss);
       await this.writeSessionRecord(
         layout,
         state,
@@ -813,6 +827,7 @@ export class PaperLoopService {
         effectiveStreak: resolveRollbackStreak(overrideStreak, configuredStreak),
       },
       budget: timeBudgetInfo(stageTimeLimits, rsi),
+      stallStreakLimit: rsi.evaluation.stallStreakLimit,
     };
   }
 
@@ -1079,6 +1094,7 @@ ${renderHelpState(snapshot)}
       await saveRunState(layout, state);
       const audit = await this.tryAudit(layout, rsi, paperloop, state);
       const loss = await this.recordLoss(layout, state, split);
+      await resolvePendingEffects(layout.appData, split, state.configVersion);
       await this.writeSessionRecord(
         layout,
         state,
@@ -1120,22 +1136,76 @@ ${renderHelpState(snapshot)}
     }
   }
 
-  /** Reduce the evaluation record to one scalar loss and write it. */
+  /**
+   * Record the plan that a backward pass applied and the metric that it targets.
+   *
+   * The record holds the value of each target metric before the change. The next pass of
+   * the same split measures the value after the change, so the table states whether the
+   * change worked instead of asserting it.
+   */
+  private async recordAppliedPlan(
+    layout: PaperLoopLayout,
+    item: PendingEvolution,
+    baseVersion: number,
+    configVersion: number,
+  ): Promise<void> {
+    const planFile = await readJsonFile<Record<string, unknown>>(
+      path.join(layout.evolutionDirectory, "plan.json"),
+    );
+    if (planFile === undefined) {
+      return;
+    }
+    const gradient = isRecord(planFile["plan"]) ? planFile["plan"] : {};
+    const rawChanges = Array.isArray(gradient["proposed_changes"])
+      ? gradient["proposed_changes"]
+      : [];
+    const changes: AppliedChangeRecord[] = [];
+    for (const raw of rawChanges) {
+      const change = await readPlanChange(layout.appData, raw);
+      if (change !== undefined && change.targetMetric !== "") {
+        changes.push(change);
+      }
+    }
+    if (changes.length === 0) {
+      return;
+    }
+    const record: AppliedPlanRecord = {
+      schemaVersion: STATE_SCHEMA_VERSION,
+      sessionId: item.sessionId,
+      topic: item.topic,
+      baseVersion,
+      configVersion,
+      appliedAt: new Date().toISOString(),
+      changes,
+    };
+    await appendAppliedPlan(layout.appData, record);
+    await appendPendingEffects(layout.appData, record, layout.split);
+  }
+
+  /**
+   * Reduce the evaluation record to one scalar loss and write it.
+   *
+   * The loss uses the aspect weights of the read-only configuration, so two parameters
+   * versions produce comparable numbers. A task that carries no score counts as the worst
+   * score. A pass that wrote no evaluation record counts as the worst result, so a failed
+   * pass moves the ledger instead of leaving it empty.
+   */
   private async recordLoss(
     layout: PaperLoopLayout,
     state: RunState,
     split: Split,
   ): Promise<number | null> {
+    const rsi = (await loadRsiConfig(layout)).value;
+    const weights = rsi.evaluation.aspectWeights;
     const value = await readJsonFile<unknown>(
       path.join(layout.evaluationDirectory, "evals.json"),
     );
     if (value === undefined) {
-      state.notes.push("The evaluation record is absent, so the pass has no loss.");
-      await saveRunState(layout, state);
+      // A session that wrote no evaluation has no quality signal. Recording a synthetic worst
+      // loss would let one environment fault roll back a good parameters version, so the split
+      // keeps the value of the earlier passes instead.
       return null;
     }
-    const evaluator = await loadSubagentConfig(layout, "evaluator");
-    const weights = evaluator.value.weights;
     const computation = computeLoss(value, weights);
     const record: LossRecord = {
       schemaVersion: STATE_SCHEMA_VERSION,
@@ -1145,10 +1215,77 @@ ${renderHelpState(snapshot)}
       loss: computation.loss,
       scoredTasks: computation.scoredTasks,
       unsupportedTasks: computation.unsupportedTasks,
+      tasks: computation.tasks,
+      aspectMeans: computation.aspectMeans,
+      aspectWeights: weights,
+      spread: computation.spread,
       at: new Date().toISOString(),
     };
     await writeLossRecord(layout.evaluationDirectory, record);
+    if (computation.unsupportedTasks.length > 0) {
+      state.notes.push(
+        `The evaluation does not score task(s) ${computation.unsupportedTasks.join(", ")}, ` +
+          "so each of them counts as the worst score.",
+      );
+      await saveRunState(layout, state);
+    }
     return record.loss;
+  }
+
+  /**
+   * Rewrite the split ledger after a resumed pass.
+   *
+   * The first call of a pass writes the report with the loss it knew. A resumed pass
+   * replaces that report with the loss of the completed run, so the validation decision
+   * and the test verdict always see a number.
+   */
+  private async recordSplitLedger(
+    layout: PaperLoopLayout,
+    state: RunState,
+    split: Split,
+    loss: number | null,
+  ): Promise<void> {
+    if (split === "validation") {
+      const streakLimit = await this.rollbackStreak(layout.appData);
+      const best = bestCheckpoint(await listCheckpoints(layout.appData));
+      const verdict = decideValidationByStreak(
+        await this.validationPoints(layout.appData, loss, state.configVersion),
+        streakLimit,
+      );
+      if (loss !== null) {
+        await recordValidationLoss(layout.appData, state.configVersion, loss);
+      }
+      await replaceValidationReport(layout.appData, {
+        at: new Date().toISOString(),
+        configVersion: state.configVersion,
+        runLoss: loss,
+        bestVersion: best?.version ?? null,
+        bestLoss: best?.validationLoss ?? null,
+        decision: verdict.decision,
+        worseStreak: verdict.worseStreak,
+        streakLimit: verdict.streakLimit,
+        rolledBackTo: null,
+        sessionIds: [state.sessionId],
+      });
+      return;
+    }
+    if (split === "test") {
+      const reports = await readTestReports(layout.appData);
+      const earlier = reports
+        .filter((report) => report.configVersion !== state.configVersion)
+        .map((report) => report.runLoss);
+      const checkpoints = await listCheckpoints(layout.appData);
+      const baseline = checkpoints.length === 0 ? undefined : checkpoints[0];
+      await replaceTestReport(layout.appData, {
+        at: new Date().toISOString(),
+        configVersion: state.configVersion,
+        runLoss: loss,
+        previousLoss: meanLoss(earlier),
+        baselineLoss: baseline?.validationLoss ?? null,
+        verdict: decideTestVerdict(loss, meanLoss(earlier)),
+        sessionIds: [state.sessionId],
+      });
+    }
   }
 
   /**
@@ -1328,6 +1465,9 @@ ${renderHelpState(snapshot)}
       }
       const trainingLoss = (await readLossRecord(layout.evaluationDirectory))?.loss ?? null;
       const configVersion = Math.max(0, await latestVersion(layout.configsReadWrite));
+      // The Evolver wrote the new revision during the stage, so the applied record
+      // names the version that holds the change and not the version it started from.
+      await this.recordAppliedPlan(layout, item, parentVersion, configVersion);
       await writeGradientCheckpoint(
         layout.appData,
         configVersion,
@@ -1881,7 +2021,7 @@ ${renderHelpState(snapshot)}
       layout.reproductionOutputs,
       layout.reproductionDocs,
       layout.reproductionReport,
-      layout.reproductionMedia,
+      layout.reproductionAssets,
       layout.explorationCode,
       layout.explorationSource,
       layout.explorationInputs,
@@ -1894,7 +2034,7 @@ ${renderHelpState(snapshot)}
       layout.innovationOutputs,
       layout.innovationDocs,
       layout.innovationReport,
-      layout.innovationMedia,
+      layout.innovationAssets,
       layout.evaluationDirectory,
     ];
     if (layout.split === "train") {

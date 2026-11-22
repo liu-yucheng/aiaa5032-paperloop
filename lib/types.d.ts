@@ -79,11 +79,20 @@ export interface EvaluationConfig {
     readonly paperCount: number;
     readonly sessionCount: number;
     readonly taskCompletionRateTarget: number;
-    readonly reportCompileRateTarget: number;
-    readonly mediaValidityRateTarget: number;
+    readonly reportRenderRateTarget: number;
+    readonly assetValidityRateTarget: number;
     readonly outputParityTargetPercent: number;
     /** The largest accepted change of one score weight in one parameters version. */
     readonly maxWeightStep: number;
+    /**
+     * The score weights that turn one evaluation into the scalar loss.
+     *
+     * These weights are read-only. The loss of two parameters versions is comparable only when
+     * both versions use the same weights, so no evolution may move them.
+     */
+    readonly aspectWeights: EvaluatorWeights;
+    /** The number of consecutive applied plans without a measured effect that ends a stall. */
+    readonly stallStreakLimit: number;
 }
 /** The read-only research and self-improvement configuration. */
 export interface RsiConfig {
@@ -113,12 +122,15 @@ export interface ReportConfig {
 }
 /** The audit settings. */
 export interface AuditConfig {
-    readonly runTypst: boolean;
     readonly runMediaScripts: boolean;
-    /** The maximum image width in pixels. */
-    readonly maxMediaPixels: number;
-    /** The maximum image height in pixels. */
-    readonly maxMediaHeight: number;
+    /** The maximum figure width in pixels. */
+    readonly maxImageWidth: number;
+    /** The maximum figure height in pixels. */
+    readonly maxImageHeight: number;
+    /** The maximum animation width in pixels. */
+    readonly maxAnimationWidth: number;
+    /** The maximum animation height in pixels. */
+    readonly maxAnimationHeight: number;
 }
 /** The validation settings. */
 export interface ValidationConfig {
@@ -342,6 +354,65 @@ export interface LossRecord {
     /** The number of the five scored stages that carry a score. */
     readonly scoredTasks: number;
     readonly unsupportedTasks: readonly number[];
+    /** The per-task scores that produced the loss. */
+    readonly tasks: readonly LossTaskRecord[];
+    /** The mean score of each aspect over every scored task. */
+    readonly aspectMeans: Readonly<Record<string, number>>;
+    /** The score weights that produced the loss. */
+    readonly aspectWeights: EvaluatorWeights;
+    /** The difference between the worst task loss and the best task loss. */
+    readonly spread: number;
+    readonly at: string;
+}
+/** One scored task inside one loss record. */
+export interface LossTaskRecord {
+    readonly task: number;
+    /** The weighted score of the task, from zero to five. */
+    readonly score: number;
+    /** The loss of the task, from zero to one. An unsupported task is one. */
+    readonly loss: number;
+    readonly unsupported: boolean;
+    readonly aspects: Readonly<Record<string, number>>;
+}
+/** One applied plan and the metric that it intended to move. */
+export interface AppliedPlanRecord {
+    readonly schemaVersion: number;
+    readonly sessionId: string;
+    readonly topic: string;
+    /** The parameters version that the plan was applied to. */
+    readonly baseVersion: number;
+    readonly configVersion: number;
+    readonly appliedAt: string;
+    readonly changes: readonly AppliedChangeRecord[];
+}
+/** One change of one applied plan. */
+export interface AppliedChangeRecord {
+    readonly subagent: string;
+    readonly change: string;
+    /** The audit metric that the change intended to move. */
+    readonly targetMetric: string;
+    /** The intended direction of the target metric. */
+    readonly expectedDirection: "up" | "down";
+    /** The expected change of the target metric in its own unit. */
+    readonly expectedChange: number;
+    /** The value of the target metric before the change. */
+    readonly before: number | null;
+}
+/** The measured effect of one applied change. */
+export interface EffectRecord {
+    readonly schemaVersion: number;
+    readonly sessionId: string;
+    readonly split: Split;
+    readonly configVersion: number;
+    readonly subagent: string;
+    readonly targetMetric: string;
+    readonly expectedDirection: "up" | "down";
+    readonly expectedChange: number;
+    readonly before: number | null;
+    readonly after: number | null;
+    readonly delta: number | null;
+    /** True when the metric moved in the intended direction by the expected amount or more. */
+    readonly matched: boolean;
     readonly at: string;
 }
 /** One immutable version of the parameters in `configs_rw`. */
@@ -605,6 +676,8 @@ export interface SettingsInfo {
     readonly timeLimits: readonly TimeLimitInfo[];
     readonly rollback: RollbackInfo;
     readonly budget: TimeBudgetInfo;
+    /** The number of consecutive missed changes that counts as a stalled learning loop. */
+    readonly stallStreakLimit: number;
 }
 /** The rollback policy of the validation split. */
 export interface RollbackInfo {

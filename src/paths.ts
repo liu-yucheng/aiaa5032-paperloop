@@ -7,14 +7,16 @@ import os from "node:os";
 import path from "node:path";
 
 import {
+  ASSETS_DIRECTORY_NAME,
+  ASSET_INDEX_FILE_NAME,
   DECISION_FILE_NAME,
   DEFAULT_APP_DATA_DIRECTORY,
   DIRECTIONS_FILE_NAME,
   INSTRUCTIONS_DIRECTORY_NAME,
-  MEDIA_INDEX_FILE_NAME,
   MAIN_SCRIPT_FILE_NAME,
   MINIMAL_RUN_FILE_NAME,
   PYPROJECT_FILE_NAME,
+  REPORT_HTML_FILE_NAME,
   RUNTIME_NOTES_FILE_NAME,
   SPLIT_EVAL_DIRECTORY,
 } from "./constants.js";
@@ -70,9 +72,12 @@ export interface PaperLoopLayout {
   /** The documentation website of the refactored reproduction code. */
   readonly reproductionDocs: string;
   readonly reproductionReport: string;
-  readonly reproductionMedia: string;
-  /** The index of the media files of the reproduction report. */
-  readonly reproductionMediaIndex: string;
+  /** The directory that holds the figures and the animations of the reproduction report. */
+  readonly reproductionAssets: string;
+  /** The index of the figures and the animations of the reproduction report. */
+  readonly reproductionAssetIndex: string;
+  /** The standalone HTML page of the reproduction report. */
+  readonly reproductionReportPage: string;
   readonly explorationCode: string;
   readonly explorationSource: string;
   readonly explorationInputs: string;
@@ -94,9 +99,12 @@ export interface PaperLoopLayout {
   /** The documentation website of the refactored innovation code. */
   readonly innovationDocs: string;
   readonly innovationReport: string;
-  readonly innovationMedia: string;
-  /** The index of the media files of the innovation report. */
-  readonly innovationMediaIndex: string;
+  /** The directory that holds the figures and the animations of the innovation report. */
+  readonly innovationAssets: string;
+  /** The index of the figures and the animations of the innovation report. */
+  readonly innovationAssetIndex: string;
+  /** The standalone HTML page of the innovation report. */
+  readonly innovationReportPage: string;
   readonly appReadme: string;
 }
 
@@ -221,8 +229,20 @@ export function buildLayout(
     reproductionOutputs: path.join(workspace, "reproduction", "code", "outputs"),
     reproductionDocs: path.join(workspace, "reproduction", "code", "docs"),
     reproductionReport: path.join(workspace, "reproduction", "report"),
-    reproductionMedia: path.join(workspace, "reproduction", "report", "media"),
-    reproductionMediaIndex: path.join(workspace, "reproduction", "report", "media", MEDIA_INDEX_FILE_NAME),
+    reproductionAssets: path.join(workspace, "reproduction", "report", ASSETS_DIRECTORY_NAME),
+    reproductionAssetIndex: path.join(
+      workspace,
+      "reproduction",
+      "report",
+      ASSETS_DIRECTORY_NAME,
+      ASSET_INDEX_FILE_NAME,
+    ),
+    reproductionReportPage: path.join(
+      workspace,
+      "reproduction",
+      "report",
+      REPORT_HTML_FILE_NAME,
+    ),
     explorationCode: path.join(workspace, "exploration", "code"),
     explorationSource: path.join(workspace, "exploration", "code", "source"),
     explorationInputs: path.join(workspace, "exploration", "code", "inputs"),
@@ -238,8 +258,15 @@ export function buildLayout(
     innovationOutputs: path.join(workspace, "innovation", "code", "outputs"),
     innovationDocs: path.join(workspace, "innovation", "code", "docs"),
     innovationReport: path.join(workspace, "innovation", "report"),
-    innovationMedia: path.join(workspace, "innovation", "report", "media"),
-    innovationMediaIndex: path.join(workspace, "innovation", "report", "media", MEDIA_INDEX_FILE_NAME),
+    innovationAssets: path.join(workspace, "innovation", "report", ASSETS_DIRECTORY_NAME),
+    innovationAssetIndex: path.join(
+      workspace,
+      "innovation",
+      "report",
+      ASSETS_DIRECTORY_NAME,
+      ASSET_INDEX_FILE_NAME,
+    ),
+    innovationReportPage: path.join(workspace, "innovation", "report", REPORT_HTML_FILE_NAME),
     appReadme: path.join(appData, "README.md"),
   };
 }
@@ -269,7 +296,7 @@ export function joinInside(base: string, relativePath: string): string {
   return candidate;
 }
 
-/** Format a path for a prompt. Typst and Python both accept forward slashes. */
+/** Format a path for a prompt. A browser and Python both accept forward slashes. */
 export function toPromptPath(value: string): string {
   return path.resolve(value).replaceAll("\\", "/");
 }
