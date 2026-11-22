@@ -27,7 +27,9 @@ export interface SessionCleanupResult {
  * Return the environment variables of one session.
  *
  * Every value is inside the temporary root of the session. The plugin uses one short root, so a
- * deep paper path cannot exceed the path-length limit of a Windows device.
+ * deep paper path cannot exceed the path-length limit of a Windows device. The list covers the
+ * Python package manager, the Python interpreter, the model and kernel caches of the common
+ * machine-learning library, and the package manager of another language.
  */
 export declare function sessionEnvironmentVariables(layout: PaperLoopLayout): SessionEnvironmentVariable[];
 /**
