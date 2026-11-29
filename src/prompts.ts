@@ -511,7 +511,17 @@ export function renderAppReadme(
     `- Full scale limit: ${rsi.fullScaleSeconds === 0 ? "no limit" : `${rsi.fullScaleSeconds} seconds`} ` +
       "(used by no subagent)",
     `- Pass wall clock, enforced: ${FORWARD_PASS_SECONDS} seconds for a forward, validation, ` +
-      `or test pass; ${BACKWARD_PASS_SECONDS} seconds for a backward pass`,
+      `or test pass; ${BACKWARD_PASS_SECONDS} seconds for a backward pass. Both values ` +
+      `describe a machine with ${rsi.timeLimits.latencyAnchorMilliseconds} milliseconds of ` +
+      `network latency and ${rsi.timeLimits.tokensPerSecondAnchor} tokens per second, and the ` +
+      `plugin scales each value by the speed factor of the session`,
+    `- Speed factor: 1 + ${rsi.timeLimits.latencySensitivity} * (latency / ` +
+      `${rsi.timeLimits.latencyAnchorMilliseconds} - 1) + ` +
+      `${rsi.timeLimits.tokensPerSecondSensitivity} * ` +
+      `(${rsi.timeLimits.tokensPerSecondAnchor} / speed - 1), clamped to ` +
+      `[${rsi.timeLimits.minimumFactor}, ${rsi.timeLimits.maximumFactor}]`,
+    `- Setup credit: a stage that reports \`setup_seconds\` does not charge that time to its ` +
+      `limit, up to ${rsi.timeLimits.setupCreditSeconds} seconds per stage`,
     `- Evaluator score weights: ${formatWeights(weights)}`,
     `- Maximum change of one score weight in one version: ${rsi.evaluation.maxWeightStep}`,
     `- Exploration rounds: at most ${rsi.maxExplorationRounds}`,
@@ -550,8 +560,17 @@ export function renderAppReadme(
     "A subagent writes a temporary file only under a directory whose basename starts",
     "with a dot. The path must match `**/.*/`. The subagent deletes every temporary",
     "file and every temporary directory before it returns. This cleanup includes each",
-    "`**/.venv/` directory and each `__pycache__/`, `node_modules/`, and `target/`",
-    "directory, because a runtime creates those names without a dot.",
+    "`venv/` directory and each `**/.venv/` directory outside `runtime/`, and each",
+    "`__pycache__/`, `node_modules/`, and `target/` directory, because a runtime",
+    "creates those names without a dot.",
+    "",
+    "The paper sub-workspace holds one shared runtime at `runtime/`. The runtime holds",
+    "`pyproject.toml`, `uv.lock`, `.venv/`, and `runtime.json`. Every code directory",
+    "holds `activate_runtime_venv.ps1`, `activate_runtime_venv.sh`, and",
+    "`activate_runtime_venv.cmd`, and each script activates the shared environment. The",
+    "plugin prepares the runtime before the pass clock starts and keeps it after the",
+    "pass, so a later pass installs nothing twice. The plugin never deletes the runtime",
+    "directory and never deletes the shared cache root.",
     "",
     "The plugin scans the original code tree, the three code task trees, and the two",
     "report trees after each stage. A leftover path fails the validation, so the plugin",
@@ -602,8 +621,10 @@ function stageGuidance(stage: StageDefinition, input: StagePromptInput): string 
         "2. Put the original source in the source directory of the original code tree.",
         "3. Debug the original code with the smallest possible modification. Record each",
         "   modification in `RUNTIME_NOTES.md`. The debugged code is a deliverable.",
-        "4. Add `pyproject.toml` to the original code root. Declare every dependency",
-        "   there. Use `uv` to prepare the environment.",
+        "4. Declare every dependency in the shared runtime manifest at",
+        "   `runtime/pyproject.toml` with `uv add --project runtime <package>`. Do not add a",
+        "   second `pyproject.toml` in a code directory. The shared runtime environment",
+        "   serves every code directory, so one install serves every task.",
         "5. Add `main.py` to the original code root. It is the entry script of the",
         "   original code and it accepts `--minimal-scale`, `--reduced-scale`, and",
         "   `--full-scale`. It uses `--minimal-scale` by default.",
@@ -978,15 +999,18 @@ function pathLines(input: StagePromptInput): string[] {
     `- Pending evolution directory: \`${toPromptPath(layout.evolutionDirectory)}\``,
     `- Original paper: \`${toPromptPath(layout.originalPaper)}\``,
     `- Session temporary root: \`${toPromptPath(layout.temporaryRoot)}\``,
-    `- Session virtual environment: \`${toPromptPath(layout.virtualEnvironment)}\``,
-    `- Session cache root: \`${toPromptPath(layout.cacheDirectory)}\``,
+    `- Shared runtime root: \`${toPromptPath(layout.runtimeDirectory)}\``,
+    `- Shared runtime environment: \`${toPromptPath(layout.runtimeEnvironment)}\``,
+    `- Shared runtime manifest: \`${toPromptPath(layout.runtimeManifest)}\``,
+    `- Shared download cache root: \`${toPromptPath(layout.sharedCache)}\``,
   ];
   const stagePaths: Partial<Record<StageDefinition["id"], readonly [string, string][]>> = {
     runtime_setup: [
       ["Original code root", layout.originalCode],
       ["Original source", layout.originalSource],
       ["Entry script of the original code", layout.originalMainScript],
-      ["Dependency manifest of the original code", layout.originalManifest],
+      ["Shared runtime manifest", layout.runtimeManifest],
+      ["Shared runtime environment", layout.runtimeEnvironment],
     ],
     reproduction_code: [
       ["Reproduction code root", layout.reproductionCode],
@@ -1059,7 +1083,8 @@ function artifactLines(input: StagePromptInput): string[] {
     case "runtime_setup":
       return [
         `- Original source tree: \`${toPromptPath(layout.originalSource)}\``,
-        `- \`${toPromptPath(layout.originalManifest)}\` with every dependency`,
+        `- \`${toPromptPath(layout.runtimeManifest)}\` with every dependency`,
+        `- \`activate_runtime_venv.{ps1,sh,cmd}\` in each code directory`,
         `- \`${toPromptPath(layout.originalMainScript)}\` with the three scale flags`,
         `- \`${toPromptPath(layout.originalNotes)}\``,
         `- \`${toPromptPath(layout.originalMinimalRun)}\` with scale "minimal"`,

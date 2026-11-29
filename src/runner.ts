@@ -61,10 +61,20 @@ import type { PaperLoopLayout } from "./paths.js";
 import { toPromptPath } from "./paths.js";
 import { learningEvidence } from "./effects.js";
 import { renderStagePrompt } from "./prompts.js";
+import { runtimeRequiredFiles } from "./runtime.js";
+import {
+  chargedSeconds,
+  resolveSpeedProfile,
+  resolveTimeLimitPolicy,
+  scaleTimeLimit,
+  type ResolvedTimeLimitPolicy,
+  type SpeedProfileInput,
+} from "./speedProfile.js";
 import { runStageSubagent } from "./subagents.js";
 import {
   MIN_STAGE_TIME_LIMIT_SECONDS,
   exceededSoftLimit,
+  formatTimeLimit,
   minimumStageSeconds,
   resolveStageTimeBudget,
   type StageTimeBudget,
@@ -79,6 +89,7 @@ import type {
   RunResult,
   RunState,
   RsiConfig,
+  SpeedProfile,
   StageAttempt,
   StageDefinition,
   StageExecutionResult,
@@ -101,6 +112,13 @@ export interface RunnerOptions {
   readonly force: boolean;
   /** Settings overrides for the stage time limits, in seconds. */
   readonly timeLimitOverrides?: Partial<Record<StageId, number>>;
+  /**
+   * The machine speed of this pass.
+   *
+   * A missing value uses the anchor profile, so the shipped time limits apply unchanged. A
+   * session records the resolved profile in its state, so a reader can tell which limits applied.
+   */
+  readonly speedProfileInput?: SpeedProfileInput;
   /** Human feedback that the evaluator must address in this pass. */
   readonly feedback?: readonly FeedbackRecord[];
   /**
@@ -306,6 +324,12 @@ function clockSeconds(): number {
 export class PaperLoopRunner {
   private readonly options: RunnerOptions;
   private readonly startedAtSeconds: number;
+  /** The resolved machine profile that scales each soft time limit. */
+  private readonly speed: SpeedProfile;
+  /** The resolved time limit policy of this pass. */
+  private readonly timeLimitPolicy: ResolvedTimeLimitPolicy;
+  /** The setup credit that each stage has earned, in seconds. */
+  private readonly setupCredits = new Map<StageId, number>();
   private initialConfigVersion = 0;
   private explorationRound = 0;
   private explorationSeconds = 0;
@@ -314,6 +338,12 @@ export class PaperLoopRunner {
   constructor(options: RunnerOptions) {
     this.options = options;
     this.startedAtSeconds = clockSeconds();
+    this.timeLimitPolicy = resolveTimeLimitPolicy(options.rsi);
+    this.speed = resolveSpeedProfile(
+      options.speedProfileInput ?? { latencyMilliseconds: 0, tokensPerSecond: 0 },
+      this.timeLimitPolicy,
+    );
+    options.state.speedProfile = this.speed;
   }
 
   /** Execute the given stages in order and return the pass summary. */
@@ -486,13 +516,20 @@ export class PaperLoopRunner {
     }
   }
 
-  /** Return the wall-clock budget of this pass, in seconds. */
+  /**
+   * Return the wall-clock budget of this pass, in seconds.
+   *
+   * The budget describes the anchor machine, so the pass multiplies it by the same speed factor
+   * that scales each stage limit. A slower machine gets a longer pass and a faster machine gets a
+   * shorter pass, and the two limits stay consistent.
+   */
   private deadlineSeconds(): number {
     const configured = this.options.deadlineSeconds;
-    if (typeof configured === "number" && Number.isFinite(configured) && configured > 0) {
-      return configured;
-    }
-    return FORWARD_PASS_SECONDS;
+    const base =
+      typeof configured === "number" && Number.isFinite(configured) && configured > 0
+        ? configured
+        : FORWARD_PASS_SECONDS;
+    return scaleTimeLimit(base, this.speed.factor);
   }
 
   /**
@@ -634,8 +671,10 @@ export class PaperLoopRunner {
           record.childId = outcome.childId;
           record.provider = outcome.provider;
           resumeChildId = outcome.childId;
-          const elapsedSeconds = this.elapsedSeconds(startedAtSeconds);
+          const durationSeconds = this.elapsedSeconds(startedAtSeconds);
           const parsed = parseStageResult(outcome.structured, outcome.resultText);
+          const setupSeconds = parsed.setupSeconds;
+          const measuredSeconds = this.chargeSetup(stage.id, durationSeconds, setupSeconds);
           const validation = await this.validateStage(stage);
           const status = combineStatus(parsed, validation);
           attempt = {
@@ -643,7 +682,9 @@ export class PaperLoopRunner {
             status,
             startedAt,
             endedAt: new Date().toISOString(),
-            durationSeconds: this.elapsedSeconds(startedAtSeconds),
+            durationSeconds,
+            setupSeconds,
+            measuredSeconds,
             childId: outcome.childId,
             provider: outcome.provider,
             summary: parsed.summary,
@@ -661,7 +702,8 @@ export class PaperLoopRunner {
               stage.id,
               attemptNumber,
               budget,
-              elapsedSeconds,
+              measuredSeconds,
+              setupSeconds,
             );
           } else if (status === "blocked") {
             record.status = "blocked";
@@ -710,7 +752,9 @@ export class PaperLoopRunner {
                   : "retry",
             startedAt,
             endedAt: new Date().toISOString(),
-            durationSeconds: this.elapsedSeconds(startedAtSeconds),
+            durationSeconds: elapsedSeconds,
+            setupSeconds: 0,
+            measuredSeconds: elapsedSeconds,
             childId: record.childId,
             provider: record.provider,
             summary: "",
@@ -784,11 +828,13 @@ export class PaperLoopRunner {
       stageId,
       this.options.rsi,
       this.options.timeLimitOverrides ?? {},
+      this.speed.factor,
     );
-    const hardSeconds = this.clampToDeadline(resolved.hardSeconds);
+    const credit = this.setupCredits.get(stageId) ?? 0;
+    const hardSeconds = this.clampToDeadline(resolved.hardSeconds + credit);
     const softSeconds = Math.max(
       MIN_STAGE_TIME_LIMIT_SECONDS,
-      Math.min(resolved.softSeconds, hardSeconds),
+      Math.min(resolved.softSeconds + credit, hardSeconds),
     );
     return { softSeconds, hardSeconds, overrunSeconds: hardSeconds - softSeconds };
   }
@@ -830,6 +876,7 @@ export class PaperLoopRunner {
     budget: StageTimeBudget,
     elapsedSeconds: number,
     outcome: "kept" | "stopped",
+    setupSeconds?: number,
   ): void {
     this.options.state.timeLimitEvents.push({
       stage,
@@ -837,6 +884,7 @@ export class PaperLoopRunner {
       softSeconds: budget.softSeconds,
       hardSeconds: budget.hardSeconds,
       elapsedSeconds,
+      ...(setupSeconds === undefined || setupSeconds <= 0 ? {} : { setupSeconds }),
       outcome,
       at: new Date().toISOString(),
     });
@@ -852,13 +900,40 @@ export class PaperLoopRunner {
     stage: StageId,
     attempt: number,
     budget: StageTimeBudget,
-    elapsedSeconds: number,
+    measuredSeconds: number,
+    setupSeconds: number,
   ): number {
-    if (!exceededSoftLimit(budget, elapsedSeconds)) {
+    if (!exceededSoftLimit(budget, measuredSeconds)) {
       return 0;
     }
-    this.recordTimeLimitEvent(stage, attempt, budget, elapsedSeconds, "kept");
-    return Math.round((elapsedSeconds - budget.softSeconds) * 10) / 10;
+    this.recordTimeLimitEvent(stage, attempt, budget, measuredSeconds, "kept", setupSeconds);
+    return Math.round((measuredSeconds - budget.softSeconds) * 10) / 10;
+  }
+
+  /**
+   * Exclude the reported setup time from the time that one attempt charges.
+   *
+   * The shared runtime removes most dependency work, so a stage that still downloads reports the
+   * seconds in `setup_seconds`. The plugin does not charge that time to the limit, and it raises
+   * the limit of the next attempt of the same stage by the same amount, because the download is
+   * now cached. The credit is capped by the policy, so a wrong report cannot remove the limit.
+   */
+  private chargeSetup(stage: StageId, durationSeconds: number, setupSeconds: number): number {
+    const charged = chargedSeconds(durationSeconds, setupSeconds, this.timeLimitPolicy);
+    if (setupSeconds <= 0) {
+      return charged;
+    }
+    const earned = Math.min(setupSeconds, this.timeLimitPolicy.setupCreditSeconds);
+    const total = Math.min(
+      this.timeLimitPolicy.setupCreditSeconds,
+      (this.setupCredits.get(stage) ?? 0) + earned,
+    );
+    this.setupCredits.set(stage, Math.round(total * 10) / 10);
+    this.options.state.notes.push(
+      `The plugin did not charge ${formatTimeLimit(earned)} of setup time of ${stage} to the ` +
+        `stage limit. The next attempt of ${stage} may run ${formatTimeLimit(total)} longer.`,
+    );
+    return charged;
   }
 
   /** Return the resume point of one stage. */
@@ -881,8 +956,13 @@ export class PaperLoopRunner {
     switch (stage.id) {
       case "runtime_setup": {
         await requireSupportedSource(layout.originalSource, "the original code source files", missing);
-        if (!(await pathExists(layout.originalManifest))) {
-          missing.push("pyproject.toml in the original code root");
+        if (!(await pathExists(layout.runtimeManifest))) {
+          missing.push("the shared runtime manifest at `runtime/pyproject.toml`");
+        }
+        for (const script of runtimeRequiredFiles(layout)) {
+          if (script.endsWith(".sh") && !(await pathExists(script))) {
+            missing.push(`the activation script \`${path.basename(script)}\` in a code directory`);
+          }
         }
         if (!(await mainScriptAcceptsScales(layout.originalMainScript))) {
           missing.push("main.py in the original code root with the three scale flags");
@@ -1602,6 +1682,7 @@ export function parseStageResult(structured: unknown, text: string): ParsedStage
       summary: firstLine(text) || "The subagent returned no result object.",
       artifacts: [],
       notes: [],
+      setupSeconds: 0,
       retryReason: "The final message did not contain the required JSON result block.",
     };
   }
@@ -1616,6 +1697,7 @@ export function parseStageResult(structured: unknown, text: string): ParsedStage
         : firstLine(text),
     artifacts: stringArray(candidate["artifacts"]),
     notes: stringArray(candidate["notes"]),
+    setupSeconds: readSetupSeconds(candidate),
     retryReason:
       typeof candidate["retry_reason"] === "string"
         ? candidate["retry_reason"]
@@ -1625,6 +1707,21 @@ export function parseStageResult(structured: unknown, text: string): ParsedStage
             ? ""
             : "The stage did not state a reason.",
   };
+}
+
+/**
+ * Read the setup seconds of one stage result.
+ *
+ * The stage result states the seconds that it spent on a dependency download or an install. A
+ * missing, negative, or non-numeric value counts as zero, so a wrong report cannot remove the
+ * time limit.
+ */
+function readSetupSeconds(candidate: Record<string, unknown>): number {
+  const raw = candidate["setup_seconds"] ?? candidate["setupSeconds"];
+  if (typeof raw !== "number" || !Number.isFinite(raw) || raw <= 0) {
+    return 0;
+  }
+  return Math.round(raw * 10) / 10;
 }
 
 function extractJsonBlock(text: string): Record<string, unknown> | undefined {

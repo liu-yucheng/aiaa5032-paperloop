@@ -21,10 +21,12 @@ import {
   PYPROJECT_FILE_NAME,
   REPORT_HTML_FILE_NAME,
   REPORT_MINIMUM_BYTES,
+  RUNTIME_ACTIVATION_SHELLS,
   STATE_SCHEMA_VERSION,
   TASKS,
 } from "./constants.js";
 import { isRecord } from "./errors.js";
+import { formatLearningLines, readLearningRecord } from "./learning.js";
 import {
   ASSET_EXTENSIONS,
   countFiles,
@@ -40,7 +42,7 @@ import {
   writeTextFile,
 } from "./files.js";
 import type { PaperLoopLayout } from "./paths.js";
-import { toPromptPath } from "./paths.js";
+import { runtimeActivationScript, toPromptPath } from "./paths.js";
 import { externalEnvironmentProblems } from "./environment.js";
 import { formatLeftovers, workspaceLeftovers } from "./hygiene.js";
 import { readRunState } from "./runner.js";
@@ -121,7 +123,12 @@ export async function inspectArtifacts(
 
   await addOriginalPaperCheck(checks, layout.originalPaper);
 
-  await addFileCheck(checks, "original_pyproject", path.join(layout.originalCode, PYPROJECT_FILE_NAME));
+  await addFileCheck(checks, "shared_runtime_manifest", layout.runtimeManifest);
+  add(
+    "shared_runtime_scripts",
+    await sharedRuntimeScriptsExist(layout),
+    "Each code directory holds the three activation scripts of the shared runtime.",
+  );
   await addFileCheck(checks, "original_main_script", layout.originalMainScript);
   await addFileCheck(checks, "original_notes", layout.originalNotes);
   const originalMinimal = await addJsonCheck(
@@ -371,6 +378,7 @@ export async function runAudit(
     ),
   ];
 
+  const learning = await readLearningRecord(layout.evaluationDirectory);
   const ok =
     checks.every((check) => check.ok) &&
     renderRate >= rsi.evaluation.reportRenderRateTarget &&
@@ -382,6 +390,7 @@ export async function runAudit(
     ok,
     metrics,
     artifacts: checks,
+    ...(learning === undefined ? {} : { learning }),
   };
   const reportPath = path.join(layout.evaluationDirectory, "scores.json");
   if (options.writeScorecard !== false) {
@@ -424,6 +433,7 @@ export function renderAuditMarkdown(scorecard: Scorecard): string {
         `${entry.unit} | ${entry.ok ? "pass" : "fail"} |`,
     )
     .join("\n");
+  const learning = scorecard.learning;
   return [
     `# Deterministic audit: ${scorecard.sessionId}`,
     "",
@@ -442,6 +452,23 @@ export function renderAuditMarkdown(scorecard: Scorecard): string {
     rows,
     "",
   ].join("\n");
+}
+
+/**
+ * Tell whether each code directory holds the three activation scripts.
+ *
+ * The plugin writes the scripts when it prepares the shared runtime, so a missing script means that
+ * the runtime preparation did not reach that code directory.
+ */
+async function sharedRuntimeScriptsExist(layout: PaperLoopLayout): Promise<boolean> {
+  for (const codeDirectory of layout.codeDirectories) {
+    for (const shell of RUNTIME_ACTIVATION_SHELLS) {
+      if (!(await pathExists(runtimeActivationScript(codeDirectory, shell)))) {
+        return false;
+      }
+    }
+  }
+  return true;
 }
 
 function metric(

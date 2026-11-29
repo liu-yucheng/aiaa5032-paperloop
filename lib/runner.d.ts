@@ -1,5 +1,6 @@
 import type { Agent, PluginContext } from "./dsh.js";
 import type { PaperLoopLayout } from "./paths.js";
+import { type SpeedProfileInput } from "./speedProfile.js";
 import type { ExplorationDecision, FeedbackRecord, PaperLoopConfig, ParsedStageResult, RunResult, RunState, RsiConfig, StageDefinition, StageId, StageInterruption, StageRecord } from "./types.js";
 export interface RunnerOptions {
     readonly ctx: PluginContext;
@@ -12,6 +13,13 @@ export interface RunnerOptions {
     readonly force: boolean;
     /** Settings overrides for the stage time limits, in seconds. */
     readonly timeLimitOverrides?: Partial<Record<StageId, number>>;
+    /**
+     * The machine speed of this pass.
+     *
+     * A missing value uses the anchor profile, so the shipped time limits apply unchanged. A
+     * session records the resolved profile in its state, so a reader can tell which limits applied.
+     */
+    readonly speedProfileInput?: SpeedProfileInput;
     /** Human feedback that the evaluator must address in this pass. */
     readonly feedback?: readonly FeedbackRecord[];
     /**
@@ -58,6 +66,12 @@ export declare function readExplorationDecision(layout: PaperLoopLayout): Promis
 export declare class PaperLoopRunner {
     private readonly options;
     private readonly startedAtSeconds;
+    /** The resolved machine profile that scales each soft time limit. */
+    private readonly speed;
+    /** The resolved time limit policy of this pass. */
+    private readonly timeLimitPolicy;
+    /** The setup credit that each stage has earned, in seconds. */
+    private readonly setupCredits;
     private initialConfigVersion;
     private explorationRound;
     private explorationSeconds;
@@ -67,7 +81,13 @@ export declare class PaperLoopRunner {
     run(stages: readonly StageDefinition[]): Promise<RunResult>;
     private markSkipped;
     private skipExplorationStages;
-    /** Return the wall-clock budget of this pass, in seconds. */
+    /**
+     * Return the wall-clock budget of this pass, in seconds.
+     *
+     * The budget describes the anchor machine, so the pass multiplies it by the same speed factor
+     * that scales each stage limit. A slower machine gets a longer pass and a faster machine gets a
+     * shorter pass, and the two limits stay consistent.
+     */
     private deadlineSeconds;
     /**
      * Cut a stage time limit to the wall clock that the pass has left.
@@ -109,6 +129,15 @@ export declare class PaperLoopRunner {
      *     stage finished inside the soft limit.
      */
     private recordKeptOverrun;
+    /**
+     * Exclude the reported setup time from the time that one attempt charges.
+     *
+     * The shared runtime removes most dependency work, so a stage that still downloads reports the
+     * seconds in `setup_seconds`. The plugin does not charge that time to the limit, and it raises
+     * the limit of the next attempt of the same stage by the same amount, because the download is
+     * now cached. The credit is capped by the policy, so a wrong report cannot remove the limit.
+     */
+    private chargeSetup;
     /** Return the resume point of one stage. */
     private resumePointFor;
     private validateStage;

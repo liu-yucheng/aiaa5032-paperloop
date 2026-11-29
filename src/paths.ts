@@ -17,11 +17,18 @@ import {
   MINIMAL_RUN_FILE_NAME,
   PYPROJECT_FILE_NAME,
   REPORT_HTML_FILE_NAME,
+  RUNTIME_ACTIVATION_FILE_NAMES,
+  RUNTIME_ACTIVATION_SHELLS,
+  RUNTIME_DIRECTORY_NAME,
+  RUNTIME_ENVIRONMENT_NAME,
+  RUNTIME_RECORD_FILE_NAME,
   RUNTIME_NOTES_FILE_NAME,
+  SHARED_CACHE_DIRECTORY_NAME,
   SPLIT_EVAL_DIRECTORY,
   TEMPORARY_ROOT_PREFIX,
 } from "./constants.js";
 import { PaperLoopError } from "./errors.js";
+import type { RuntimeActivationShell } from "./constants.js";
 import type { Split } from "./types.js";
 
 /** The resolved paths of one paper sub-workspace and one session. */
@@ -55,15 +62,33 @@ export interface PaperLoopLayout {
   readonly currentRunFile: string;
   /** The temporary root of one session. It lives in the temporary directory of the system. */
   readonly temporaryRoot: string;
-  /** The virtual environment of one session. */
-  readonly virtualEnvironment: string;
-  /** The tool cache of one session. */
-  readonly cacheDirectory: string;
+  /**
+   * The runtime directory of one paper sub-workspace.
+   *
+   * One runtime directory serves every code directory of the paper sub-workspace. It holds the
+   * shared virtual environment, the shared dependency manifest, and the runtime record.
+   */
+  readonly runtimeDirectory: string;
+  /** The shared virtual environment of one paper sub-workspace. */
+  readonly runtimeEnvironment: string;
+  /** The shared dependency manifest of one paper sub-workspace. */
+  readonly runtimeManifest: string;
+  /** The lock file of the shared dependency manifest. */
+  readonly runtimeLockFile: string;
+  /** The machine-readable record of the shared runtime. */
+  readonly runtimeRecord: string;
+  /**
+   * The shared download cache root.
+   *
+   * The root lives in the app data, because the cache must survive one pass. One download then
+   * serves every later pass.
+   */
+  readonly sharedCache: string;
+  /** The four code directories that share the runtime environment. */
+  readonly codeDirectories: readonly string[];
   readonly originalPaper: string;
   readonly originalCode: string;
   readonly originalSource: string;
-  /** The dependency manifest of the debugged original code. */
-  readonly originalManifest: string;
   /** The entry script of the debugged original code. */
   readonly originalMainScript: string;
   /** The machine-readable record of the minimal-scale run of the original code. */
@@ -211,6 +236,11 @@ export function buildLayout(
     os.tmpdir(),
     `${TEMPORARY_ROOT_PREFIX}${safePathSegment(sessionId)}`,
   );
+  const runtimeDirectory = path.join(workspace, RUNTIME_DIRECTORY_NAME);
+  const originalCode = path.join(workspace, "original", "code");
+  const reproductionCode = path.join(workspace, "reproduction", "code");
+  const explorationCode = path.join(workspace, "exploration", "code");
+  const innovationCode = path.join(workspace, "innovation", "code");
   return {
     appData,
     workspace,
@@ -240,20 +270,24 @@ export function buildLayout(
     state: sessionDirectory,
     currentRunFile: path.join(sessionDirectory, "state.json"),
     temporaryRoot,
-    virtualEnvironment: path.join(temporaryRoot, "environment"),
-    cacheDirectory: path.join(temporaryRoot, "cache"),
+    runtimeDirectory,
+    runtimeEnvironment: path.join(runtimeDirectory, RUNTIME_ENVIRONMENT_NAME),
+    runtimeManifest: path.join(runtimeDirectory, PYPROJECT_FILE_NAME),
+    runtimeLockFile: path.join(runtimeDirectory, "uv.lock"),
+    runtimeRecord: path.join(runtimeDirectory, RUNTIME_RECORD_FILE_NAME),
+    sharedCache: path.join(appData, SHARED_CACHE_DIRECTORY_NAME),
+    codeDirectories: [originalCode, reproductionCode, explorationCode, innovationCode],
     originalPaper: path.join(workspace, "original", "paper"),
-    originalCode: path.join(workspace, "original", "code"),
-    originalSource: path.join(workspace, "original", "code", "source"),
-    originalManifest: path.join(workspace, "original", "code", PYPROJECT_FILE_NAME),
-    originalMainScript: path.join(workspace, "original", "code", MAIN_SCRIPT_FILE_NAME),
-    originalMinimalRun: path.join(workspace, "original", "code", MINIMAL_RUN_FILE_NAME),
-    originalNotes: path.join(workspace, "original", "code", RUNTIME_NOTES_FILE_NAME),
-    reproductionCode: path.join(workspace, "reproduction", "code"),
-    reproductionSource: path.join(workspace, "reproduction", "code", "source"),
-    reproductionInputs: path.join(workspace, "reproduction", "code", "inputs"),
-    reproductionOutputs: path.join(workspace, "reproduction", "code", "outputs"),
-    reproductionDocs: path.join(workspace, "reproduction", "code", "docs"),
+    originalCode,
+    originalSource: path.join(originalCode, "source"),
+    originalMainScript: path.join(originalCode, MAIN_SCRIPT_FILE_NAME),
+    originalMinimalRun: path.join(originalCode, MINIMAL_RUN_FILE_NAME),
+    originalNotes: path.join(originalCode, RUNTIME_NOTES_FILE_NAME),
+    reproductionCode,
+    reproductionSource: path.join(reproductionCode, "source"),
+    reproductionInputs: path.join(reproductionCode, "inputs"),
+    reproductionOutputs: path.join(reproductionCode, "outputs"),
+    reproductionDocs: path.join(reproductionCode, "docs"),
     reproductionReport: path.join(workspace, "reproduction", "report"),
     reproductionAssets: path.join(workspace, "reproduction", "report", ASSETS_DIRECTORY_NAME),
     reproductionAssetIndex: path.join(
@@ -269,20 +303,20 @@ export function buildLayout(
       "report",
       REPORT_HTML_FILE_NAME,
     ),
-    explorationCode: path.join(workspace, "exploration", "code"),
-    explorationSource: path.join(workspace, "exploration", "code", "source"),
-    explorationInputs: path.join(workspace, "exploration", "code", "inputs"),
-    explorationOutputs: path.join(workspace, "exploration", "code", "outputs"),
-    explorationDocs: path.join(workspace, "exploration", "code", "docs"),
+    explorationCode,
+    explorationSource: path.join(explorationCode, "source"),
+    explorationInputs: path.join(explorationCode, "inputs"),
+    explorationOutputs: path.join(explorationCode, "outputs"),
+    explorationDocs: path.join(explorationCode, "docs"),
     explorationDirections: path.join(workspace, "exploration", "directions"),
     explorationDecision: path.join(workspace, "exploration", "directions", DECISION_FILE_NAME),
     explorationDirectionsFile: path.join(workspace, "exploration", "directions", DIRECTIONS_FILE_NAME),
     explorationInstructions: path.join(workspace, "exploration", INSTRUCTIONS_DIRECTORY_NAME),
-    innovationCode: path.join(workspace, "innovation", "code"),
-    innovationSource: path.join(workspace, "innovation", "code", "source"),
-    innovationInputs: path.join(workspace, "innovation", "code", "inputs"),
-    innovationOutputs: path.join(workspace, "innovation", "code", "outputs"),
-    innovationDocs: path.join(workspace, "innovation", "code", "docs"),
+    innovationCode,
+    innovationSource: path.join(innovationCode, "source"),
+    innovationInputs: path.join(innovationCode, "inputs"),
+    innovationOutputs: path.join(innovationCode, "outputs"),
+    innovationDocs: path.join(innovationCode, "docs"),
     innovationReport: path.join(workspace, "innovation", "report"),
     innovationAssets: path.join(workspace, "innovation", "report", ASSETS_DIRECTORY_NAME),
     innovationAssetIndex: path.join(
@@ -295,6 +329,25 @@ export function buildLayout(
     innovationReportPage: path.join(workspace, "innovation", "report", REPORT_HTML_FILE_NAME),
     appReadme: path.join(appData, "README.md"),
   };
+}
+
+/**
+ * Resolve the activation script of the shared runtime environment for one code directory.
+ *
+ * The script lives in the code directory, because a subagent activates the environment from the
+ * directory of the code that it runs. The script itself points at the shared environment of the
+ * paper sub-workspace.
+ */
+export function runtimeActivationScript(
+  codeDirectory: string,
+  shell: RuntimeActivationShell,
+): string {
+  return path.join(codeDirectory, RUNTIME_ACTIVATION_FILE_NAMES[shell]);
+}
+
+/** Resolve the three activation scripts of the shared runtime environment for one code directory. */
+export function runtimeActivationScripts(codeDirectory: string): readonly string[] {
+  return RUNTIME_ACTIVATION_SHELLS.map((shell) => runtimeActivationScript(codeDirectory, shell));
 }
 
 /** Reject a relative path that can escape its base directory. */

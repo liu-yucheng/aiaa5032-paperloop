@@ -18,6 +18,15 @@
     "self_eval": 90,
     "self_evolve": 60
   },
+  "timeLimits": {
+    "latencyAnchorMilliseconds": 15,
+    "tokensPerSecondAnchor": 200,
+    "latencySensitivity": 0.5,
+    "tokensPerSecondSensitivity": 0.5,
+    "setupCreditSeconds": 600,
+    "minimumFactor": 0.5,
+    "maximumFactor": 4
+  },
   "evaluation": {
     "paperCount": 6,
     "sessionCount": 3,
@@ -34,6 +43,10 @@
       "reproducibility": 0.2,
       "weakest": 0.4
     },
-    "stallStreakLimit": 2
+    "stallStreakLimit": 2,
+    "learningPriorItems": 2,
+    "learningNoiseFloor": 0.05,
+    "learningMinimumPairs": 2,
+    "learningConfidenceQuantile": 1.96
   }
 }

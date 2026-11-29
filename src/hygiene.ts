@@ -103,9 +103,13 @@ export function isTemporaryFileName(name: string): boolean {
  * scan must not report them and the cleanup must not delete them. The paper sub-workspace can be
  * an ancestor of the app data directory when the caller names one directory for both, and the
  * scan of that directory would otherwise report the app data as a temporary dot directory.
+ *
+ * The runtime directory holds the shared virtual environment of the paper sub-workspace. The name
+ * `.venv` makes the environment a temporary directory, but one pass prepares it for every later
+ * pass, so the scan must not report it and the cleanup must not delete it.
  */
 export function protectedHygienePaths(layout: PaperLoopLayout): string[] {
-  return [layout.appData, layout.temporaryRoot];
+  return [layout.appData, layout.temporaryRoot, layout.runtimeDirectory];
 }
 
 /**

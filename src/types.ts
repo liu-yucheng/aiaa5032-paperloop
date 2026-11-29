@@ -136,6 +136,38 @@ export interface EvaluationConfig {
   readonly aspectWeights: EvaluatorWeights;
   /** The number of consecutive applied plans without a measured effect that ends a stall. */
   readonly stallStreakLimit: number;
+  /** The number of items that the shrinkage estimate counts as no change. */
+  readonly learningPriorItems: number;
+  /** The noise floor of one loss reading when no repeated measurement exists. */
+  readonly learningNoiseFloor: number;
+  /** The smallest number of paired items that can support a stable verdict. */
+  readonly learningMinimumPairs: number;
+  /** The two-sided normal quantile of the stability test. */
+  readonly learningConfidenceQuantile: number;
+}
+
+/**
+ * The time limit policy of one machine.
+ *
+ * The plugin scales each soft time limit by one factor. The factor is an affine function of the
+ * network latency and of the inference speed, and it is 1.0 at the anchor of the two values.
+ * The anchor is the machine profile that the shipped time limits describe.
+ */
+export interface TimeLimitPolicy {
+  /** The network latency of the anchor profile, in milliseconds. */
+  readonly latencyAnchorMilliseconds: number;
+  /** The inference speed of the anchor profile, in tokens per second. */
+  readonly tokensPerSecondAnchor: number;
+  /** The factor change per unit of relative latency change. */
+  readonly latencySensitivity: number;
+  /** The factor change per unit of relative inference speed change. */
+  readonly tokensPerSecondSensitivity: number;
+  /** The largest setup credit that one stage attempt may claim, in seconds. */
+  readonly setupCreditSeconds: number;
+  /** The smallest accepted limit factor. */
+  readonly minimumFactor: number;
+  /** The largest accepted limit factor. */
+  readonly maximumFactor: number;
 }
 
 /** The read-only research and self-improvement configuration. */
@@ -155,6 +187,8 @@ export interface RsiConfig {
   /** The time budget of a full-scale run. Zero means no limit. */
   readonly fullScaleSeconds: number;
   readonly stageTimeLimitSeconds: Readonly<Record<StageId, number>>;
+  /** The time limit policy that scales each soft limit to the machine profile. */
+  readonly timeLimits: TimeLimitPolicy;
   readonly evaluation: EvaluationConfig;
 }
 
@@ -262,7 +296,10 @@ export interface TimeLimitEvent {
   readonly attempt: number;
   readonly softSeconds: number;
   readonly hardSeconds: number;
+  /** The charged seconds of the attempt. The setup credit is already subtracted. */
   readonly elapsedSeconds: number;
+  /** The setup seconds that the stage reported and the plugin excluded. */
+  readonly setupSeconds?: number;
   /** `kept` means the stage finished and kept its result. `stopped` means the hard stop. */
   readonly outcome: "kept" | "stopped";
   readonly at: string;
@@ -276,6 +313,10 @@ export interface StageAttempt {
   readonly endedAt: string;
   /** The wall-clock duration of the attempt, in seconds. */
   readonly durationSeconds: number;
+  /** The seconds that the attempt spent on a dependency download or an install. */
+  readonly setupSeconds?: number;
+  /** The duration that the plugin charges to the time limit, in seconds. */
+  readonly measuredSeconds?: number;
   readonly childId: string;
   readonly provider: string;
   readonly summary: string;
@@ -315,6 +356,8 @@ export interface ParsedStageResult {
   readonly summary: string;
   readonly artifacts: readonly string[];
   readonly notes: readonly string[];
+  /** The seconds that the stage spent on a dependency download or an install. */
+  readonly setupSeconds: number;
   readonly retryReason: string;
 }
 
@@ -359,8 +402,28 @@ export interface RunState {
   readonly stages: Record<StageId, StageRecord>;
   readonly interventions: Intervention[];
   readonly timeLimitEvents: TimeLimitEvent[];
+  /** The machine profile that scaled the time limits of this session. */
+  speedProfile?: SpeedProfile;
   notes: string[];
 }
+
+/** The machine profile that scales the time limits of one session. */
+export interface SpeedProfile {
+  /** The network latency, in milliseconds. */
+  readonly latencyMilliseconds: number;
+  /** The inference speed, in tokens per second. */
+  readonly tokensPerSecond: number;
+  /** How the plugin obtained the latency value. */
+  readonly latencySource: SpeedProfileSource;
+  /** How the plugin obtained the inference speed value. */
+  readonly tokensPerSecondSource: SpeedProfileSource;
+  /** The factor that the profile applies to every soft time limit. */
+  readonly factor: number;
+  readonly at: string;
+}
+
+/** Where one speed profile value came from. */
+export type SpeedProfileSource = "setting" | "anchor";
 
 /** The durable record of one completed or blocked session. */
 export interface SessionRecord {
@@ -413,6 +476,8 @@ export interface LossRecord {
   readonly split: Split;
   /** The parameters version that produced the paper output. */
   readonly configVersion: number;
+  /** The identity of the paper. Two records with one key describe one data item. */
+  readonly paperKey?: string;
   /** The mean stage loss. Zero is perfect and one is the worst result. */
   readonly loss: number;
   /** The number of the five scored stages that carry a score. */
@@ -426,7 +491,92 @@ export interface LossRecord {
   readonly aspectWeights: EvaluatorWeights;
   /** The difference between the worst task loss and the best task loss. */
   readonly spread: number;
+  /** The learning representation of the same reading. */
+  readonly learning?: LearningRecord;
   readonly at: string;
+}
+
+/** The identifier of one capability axis of the learning representation. */
+export type LearningCapabilityAxisId =
+  | "completion"
+  | "correctness"
+  | "depth"
+  | "presentation"
+  | "reproducibility";
+
+/** One capability axis of the learning representation. */
+export interface LearningCapabilityEntry {
+  readonly axis: LearningCapabilityAxisId;
+  /** The score of the axis from zero to one. */
+  readonly score: number;
+  /** The weight of the axis in the capability distance. */
+  readonly weight: number;
+  /** The change of the score against the reference reading, when a pair exists. */
+  readonly delta?: number;
+}
+
+/** The paired comparison of one reading against one reference version. */
+export interface LearningPairedRecord {
+  /** The parameters version of the reference reading, or -1 when no pair exists. */
+  readonly referenceVersion: number;
+  /** The number of papers that carry a reading at both versions. */
+  readonly pairs: number;
+  /** The mean paired loss change. A negative value is an improvement. */
+  readonly rawDelta: number;
+  /** The paired change after the shrinkage that the read-only policy sets. */
+  readonly shrunkDelta: number;
+  /** The number of items that the shrinkage counts as no change. */
+  readonly priorItems: number;
+}
+
+/** The measured noise of one loss reading. */
+export interface LearningNoiseRecord {
+  /** The standard deviation of one reading. */
+  readonly floor: number;
+  /** `measured` uses repeated readings; `policy` uses the value of the read-only policy. */
+  readonly source: "measured" | "policy";
+  /** The number of repeated readings that produced the value. */
+  readonly repeats: number;
+}
+
+/** The sample size of one learning reading. */
+export interface LearningSamples {
+  /** The number of distinct papers in the split. */
+  readonly papers: number;
+  /** The number of repeated readings of one paper at one version. */
+  readonly repeats: number;
+}
+
+/** The verdict of the stability test of one reading. */
+export type LearningVerdict =
+  | "provisional"
+  | "no-change"
+  | "stable-improvement"
+  | "stable-regression";
+
+/** The learning representation of one loss reading. */
+export interface LearningRecord {
+  readonly schemaVersion: number;
+  /** The capability vector. It is the representation of what the agent can do. */
+  readonly capability: readonly LearningCapabilityEntry[];
+  /** The weighted distance of the capability vector from a perfect vector. */
+  readonly capabilityDistance: number;
+  readonly paired: LearningPairedRecord;
+  readonly noise: LearningNoiseRecord;
+  /** The standard error of one reading. */
+  readonly standardError: number;
+  /** The standard error of the paired change. */
+  readonly standardErrorOfDelta: number;
+  /** The two-sided confidence level of the verdict, from zero to one. */
+  readonly confidence: number;
+  readonly verdict: LearningVerdict;
+  /** The digest of the score weights that produced this reading. */
+  readonly weightsHash: string;
+  /** The digest of the rubric that produced this reading. */
+  readonly rubricHash: string;
+  /** True when the reference reading was rescored under the current weights. */
+  readonly recalibrated: boolean;
+  readonly samples: LearningSamples;
 }
 
 /** One scored task inside one loss record. */
@@ -717,6 +867,8 @@ export interface Scorecard {
   readonly ok: boolean;
   readonly metrics: readonly MetricValue[];
   readonly artifacts: readonly ArtifactCheck[];
+  /** The learning record of this session, when the pass wrote one. */
+  readonly learning?: LearningRecord;
 }
 
 /** The result of an audit. */

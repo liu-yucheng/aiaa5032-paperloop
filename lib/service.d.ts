@@ -1,11 +1,13 @@
 import type { Agent, PluginContext } from "./dsh.js";
+import type { SpeedProfileInput } from "./speedProfile.js";
 import type { AppDataInventory, AuditResult, BackwardOptions, FeedbackOptions, FeedbackResult, BackwardResult, HelpSnapshot, ConfigResult, ForwardOptions, ForwardResult, ResumeOptions, ResumeResult, SettingsInfo, StageId, StatusResult, TestResult, ValidationResult } from "./types.js";
 export declare class PaperLoopService {
     private readonly ctx;
     private readonly readConfiguredRoot;
     private readonly readTimeLimits;
     private readonly readRollbackStreak;
-    constructor(ctx: PluginContext, readConfiguredRoot?: () => string, readTimeLimits?: () => Partial<Record<StageId, number>>, readRollbackStreak?: () => number);
+    private readonly readSpeedProfile;
+    constructor(ctx: PluginContext, readConfiguredRoot?: () => string, readTimeLimits?: () => Partial<Record<StageId, number>>, readRollbackStreak?: () => number, readSpeedProfile?: () => SpeedProfileInput);
     /** Run the training split: stages 1 to 7, one loss, and one gradient. */
     forward(agent: Agent, options: ForwardOptions, signal: AbortSignal): Promise<ForwardResult>;
     /**
@@ -125,6 +127,14 @@ export declare class PaperLoopService {
      * change worked instead of asserting it.
      */
     private recordAppliedPlan;
+    /**
+     * Prepare the shared runtime of the paper sub-workspace before the pass clock starts.
+     *
+     * One runtime serves every code directory and every later pass, so the preparation happens once
+     * and outside every stage time limit. The function records each note in the session state, so a
+     * reader can tell a fresh runtime from a reused one.
+     */
+    private prepareRuntime;
     /**
      * Reduce the evaluation record to one scalar loss and write it.
      *

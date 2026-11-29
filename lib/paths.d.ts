@@ -1,3 +1,4 @@
+import type { RuntimeActivationShell } from "./constants.js";
 import type { Split } from "./types.js";
 /** The resolved paths of one paper sub-workspace and one session. */
 export interface PaperLoopLayout {
@@ -30,15 +31,33 @@ export interface PaperLoopLayout {
     readonly currentRunFile: string;
     /** The temporary root of one session. It lives in the temporary directory of the system. */
     readonly temporaryRoot: string;
-    /** The virtual environment of one session. */
-    readonly virtualEnvironment: string;
-    /** The tool cache of one session. */
-    readonly cacheDirectory: string;
+    /**
+     * The runtime directory of one paper sub-workspace.
+     *
+     * One runtime directory serves every code directory of the paper sub-workspace. It holds the
+     * shared virtual environment, the shared dependency manifest, and the runtime record.
+     */
+    readonly runtimeDirectory: string;
+    /** The shared virtual environment of one paper sub-workspace. */
+    readonly runtimeEnvironment: string;
+    /** The shared dependency manifest of one paper sub-workspace. */
+    readonly runtimeManifest: string;
+    /** The lock file of the shared dependency manifest. */
+    readonly runtimeLockFile: string;
+    /** The machine-readable record of the shared runtime. */
+    readonly runtimeRecord: string;
+    /**
+     * The shared download cache root.
+     *
+     * The root lives in the app data, because the cache must survive one pass. One download then
+     * serves every later pass.
+     */
+    readonly sharedCache: string;
+    /** The four code directories that share the runtime environment. */
+    readonly codeDirectories: readonly string[];
     readonly originalPaper: string;
     readonly originalCode: string;
     readonly originalSource: string;
-    /** The dependency manifest of the debugged original code. */
-    readonly originalManifest: string;
     /** The entry script of the debugged original code. */
     readonly originalMainScript: string;
     /** The machine-readable record of the minimal-scale run of the original code. */
@@ -118,6 +137,16 @@ export declare function safePathSegment(identifier: string): string;
  * selects the legacy `configs_ro/` root.
  */
 export declare function buildLayout(appData: string, workspace: string, configsReadOnlyVersion?: number, sessionId?: string, split?: Split): PaperLoopLayout;
+/**
+ * Resolve the activation script of the shared runtime environment for one code directory.
+ *
+ * The script lives in the code directory, because a subagent activates the environment from the
+ * directory of the code that it runs. The script itself points at the shared environment of the
+ * paper sub-workspace.
+ */
+export declare function runtimeActivationScript(codeDirectory: string, shell: RuntimeActivationShell): string;
+/** Resolve the three activation scripts of the shared runtime environment for one code directory. */
+export declare function runtimeActivationScripts(codeDirectory: string): readonly string[];
 /** Reject a relative path that can escape its base directory. */
 export declare function assertSafeRelativePath(relativePath: string): string;
 /** Join a safe relative path to a base path and verify the result. */

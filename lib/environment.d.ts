@@ -40,10 +40,13 @@ export declare function sessionEnvironmentVariables(layout: PaperLoopLayout): Se
  */
 export declare function renderSessionEnvironmentCommands(layout: PaperLoopLayout): string;
 /**
- * Create the temporary root of one session.
+ * Create the three environment roots of one session.
  *
- * The function creates the root, the virtual environment directory, and the cache directory. A
- * second call is safe.
+ * The function creates the runtime root of the paper sub-workspace, the shared cache root of the
+ * app data, and the temporary root of the session. A second call is safe.
+ *
+ * The function does not create the shared virtual environment itself. The `uv sync` command
+ * creates it, and an empty directory at that path would confuse `uv`.
  */
 export declare function prepareSessionEnvironment(layout: PaperLoopLayout): Promise<void>;
 /**
@@ -52,6 +55,9 @@ export declare function prepareSessionEnvironment(layout: PaperLoopLayout): Prom
  * The function deletes only a path that is a direct child of the temporary directory of the
  * system and whose name starts with the temporary prefix, so a wrong layout cannot delete a user
  * directory. The result reports whether the root existed.
+ *
+ * The function never deletes the runtime root or the shared cache root, because both roots must
+ * serve the next pass.
  */
 export declare function removeSessionEnvironment(layout: PaperLoopLayout): Promise<boolean>;
 /**

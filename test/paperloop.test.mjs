@@ -72,7 +72,33 @@ import {
   exceededSoftLimit,
   hardTimeLimit,
   resolveStageTimeBudget,
+  readSpeedProfileInput,
 } from "../lib/timeLimits.js";
+import {
+  chargedSeconds,
+  resolveSpeedProfile,
+  resolveTimeLimitPolicy,
+  scaleTimeLimit,
+  timeLimitFactor,
+} from "../lib/speedProfile.js";
+import {
+  buildLearningRecord,
+  capabilityVector,
+  formatLearningLines,
+  noiseFloor,
+  paperKey,
+  referenceReadings,
+  shrinkDelta,
+  stabilityVerdict,
+  standardErrors,
+} from "../lib/learning.js";
+import {
+  activationScriptText,
+  prepareSharedRuntime,
+  readRuntimeRecord,
+  runtimeManifestText,
+  runtimeRequiredFiles,
+} from "../lib/runtime.js";
 import {
   cleanupSessionTemporaryPaths,
   externalEnvironmentProblems,
@@ -87,6 +113,7 @@ import {
   hygieneRoots,
   isTemporaryDirectoryName,
   isTemporaryFileName,
+  protectedHygienePaths,
   temporaryLeftovers,
   workspaceHygieneProblems,
   workspaceLeftovers,
@@ -115,7 +142,12 @@ import {
   worseValidationStreak,
   writeLossRecord,
 } from "../lib/optimizer.js";
-import { buildLayout, resolveAppData, safePathSegment } from "../lib/paths.js";
+import {
+  buildLayout,
+  resolveAppData,
+  runtimeActivationScript,
+  safePathSegment,
+} from "../lib/paths.js";
 import { UI_REFRESH_SECONDS, readUiState } from "../lib/uiState.js";
 import {
   appendAppliedPlan,
@@ -3123,7 +3155,7 @@ test("a clean workspace produces no hygiene problem and the root is the paper wo
   }
 });
 
-test("the session environment stays inside one short temporary root", async () => {
+test("the session environment shares one runtime and stays inside the write roots", async () => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "paperloop-environment-"));
   try {
     const workspace = path.join(root, "deep", "paper workspace", "session_1");
@@ -3140,9 +3172,13 @@ test("the session environment stays inside one short temporary root", async () =
       assert.ok(names.includes(required), required);
     }
     const temporary = layout.temporaryRoot.replaceAll("\\", "/");
+    const environment = layout.runtimeEnvironment.replaceAll("\\", "/");
+    const cache = layout.sharedCache.replaceAll("\\", "/");
+    assert.equal(environment, layout.workspace.replaceAll("\\", "/") + "/runtime/.venv");
     for (const variable of variables) {
-      assert.ok(variable.value.startsWith(temporary), variable.name);
       assert.ok(isInsideWriteRoots(layout, variable.value), variable.name);
+      const expected = variable.name === "UV_PROJECT_ENVIRONMENT" ? environment : cache;
+      assert.ok(variable.value.startsWith(expected), variable.name);
     }
     assert.equal(isInsideWriteRoots(layout, "C:/Users/other/AppData/Local/uv"), false);
     assert.equal(isInsideWriteRoots(layout, "%LOCALAPPDATA%/uv/envs/timevae"), false);
@@ -3153,7 +3189,8 @@ test("the session environment stays inside one short temporary root", async () =
     assert.match(commands, /# PowerShell:/u);
 
     await prepareSessionEnvironment(layout);
-    assert.equal(await exists(layout.cacheDirectory), true);
+    assert.equal(await exists(layout.sharedCache), true);
+    assert.equal(await exists(layout.runtimeDirectory), true);
 
     await fs.mkdir(layout.workspace, { recursive: true });
     await fs.writeFile(
@@ -3252,3 +3289,207 @@ test("the stage prompt states the write boundary and the exports", async () => {
   assert.match(text, /Session temporary root/u);
   assert.match(text, /write_boundary|four write roots/u);
 });
+
+/** Build one evaluation document with the five named task scores. */
+function evaluationDocument(sessionId, scores) {
+  const tasks = scores.map((score, index) => ({
+    task: index + 1,
+    stage: "self_eval",
+    product: `task ${index + 1}`,
+    qualityScore: score,
+    quality: {
+      completion: score,
+      correctness: score,
+      depth: score,
+      presentation: score,
+      reproducibility: score,
+    },
+    criticalEvaluation: "The recorded evidence supports the score.",
+    humanHours: 1,
+    humanHoursReason: "One hour.",
+    evidence: [],
+  }));
+  return {
+    schemaVersion: EVALUATION_SCHEMA_VERSION,
+    sessionId,
+    scope: "one paper",
+    tasks,
+    totals: { humanHours: 5, humanHoursMethod: "estimated" },
+    metrics: {
+      taskCompletionRate: 1,
+      humanInterventionBurden: 0,
+      delegationCompletionCostMinutes: 10,
+    },
+  };
+}
+
+/** Build one loss record for the learning tests. */
+function lossRecord(sessionId, configVersion, loss, scores) {
+  const document = evaluationDocument(sessionId, scores);
+  const computation = computeLoss(document, DEFAULT_EVALUATOR_WEIGHTS);
+  return {
+    schemaVersion: 4,
+    sessionId,
+    split: "train",
+    configVersion,
+    paperKey: paperKey("paper.pdf"),
+    loss,
+    scoredTasks: computation.scoredTasks,
+    unsupportedTasks: computation.unsupportedTasks,
+    tasks: computation.tasks,
+    aspectMeans: computation.aspectMeans,
+    aspectWeights: DEFAULT_EVALUATOR_WEIGHTS,
+    spread: computation.spread,
+    at: new Date().toISOString(),
+  };
+}
+
+test("the learning record calls a reading provisional until the split holds pairs", () => {
+  const policy = DEFAULT_RSI_CONFIG.evaluation;
+  const document = evaluationDocument("session_1", [4, 4, 4, 4, 4]);
+  const reading = buildLearningRecord({
+    document,
+    weights: DEFAULT_EVALUATOR_WEIGHTS,
+    paperKey: paperKey("paper.pdf"),
+    configVersion: 1,
+    loss: 0.2,
+    history: [],
+    reference: [],
+    referenceVersion: -1,
+    policy,
+    rubricHash: "rubric",
+  });
+  assert.equal(reading.paired.pairs, 0);
+  assert.equal(reading.paired.rawDelta, 0);
+  assert.equal(reading.verdict, "provisional");
+  assert.equal(reading.capability.length, 5);
+  assert.ok(reading.capability.every((entry) => entry.score === 0.8));
+  assert.ok(reading.capabilityDistance > 0.19 && reading.capabilityDistance < 0.21);
+  assert.equal(reading.noise.source, "policy");
+  assert.equal(reading.noise.floor, policy.learningNoiseFloor);
+  assert.ok(formatLearningLines(reading).some((line) => line.includes("Capability vector")));
+});
+
+test("a paired reading shrinks one paper and needs the policy minimum to reach a verdict", () => {
+  const policy = { ...DEFAULT_RSI_CONFIG.evaluation, learningMinimumPairs: 2 };
+  const reference = [lossRecord("session_0", 0, 0.4, [3, 3, 3, 3, 3])];
+  const document = evaluationDocument("session_1", [4, 4, 4, 4, 4]);
+  const current = lossRecord("session_1", 1, 0.2, [4, 4, 4, 4, 4]);
+  const reading = buildLearningRecord({
+    document,
+    weights: DEFAULT_EVALUATOR_WEIGHTS,
+    paperKey: paperKey("paper.pdf"),
+    configVersion: 1,
+    loss: 0.2,
+    history: [reference[0], current],
+    reference,
+    referenceVersion: 0,
+    policy,
+    rubricHash: "rubric",
+  });
+  assert.equal(reading.paired.pairs, 1);
+  assert.equal(reading.paired.rawDelta, -0.2);
+  assert.equal(reading.paired.shrunkDelta, shrinkDelta(-0.2, 1, policy.learningPriorItems));
+  assert.ok(reading.paired.shrunkDelta > -0.2);
+  assert.equal(reading.verdict, "provisional");
+  assert.equal(reading.recalibrated, true);
+  assert.equal(referenceReadings([reference[0], current], 1).version, 0);
+  assert.equal(referenceReadings([current], 1).version, -1);
+});
+
+test("the stability test separates a stable change from a change inside the noise floor", () => {
+  const policy = DEFAULT_RSI_CONFIG.evaluation;
+  const wide = standardErrors(policy.learningNoiseFloor, 3, 3);
+  assert.equal(
+    stabilityVerdict(-0.3, wide.standardErrorOfDelta, 3, policy).verdict,
+    "stable-improvement",
+  );
+  assert.equal(
+    stabilityVerdict(0.3, wide.standardErrorOfDelta, 3, policy).verdict,
+    "stable-regression",
+  );
+  assert.equal(stabilityVerdict(-0.001, wide.standardErrorOfDelta, 3, policy).verdict, "no-change");
+  assert.equal(stabilityVerdict(-0.3, wide.standardErrorOfDelta, 1, policy).verdict, "provisional");
+  assert.equal(shrinkDelta(-0.3, 3, 2).toFixed(3), "-0.180");
+});
+
+test("the noise floor comes from two readings of one paper at one version", () => {
+  const policy = DEFAULT_RSI_CONFIG.evaluation;
+  const first = lossRecord("session_1", 1, 0.2, [4, 4, 4, 4, 4]);
+  const second = { ...first, sessionId: "session_2", loss: 0.24 };
+  const measured = noiseFloor([first, second], policy);
+  assert.equal(measured.source, "measured");
+  assert.equal(measured.repeats, 2);
+  assert.ok(measured.floor > 0.01 && measured.floor < 0.04);
+  assert.equal(noiseFloor([first], policy).source, "policy");
+});
+
+test("the time limit factor is one at the anchor and stays inside the policy range", () => {
+  const policy = resolveTimeLimitPolicy(DEFAULT_RSI_CONFIG);
+  assert.equal(timeLimitFactor(15, 200, policy), 1);
+  assert.equal(timeLimitFactor(30, 200, policy), 1.5);
+  assert.equal(timeLimitFactor(15, 100, policy), 1.5);
+  assert.equal(timeLimitFactor(60, 50, policy), 4);
+  assert.equal(timeLimitFactor(10_000, 1, policy), policy.maximumFactor);
+  assert.equal(timeLimitFactor(1, 100_000, policy), policy.minimumFactor);
+  const atAnchor = resolveSpeedProfile({ latencyMilliseconds: 15, tokensPerSecond: 200 }, policy);
+  assert.equal(atAnchor.factor, 1);
+  assert.equal(atAnchor.latencySource, "setting");
+  const automatic = resolveSpeedProfile({ latencyMilliseconds: 0, tokensPerSecond: 0 }, policy);
+  assert.equal(automatic.factor, 1);
+  assert.equal(automatic.latencySource, "anchor");
+  assert.equal(scaleTimeLimit(180, 1), 180);
+  assert.equal(scaleTimeLimit(180, 1.5), 270);
+  assert.deepEqual(readSpeedProfileInput({ latencyMilliseconds: 30, tokensPerSecond: 0 }), {
+    latencyMilliseconds: 30,
+    tokensPerSecond: 0,
+  });
+});
+
+test("the setup credit leaves the charged time and the stage budget inside the limit", () => {
+  const policy = resolveTimeLimitPolicy(DEFAULT_RSI_CONFIG);
+  assert.equal(chargedSeconds(100, 0, policy), 100);
+  assert.equal(chargedSeconds(100, 40, policy), 60);
+  assert.equal(chargedSeconds(100, 4000, policy), 0);
+  assert.equal(chargedSeconds(30, 4000, policy), 0);
+  assert.equal(chargedSeconds(100, undefined, policy), 100);
+  const budget = resolveStageTimeBudget("reproduction_code", DEFAULT_RSI_CONFIG, {}, 1.5);
+  assert.equal(budget.softSeconds, 270);
+  assert.equal(budget.hardSeconds, 540);
+  assert.equal(resolveStageTimeBudget("reproduction_code", DEFAULT_RSI_CONFIG).softSeconds, 180);
+});
+
+test("the shared runtime writes one manifest and three scripts for each code directory", async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "paperloop-runtime-"));
+  try {
+    const workspace = path.join(root, "session_1");
+    const layout = buildLayout(path.join(root, "app-data"), workspace, 0, "session_1");
+    const result = await prepareSharedRuntime(layout);
+    assert.equal(result.createdManifest, true);
+    assert.equal(await exists(layout.runtimeManifest), true);
+    assert.equal(runtimeManifestText().includes("dependencies = []"), true);
+    for (const system of ["powershell", "shell", "command"]) {
+      const file = runtimeActivationScript(layout.originalCode, system);
+      assert.equal(await exists(file), true);
+      const text = await readFile(file, "utf8");
+      assert.ok(text.includes(layout.runtimeEnvironment.replaceAll("\\", "/")), system);
+    }
+    assert.equal(runtimeRequiredFiles(layout).length, 13);
+    assert.equal(activationScriptText(layout, "shell").includes("export VIRTUAL_ENV="), true);
+    const record = await readRuntimeRecord(layout);
+    assert.equal(record?.environment, layout.runtimeEnvironment.replaceAll("\\", "/"));
+    await fs.writeFile(layout.runtimeManifest, `${runtimeManifestText()}# extra\n`, "utf8");
+    const second = await prepareSharedRuntime(layout);
+    assert.equal(second.createdManifest, false);
+    const kept = await readFile(layout.runtimeManifest, "utf8");
+    assert.ok(kept.includes("# extra"));
+
+    await fs.mkdir(layout.runtimeEnvironment, { recursive: true });
+    const leftovers = await workspaceLeftovers(layout);
+    assert.deepEqual(leftovers, []);
+    assert.equal(protectedHygienePaths(layout).includes(layout.runtimeDirectory), true);
+  } finally {
+    await fs.rm(root, { recursive: true, force: true });
+  }
+});
+
