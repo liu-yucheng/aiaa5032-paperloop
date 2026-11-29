@@ -80,6 +80,21 @@
           as a retry; the audit reports <code>hard_limit_stops</code>.
         </p>
         <p>
+          <strong>Machine speed.</strong> Every limit above describes one machine
+          profile: 15 milliseconds of network latency and 200 tokens per second.
+          The plugin multiplies each soft limit and the pass wall clock by
+          <code>1 + latencySensitivity × (latency / latencyAnchor − 1) +
+          tokensPerSecondSensitivity × (tokensPerSecondAnchor / tokensPerSecond −
+          1)</code>, clamped to the policy range. A setting value of 0 selects the
+          anchor profile, and the session state records the resolved profile. The
+          first published sessions spent six to thirteen minutes of the runtime
+          stage on dependency preparation, so a stage also reports
+          <code>setup_seconds</code>: the seconds that it spent on a download or an
+          install. The plugin does not charge that time to the limit, and it raises
+          the limit of the next attempt of the same stage by the same amount, up to
+          <code>timeLimits.setupCreditSeconds</code>.
+        </p>
+        <p>
           <strong>Validation and repair.</strong> The stage prompt lists every rule
           that the validator checks, with the identifier that the plugin uses. When
           a rule fails and the subagent returned OK, the plugin continues the same
@@ -167,14 +182,20 @@
       <h2>Directory layout</h2>
       <pre><code>&lt;workspace&gt;/
   &lt;session&gt;/
+    runtime/
+      pyproject.toml
+      uv.lock
+      .venv/
+      runtime.json
     original/
       paper/&lt;paper.pdf&gt;
+      code/activate_runtime_venv.{ps1,sh,cmd}
       code/source/
-      code/pyproject.toml
       code/main.py
       code/RUNTIME_NOTES.md
       code/minimal_run.json
     reproduction/
+      code/activate_runtime_venv.{ps1,sh,cmd}
       code/source/&lt;package_name&gt;/
       code/inputs/
       code/outputs/
@@ -187,12 +208,14 @@
       directions/directions.md
       directions/decision.json
       instructions/round_&lt;n&gt;.html
+      code/activate_runtime_venv.{ps1,sh,cmd}
       code/source/&lt;package_name&gt;/
       code/inputs/
       code/outputs/
       code/docs/index.html
       code/run_manifest.json
     innovation/
+      code/activate_runtime_venv.{ps1,sh,cmd}
       code/source/&lt;package_name&gt;/
       code/inputs/
       code/outputs/
@@ -216,7 +239,8 @@
   evolutions/pending/&lt;session&gt;/{plan.json,session.json}
   evolutions/applied/&lt;session&gt;/
   applied.json
-  effects.json</code></pre>
+  effects.json
+  cache/&lt;tool&gt;/</code></pre>
 
       <h2>Training loop</h2>
       <p>
@@ -327,6 +351,48 @@
         loss. A wide spread names the stage that costs the most, and the mean of
         each aspect names the aspect that costs the most. The plugin writes the
         loss. A subagent must not write <code>loss.json</code>.
+      </p>
+      <p>
+        A record of schema 4 also carries a <code>learning</code> object. The
+        object holds the capability vector, the capability distance, the paired
+        change against the reference parameters version, the shrinkage, the noise
+        floor of one reading, the standard error of the change, the verdict, and
+        the digest of the weights and of the rubric:
+      </p>
+      <pre><code>{
+  "schemaVersion": 4,
+  "paperKey": "2021_desai-etal_timevae.pdf",
+  "learning": {
+    "capability": [
+      { "axis": "completion", "score": 0.88, "weight": 0.2 },
+      { "axis": "correctness", "score": 0.84, "weight": 0.2 },
+      { "axis": "depth", "score": 0.76, "weight": 0.2 },
+      { "axis": "presentation", "score": 0.92, "weight": 0.2 },
+      { "axis": "reproducibility", "score": 0.8, "weight": 0.2 }
+    ],
+    "capabilityDistance": 0.16,
+    "paired": { "referenceVersion": 1, "pairs": 1, "rawDelta": -0.04,
+                "shrunkDelta": -0.0133, "priorItems": 2 },
+    "noise": { "floor": 0.02, "source": "measured", "repeats": 2 },
+    "standardError": 0.02,
+    "standardErrorOfDelta": 0.0283,
+    "confidence": 0.36,
+    "verdict": "provisional",
+    "weightsHash": "…",
+    "rubricHash": "…",
+    "recalibrated": true,
+    "samples": { "papers": 1, "repeats": 2 }
+  },
+  "at": "2026-11-29T10:20:00.000Z"
+}</code></pre>
+      <p>
+        The verdict is <code>provisional</code> below
+        <code>evaluation.learningMinimumPairs</code>. Above it, the plugin divides
+        the shrunk change by the standard error of the change and compares the
+        quotient with <code>evaluation.learningConfidenceQuantile</code>. A change
+        inside the quantile is <code>no-change</code>. A smaller loss is better,
+        so a quotient at or below the negative quantile is a
+        <code>stable-improvement</code>.
       </p>
       <p>
         A pass that writes an evaluation always records one loss, even when the
@@ -614,15 +680,22 @@
 
       <h2>Stage artifacts</h2>
 
-      <h3>1. Runtime: <code>pyproject.toml</code>, <code>main.py</code>, <code>minimal_run.json</code></h3>
+      <h3>
+        1. Runtime: <code>runtime/pyproject.toml</code>, <code>main.py</code>,
+        <code>minimal_run.json</code>
+      </h3>
       <p>
         The Runtime subagent finds the code link in the paper when the input has
         no repository. It copies the source into
         <code>original/code/source/</code> and debugs the source with the
         smallest possible modification. The product of the stage is the debugged
-        original code with one <code>pyproject.toml</code> that names every
-        dependency, and one <code>main.py</code> with the three scale flags. The
-        subagent creates one environment with <code>uv</code> and runs
+        original code, one <code>main.py</code> with the three scale flags, and a
+        dependency declaration in the shared runtime manifest at
+        <code>runtime/pyproject.toml</code>. The manifest serves every code
+        directory and every later pass, so the subagent adds a dependency with
+        <code>uv add --project runtime &lt;package&gt;</code> and never writes a
+        second <code>pyproject.toml</code>. The subagent activates the shared
+        environment with the activation script of its code directory and runs
         <code>main.py --minimal-scale</code> once, as fast as possible, on a
         CPU-only device and on a CPU with a GPU. It writes
         <code>RUNTIME_NOTES.md</code> and <code>minimal_run.json</code>:
@@ -1393,12 +1466,12 @@
         A stage keeps a temporary file only under a directory whose basename
         starts with a dot. The path must match <code>**/.*/</code>. The stage
         deletes every temporary file and every temporary directory before the
-        subagent returns. The cleanup covers each <code>**/.venv/</code>
-        directory and each <code>venv/</code>, <code>__pycache__/</code>,
-        <code>node_modules/</code>, and <code>target/</code> directory, because a
-        runtime creates those names without a dot. It also covers each
-        <code>*.pyc</code>, <code>*.pyo</code>, <code>*.tmp</code>,
-        <code>.DS_Store</code>, <code>Thumbs.db</code>, and
+        subagent returns. The cleanup covers each <code>venv/</code> directory and
+        each <code>**/.venv/</code> directory outside <code>runtime/</code>, and
+        each <code>__pycache__/</code>, <code>node_modules/</code>, and
+        <code>target/</code> directory, because a runtime creates those names
+        without a dot. It also covers each <code>*.pyc</code>, <code>*.pyo</code>,
+        <code>*.tmp</code>, <code>.DS_Store</code>, <code>Thumbs.db</code>, and
         <code>Rplots.pdf</code> file.
       </p>
       <p>
@@ -1407,7 +1480,8 @@
         records it as the <code>workspace_hygiene</code> check. The scan skips a
         version-control directory and an editor directory, such as
         <code>.git/</code> and <code>.vscode/</code>, it never reports the app
-        data directory, and it reports at most 20 leftover paths.
+        data directory, the session temporary root, or the shared runtime
+        directory, and it reports at most 20 leftover paths.
       </p>
       <p>
         The plugin deletes each leftover path after the stage sequence of a pass,

@@ -21,6 +21,7 @@ import {
   MAX_STAGE_TIME_LIMIT_SECONDS,
   MIN_STAGE_TIME_LIMIT_SECONDS,
   normalizeStageTimeLimit,
+  normalizeTimeLimitPolicy,
 } from "./timeLimits.js";
 import {
   MAX_VALIDATION_ROLLBACK_STREAK,
@@ -248,7 +249,32 @@ export function normalizeRsiConfig(value: unknown): ConfigLoadResult<RsiConfig> 
           MAX_MAX_WEIGHT_STEP,
         ),
       ),
+      learningPriorItems: boundedNumber(
+        evaluation["learningPriorItems"],
+        fallback.evaluation.learningPriorItems,
+        0,
+        50,
+      ),
+      learningNoiseFloor: boundedNumber(
+        evaluation["learningNoiseFloor"],
+        fallback.evaluation.learningNoiseFloor,
+        0,
+        1,
+      ),
+      learningMinimumPairs: boundedInteger(
+        evaluation["learningMinimumPairs"],
+        fallback.evaluation.learningMinimumPairs,
+        1,
+        50,
+      ),
+      learningConfidenceQuantile: boundedNumber(
+        evaluation["learningConfidenceQuantile"],
+        fallback.evaluation.learningConfidenceQuantile,
+        0,
+        5,
+      ),
     },
+    timeLimits: normalizeTimeLimitPolicy(value["timeLimits"], fallback.timeLimits),
   };
   if (config.self_evolution_enabled && !config.self_evaluation_enabled) {
     warnings.push("self_evolution_enabled was disabled because self-evaluation is disabled.");

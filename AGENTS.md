@@ -47,7 +47,7 @@ code. Do not reformat an existing file in a focused change.
   readability and to satisfy the limit.
 - Write human-understandable, minimal, and necessary tests.
 - Put input data in the read-only `inputs/` directory. Put output data in the
-  read-write and temporary `.outputs/` directory. Record the tool versions and
+  read-write `outputs/` directory. Record the tool versions and
   the random seed of a reported result.
 - Use UTF-8 and LF. End every file with a newline.
 

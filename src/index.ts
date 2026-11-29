@@ -56,7 +56,7 @@ import {
 } from "./help.js";
 import { PaperLoopService } from "./service.js";
 import { registerSettingsBridge } from "./settingsBridge.js";
-import { readStageTimeLimitOverrides } from "./timeLimits.js";
+import { readSpeedProfileInput, readStageTimeLimitOverrides } from "./timeLimits.js";
 import { readRollbackStreakOverride } from "./rollbackPolicy.js";
 import { registerTools } from "./tools.js";
 
@@ -70,8 +70,11 @@ export const name = PLUGIN_NAME;
  * time-limit field is a float in seconds. A value of 0 selects the default
  * from `configs_ro/v<N>/rsi.json`. `validationRollbackStreak` is a whole
  * number of consecutive worse validation passes. A value of 0 selects the
- * default from `configs_ro/v<N>/paperloop.json`. The settings page and the
- * host settings service own every volatile field.
+ * default from `configs_ro/v<N>/paperloop.json`. `latencyMilliseconds` and
+ * `tokensPerSecond` describe the machine of this session: the plugin scales
+ * each soft time limit by the ratio of these values to the anchor of 15
+ * milliseconds and 200 tokens per second. A value of 0 selects the anchor.
+ * The settings page and the host settings service own every volatile field.
  */
 export const Config = z.object({
   appDataRoot: z.string().default("").volatile(),
@@ -84,6 +87,8 @@ export const Config = z.object({
   stageSelfEvaluationSeconds: z.number().default(0).volatile(),
   stageSelfEvolutionSeconds: z.number().default(0).volatile(),
   validationRollbackStreak: z.number().default(0).volatile(),
+  latencyMilliseconds: z.number().default(0).volatile(),
+  tokensPerSecond: z.number().default(0).volatile(),
 });
 
 /** Host services that the plugin reads. Cordis requires them in `inject`. */
@@ -102,6 +107,7 @@ export function apply(ctx: PluginContext, config?: unknown): void {
     () => readAppDataRoot(config),
     () => readStageTimeLimitOverrides(config),
     () => readRollbackStreakOverride(config),
+    () => readSpeedProfileInput(config),
   );
 
   ctx.effect(() => {

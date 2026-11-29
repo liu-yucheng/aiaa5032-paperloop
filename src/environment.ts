@@ -9,15 +9,22 @@
  * and a cache in `AppData`, and PyTorch, Matplotlib, Hugging Face, and NumPy keep a cache in the
  * user home directory. Those paths are outside the four write roots of the plugin.
  *
- * This module names one short temporary root for each session and points every such variable at
- * that root. The module also prepares the root before a stage runs and deletes it after the
- * stage sequence, so the plugin writes nothing outside the four roots and leaves nothing behind.
+ * This module points every such variable at one root. Two roots are persistent and one root is
+ * temporary:
+ *
+ * - The runtime root `<pws>/runtime` holds the shared virtual environment and the shared
+ *   dependency manifest. Every code directory of the paper sub-workspace uses it, so one install
+ *   serves every task and every later pass.
+ * - The shared cache root under the app data holds each download cache, so a download survives the
+ *   pass that made it.
+ * - The temporary root of one session holds the scratch files of one pass. The plugin deletes it
+ *   after the stage sequence.
  *
  * The module has three tasks:
  *
- * - `prepareSessionEnvironment` creates the temporary root of one session.
- * - `removeSessionEnvironment` deletes that root, and `cleanupSessionTemporaryPaths` also deletes
- *   each leftover path of the paper sub-workspace.
+ * - `prepareSessionEnvironment` creates the three roots.
+ * - `removeSessionEnvironment` deletes the temporary root, and `cleanupSessionTemporaryPaths` also
+ *   deletes each leftover path of the paper sub-workspace.
  * - `externalEnvironmentProblems` reads the workspace text files and reports an assignment that
  *   points outside the four roots.
  */
@@ -114,12 +121,12 @@ export interface SessionCleanupResult {
 export function sessionEnvironmentVariables(
   layout: PaperLoopLayout,
 ): SessionEnvironmentVariable[] {
-  const cache = toPromptPath(layout.cacheDirectory);
+  const cache = toPromptPath(layout.sharedCache);
   return [
     {
       name: "UV_PROJECT_ENVIRONMENT",
-      value: toPromptPath(layout.virtualEnvironment),
-      purpose: "The virtual environment of every Python task.",
+      value: toPromptPath(layout.runtimeEnvironment),
+      purpose: "The shared virtual environment of every Python task.",
     },
     { name: "UV_CACHE_DIR", value: `${cache}/uv`, purpose: "The uv download cache." },
     {
@@ -198,15 +205,18 @@ export function renderSessionEnvironmentCommands(layout: PaperLoopLayout): strin
 }
 
 /**
- * Create the temporary root of one session.
+ * Create the three environment roots of one session.
  *
- * The function creates the root, the virtual environment directory, and the cache directory. A
- * second call is safe.
+ * The function creates the runtime root of the paper sub-workspace, the shared cache root of the
+ * app data, and the temporary root of the session. A second call is safe.
+ *
+ * The function does not create the shared virtual environment itself. The `uv sync` command
+ * creates it, and an empty directory at that path would confuse `uv`.
  */
 export async function prepareSessionEnvironment(layout: PaperLoopLayout): Promise<void> {
+  await fs.mkdir(layout.runtimeDirectory, { recursive: true });
+  await fs.mkdir(layout.sharedCache, { recursive: true });
   await fs.mkdir(layout.temporaryRoot, { recursive: true });
-  await fs.mkdir(layout.cacheDirectory, { recursive: true });
-  await fs.mkdir(path.dirname(layout.virtualEnvironment), { recursive: true });
 }
 
 /**
@@ -215,6 +225,9 @@ export async function prepareSessionEnvironment(layout: PaperLoopLayout): Promis
  * The function deletes only a path that is a direct child of the temporary directory of the
  * system and whose name starts with the temporary prefix, so a wrong layout cannot delete a user
  * directory. The result reports whether the root existed.
+ *
+ * The function never deletes the runtime root or the shared cache root, because both roots must
+ * serve the next pass.
  */
 export async function removeSessionEnvironment(layout: PaperLoopLayout): Promise<boolean> {
   const temporaryDirectory = path.resolve(os.tmpdir());

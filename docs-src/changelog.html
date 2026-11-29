@@ -29,10 +29,145 @@
       <h1>Changelog</h1>
       <p class="lede">
         This page records the user-visible change of each version. Release dates
-        follow the Git tags. The 0.17.2 entry is the current release. The plugin
+        follow the Git tags. The 0.18.0 entry is the current release. The plugin
         version is also in <code>src/constants.ts</code> and
         <code>package.json</code>.
       </p>
+
+      <article class="release">
+        <h2 id="v0-18-0">0.18.0</h2>
+        <p class="release-date">29 November 2026</p>
+        <p>
+          This release answers two findings of the training runs of 21 and 22
+          November 2026. First, the loss was a mean rubric score, so it could not
+          show learning: two different papers both produced 0.36, and one paper
+          moved from 0.22 to 0.26 while the evaluator configuration stayed the
+          same. Second, the stage time limits charged dependency downloads to the
+          agent, so the dominant stop reason of the published sessions was a time
+          limit during runtime setup, not a wrong result.
+        </p>
+
+        <h3>A loss that states what changed</h3>
+        <ul>
+          <li>
+            Each <code>loss.json</code> record now carries a learning record. The
+            record holds the capability vector of the five quality aspects, the
+            capability distance from a perfect output, and a paired change
+            against the reference parameters version.
+          </li>
+          <li>
+            A pair compares one paper with the same paper at the reference
+            version, so the difficulty of the paper cancels. The reference
+            reading is rescored from its stored per-task aspects under the
+            current weights, so a weight change cannot create a change that the
+            output does not support.
+          </li>
+          <li>
+            The paired change is shrunk by
+            <code>pairs / (pairs + learningPriorItems)</code>, so one lucky paper
+            cannot claim an improvement. With the default of two prior items, one
+            pair keeps one third of its measured change.
+          </li>
+          <li>
+            The noise floor of one reading is measured from repeated readings of
+            the same paper at the same parameters version. A split without a
+            repeat uses the policy floor of 0.05, and the record states which
+            value applied.
+          </li>
+          <li>
+            The verdict is <code>provisional</code> below the policy minimum of
+            two pairs. Above it, the plugin divides the shrunk change by the
+            standard error of the change and compares the quotient with a normal
+            quantile: a quotient at or below the negative quantile is a
+            <code>stable-improvement</code>, one at or above it is a
+            <code>stable-regression</code>, and a quotient inside the quantile is
+            <code>no-change</code>.
+          </li>
+          <li>
+            The record states the digest of the score weights and the digest of
+            the rubric, so a reader can tell two comparable readings from two
+            readings that a scoring change separated. The
+            <code>scores.md</code> page of the audit prints the same lines.
+          </li>
+        </ul>
+
+        <h3>Time limits that describe the work</h3>
+        <ul>
+          <li>
+            Each soft time limit and each pass wall clock is multiplied by one
+            speed factor:
+            <code>1 + latencySensitivity × (latency / latencyAnchor − 1) +
+            tokensPerSecondSensitivity × (tokensPerSecondAnchor / tokensPerSecond
+            − 1)</code>. The anchor is 15 milliseconds and 200 tokens per second,
+            so an anchored machine reproduces the shipped limits unchanged.
+          </li>
+          <li>
+            The factor is clamped to the policy range of 0.5 to 4. One wrong
+            setting therefore cannot remove a limit or the pass deadline. The two
+            settings fields <code>latencyMilliseconds</code> and
+            <code>tokensPerSecond</code> describe the machine of one session, and
+            the session state records the resolved profile.
+          </li>
+          <li>
+            A stage result now carries <code>setup_seconds</code>, the seconds
+            that the stage spent on a dependency download or an install. The
+            plugin does not charge that time to the limit, and it raises the limit
+            of the next attempt of the same stage by the same amount, because the
+            download is now cached. The credit is capped by
+            <code>setupCreditSeconds</code>.
+          </li>
+        </ul>
+
+        <h3>One runtime for every code directory</h3>
+        <ul>
+          <li>
+            The paper sub-workspace now holds
+            <code>runtime/{pyproject.toml, uv.lock, .venv/, runtime.json}</code>.
+            The directory replaces the separate <code>.venv/</code> and
+            <code>pyproject.toml</code> of the four code directories, so one
+            install serves the original code, the reproduction code, the
+            exploration code, and the innovation code, and it serves every later
+            pass.
+          </li>
+          <li>
+            Each of the four code directories holds
+            <code>activate_runtime_venv.ps1</code>,
+            <code>activate_runtime_venv.sh</code>, and
+            <code>activate_runtime_venv.cmd</code>. Each script activates the
+            shared environment and sets <code>VIRTUAL_ENV</code>,
+            <code>UV_PROJECT_ENVIRONMENT</code>, and <code>UV_PROJECT</code>.
+          </li>
+          <li>
+            The plugin prepares the runtime before the pass clock starts, so the
+            preparation is charged to no stage. It writes the manifest only when
+            the manifest is absent, so a dependency that a subagent added stays.
+          </li>
+          <li>
+            The download caches move from the session temporary root to
+            <code>&lt;app data&gt;/cache/</code>, so a download survives the pass
+            that made it. The hygiene scan and the cleanup keep the runtime
+            directory and the cache root, and a stage gate reports a missing
+            activation script as a missing artifact.
+          </li>
+        </ul>
+
+        <h3>Compatibility</h3>
+        <ul>
+          <li>
+            The loss record schema is 4. An older record carries no learning
+            record and no paper key, and the audit still reads it.
+          </li>
+          <li>
+            The read-only configuration gains a <code>timeLimits</code> object and
+            four <code>evaluation</code> fields. A file without them uses the
+            packaged defaults and reports one note for each replaced value.
+          </li>
+          <li>
+            The settings page gains the two machine fields. A value of 0 selects
+            the anchor profile.
+          </li>
+        </ul>
+      </article>
 
       <article class="release">
         <h2 id="v0-17-2">0.17.2</h2>

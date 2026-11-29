@@ -13,6 +13,7 @@ import {
   DEFAULT_STAGE_TIME_LIMITS,
   FORWARD_PASS_SECONDS,
   FORWARD_STAGE_IDS,
+  LOSS_RECORD_SCHEMA_VERSION,
   SPLIT_COMMAND,
   SPLIT_DEADLINE_FACTORS,
   SPLIT_EVAL_DIRECTORY,
@@ -98,6 +99,15 @@ import {
   writeLossRecord,
 } from "./optimizer.js";
 import type { ValidationPoint } from "./optimizer.js";
+import {
+  buildLearningRecord,
+  formatLearningLines,
+  hashRubric,
+  paperKey,
+  referenceReadings,
+} from "./learning.js";
+import { QUALITY_ASPECT_STATEMENTS } from "./evaluation.js";
+import type { EvaluationDocument } from "./evaluation.js";
 import { renderAppReadme, renderSubagentConfigMarkdown } from "./prompts.js";
 import {
   PaperLoopRunner,
@@ -109,8 +119,10 @@ import {
 import type { ResumePoint } from "./runner.js";
 import { inspectArtifacts, runAudit } from "./audit.js";
 import { cleanupSessionTemporaryPaths, prepareSessionEnvironment } from "./environment.js";
+import { prepareSharedRuntime } from "./runtime.js";
 import { STAGE_TIME_LIMIT_SETTINGS } from "./timeLimits.js";
 import { resolveRollbackStreak } from "./rollbackPolicy.js";
+import type { SpeedProfileInput } from "./speedProfile.js";
 import {
   HELP_TOPIC_IDS,
   buildHelpPrompt,
@@ -185,17 +197,20 @@ export class PaperLoopService {
   private readonly readConfiguredRoot: () => string;
   private readonly readTimeLimits: () => Partial<Record<StageId, number>>;
   private readonly readRollbackStreak: () => number;
+  private readonly readSpeedProfile: () => SpeedProfileInput;
 
   constructor(
     ctx: PluginContext,
     readConfiguredRoot: () => string = () => "",
     readTimeLimits: () => Partial<Record<StageId, number>> = () => ({}),
     readRollbackStreak: () => number = () => 0,
+    readSpeedProfile: () => SpeedProfileInput = () => ({ latencyMilliseconds: 0, tokensPerSecond: 0 }),
   ) {
     this.ctx = ctx;
     this.readConfiguredRoot = readConfiguredRoot;
     this.readTimeLimits = readTimeLimits;
     this.readRollbackStreak = readRollbackStreak;
+    this.readSpeedProfile = readSpeedProfile;
   }
 
   /** Run the training split: stages 1 to 7, one loss, and one gradient. */
@@ -559,6 +574,7 @@ export class PaperLoopService {
     await saveRunState(layout, state);
 
     await prepareSessionEnvironment(layout);
+    await this.prepareRuntime(layout, state);
     const startIndex = FORWARD_STAGE_IDS.indexOf(target);
     const stages = FORWARD_STAGE_IDS.slice(startIndex).map((id) => STAGE_BY_ID[id]);
     try {
@@ -572,6 +588,7 @@ export class PaperLoopService {
         signal,
         force: false,
         timeLimitOverrides: this.readTimeLimits(),
+        speedProfileInput: this.readSpeedProfile(),
         deadlineSeconds: splitDeadlineSeconds(split),
         resumeFrom,
       });
@@ -1078,6 +1095,7 @@ ${renderHelpState(snapshot)}
 
     const state = await createRunState(layout, target, repo, topic, paperFileName, language);
     await saveRunState(layout, state);
+    await this.prepareRuntime(layout, state);
     await this.writeSessionRecord(layout, state, `The ${split} pass started.`);
 
     try {
@@ -1091,6 +1109,7 @@ ${renderHelpState(snapshot)}
         signal,
         force: options.force ?? false,
         timeLimitOverrides: this.readTimeLimits(),
+        speedProfileInput: this.readSpeedProfile(),
         deadlineSeconds: splitDeadlineSeconds(split),
       });
       const stages = FORWARD_STAGE_IDS.map((id) => STAGE_BY_ID[id]);
@@ -1235,6 +1254,26 @@ ${renderHelpState(snapshot)}
   }
 
   /**
+   * Prepare the shared runtime of the paper sub-workspace before the pass clock starts.
+   *
+   * One runtime serves every code directory and every later pass, so the preparation happens once
+   * and outside every stage time limit. The function records each note in the session state, so a
+   * reader can tell a fresh runtime from a reused one.
+   */
+  private async prepareRuntime(layout: PaperLoopLayout, state: RunState): Promise<void> {
+    const result = await prepareSharedRuntime(layout);
+    if (result.createdManifest) {
+      state.notes.push(
+        `The plugin created the shared runtime manifest at ${toPromptPath(layout.runtimeManifest)}.`,
+      );
+    }
+    for (const note of result.notes) {
+      state.notes.push(note);
+    }
+    await saveRunState(layout, state);
+  }
+
+  /**
    * Reduce the evaluation record to one scalar loss and write it.
    *
    * The loss uses the aspect weights of the read-only configuration, so two parameters
@@ -1259,11 +1298,48 @@ ${renderHelpState(snapshot)}
       return null;
     }
     const computation = computeLoss(value, weights);
+    const document = value as EvaluationDocument;
+    const history = await readSplitLosses(layout.appData, split);
+    const reference = referenceReadings(
+      history.filter((record) => record.sessionId !== layout.sessionId),
+      state.configVersion,
+    );
+    const key = paperKey(state.paperFileName);
+    const learning = buildLearningRecord({
+      document,
+      weights,
+      paperKey: key,
+      configVersion: state.configVersion,
+      loss: computation.loss,
+      history: [
+        ...history,
+        {
+          schemaVersion: LOSS_RECORD_SCHEMA_VERSION,
+          sessionId: layout.sessionId,
+          split,
+          configVersion: state.configVersion,
+          paperKey: key,
+          loss: computation.loss,
+          scoredTasks: computation.scoredTasks,
+          unsupportedTasks: computation.unsupportedTasks,
+          tasks: computation.tasks,
+          aspectMeans: computation.aspectMeans,
+          aspectWeights: weights,
+          spread: computation.spread,
+          at: new Date().toISOString(),
+        },
+      ],
+      reference: reference.records,
+      referenceVersion: reference.version,
+      policy: rsi.evaluation,
+      rubricHash: hashRubric(QUALITY_ASPECT_STATEMENTS),
+    });
     const record: LossRecord = {
-      schemaVersion: STATE_SCHEMA_VERSION,
+      schemaVersion: LOSS_RECORD_SCHEMA_VERSION,
       sessionId: layout.sessionId,
       split,
       configVersion: state.configVersion,
+      paperKey: key,
       loss: computation.loss,
       scoredTasks: computation.scoredTasks,
       unsupportedTasks: computation.unsupportedTasks,
@@ -1271,9 +1347,14 @@ ${renderHelpState(snapshot)}
       aspectMeans: computation.aspectMeans,
       aspectWeights: weights,
       spread: computation.spread,
+      learning,
       at: new Date().toISOString(),
     };
     await writeLossRecord(layout.evaluationDirectory, record);
+    for (const line of formatLearningLines(learning)) {
+      state.notes.push(line.replace(/^- /u, ""));
+    }
+    await saveRunState(layout, state);
     if (computation.unsupportedTasks.length > 0) {
       state.notes.push(
         `The evaluation does not score task(s) ${computation.unsupportedTasks.join(", ")}, ` +
@@ -1393,6 +1474,7 @@ ${renderHelpState(snapshot)}
       state.stages["self_eval"] = emptyStageRecord("self_eval");
       await saveRunState(layout, state);
       await prepareSessionEnvironment(layout);
+    await this.prepareRuntime(layout, state);
       const runner = new PaperLoopRunner({
         ctx: this.ctx,
         agent,
@@ -1403,6 +1485,7 @@ ${renderHelpState(snapshot)}
         signal,
         force: true,
         timeLimitOverrides: this.readTimeLimits(),
+        speedProfileInput: this.readSpeedProfile(),
         feedback,
       });
       const result = await runner.run([STAGE_BY_ID["self_eval"]]);
@@ -1496,6 +1579,7 @@ ${renderHelpState(snapshot)}
       state.stages["self_evolve"] = emptyStageRecord("self_evolve");
       await saveRunState(layout, state);
       await prepareSessionEnvironment(layout);
+    await this.prepareRuntime(layout, state);
       const runner = new PaperLoopRunner({
         ctx: this.ctx,
         agent,
@@ -1506,6 +1590,7 @@ ${renderHelpState(snapshot)}
         signal,
         force: true,
         timeLimitOverrides: this.readTimeLimits(),
+        speedProfileInput: this.readSpeedProfile(),
         deadlineSeconds: BACKWARD_PASS_SECONDS,
       });
       const result = await runner.run([STAGE_BY_ID["self_evolve"]]);

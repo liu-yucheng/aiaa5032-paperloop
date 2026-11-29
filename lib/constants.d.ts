@@ -1,9 +1,11 @@
 /** Aggregate of identifiers, defaults, and prompt fragments. */
 import type { InterventionKind, ScaleMode, Split, PaperLoopConfig, RsiConfig, StageDefinition, StageId, SubagentConfig, SubagentName, TaskDefinition } from "./types.js";
 export declare const PLUGIN_NAME = "dsh-aiaa5032-paperloop";
-export declare const PLUGIN_VERSION = "0.17.2";
+export declare const PLUGIN_VERSION = "0.18.0";
 export declare const CONFIG_SCHEMA_VERSION = 3;
 export declare const STATE_SCHEMA_VERSION = 3;
+/** The schema version of one loss record. */
+export declare const LOSS_RECORD_SCHEMA_VERSION = 4;
 export declare const DEFAULT_APP_DATA_DIRECTORY = ".dsh-aiaa5032-paperloop";
 /** The name prefix of the temporary root of one session. One session keeps one such root. */
 export declare const TEMPORARY_ROOT_PREFIX = "paperloop-";
@@ -77,6 +79,24 @@ export declare const DEFAULT_LANGUAGE_SPEC = "ASD-STE100 non-strict mode with ac
 export declare const APP_DATA_LANGUAGE_SPEC = "ASD-STE100 non-strict mode with academic US English fallback";
 /** The dependency manifest of a Python project. */
 export declare const PYPROJECT_FILE_NAME = "pyproject.toml";
+/** The directory that holds the one Python environment of a paper sub-workspace. */
+export declare const RUNTIME_DIRECTORY_NAME = "runtime";
+/** The name of the one shared virtual environment of a paper sub-workspace. */
+export declare const RUNTIME_ENVIRONMENT_NAME = ".venv";
+/** The machine-readable record of one runtime preparation. */
+export declare const RUNTIME_RECORD_FILE_NAME = "runtime.json";
+/** The smallest Python version that the shared runtime declares. */
+export declare const DEFAULT_RUNTIME_REQUIRES_PYTHON = ">=3.11";
+/** The name of the project that the shared runtime declares. */
+export declare const DEFAULT_RUNTIME_PROJECT_NAME = "paperloop-runtime";
+/** The shell of one runtime activation script. */
+export declare const RUNTIME_ACTIVATION_SHELLS: readonly ["powershell", "shell", "command"];
+/** The shell of one runtime activation script. */
+export type RuntimeActivationShell = (typeof RUNTIME_ACTIVATION_SHELLS)[number];
+/** The file name of one runtime activation script, by shell. */
+export declare const RUNTIME_ACTIVATION_FILE_NAMES: Readonly<Record<RuntimeActivationShell, string>>;
+/** The directory that holds the persistent download cache of the plugin. */
+export declare const SHARED_CACHE_DIRECTORY_NAME = "cache";
 /** The thin launcher of the original code. */
 export declare const MAIN_SCRIPT_FILE_NAME = "main.py";
 /** The notes of the Runtime stage. */
@@ -181,6 +201,40 @@ export declare const STAGE_INDEX: {
 };
 export declare const INTERVENTION_WEIGHTS: Readonly<Record<InterventionKind, number>>;
 export declare const INTERVENTION_LABELS: Readonly<Record<InterventionKind, string>>;
+/**
+ * The network latency of the machine profile that the shipped time limits describe.
+ *
+ * The shipped soft limits describe one machine with a 15 millisecond round trip and an
+ * inference speed of 200 tokens per second. A slower machine gets a longer limit and a faster
+ * machine gets a shorter limit.
+ */
+export declare const DEFAULT_LATENCY_ANCHOR_MILLISECONDS = 15;
+/** The inference speed of the machine profile that the shipped time limits describe. */
+export declare const DEFAULT_TOKENS_PER_SECOND_ANCHOR = 200;
+/** The factor change per unit of relative latency change. */
+export declare const DEFAULT_LATENCY_SENSITIVITY = 0.5;
+/** The factor change per unit of relative inference speed change. */
+export declare const DEFAULT_TOKENS_PER_SECOND_SENSITIVITY = 0.5;
+/** The largest setup credit that one stage attempt may claim, in seconds. */
+export declare const DEFAULT_SETUP_CREDIT_SECONDS = 600;
+/** The smallest accepted factor of one soft time limit. */
+export declare const MINIMUM_TIME_LIMIT_FACTOR = 0.5;
+/** The largest accepted factor of one soft time limit. */
+export declare const MAXIMUM_TIME_LIMIT_FACTOR = 4;
+/** The number of items that the shrinkage estimate of one paired change counts as no change. */
+export declare const DEFAULT_LEARNING_PRIOR_ITEMS = 2;
+/**
+ * The noise floor of one loss reading when the split holds no repeated reading.
+ *
+ * The value is 0.05. The published run of one validation paper moved from 0.22 to 0.26 at an
+ * unchanged evaluator configuration, so one reading of one paper carries at least 0.04 of
+ * run-to-run noise. A smaller floor would call that noise a learning effect.
+ */
+export declare const DEFAULT_LEARNING_NOISE_FLOOR = 0.05;
+/** The smallest number of paired items that can support a stable verdict. */
+export declare const DEFAULT_LEARNING_MINIMUM_PAIRS = 2;
+/** The two-sided normal quantile of a 95 percent confidence interval. */
+export declare const DEFAULT_LEARNING_CONFIDENCE_QUANTILE = 1.96;
 export declare const DEFAULT_RSI_CONFIG: RsiConfig;
 export declare const DEFAULT_PAPERLOOP_CONFIG: PaperLoopConfig;
 /** Return the built-in configuration of one subagent. */
