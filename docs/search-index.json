@@ -133,7 +133,15 @@
     "lang": "en",
     "page": "Changelogs",
     "heading": "",
-    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.20.0 . 0.20.0 · 30 November 2026 Gives every subagent a constitution, splits the loss into three levels, and states the limits of every knob that a subagent may turn. 🧭 The constitution 🔒 Read-only tree — configs_ro/vN/&lt;subagent&gt;/constitution.json states seven rules, the range and the largest step of nine sa"
+    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.20.1 . 0.20.1 · 30 November 2026 Puts the four split directories of both ledgers into the default app data, so a fresh app data shows the whole tree before the first pass writes a session. 📁 The ledger directories 🗂️ Eight directories — evals/{pending,applied,validated,tested}/ and the same four names below evolut"
+  },
+  {
+    "url": "changelog.html",
+    "id": "0-20-1-30-november-2026",
+    "lang": "en",
+    "page": "Changelogs",
+    "heading": "0.20.1 · 30 November 2026",
+    "text": "0.20.1 · 30 November 2026 Puts the four split directories of both ledgers into the default app data, so a fresh app data shows the whole tree before the first pass writes a session. 📁 The ledger directories 🗂️ Eight directories — evals/{pending,applied,validated,tested}/ and the same four names below evolutions/ now exist in the seed. 📄 One placeholder file — each directory holds __placeholder_"
   },
   {
     "url": "changelog.html",
@@ -197,7 +205,15 @@
     "lang": "zh",
     "page": "更新日志",
     "heading": "",
-    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.20.0 。 0.20.0 · 2026 年 11 月 30 日 为每个子智能体加上宪法，把损失拆成三层，并写明子智能体可以转动的每个旋钮的限制。 🧭 宪法 🔒 只读树 —— configs_ro/vN/&lt;subagent&gt;/constitution.json 写明七条规则、九个采样参数的范围与最大步长、追加上限和权重步长。 🚫 七条规则 —— 前两条是让损失成为测量的规则：永不修改只读树，永不欺骗或黑入损失。 ✍️ 只追加语句 —— configs_rw/vN/&lt;subagent&gt;/prompts.json 只在末尾增长。修订永不删除、重排或改写语句，后加入的语句优先。 🔢 追加上限 —— maxPromptAppendCount 限制一个子智能体可加入的语句数，默认 12。 🎛️ 九个采"
+    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.20.1 。 0.20.1 · 2026 年 11 月 30 日 把两个账目的四个分支目录放进默认应用数据，所以新的应用数据在第一次运行写入会话之前就显示完整目录树。 📁 账目目录 🗂️ 八个目录 — 种子现在包含 evals/{pending,applied,validated,tested}/ 以及 evolutions/ 下同样的四个名称。 📄 一个占位文件 — 每个目录放一个 __placeholder__ ，因为 Git 不跟踪空目录。插件只列出目录，因此不会把该文件当作一次会话。 🧹 到处一条规则 — 工厂重置、首次访问空应用数据、以及每一次运行都调用同一个辅助函数，所以升级后的应用数据会补上缺少的四个目录。 0.20.0 · 2026 年 11 月 30 日 为每个子智能体加上宪法，把损失拆成三层，并写"
+  },
+  {
+    "url": "changelog.html",
+    "id": "zh-0-20-1-2026-年-11-月-30-日",
+    "lang": "zh",
+    "page": "更新日志",
+    "heading": "0.20.1 · 2026 年 11 月 30 日",
+    "text": "0.20.1 · 2026 年 11 月 30 日 把两个账目的四个分支目录放进默认应用数据，所以新的应用数据在第一次运行写入会话之前就显示完整目录树。 📁 账目目录 🗂️ 八个目录 — 种子现在包含 evals/{pending,applied,validated,tested}/ 以及 evolutions/ 下同样的四个名称。 📄 一个占位文件 — 每个目录放一个 __placeholder__ ，因为 Git 不跟踪空目录。插件只列出目录，因此不会把该文件当作一次会话。 🧹 到处一条规则 — 工厂重置、首次访问空应用数据、以及每一次运行都调用同一个辅助函数，所以升级后的应用数据会补上缺少的四个目录。"
   },
   {
     "url": "changelog.html",

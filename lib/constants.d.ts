@@ -1,7 +1,7 @@
 /** Aggregate of identifiers, defaults, and prompt fragments. */
 import type { InterventionKind, ScaleMode, Split, PaperLoopConfig, PromptStatement, RsiConfig, SamplingLimits, SamplingParameters, StageDefinition, StageId, SubagentConfig, SubagentName, TaskDefinition } from "./types.js";
 export declare const PLUGIN_NAME = "dsh-aiaa5032-paperloop";
-export declare const PLUGIN_VERSION = "0.20.0";
+export declare const PLUGIN_VERSION = "0.20.1";
 export declare const CONFIG_SCHEMA_VERSION = 3;
 export declare const STATE_SCHEMA_VERSION = 3;
 /** The schema version of one loss record. */
@@ -40,6 +40,18 @@ export declare const SPLIT_COMMAND_SPEC: Readonly<Record<Split, SplitCommandSpec
 /** The command that runs each split. */
 export declare const SPLIT_COMMAND: Readonly<Record<Split, string>>;
 /** The file that holds the loss of one paper in one split. */
+/**
+ * The name of the file that keeps an otherwise empty ledger directory in the seed.
+ *
+ * Git does not track an empty directory. The default app data therefore holds one placeholder
+ * file in each ledger directory, so a fresh app data shows the four splits and the four plan
+ * folders before the first pass writes a session.
+ */
+export declare const PLACEHOLDER_FILE_NAME = "__placeholder__";
+/** The four ledger directory names of the evaluation tree and of the evolution tree. */
+export declare const LEDGER_DIRECTORY_NAMES: readonly ["pending", "applied", "validated", "tested"];
+/** The directory names that hold the readings and the plans, both keyed by split. */
+export declare const LEDGER_ROOT_DIRECTORY_NAMES: readonly ["evals", "evolutions"];
 export declare const LOSS_FILE_NAME = "loss.json";
 /** The file that holds the parameters metadata of one version. */
 export declare const CHECKPOINT_FILE_NAME = "CHECKPOINT.json";
