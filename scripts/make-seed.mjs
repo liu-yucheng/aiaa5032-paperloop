@@ -39,7 +39,7 @@ import {
   defaultLevelTwoWeights,
 } from "../lib/constitution.js";
 import { renderJsonc } from "../lib/jsonc.js";
-import { ensureLedgerDirectories } from "../lib/seed.js";
+import { ensureSeededDirectories } from "../lib/seed.js";
 import { renderSubagentConfigMarkdown } from "../lib/prompts.js";
 
 const root = path.resolve(import.meta.dirname, "..", "default_app_data");
@@ -152,7 +152,7 @@ for (const name of SUBAGENT_NAMES) {
     "utf8",
   );
 }
-await ensureLedgerDirectories(root);
+await ensureSeededDirectories(root);
 await fs.writeFile(
   path.join(root, "README.md"),
   [
@@ -171,9 +171,9 @@ await fs.writeFile(
     "  `config.json` (job description and sampling values), `prompts.json` (append-only",
     "  statements), `loss-weights.json` (level-2 weights), and `prompt.md` (rendered copy).",
     "- `configs_rw/v0/CHECKPOINT.json` records the seed parameters and their losses.",
-    "- `evals/{pending,applied,validated,tested}/` and the same four names below",
-    "  `evolutions/` hold one `__placeholder__` file each, so the tree is present before the",
-    "  first pass writes a session.",
+    "- `evals/{pending,applied,validated,tested}/`, the same four names below `evolutions/`,",
+    "  and `help/`, `history/`, and `sessions/` hold one `__placeholder__` file each, so the tree",
+    "  is present before the first pass writes a session.",
     "",
     "Regenerate it with `npm run seed` after a deliberate change to the defaults.",
     "",

@@ -3517,7 +3517,7 @@ import {
   statementIdentityProblems,
 } from "../lib/constitution.js";
 import { parseJsonc, renderJsonc, stripJsonComments } from "../lib/jsonc.js";
-import { ensureLedgerDirectories } from "../lib/seed.js";
+import { ensureLedgerDirectories, ensureSeededDirectories } from "../lib/seed.js";
 import {
   buildLevelsRecord,
   levelOneLoss,
@@ -3782,6 +3782,12 @@ test("the default app data carries the four split directories below both ledger 
         assert.deepEqual(entries, [PLACEHOLDER_FILE_NAME], directory);
       }
     }
+    for (const name of ["help", "history", "sessions"]) {
+      const directory = path.join(appData, name);
+      assert.equal(await exists(directory), true, directory);
+      assert.deepEqual(await fs.readdir(directory), [PLACEHOLDER_FILE_NAME], directory);
+    }
+    assert.equal(await ensureSeededDirectories(appData), 0, "a seeded tree gains nothing");
     const text = await readFile(path.join(appData, "evals", "pending", PLACEHOLDER_FILE_NAME), "utf8");
     assert.ok(text.includes("keeps an empty ledger directory"));
     await fs.mkdir(path.join(appData, "evals", "pending", "session_1"), { recursive: true });

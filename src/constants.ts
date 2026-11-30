@@ -20,7 +20,7 @@ import type {
 } from "./types.js";
 import { DEFAULT_EVALUATOR_WEIGHTS, DEFAULT_MAX_WEIGHT_STEP } from "./weights.js";
 export const PLUGIN_NAME = "dsh-aiaa5032-paperloop";
-export const PLUGIN_VERSION = "0.20.1";
+export const PLUGIN_VERSION = "0.20.2";
 export const CONFIG_SCHEMA_VERSION = 3;
 export const STATE_SCHEMA_VERSION = 3;
 /** The schema version of one loss record. */
@@ -103,6 +103,14 @@ export const LEDGER_DIRECTORY_NAMES = ["pending", "applied", "validated", "teste
 
 /** The directory names that hold the readings and the plans, both keyed by split. */
 export const LEDGER_ROOT_DIRECTORY_NAMES = ["evals", "evolutions"] as const;
+
+/**
+ * The three app-data directories that stay empty until the first pass writes into them.
+ *
+ * The help cache, the session records, and the per-session history keep one placeholder file in
+ * the seed, so a fresh app data shows the whole tree.
+ */
+export const APP_DATA_HOME_DIRECTORY_NAMES = ["help", "history", "sessions"] as const;
 
 export const LOSS_FILE_NAME = "loss.json";
 /** The file that holds the parameters metadata of one version. */

@@ -133,7 +133,15 @@
     "lang": "en",
     "page": "Changelogs",
     "heading": "",
-    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.20.1 . 0.20.1 · 30 November 2026 Puts the four split directories of both ledgers into the default app data, so a fresh app data shows the whole tree before the first pass writes a session. 📁 The ledger directories 🗂️ Eight directories — evals/{pending,applied,validated,tested}/ and the same four names below evolut"
+    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.20.2 . 0.20.2 · 30 November 2026 Puts the help cache, the session tree, and the history into the default app data, so the whole tree shows before the first pass, and states that a seeded app data with no session is not initialized. 📁 Three more directories 🗂️ Eleven placeholders — help/ , history/ , and sessions/ "
+  },
+  {
+    "url": "changelog.html",
+    "id": "0-20-2-30-november-2026",
+    "lang": "en",
+    "page": "Changelogs",
+    "heading": "0.20.2 · 30 November 2026",
+    "text": "0.20.2 · 30 November 2026 Puts the help cache, the session tree, and the history into the default app data, so the whole tree shows before the first pass, and states that a seeded app data with no session is not initialized. 📁 Three more directories 🗂️ Eleven placeholders — help/ , history/ , and sessions/ now join the eight ledger directories, each with one __placeholder__ file. 🧭 Initialized "
   },
   {
     "url": "changelog.html",
@@ -205,7 +213,15 @@
     "lang": "zh",
     "page": "更新日志",
     "heading": "",
-    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.20.1 。 0.20.1 · 2026 年 11 月 30 日 把两个账目的四个分支目录放进默认应用数据，所以新的应用数据在第一次运行写入会话之前就显示完整目录树。 📁 账目目录 🗂️ 八个目录 — 种子现在包含 evals/{pending,applied,validated,tested}/ 以及 evolutions/ 下同样的四个名称。 📄 一个占位文件 — 每个目录放一个 __placeholder__ ，因为 Git 不跟踪空目录。插件只列出目录，因此不会把该文件当作一次会话。 🧹 到处一条规则 — 工厂重置、首次访问空应用数据、以及每一次运行都调用同一个辅助函数，所以升级后的应用数据会补上缺少的四个目录。 0.20.0 · 2026 年 11 月 30 日 为每个子智能体加上宪法，把损失拆成三层，并写"
+    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.20.2 。 0.20.2 · 2026 年 11 月 30 日 把帮助缓存、会话目录与历史放进默认应用数据，所以第一次运行之前就能看到完整目录树； 并明确写有种子但没有会话的应用数据不算已初始化。 📁 又三个目录 🗂️ 十一个占位文件 — help/ 、 history/ 与 sessions/ 加入八个账目目录，每个目录放一个 __placeholder__ 。 🧭 已初始化指有会话 — initialized 现在报告会话目录中是否已有一个会话目录，所以新的种子报告 false ，帮助手册与设置页因此一致。 0.20.1 · 2026 年 11 月 30 日 把两个账目的四个分支目录放进默认应用数据，所以新的应用数据在第一次运行写入会话之前就显示完整目录树。 📁 账目目录 🗂️ 八个目录 — 种子现在包含 e"
+  },
+  {
+    "url": "changelog.html",
+    "id": "zh-0-20-2-2026-年-11-月-30-日",
+    "lang": "zh",
+    "page": "更新日志",
+    "heading": "0.20.2 · 2026 年 11 月 30 日",
+    "text": "0.20.2 · 2026 年 11 月 30 日 把帮助缓存、会话目录与历史放进默认应用数据，所以第一次运行之前就能看到完整目录树； 并明确写有种子但没有会话的应用数据不算已初始化。 📁 又三个目录 🗂️ 十一个占位文件 — help/ 、 history/ 与 sessions/ 加入八个账目目录，每个目录放一个 __placeholder__ 。 🧭 已初始化指有会话 — initialized 现在报告会话目录中是否已有一个会话目录，所以新的种子报告 false ，帮助手册与设置页因此一致。"
   },
   {
     "url": "changelog.html",
@@ -1805,7 +1821,55 @@
     "lang": "en",
     "page": "Natural Language",
     "heading": "",
-    "text": "Natural Language Styles English: ASD-STE100 non-strict mode with academic US English fallback. Chinese: Simplified Technical Chinese non-strict mode."
+    "text": "name: lycs-text-styles version: 0.1.0 Natural Language Styles These styles apply to all natural language writing. Language English: ASD-STE100 non-strict mode with academic US English fallback. Chinese: Simplified Technical Chinese non-strict mode. Markup Source Files Follow the markup rules in code-styles.md for every markup language source file. End each complete sentence with one line break. Us"
+  },
+  {
+    "url": "regulations/natural-language.html",
+    "id": "name-lycs-text-styles-version-0-1-0",
+    "lang": "en",
+    "page": "Natural Language",
+    "heading": "name: lycs-text-styles version: 0.1.0",
+    "text": "name: lycs-text-styles version: 0.1.0 Natural Language Styles These styles apply to all natural language writing."
+  },
+  {
+    "url": "regulations/natural-language.html",
+    "id": "language",
+    "lang": "en",
+    "page": "Natural Language",
+    "heading": "Language",
+    "text": "Language English: ASD-STE100 non-strict mode with academic US English fallback. Chinese: Simplified Technical Chinese non-strict mode."
+  },
+  {
+    "url": "regulations/natural-language.html",
+    "id": "markup-source-files",
+    "lang": "en",
+    "page": "Natural Language",
+    "heading": "Markup Source Files",
+    "text": "Markup Source Files Follow the markup rules in code-styles.md for every markup language source file. End each complete sentence with one line break. Use a line break within a long sentence to improve readability. End each complete paragraph with two line breaks."
+  },
+  {
+    "url": "regulations/natural-language.html",
+    "id": "rendered-texts",
+    "lang": "en",
+    "page": "Natural Language",
+    "heading": "Rendered Texts",
+    "text": "Rendered Texts Render the text with regular linebreak patterns. End each complete sentence with one space after the terminal punctuation. End each complete paragraph with one paragraph break. If a markup rule contradicts a rendered text rule, enforce the rendered text style."
+  },
+  {
+    "url": "regulations/natural-language.html",
+    "id": "formal-writing",
+    "lang": "en",
+    "page": "Natural Language",
+    "heading": "Formal Writing",
+    "text": "Formal Writing Target human readers and AI agent readers. Assume a human reader reads the text under intense time pressure. Assume an AI agent reader inspects and checks every detail automatically. Prefer an open-source and free serif font."
+  },
+  {
+    "url": "regulations/natural-language.html",
+    "id": "informal-writing",
+    "lang": "en",
+    "page": "Natural Language",
+    "heading": "Informal Writing",
+    "text": "Informal Writing Use the most concise language possible. Prefer a bullet-point list over a complete natural language paragraph. Prefer an emoji-prefixed short term over a long textual term. Use emoji-prefixed, colorized, bold, italicized, monospaced, underscored, and strike-through text to emphasize important content and to improve visual expression. Prefer an open-source and free sans font."
   },
   {
     "url": "regulations/natural-language.html",
@@ -1821,7 +1885,15 @@
     "lang": "en",
     "page": "Code Styles",
     "heading": "",
-    "text": "Code Styles Readability is the first priority. General Rules Use ASD-STE100 non-strict mode with academic US English fallback. Use meaningful full words for every name. No exceptions. Do not use an abbreviation. Write a documentation string for every function, type, module, and constant. No exceptions. In documentation, put one complete sentence on one or more complete lines. This rule applies to "
+    "text": "name: lycs-text-styles version: 0.1.0 Code Styles Readability is the first priority. General Rules Use ASD-STE100 non-strict mode with academic US English fallback. Use meaningful full words for every name. No exceptions. Do not use an abbreviation. Write a documentation string for every function, type, module, and constant. No exceptions. In documentation, put one complete sentence on one or more"
+  },
+  {
+    "url": "regulations/code.html",
+    "id": "name-lycs-text-styles-version-0-1-0",
+    "lang": "en",
+    "page": "Code Styles",
+    "heading": "name: lycs-text-styles version: 0.1.0",
+    "text": "name: lycs-text-styles version: 0.1.0 Code Styles Readability is the first priority."
   },
   {
     "url": "regulations/code.html",
@@ -1830,6 +1902,14 @@
     "page": "Code Styles",
     "heading": "General Rules",
     "text": "General Rules Use ASD-STE100 non-strict mode with academic US English fallback. Use meaningful full words for every name. No exceptions. Do not use an abbreviation. Write a documentation string for every function, type, module, and constant. No exceptions. In documentation, put one complete sentence on one or more complete lines. This rule applies to README.md and every other document. Follow natu"
+  },
+  {
+    "url": "regulations/code.html",
+    "id": "typography",
+    "lang": "en",
+    "page": "Code Styles",
+    "heading": "Typography",
+    "text": "Typography For all programming languages, prefer an open-source and free monospace font. Prefer not to use a ligature while rendering the code."
   },
   {
     "url": "regulations/code.html",

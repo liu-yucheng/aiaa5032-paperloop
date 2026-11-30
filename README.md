@@ -78,8 +78,9 @@ The shortcuts are `/paperloop_forward`, `/paperloop_validate`, `/paperloop_test`
   With `--topics` a subagent writes a detailed page for those topics, and the plugin caches the
   page in `<app_data>/help/`.
 - `/paperloop_clear_appdata [--yes]` deletes the app data and restores the packaged seed.
-  The seed holds `evals/{pending,applied,validated,tested}/` and the same four names below
-  `evolutions/`, each with one `__placeholder__` file, so the tree is visible before the first pass.
+  The seed holds `evals/{pending,applied,validated,tested}/`, the same four names below
+  `evolutions/`, and `help/`, `history/`, and `sessions/`, each with one `__placeholder__` file, so
+  the tree is visible before the first pass.
   With no option it prints what a reset would delete and changes nothing.
 
 The ten tools are the tool form of the eight commands:

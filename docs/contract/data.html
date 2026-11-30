@@ -63,12 +63,14 @@
 │   └── tested/               ← no plan is published for a test pass
 ├── sessions/&lt;session&gt;/state.json
 ├── history/
+├── help/                     ← cached help pages
 └── cache/                    ← shared download cache</code></pre>
 
   <p><span class="term">📄 <code>__placeholder__</code></span> keeps one otherwise empty directory in the
   seed. Git does not track an empty directory, so the default app data holds one placeholder file in
-  each of the eight ledger directories. The plugin lists only directories, so the file is never read
-  as a session, and it stays after a pass writes its own session directory.</p>
+  each of eleven directories: the eight ledger directories, and <code>help/</code>, <code>history/</code>,
+  and <code>sessions/</code>. The plugin lists only directories, so the file is never read as a session,
+  and it stays after a pass writes its own session directory.</p>
 
   <h2 id="who-writes-what">🅰️ Who writes what</h2>
   <table>
@@ -186,11 +188,13 @@
 │   └── tested/               ← 测试运行不发布计划
 ├── sessions/&lt;session&gt;/state.json
 ├── history/
+├── help/                     ← 缓存的帮助页
 └── cache/                    ← 共享下载缓存</code></pre>
 
   <p><span class="term">📄 <code>__placeholder__</code></span> 把原本为空的目录保留在种子中。Git 不跟踪空目录，
-  所以默认应用数据在八个账目目录中各放一个占位文件。插件只列出目录，因此不会把该文件当作一次会话；
-  某次运行写入自己的会话目录后，该文件仍然保留。</p>
+  所以默认应用数据在十一个目录中各放一个占位文件：八个账目目录，以及 <code>help/</code>、<code>history/</code>
+  与 <code>sessions/</code>。插件只列出目录，因此不会把该文件当作一次会话；某次运行写入自己的会话目录后，
+  该文件仍然保留。</p>
 
   <h2 id="zh-谁写什么">🅰️ 谁写什么</h2>
   <table>

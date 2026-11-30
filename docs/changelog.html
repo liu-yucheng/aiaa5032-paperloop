@@ -31,8 +31,20 @@
       <h1>🗓️ <span lang="en">Changelogs</span><span lang="zh">更新日志</span></h1>
 <section lang="en">
   <p class="lede">
-    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.20.1</span>.
+    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.20.2</span>.
   </p>
+
+  <h2 id="0-20-2-30-november-2026">0.20.2 · 30 November 2026</h2>
+  <p>
+    Puts the help cache, the session tree, and the history into the default app data, so the whole tree shows before
+    the first pass, and states that a seeded app data with no session is not initialized.
+  </p>
+
+  <h3 id="three-more-directories">📁 Three more directories</h3>
+  <ul>
+    <li>🗂️ <span class="term">Eleven placeholders</span> — <code>help/</code>, <code>history/</code>, and <code>sessions/</code> now join the eight ledger directories, each with one <code>__placeholder__</code> file.</li>
+    <li>🧭 <span class="term">Initialized means a session</span> — <code>initialized</code> now reports whether the session tree holds one session directory, so a fresh seed reports <code>false</code> and the help manual and the settings page agree.</li>
+  </ul>
 
   <h2 id="0-20-1-30-november-2026">0.20.1 · 30 November 2026</h2>
   <p>
@@ -240,7 +252,19 @@
 </section>
 
 <section lang="zh">
-  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.20.1</span>。</p>
+  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.20.2</span>。</p>
+
+  <h2 id="zh-0-20-2-2026-年-11-月-30-日">0.20.2 · 2026 年 11 月 30 日</h2>
+  <p>
+    把帮助缓存、会话目录与历史放进默认应用数据，所以第一次运行之前就能看到完整目录树；
+    并明确写有种子但没有会话的应用数据不算已初始化。
+  </p>
+
+  <h3 id="zh-又三个目录">📁 又三个目录</h3>
+  <ul>
+    <li>🗂️ <span class="term">十一个占位文件</span> — <code>help/</code>、<code>history/</code> 与 <code>sessions/</code> 加入八个账目目录，每个目录放一个 <code>__placeholder__</code>。</li>
+    <li>🧭 <span class="term">已初始化指有会话</span> — <code>initialized</code> 现在报告会话目录中是否已有一个会话目录，所以新的种子报告 <code>false</code>，帮助手册与设置页因此一致。</li>
+  </ul>
 
   <h2 id="zh-0-20-1-2026-年-11-月-30-日">0.20.1 · 2026 年 11 月 30 日</h2>
   <p>
