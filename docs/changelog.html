@@ -23,7 +23,7 @@
         <a class="site-title" href="index.html"
           ><img src="logo-lockup.svg" alt="PaperLoop documentation"
         /></a>
-        <nav class="toolbar" aria-label="Page navigation"><a class="toolbar__icon" href="index.html" title="Home page · 主页" aria-label="Home page"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 2 11h3v9h5v-6h4v6h5v-9h3z"/></svg><span class="toolbar__icon-text"><span lang="en">Home</span><span lang="zh">主页</span></span></a><a href="index.html">undefined <span lang="en">Overview</span><span lang="zh">概览</span></a><a href="changelog.html" aria-current="page">undefined <span lang="en">Changelogs</span><span lang="zh">更新日志</span></a><a href="learning.html">undefined <span lang="en">Learning Framework</span><span lang="zh">学习框架</span></a><a href="contract.html">undefined <span lang="en">Subagent Contract</span><span lang="zh">子智能体契约</span></a><a href="regulations.html">undefined <span lang="en">Regulations</span><span lang="zh">规范</span></a><a href="api.html">undefined <span lang="en">API Documentations</span><span lang="zh">API 文档</span></a><button class="toolbar__icon" type="button" data-search-open title="Search · 搜索 (Ctrl+K)" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/></svg></button><button class="lang-toggle" type="button" data-lang-toggle title="Language · 语言"><span lang="en">中文</span><span lang="zh">English</span></button></nav>
+        <nav class="toolbar" aria-label="Page navigation"><a class="toolbar__icon" href="index.html" title="Home page · 主页" aria-label="Home page"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 2 11h3v9h5v-6h4v6h5v-9h3z"/></svg><span class="toolbar__icon-text"><span lang="en">Home</span><span lang="zh">主页</span></span></a><a href="index.html">🏠 <span lang="en">Overview</span><span lang="zh">概览</span></a><a href="changelog.html" aria-current="page">🗓️ <span lang="en">Changelogs</span><span lang="zh">更新日志</span></a><a href="learning.html">📉 <span lang="en">Learning Framework</span><span lang="zh">学习框架</span></a><a href="contract.html">📜 <span lang="en">Subagent Contract</span><span lang="zh">子智能体契约</span></a><a href="regulations.html">⚖️ <span lang="en">Regulations</span><span lang="zh">规范</span></a><a href="api.html">🧩 <span lang="en">API Documentations</span><span lang="zh">API 文档</span></a><button class="toolbar__icon" type="button" data-search-open title="Search · 搜索 (Ctrl+K)" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/></svg></button><button class="lang-toggle" type="button" data-lang-toggle title="Language · 语言"><span lang="en">中文</span><span lang="zh">English</span></button></nav>
       </div>
     </header>
     <main class="page">
@@ -31,8 +31,20 @@
       <h1>🗓️ <span lang="en">Changelogs</span><span lang="zh">更新日志</span></h1>
 <section lang="en">
   <p class="lede">
-    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.19.1</span>.
+    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.19.2</span>.
   </p>
+
+  <h2 id="0-19-2-30-november-2026">0.19.2 · 30 November 2026</h2>
+  <p>
+    Fixes three defects of the first page design: a missing toolbar icon, an icon that covered the project title, and a body that was too narrow.
+  </p>
+
+  <h3 id="fixes">🩹 Fixes</h3>
+  <ul>
+    <li>🏠 <span class="term">Toolbar icons</span> — a top-level link read the emoji of a registry row that held none, so the toolbar printed <code>undefined</code>. It reads the decorated page list now.</li>
+    <li>↩️ <span class="term">API upper-level icon</span> — the icon sat at the top-left corner of the screen, on top of the <code>PaperLoop - vX.Y.Z</code> title link. It is the first item of the TypeDoc toolbar now.</li>
+    <li>📐 <span class="term">Body width</span> — the page container and the footer are <code>95%</code> of the screen width instead of a fixed <code>1100 px</code> cap.</li>
+  </ul>
 
   <h2 id="0-19-1-30-november-2026">0.19.1 · 30 November 2026</h2>
   <p>
@@ -160,7 +172,17 @@
 </section>
 
 <section lang="zh">
-  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.19.1</span>。</p>
+  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.19.2</span>。</p>
+
+  <h2 id="zh-0-19-2-2026-年-11-月-30-日">0.19.2 · 2026 年 11 月 30 日</h2>
+  <p>修复页面设计的三处缺陷：工具栏图标缺失、图标盖住项目标题、正文过窄。</p>
+
+  <h3 id="zh-修复">🩹 修复</h3>
+  <ul>
+    <li>🏠 <span class="term">工具栏图标</span> —— 顶层链接读的是不含 emoji 的注册表行，工具栏因此打印 <code>undefined</code>。现在改为读装饰后的页面列表。</li>
+    <li>↩️ <span class="term">API 上一级图标</span> —— 图标固定在屏幕左上角，压住 <code>PaperLoop - vX.Y.Z</code> 标题链接。现在它是 TypeDoc 工具栏的第一项。</li>
+    <li>📐 <span class="term">正文宽度</span> —— 页面容器与页脚改为屏宽的 <code>95%</code>，不再限制在固定的 <code>1100 px</code>。</li>
+  </ul>
 
   <h2 id="zh-0-19-1-2026-年-11-月-30-日">0.19.1 · 2026 年 11 月 30 日</h2>
   <p>删除没有任何已发布文件需要的测试负载，并堵住让这类负载再次入库的忽略规则。</p>

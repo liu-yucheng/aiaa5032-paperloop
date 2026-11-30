@@ -129,6 +129,14 @@ async function htmlFiles(directory) {
 }
 
 /**
+ * The first element of the TypeDoc toolbar.
+ *
+ * The upper-level icon goes inside that element, so it stands in the toolbar and never covers
+ * the project title link.
+ */
+const TOOLBAR_MARKER = '<div class="tsd-toolbar-contents container">';
+
+/**
  * Insert the upper-level icon into each TypeDoc page.
  *
  * A TypeDoc page is not part of the page design of this site.
@@ -140,15 +148,19 @@ async function addApiUpperLevelIcon() {
     const depth = relative.split(path.sep).length - 1;
     const prefix = "../".repeat(depth + 1);
     let html = await readFile(file, "utf8");
-    if (html.includes('class="upper-level-float"')) {
+    if (html.includes('class="api-upper-level"')) {
       continue;
     }
     const anchor =
-      `<a class="upper-level-float" href="${prefix}api.html" ` +
+      `<a class="api-upper-level" href="${prefix}api.html" ` +
       `title="Upper level · 上一级" aria-label="Upper level">` +
       `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">` +
       `<path d="M12 5 4 13h4v6h8v-6h4z"/></svg></a>`;
-    html = html.replace(/(<body[^>]*>)/u, `$1${anchor}`);
+    if (html.includes(TOOLBAR_MARKER)) {
+      html = html.replace(TOOLBAR_MARKER, `${TOOLBAR_MARKER}${anchor}`);
+    } else {
+      html = html.replace(/(<body[^>]*>)/u, `$1${anchor}`);
+    }
     await writeFile(file, html, "utf8");
   }
 }
@@ -205,7 +217,7 @@ await removeStaleEntries();
 for (const asset of assets) {
   await copyFile(path.join(sourceDirectory, asset), path.join(docsDirectory, asset));
 }
-if (await readFile(apiStylesheet, "utf8").then((text) => !text.includes("upper-level-float"))) {
+if (await readFile(apiStylesheet, "utf8").then((text) => !text.includes("api-upper-level"))) {
   throw new Error("docs-src/api-fonts.css does not style the upper-level icon.");
 }
 

@@ -245,7 +245,7 @@ function toolbar(page) {
       `<a class="toolbar__icon" href="index.html" title="Home page · 主页" aria-label="Home page">` +
         `${homeIcon}<span class="toolbar__icon-text">${label("Home", "主页")}</span></a>`,
     );
-    for (const entry of registry.filter((row) => row.level === 0)) {
+    for (const entry of topLevelPages()) {
       const current = entry.id === page.id ? ' aria-current="page"' : "";
       links.push(
         `<a href="${entry.file}"${current}>${entry.emoji} ${label(entry.en, entry.zh)}</a>`,
