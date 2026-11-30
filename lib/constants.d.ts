@@ -1,7 +1,7 @@
 /** Aggregate of identifiers, defaults, and prompt fragments. */
 import type { InterventionKind, ScaleMode, Split, PaperLoopConfig, PromptStatement, RsiConfig, SamplingLimits, SamplingParameters, StageDefinition, StageId, SubagentConfig, SubagentName, TaskDefinition } from "./types.js";
 export declare const PLUGIN_NAME = "dsh-aiaa5032-paperloop";
-export declare const PLUGIN_VERSION = "0.20.1";
+export declare const PLUGIN_VERSION = "0.20.2";
 export declare const CONFIG_SCHEMA_VERSION = 3;
 export declare const STATE_SCHEMA_VERSION = 3;
 /** The schema version of one loss record. */
@@ -52,6 +52,13 @@ export declare const PLACEHOLDER_FILE_NAME = "__placeholder__";
 export declare const LEDGER_DIRECTORY_NAMES: readonly ["pending", "applied", "validated", "tested"];
 /** The directory names that hold the readings and the plans, both keyed by split. */
 export declare const LEDGER_ROOT_DIRECTORY_NAMES: readonly ["evals", "evolutions"];
+/**
+ * The three app-data directories that stay empty until the first pass writes into them.
+ *
+ * The help cache, the session records, and the per-session history keep one placeholder file in
+ * the seed, so a fresh app data shows the whole tree.
+ */
+export declare const APP_DATA_HOME_DIRECTORY_NAMES: readonly ["help", "history", "sessions"];
 export declare const LOSS_FILE_NAME = "loss.json";
 /** The file that holds the parameters metadata of one version. */
 export declare const CHECKPOINT_FILE_NAME = "CHECKPOINT.json";

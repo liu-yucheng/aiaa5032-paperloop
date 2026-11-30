@@ -69,7 +69,7 @@ import {
   defaultAppDataRoot,
   defaultSeedDirectory,
   ensureAppDataSeed,
-  ensureLedgerDirectories,
+  ensureSeededDirectories,
   normalizeAppDataRoot,
   resetAppData,
   seedFileCount,
@@ -837,7 +837,7 @@ export class PaperLoopService {
     });
     const exists = await pathExists(effectiveRoot);
     const initialized =
-      exists && (await pathExists(path.join(effectiveRoot, "sessions")));
+      exists && (await listDirectories(path.join(effectiveRoot, "sessions"))).length > 0;
     const layout = buildLayout(effectiveRoot, effectiveRoot);
     const rsi = (await loadRsiConfig(layout)).value;
     const paperloop = (await loadPaperLoopConfig(layout)).value;
@@ -920,7 +920,7 @@ export class PaperLoopService {
     const appData = this.configuredAppData();
     const exists = await pathExists(appData);
     const sessions = await listDirectories(path.join(appData, "sessions"));
-    const initialized = exists && (await pathExists(path.join(appData, "sessions")));
+    const initialized = exists && sessions.length > 0;
     const pending = await this.listPendingEvolutions(appData);
     const last = await this.lastSession(appData);
     const parameterVersion = Math.max(
@@ -1273,7 +1273,7 @@ ${renderHelpState(snapshot)}
    * reader can tell a fresh runtime from a reused one.
    */
   private async prepareRuntime(layout: PaperLoopLayout, state: RunState): Promise<void> {
-    const written = await ensureLedgerDirectories(layout.appData);
+    const written = await ensureSeededDirectories(layout.appData);
     if (written > 0) {
       state.notes.push(
         `The plugin created ${written} empty ledger directories below ${toPromptPath(layout.appData)}.`,
@@ -2150,7 +2150,7 @@ ${renderHelpState(snapshot)}
     for (const directory of directories) {
       await ensureDir(directory);
     }
-    await ensureLedgerDirectories(layout.appData);
+    await ensureSeededDirectories(layout.appData);
     const readOnlyVersion = Math.max(
       0,
       await latestVersion(layout.configsReadOnlyRoot),

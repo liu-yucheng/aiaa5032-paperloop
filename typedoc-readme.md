@@ -38,9 +38,10 @@ backward pass runs the eighth stage.
 - **Scale policy**: the main entry script accepts `--minimal-scale` (default),
   `--reduced-scale`, and `--full-scale`.
 - **Coder languages**: Python, C, C++, R, MATLAB, Fortran, TypeScript, JavaScript, and SQL.
-- **Ledger directories**: the seed holds `evals/{pending,applied,validated,tested}/` and the same
-  four names below `evolutions/`. Each directory starts with one `__placeholder__` file, because a
-  version-control system does not track an empty directory.
+- **Seeded directories**: the seed holds `evals/{pending,applied,validated,tested}/`, the same four
+  names below `evolutions/`, and `help/`, `history/`, and `sessions/`. Each of the eleven directories
+  starts with one `__placeholder__` file, because a version-control system does not track an empty
+  directory. A seeded app data with no session reports `initialized` as `false`.
 - **Loss directories**: a training pass writes the loss to `<app_data>/evals/pending/<session>/`
   and the gradient to `<app_data>/evolutions/pending/<session>/`. A validation pass writes to
   `evals/validated/`. A test pass writes to `evals/tested/`. A successful backward pass moves both
