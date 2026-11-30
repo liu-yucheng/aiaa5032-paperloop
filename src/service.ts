@@ -69,6 +69,7 @@ import {
   defaultAppDataRoot,
   defaultSeedDirectory,
   ensureAppDataSeed,
+  ensureLedgerDirectories,
   normalizeAppDataRoot,
   resetAppData,
   seedFileCount,
@@ -1272,6 +1273,12 @@ ${renderHelpState(snapshot)}
    * reader can tell a fresh runtime from a reused one.
    */
   private async prepareRuntime(layout: PaperLoopLayout, state: RunState): Promise<void> {
+    const written = await ensureLedgerDirectories(layout.appData);
+    if (written > 0) {
+      state.notes.push(
+        `The plugin created ${written} empty ledger directories below ${toPromptPath(layout.appData)}.`,
+      );
+    }
     const result = await prepareSharedRuntime(layout);
     if (result.createdManifest) {
       state.notes.push(
@@ -2136,19 +2143,14 @@ ${renderHelpState(snapshot)}
       layout.configsReadOnlyRoot,
       layout.configsReadWrite,
       layout.evals,
-      layout.evalsPending,
-      layout.evalsApplied,
-      layout.evalsValidated,
-      layout.evalsTested,
       layout.evolutions,
-      layout.evolutionsPending,
-      layout.evolutionsApplied,
       layout.sessions,
       layout.history,
     ];
     for (const directory of directories) {
       await ensureDir(directory);
     }
+    await ensureLedgerDirectories(layout.appData);
     const readOnlyVersion = Math.max(
       0,
       await latestVersion(layout.configsReadOnlyRoot),

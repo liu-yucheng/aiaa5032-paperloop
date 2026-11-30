@@ -24,6 +24,7 @@ import {
   DEFAULT_PAPERLOOP_CONFIG,
   FORWARD_PASS_SECONDS,
   DEFAULT_RSI_CONFIG,
+  PLACEHOLDER_FILE_NAME,
   STAGE_BY_ID,
   STAGE_IDS,
   STAGES,
@@ -3516,6 +3517,7 @@ import {
   statementIdentityProblems,
 } from "../lib/constitution.js";
 import { parseJsonc, renderJsonc, stripJsonComments } from "../lib/jsonc.js";
+import { ensureLedgerDirectories } from "../lib/seed.js";
 import {
   buildLevelsRecord,
   levelOneLoss,
@@ -3764,4 +3766,30 @@ test("the stage prompt carries the constitution and the evolved statements", () 
   assert.ok(prompt.includes("Never cheat and never hack the loss"));
   assert.ok(prompt.includes("the later statement wins"));
   assert.ok(prompt.includes("[coder-append-1, v3] Name every figure in the report."));
+});
+
+test("the default app data carries the four split directories below both ledger roots", async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "paperloop-ledger-"));
+  try {
+    const appData = path.join(root, "app-data");
+    const created = await ensureAppDataSeed(appData, path.join(process.cwd(), "default_app_data"));
+    assert.equal(created, true);
+    for (const ledger of ["evals", "evolutions"]) {
+      for (const name of ["pending", "applied", "validated", "tested"]) {
+        const directory = path.join(appData, ledger, name);
+        assert.equal(await exists(directory), true, directory);
+        const entries = await fs.readdir(directory);
+        assert.deepEqual(entries, [PLACEHOLDER_FILE_NAME], directory);
+      }
+    }
+    const text = await readFile(path.join(appData, "evals", "pending", PLACEHOLDER_FILE_NAME), "utf8");
+    assert.ok(text.includes("keeps an empty ledger directory"));
+    await fs.mkdir(path.join(appData, "evals", "pending", "session_1"), { recursive: true });
+    const written = await ensureLedgerDirectories(appData);
+    assert.equal(written, 0, "a directory that holds an entry gains nothing");
+    const kept = await fs.readdir(path.join(appData, "evals", "pending"));
+    assert.deepEqual(kept.sort(), ["__placeholder__", "session_1"]);
+  } finally {
+    await fs.rm(root, { recursive: true, force: true });
+  }
 });

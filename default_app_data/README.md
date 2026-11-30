@@ -13,5 +13,8 @@ or empty. The plugin never edits this directory.
   `config.json` (job description and sampling values), `prompts.json` (append-only
   statements), `loss-weights.json` (level-2 weights), and `prompt.md` (rendered copy).
 - `configs_rw/v0/CHECKPOINT.json` records the seed parameters and their losses.
+- `evals/{pending,applied,validated,tested}/` and the same four names below
+  `evolutions/` hold one `__placeholder__` file each, so the tree is present before the
+  first pass writes a session.
 
 Regenerate it with `npm run seed` after a deliberate change to the defaults.

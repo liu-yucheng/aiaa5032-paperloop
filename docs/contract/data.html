@@ -51,17 +51,24 @@
 │   │   ├── coder/, researcher/, evaluator/, evolver/
 │   ├── v1/                   ← one applied gradient
 │   └── v2/
-├── evals/
+├── evals/                    ← four splits, each starts with __placeholder__
 │   ├── pending/&lt;session&gt;/    ← train split
 │   ├── applied/&lt;session&gt;/    ← train split, after a backward pass
 │   ├── validated/&lt;session&gt;/  ← validation split
 │   └── tested/&lt;session&gt;/     ← test split
-├── evolutions/
+├── evolutions/               ← the same four names, plans only
 │   ├── pending/&lt;session&gt;/    ← gradient plus plan
-│   └── applied/&lt;session&gt;/
+│   ├── applied/&lt;session&gt;/
+│   ├── validated/            ← no plan is published for a validation pass
+│   └── tested/               ← no plan is published for a test pass
 ├── sessions/&lt;session&gt;/state.json
 ├── history/
 └── cache/                    ← shared download cache</code></pre>
+
+  <p><span class="term">📄 <code>__placeholder__</code></span> keeps one otherwise empty directory in the
+  seed. Git does not track an empty directory, so the default app data holds one placeholder file in
+  each of the eight ledger directories. The plugin lists only directories, so the file is never read
+  as a session, and it stays after a pass writes its own session directory.</p>
 
   <h2 id="who-writes-what">🅰️ Who writes what</h2>
   <table>
@@ -167,17 +174,23 @@
 │   │   ├── coder/, researcher/, evaluator/, evolver/
 │   ├── v1/                   ← 一次已应用的梯度
 │   └── v2/
-├── evals/
+├── evals/                    ← 四个分支，每个都以 __placeholder__ 开始
 │   ├── pending/&lt;session&gt;/    ← 训练集
 │   ├── applied/&lt;session&gt;/    ← 训练集，后向运行之后
 │   ├── validated/&lt;session&gt;/  ← 验证集
 │   └── tested/&lt;session&gt;/     ← 测试集
-├── evolutions/
+├── evolutions/               ← 同样四个名称，只存计划
 │   ├── pending/&lt;session&gt;/    ← 梯度与计划
-│   └── applied/&lt;session&gt;/
+│   ├── applied/&lt;session&gt;/
+│   ├── validated/            ← 验证运行不发布计划
+│   └── tested/               ← 测试运行不发布计划
 ├── sessions/&lt;session&gt;/state.json
 ├── history/
 └── cache/                    ← 共享下载缓存</code></pre>
+
+  <p><span class="term">📄 <code>__placeholder__</code></span> 把原本为空的目录保留在种子中。Git 不跟踪空目录，
+  所以默认应用数据在八个账目目录中各放一个占位文件。插件只列出目录，因此不会把该文件当作一次会话；
+  某次运行写入自己的会话目录后，该文件仍然保留。</p>
 
   <h2 id="zh-谁写什么">🅰️ 谁写什么</h2>
   <table>

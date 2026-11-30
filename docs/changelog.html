@@ -31,8 +31,21 @@
       <h1>🗓️ <span lang="en">Changelogs</span><span lang="zh">更新日志</span></h1>
 <section lang="en">
   <p class="lede">
-    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.20.0</span>.
+    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.20.1</span>.
   </p>
+
+  <h2 id="0-20-1-30-november-2026">0.20.1 · 30 November 2026</h2>
+  <p>
+    Puts the four split directories of both ledgers into the default app data, so a fresh app data shows the whole tree
+    before the first pass writes a session.
+  </p>
+
+  <h3 id="the-ledger-directories">📁 The ledger directories</h3>
+  <ul>
+    <li>🗂️ <span class="term">Eight directories</span> — <code>evals/{pending,applied,validated,tested}/</code> and the same four names below <code>evolutions/</code> now exist in the seed.</li>
+    <li>📄 <span class="term">One placeholder file</span> — each directory holds <code>__placeholder__</code>, because Git does not track an empty directory. The plugin lists only directories, so the file is never read as a session.</li>
+    <li>🧹 <span class="term">One rule everywhere</span> — the factory reset, the first access of an empty app data, and every later pass call the same helper, so an upgraded app data gains the four missing directories.</li>
+  </ul>
 
   <h2 id="0-20-0-30-november-2026">0.20.0 · 30 November 2026</h2>
   <p>
@@ -227,7 +240,19 @@
 </section>
 
 <section lang="zh">
-  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.20.0</span>。</p>
+  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.20.1</span>。</p>
+
+  <h2 id="zh-0-20-1-2026-年-11-月-30-日">0.20.1 · 2026 年 11 月 30 日</h2>
+  <p>
+    把两个账目的四个分支目录放进默认应用数据，所以新的应用数据在第一次运行写入会话之前就显示完整目录树。
+  </p>
+
+  <h3 id="zh-账目目录">📁 账目目录</h3>
+  <ul>
+    <li>🗂️ <span class="term">八个目录</span> — 种子现在包含 <code>evals/{pending,applied,validated,tested}/</code> 以及 <code>evolutions/</code> 下同样的四个名称。</li>
+    <li>📄 <span class="term">一个占位文件</span> — 每个目录放一个 <code>__placeholder__</code>，因为 Git 不跟踪空目录。插件只列出目录，因此不会把该文件当作一次会话。</li>
+    <li>🧹 <span class="term">到处一条规则</span> — 工厂重置、首次访问空应用数据、以及每一次运行都调用同一个辅助函数，所以升级后的应用数据会补上缺少的四个目录。</li>
+  </ul>
 
   <h2 id="zh-0-20-0-2026-年-11-月-30-日">0.20.0 · 2026 年 11 月 30 日</h2>
   <p>
