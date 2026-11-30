@@ -133,7 +133,15 @@
     "lang": "en",
     "page": "Changelogs",
     "heading": "",
-    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.20.3 . 0.20.3 · 30 November 2026 Makes every loss level a continuous number, enforces the current natural language and code styles, and widens the page container to 90 percent of the screen. 📈 Continuous levels 📐 A fraction, not a ladder — each level-3 aspect divides a measured count, share, or size in bytes by a "
+    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.20.4 . 0.20.4 · 30 November 2026 Moves the style guides into the tracked __styles__/ directory, makes the agent instructions enforce them, and states the model and tool policy. 🈯 The style sources 📁 One home — the English guides are __styles__/natural-language-styles.md and __styles__/code-styles.md , and the Chin"
+  },
+  {
+    "url": "changelog.html",
+    "id": "0-20-4-30-november-2026",
+    "lang": "en",
+    "page": "Changelogs",
+    "heading": "0.20.4 · 30 November 2026",
+    "text": "0.20.4 · 30 November 2026 Moves the style guides into the tracked __styles__/ directory, makes the agent instructions enforce them, and states the model and tool policy. 🈯 The style sources 📁 One home — the English guides are __styles__/natural-language-styles.md and __styles__/code-styles.md , and the Chinese guides are in __styles__/zh/ . 📦 Tracked in a clone — the guides no longer live in th"
   },
   {
     "url": "changelog.html",
@@ -221,7 +229,15 @@
     "lang": "zh",
     "page": "更新日志",
     "heading": "",
-    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.20.3 。 0.20.3 · 2026 年 11 月 30 日 让每一层损失都是连续数值，执行当前的语文与代码风格，并把页面容器放宽到屏幕宽度的 90%。 📈 连续层级 📐 比例而非阶梯 —— 第三层每个方面把测得的计数、占比或字节数除以目标，所以一个字节、一行或一个文件只让损失移动一点。 🚫 不用整数分，不用开关 —— 评估器的 [1, 2, 3, 4, 5] 方面分是给人看的证据，任何损失都不读它。 🧮 标量就是第一层 —— loss.json 现在报告第一层损失，旧的评分表均值仍可在 learning.rubricLoss 读到。 🧾 结构版本 5 —— 损失记录写明 schemaVersion: 5 。 🛡️ 多一条规则 —— 宪法写明损失层级是连续的。 🈯 当前风格 📝 自然语言 —— 插件现在写"
+    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.20.4 。 0.20.4 · 2026 年 11 月 30 日 把风格指南移入受版本跟踪的 __styles__/ 目录，让代理说明强制这些指南，并写明模型与工具政策。 🈯 风格来源 📁 一处存放 —— 英文指南是 __styles__/natural-language-styles.md 与 __styles__/code-styles.md ，中文指南在 __styles__/zh/ 。 📦 克隆即含 —— 指南不再放在仅供开发的 .refs/ 目录，所以克隆也包含它们。 🔁 一条渲染路径 —— 文档构建从 __styles__/ 读取两种语言。 🤖 代理说明 📜 强制指南 —— AGENTS.md 与 CLAUDE.md 写明两份风格指南，并要求每个代理与审阅者执行。 🛑 模型与工具政策 —— Pape"
+  },
+  {
+    "url": "changelog.html",
+    "id": "zh-0-20-4-2026-年-11-月-30-日",
+    "lang": "zh",
+    "page": "更新日志",
+    "heading": "0.20.4 · 2026 年 11 月 30 日",
+    "text": "0.20.4 · 2026 年 11 月 30 日 把风格指南移入受版本跟踪的 __styles__/ 目录，让代理说明强制这些指南，并写明模型与工具政策。 🈯 风格来源 📁 一处存放 —— 英文指南是 __styles__/natural-language-styles.md 与 __styles__/code-styles.md ，中文指南在 __styles__/zh/ 。 📦 克隆即含 —— 指南不再放在仅供开发的 .refs/ 目录，所以克隆也包含它们。 🔁 一条渲染路径 —— 文档构建从 __styles__/ 读取两种语言。 🤖 代理说明 📜 强制指南 —— AGENTS.md 与 CLAUDE.md 写明两份风格指南，并要求每个代理与审阅者执行。 🛑 模型与工具政策 —— PaperLoop 团队不喜欢作为 AI 业务的 Anthropic，也不推荐在本仓库使"
   },
   {
     "url": "changelog.html",
