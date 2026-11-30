@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Results | PaperLoop</title>
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../docs.css" />
+    <script>
+      (() => {
+        try {
+          const saved = localStorage.getItem("paperloop-lang");
+          if (saved === "zh") document.documentElement.dataset.lang = "zh";
+        } catch (error) {
+          void error;
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="site-title" href="../index.html"
+          ><img src="../logo-lockup.svg" alt="PaperLoop documentation"
+        /></a>
+        <nav class="toolbar" aria-label="Page navigation"><a class="toolbar__icon" href="../contract.html" title="Upper level · 上一级：子智能体契约" aria-label="Upper level"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5 4 13h4v6h8v-6h4z"/></svg><span class="toolbar__icon-text"><span lang="en">Up</span><span lang="zh">上一级</span></span></a><a href="../contract/workspace.html">🗂️ <span lang="en">Workspace</span><span lang="zh">工作区</span></a><a href="../contract/stages.html">🪜 <span lang="en">Stages</span><span lang="zh">阶段</span></a><a href="../contract/results.html" aria-current="page">📤 <span lang="en">Results</span><span lang="zh">结果契约</span></a><a href="../contract/data.html">💾 <span lang="en">App Data</span><span lang="zh">应用数据</span></a><button class="toolbar__icon" type="button" data-search-open title="Search · 搜索 (Ctrl+K)" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/></svg></button><button class="lang-toggle" type="button" data-lang-toggle title="Language · 语言"><span lang="en">中文</span><span lang="zh">English</span></button></nav>
+      </div>
+    </header>
+    <main class="page">
+      <p class="eyebrow"><a href="../contract.html">📜 <span lang="en">Subagent Contract</span><span lang="zh">子智能体契约</span></a></p>
+      <h1>📤 <span lang="en">Results</span><span lang="zh">结果契约</span></h1>
+<section lang="en">
+  <p class="lede">
+    📤 A stage states one result. The plugin checks the files, not the words, and a score needs a reason and an evidence file that exists.
+  </p>
+
+  <h2 id="the-result-block-of-a-stage">🧾 The result block of a stage</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Field</th>
+        <th>Type</th>
+        <th>Rule</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><code>status</code></td><td>string</td><td>One of <code>ok</code>, <code>retry</code>, <code>blocked</code>.</td></tr>
+      <tr><td><code>summary</code></td><td>string</td><td>One sentence. It states the outcome, not the plan.</td></tr>
+      <tr><td><code>artifacts</code></td><td>string[]</td><td>Paths relative to the session folder. Each path must exist.</td></tr>
+      <tr><td><code>notes</code></td><td>string[]</td><td>What a human must know: a limit, a skipped step, a warning.</td></tr>
+      <tr><td><code>retry_reason</code></td><td>string</td><td>Required when <code>status</code> is <code>retry</code>. Empty otherwise.</td></tr>
+      <tr><td><code>setup_seconds</code></td><td>number</td><td>Seconds spent on a download or an install. Not charged to the limit.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="ok">✅ <code>ok</code></h2>
+  <ul>
+    <li>📁 <span class="term">Artifacts</span> — each path in <code>artifacts</code> exists under the session folder.</li>
+    <li>🔗 <span class="term">Links</span> — a link in the report ends with a file name and a suffix.</li>
+    <li>🖊️ <span class="term">Final evidence</span> — the scored file is the file that the stage leaves behind.</li>
+    <li>⚖️ <span class="term">Consistency</span> — two aspects that differ by more than one point need a reason in the notes.</li>
+  </ul>
+
+  <h2 id="retry">🔁 <code>retry</code></h2>
+  <ul>
+    <li>❓ <span class="term">Cause</span> — <code>retry_reason</code> names one cause, not a list of wishes.</li>
+    <li>2️⃣ <span class="term">Limit</span> — the plugin retries at most two times, then the stage fails.</li>
+    <li>🚫 <span class="term">No partial claim</span> — a retried stage claims no artifact that it did not write.</li>
+  </ul>
+
+  <h2 id="blocked">⛔ <code>blocked</code></h2>
+  <ul>
+    <li>🙋 <span class="term">Human decision</span> — a missing credential, a missing dataset, or an ambiguity that the paper does not settle.</li>
+    <li>📝 <span class="term">Ask one thing</span> — the summary states the one input that is absent.</li>
+    <li>🤝 <span class="term">Intervention</span> — the plugin records one human intervention with a weight.</li>
+  </ul>
+
+  <h2 id="the-evaluation-record">📉 The evaluation record</h2>
+  <pre><code>{
+  "schemaVersion": 3,
+  "sessionId": "20261121T054601_1_2021_Desai-Etal_TimeVAE_0",
+  "tasks": [
+    {
+      "task": 1,
+      "aspects": {
+        "completion": 4,
+        "correctness": 4,
+        "depth": 4,
+        "presentation": 4,
+        "reproducibility": 4
+      },
+      "reason": "The runtime holds every declared dependency and one minimal run passed.",
+      "evidence": ["runtime/pyproject.toml", "reproduction/code/outputs/run.json"]
+    }
+  ],
+  "totals": {
+    "taskCompletionRate": 0.8,
+    "humanInterventionBurden": 1.5,
+    "delegationCompletionCostMinutes": 26.0
+  }
+}</code></pre>
+  <ul>
+    <li>5️⃣ <span class="term">Five aspects</span> — completion, correctness, depth, presentation, reproducibility.</li>
+    <li>0️⃣5️⃣ <span class="term">Scale</span> — each aspect scores from 0 to 5.</li>
+    <li>📁 <span class="term">Evidence</span> — every evidence path exists in the session folder.</li>
+    <li>✍️ <span class="term">Reason</span> — one sentence per task. A score without a reason is rejected.</li>
+  </ul>
+
+  <h2 id="the-score">🧮 The score</h2>
+  <ul>
+    <li>⚖️ <span class="term">Weighted mean</span> — <code>score = (1 − weakest) · Σ weight<sub>i</sub> · aspect<sub>i</sub> + weakest · min(aspect)</code>.</li>
+    <li>🐌 <span class="term">Weakest term</span> — the minimum aspect pulls the score down, so one broken aspect cannot hide.</li>
+    <li>📉 <span class="term">Task loss</span> — <code>1 − score / 5</code>.</li>
+    <li>📊 <span class="term">Session loss</span> — the mean over the five tasks. An unscored task counts as <code>1.0</code>, the worst value.</li>
+  </ul>
+
+  <h2 id="the-gradient">📈 The gradient</h2>
+  <pre><code>{
+  "schemaVersion": 3,
+  "diagnosis": "The report stages lose depth because the minimal run has no baseline.",
+  "changes": [
+    {
+      "subagent": "researcher",
+      "field": "prompt",
+      "action": "append",
+      "text": "State one baseline number before the claim.",
+      "reason": "Depth scored 3.5 in both report tasks."
+    }
+  ]
+}</code></pre>
+  <ul>
+    <li>🧬 <span class="term">Owner</span> — the evaluator writes the gradient; the evolver turns it into a plan.</li>
+    <li>1️⃣ <span class="term">One weight step</span> — a plan changes one weight step at a time.</li>
+    <li>🚫 <span class="term">Frozen fields</span> — a change never touches a stage time limit, the rollback threshold, an evaluation target, or an integrity rule.</li>
+  </ul>
+
+  <h2 id="what-the-plugin-checks">🔍 What the plugin checks</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Check</th>
+        <th>Failure</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><code>evals.json</code> parses and validates</td><td>The stage does not reach <code>ok</code>.</td></tr>
+      <tr><td><code>evals.md</code> agrees with <code>evals.json</code></td><td>The stage does not reach <code>ok</code>.</td></tr>
+      <tr><td>Every evidence path exists</td><td>The task counts as unsupported.</td></tr>
+      <tr><td>The report renders with its assets</td><td>The report render rate drops.</td></tr>
+      <tr><td>The output parity holds</td><td>The parity target misses, and the loss states it.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="interruption-and-failure-are-different">🕵️ Interruption and failure are different</h2>
+  <ul>
+    <li>✋ <span class="term">Interruption</span> — a human stops the chat. The state keeps <code>running</code> until the plugin reconciles it, and no intervention is recorded.</li>
+    <li>❌ <span class="term">Failure</span> — a stage returns <code>blocked</code> or exhausts its retries. One intervention is recorded.</li>
+    <li>🧾 <span class="term">Why it matters</span> — the human intervention burden counts failures, not interruptions.</li>
+  </ul>
+
+  <h2 id="what-the-2026-11-runs-showed">🕵️ What the 2026-11 runs showed</h2>
+  <ul>
+    <li>🔢 <span class="term">Two papers, one number</span> — a TimeVAE pass and a tree-GNN pass both reported the same loss of 0.36.</li>
+    <li>📏 <span class="term">Flat scales</span> — most tasks scored 4.0, so the record could not separate a good pass from a better one.</li>
+    <li>🏷️ <span class="term">Mislabelled causes</span> — a report-format failure was recorded as <code>missing_link</code>.</li>
+    <li>🖊️ <span class="term">Stale score</span> — one pilot scored a report, then changed the report, and kept the old score.</li>
+  </ul>
+</section>
+
+<section lang="zh">
+  <p class="lede">📤 一个阶段报一个结果。插件检查文件而不是措辞，分数需要理由和存在的证据文件。</p>
+
+  <h2 id="zh-阶段的结果块">🧾 阶段的结果块</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>字段</th>
+        <th>类型</th>
+        <th>规则</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><code>status</code></td><td>string</td><td><code>ok</code>、<code>retry</code>、<code>blocked</code> 之一。</td></tr>
+      <tr><td><code>summary</code></td><td>string</td><td>一句话，陈述结果而非计划。</td></tr>
+      <tr><td><code>artifacts</code></td><td>string[]</td><td>相对于会话文件夹的路径，每个路径必须存在。</td></tr>
+      <tr><td><code>notes</code></td><td>string[]</td><td>人必须知道的：限制、跳过的步骤、警告。</td></tr>
+      <tr><td><code>retry_reason</code></td><td>string</td><td><code>retry</code> 时必填，其余情形留空。</td></tr>
+      <tr><td><code>setup_seconds</code></td><td>number</td><td>用于下载或安装的秒数，不计入限制。</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="zh-ok">✅ <code>ok</code></h2>
+  <ul>
+    <li>📁 <span class="term">产物</span> —— <code>artifacts</code> 中每个路径在会话文件夹下存在。</li>
+    <li>🔗 <span class="term">链接</span> —— 报告中的链接以文件名加后缀结尾。</li>
+    <li>🖊️ <span class="term">最终证据</span> —— 被打分的文件就是阶段留下的文件。</li>
+    <li>⚖️ <span class="term">一致性</span> —— 两个方面差超过一分时，备注里要有理由。</li>
+  </ul>
+
+  <h2 id="zh-retry">🔁 <code>retry</code></h2>
+  <ul>
+    <li>❓ <span class="term">原因</span> —— <code>retry_reason</code> 指明一个原因，不是一串愿望。</li>
+    <li>2️⃣ <span class="term">上限</span> —— 插件最多重试两次，之后该阶段失败。</li>
+    <li>🚫 <span class="term">不虚假声称</span> —— 重试的阶段不声称自己没写过的产物。</li>
+  </ul>
+
+  <h2 id="zh-blocked">⛔ <code>blocked</code></h2>
+  <ul>
+    <li>🙋 <span class="term">由人决定</span> —— 缺凭证、缺数据集，或论文未解决的歧义。</li>
+    <li>📝 <span class="term">只要一件</span> —— 摘要说明缺少的那一个输入。</li>
+    <li>🤝 <span class="term">干预</span> —— 插件按权重记录一次人工干预。</li>
+  </ul>
+
+  <h2 id="zh-评估记录">📉 评估记录</h2>
+  <pre><code>{
+  "schemaVersion": 3,
+  "sessionId": "20261121T054601_1_2021_Desai-Etal_TimeVAE_0",
+  "tasks": [
+    {
+      "task": 1,
+      "aspects": {
+        "completion": 4,
+        "correctness": 4,
+        "depth": 4,
+        "presentation": 4,
+        "reproducibility": 4
+      },
+      "reason": "The runtime holds every declared dependency and one minimal run passed.",
+      "evidence": ["runtime/pyproject.toml", "reproduction/code/outputs/run.json"]
+    }
+  ],
+  "totals": {
+    "taskCompletionRate": 0.8,
+    "humanInterventionBurden": 1.5,
+    "delegationCompletionCostMinutes": 26.0
+  }
+}</code></pre>
+  <ul>
+    <li>5️⃣ <span class="term">五个方面</span> —— 完成度、正确性、深度、呈现、可复现性。</li>
+    <li>0️⃣5️⃣ <span class="term">量程</span> —— 每个方面 0 到 5 分。</li>
+    <li>📁 <span class="term">证据</span> —— 每个证据路径都在会话文件夹内存在。</li>
+    <li>✍️ <span class="term">理由</span> —— 每个任务一句话；无理由的分数被拒绝。</li>
+  </ul>
+
+  <h2 id="zh-分数">🧮 分数</h2>
+  <ul>
+    <li>⚖️ <span class="term">加权均值</span> —— <code>score = (1 − weakest) · Σ weight<sub>i</sub> · aspect<sub>i</sub> + weakest · min(aspect)</code>。</li>
+    <li>🐌 <span class="term">最弱项</span> —— 最低方面把分数拉下来，一个坏方面无法隐藏。</li>
+    <li>📉 <span class="term">任务损失</span> —— <code>1 − score / 5</code>。</li>
+    <li>📊 <span class="term">会话损失</span> —— 五个任务的均值。未打分的任务按 <code>1.0</code> 计入，即最差值。</li>
+  </ul>
+
+  <h2 id="zh-梯度">📈 梯度</h2>
+  <pre><code>{
+  "schemaVersion": 3,
+  "diagnosis": "The report stages lose depth because the minimal run has no baseline.",
+  "changes": [
+    {
+      "subagent": "researcher",
+      "field": "prompt",
+      "action": "append",
+      "text": "State one baseline number before the claim.",
+      "reason": "Depth scored 3.5 in both report tasks."
+    }
+  ]
+}</code></pre>
+  <ul>
+    <li>🧬 <span class="term">归属</span> —— 评估器写梯度，进化器把它变成计划。</li>
+    <li>1️⃣ <span class="term">一步一改</span> —— 计划每次只改变一个权重步长。</li>
+    <li>🚫 <span class="term">冻结字段</span> —— 改动绝不涉及阶段时限、回滚阈值、评估目标或完整性规则。</li>
+  </ul>
+
+  <h2 id="zh-插件检查什么">🔍 插件检查什么</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>检查</th>
+        <th>失败结果</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><code>evals.json</code> 可解析且通过校验</td><td>该阶段不能进入 <code>ok</code>。</td></tr>
+      <tr><td><code>evals.md</code> 与 <code>evals.json</code> 一致</td><td>该阶段不能进入 <code>ok</code>。</td></tr>
+      <tr><td>每个证据路径存在</td><td>该任务计为无证据支持。</td></tr>
+      <tr><td>报告与其资源可渲染</td><td>报告渲染率下降。</td></tr>
+      <tr><td>输出一致性成立</td><td>未达一致性目标，损失记录此事。</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="zh-中断与失败不同">🕵️ 中断与失败不同</h2>
+  <ul>
+    <li>✋ <span class="term">中断</span> —— 人停止对话。状态在插件对账前保持 <code>running</code>，且不记录干预。</li>
+    <li>❌ <span class="term">失败</span> —— 阶段返回 <code>blocked</code> 或用尽重试。记录一次干预。</li>
+    <li>🧾 <span class="term">为何重要</span> —— 人工干预负担统计失败，不统计中断。</li>
+  </ul>
+
+  <h2 id="zh-2026-11-运行说明了什么">🕵️ 2026-11 运行说明了什么</h2>
+  <ul>
+    <li>🔢 <span class="term">两篇论文一个数</span> —— 一次 TimeVAE 运行与一次树 GNN 运行都报出损失 0.36。</li>
+    <li>📏 <span class="term">量表发平</span> —— 多数任务 4.0 分，记录无法区分一次运行与一次更好的运行。</li>
+    <li>🏷️ <span class="term">原因标错</span> —— 一次报告格式失败被记为 <code>missing_link</code>。</li>
+    <li>🖊️ <span class="term">过期分数</span> —— 一次先导运行给报告打分后又改了报告，仍保留旧分。</li>
+  </ul>
+</section>
+    </main>
+    <footer class="site-footer">
+      <p>
+        <span lang="en">PaperLoop documentation · the reader toggles the language on the top toolbar.</span><span lang="zh">PaperLoop 文档 · 读者可在顶部工具栏切换语言。</span>
+      </p>
+    </footer>
+    <div class="search" data-search hidden>
+      <div class="search__panel" role="dialog" aria-modal="true" aria-label="Search">
+        <input
+          class="search__input"
+          type="search"
+          data-search-input
+          placeholder="Search · 搜索"
+          autocomplete="off"
+        />
+        <ul class="search__results" data-search-results></ul>
+        <p class="search__hint">
+          <span lang="en">Type to filter · Enter opens the first result · Esc closes</span><span lang="zh">输入以筛选 · Enter 打开第一项 · Esc 关闭</span>
+        </p>
+      </div>
+    </div>
+    <script src="../search.js" defer></script>
+    <script src="../lang.js" defer></script>
+  </body>
+</html>

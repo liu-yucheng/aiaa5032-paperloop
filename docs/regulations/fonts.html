@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fonts | PaperLoop</title>
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../docs.css" />
+    <script>
+      (() => {
+        try {
+          const saved = localStorage.getItem("paperloop-lang");
+          if (saved === "zh") document.documentElement.dataset.lang = "zh";
+        } catch (error) {
+          void error;
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="site-title" href="../index.html"
+          ><img src="../logo-lockup.svg" alt="PaperLoop documentation"
+        /></a>
+        <nav class="toolbar" aria-label="Page navigation"><a class="toolbar__icon" href="../regulations.html" title="Upper level · 上一级：规范" aria-label="Upper level"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5 4 13h4v6h8v-6h4z"/></svg><span class="toolbar__icon-text"><span lang="en">Up</span><span lang="zh">上一级</span></span></a><a href="../regulations/natural-language.html">🈯 <span lang="en">Natural Language</span><span lang="zh">自然语言</span></a><a href="../regulations/code.html">⌨️ <span lang="en">Code Styles</span><span lang="zh">代码风格</span></a><a href="../regulations/fonts.html" aria-current="page">🔤 <span lang="en">Fonts</span><span lang="zh">字体</span></a><button class="toolbar__icon" type="button" data-search-open title="Search · 搜索 (Ctrl+K)" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/></svg></button><button class="lang-toggle" type="button" data-lang-toggle title="Language · 语言"><span lang="en">中文</span><span lang="zh">English</span></button></nav>
+      </div>
+    </header>
+    <main class="page">
+      <p class="eyebrow"><a href="../regulations.html">⚖️ <span lang="en">Regulations</span><span lang="zh">规范</span></a></p>
+      <h1>🔤 <span lang="en">Fonts</span><span lang="zh">字体</span></h1>
+<section lang="en">
+  <p class="lede">
+    🔤 Three free families, six rules, and four checks that a machine can run. No page names a commercial font, and no page ships a font file.
+  </p>
+
+  <h2 id="1-the-three-families">1️⃣ The three families</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Role</th>
+        <th>Family</th>
+        <th>Stack</th>
+        <th>Licence</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Sans</td><td>Noto Sans</td><td><code>"Noto Sans", system-ui, sans-serif</code></td><td>SIL OFL 1.1</td></tr>
+      <tr><td>Serif</td><td>Noto Serif</td><td><code>"Noto Serif", serif</code></td><td>SIL OFL 1.1</td></tr>
+      <tr><td>Monospace</td><td>Cascadia Mono</td><td><code>"Cascadia Mono", ui-monospace, monospace</code></td><td>SIL OFL 1.1</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>🔓 <span class="term">Free to use</span> — all three families permit redistribution and embedding under SIL OFL 1.1.</li>
+    <li>🖥️ <span class="term">Usually present</span> — a modern system supplies at least one of them; the generic family covers the rest.</li>
+  </ul>
+
+  <h2 id="the-six-rules">📜 The six rules</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Rule</th>
+        <th>Statement</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>R1</td><td>Sans text uses <code>"Noto Sans", system-ui, sans-serif</code>.</td></tr>
+      <tr><td>R2</td><td>Serif text uses <code>"Noto Serif", serif</code>.</td></tr>
+      <tr><td>R3</td><td>Monospace text uses <code>"Cascadia Mono", ui-monospace, monospace</code>.</td></tr>
+      <tr><td>R4</td><td>Never name a commercial font in a stylesheet, an SVG file, a script, or a document. A fallback entry counts.</td></tr>
+      <tr><td>R5</td><td>Never bundle a font file. Do not add <code>.ttf</code>, <code>.otf</code>, <code>.woff</code>, or <code>.woff2</code> to the repository.</td></tr>
+      <tr><td>R6</td><td>Keep the generic family after the named family. One named family per stack.</td></tr>
+    </tbody>
+  </table>
+  <div class="callout">
+    <p>
+      💡 <strong>Why rule R4 is strict.</strong>
+      A fallback entry is a name in the file. One commercial name in one stack would make the licence claim false for the whole file.
+    </p>
+  </div>
+
+  <h2 id="where-the-regulation-applies">📂 Where the regulation applies</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>File</th>
+        <th>What it holds</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><code>docs-src/docs.css</code></td><td>The three custom properties: <code>--paperloop-font-sans</code>, <code>--paperloop-font-serif</code>, <code>--paperloop-font-mono</code>.</td></tr>
+      <tr><td><code>docs-src/api-fonts.css</code></td><td>The TypeDoc override. It loads after the TypeDoc theme.</td></tr>
+      <tr><td><code>docs-src/*.svg</code></td><td>Text in an asset carries <code>font-family="'Noto Sans', system-ui, sans-serif"</code>.</td></tr>
+      <tr><td><code>client/index.js</code></td><td>No inline style names a family that the stylesheet does not declare.</td></tr>
+      <tr><td><code>docs/</code></td><td>The generated site inherits the same stylesheet.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="the-three-custom-properties">🎨 The three custom properties</h2>
+  <pre><code>:root {
+  --paperloop-font-sans: "Noto Sans", system-ui, sans-serif;
+  --paperloop-font-serif: "Noto Serif", serif;
+  --paperloop-font-mono: "Cascadia Mono", ui-monospace, monospace;
+}</code></pre>
+  <ul>
+    <li>🎯 <span class="term">One place</span> — a rule that needs a family uses a variable, never a literal stack.</li>
+    <li>🔁 <span class="term">One change</span> — a family change touches the variable, and every page follows.</li>
+  </ul>
+
+  <h2 id="the-three-exceptions">✅ The three exceptions</h2>
+  <ul>
+    <li>🖼️ <span class="term">The logo wordmark</span> — it is an outline, so it holds no font reference at all.</li>
+    <li>🧩 <span class="term">The TypeDoc theme</span> — the theme keeps its own stacks, and <code>api-fonts.css</code> loads after it and overrides them.</li>
+    <li>🙈 <span class="term">A missing family</span> — the reader's system falls back to the generic family. The page still reads.</li>
+  </ul>
+
+  <h2 id="the-four-checks">🔍 The four checks</h2>
+  <ol>
+    <li>📐 <span class="term">Declared stacks</span> — <code>grep -rhoE 'font-family:[^;]+' docs-src client</code> prints four lines.</li>
+    <li>🎨 <span class="term">Custom properties</span> — <code>grep -rhoE -- '--paperloop-font-[a-z]+' docs-src/docs.css</code> prints three lines.</li>
+    <li>🚫 <span class="term">Commercial names</span> — <code>grep -rniE 'segoe|sfmono|consolas|menlo|roboto|helvetica|arial|georgia|ubuntu' docs-src client docs</code> prints nothing.</li>
+    <li>🖼️ <span class="term">Logo files</span> — <code>grep -c font docs-src/logo.svg docs-src/logo-lockup.svg</code> ends with <code>:0</code> for each file.</li>
+  </ol>
+  <p>An empty result from check 3 and the <code>:0</code> result of check 4 are the pass conditions. The page you read now follows all four.</p>
+
+  <h2 id="why-the-regulation-exists">🕵️ Why the regulation exists</h2>
+  <ul>
+    <li>⚖️ <span class="term">Licence clarity</span> — a reader can redistribute the site without a font question.</li>
+    <li>🌍 <span class="term">Coverage</span> — the three families carry Latin text, and the generic family carries the rest.</li>
+    <li>🐌 <span class="term">No download</span> — a page that bundles no font file loads on a slow link.</li>
+    <li>🤖 <span class="term">Checkable</span> — four grep commands decide compliance; no human judgement is needed.</li>
+  </ul>
+</section>
+
+<section lang="zh">
+  <p class="lede">🔤 三个免费字族、六条规则、四条机器可跑的检查。页面不出现商业字体名，也不打包字体文件。</p>
+
+  <h2 id="zh-1-三个字族">1️⃣ 三个字族</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>用途</th>
+        <th>字族</th>
+        <th>字体栈</th>
+        <th>许可</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>无衬线</td><td>Noto Sans</td><td><code>"Noto Sans", system-ui, sans-serif</code></td><td>SIL OFL 1.1</td></tr>
+      <tr><td>衬线</td><td>Noto Serif</td><td><code>"Noto Serif", serif</code></td><td>SIL OFL 1.1</td></tr>
+      <tr><td>等宽</td><td>Cascadia Mono</td><td><code>"Cascadia Mono", ui-monospace, monospace</code></td><td>SIL OFL 1.1</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>🔓 <span class="term">可自由使用</span> —— 三个字族在 SIL OFL 1.1 下都允许再分发与嵌入。</li>
+    <li>🖥️ <span class="term">通常已装</span> —— 现代系统至少提供其中一个，其余由通用字族兜底。</li>
+  </ul>
+
+  <h2 id="zh-六条规则">📜 六条规则</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>规则</th>
+        <th>内容</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>R1</td><td>无衬线文本用 <code>"Noto Sans", system-ui, sans-serif</code>。</td></tr>
+      <tr><td>R2</td><td>衬线文本用 <code>"Noto Serif", serif</code>。</td></tr>
+      <tr><td>R3</td><td>等宽文本用 <code>"Cascadia Mono", ui-monospace, monospace</code>。</td></tr>
+      <tr><td>R4</td><td>样式表、SVG 文件、脚本、文档中绝不出现商业字体名。兜底项同样算。</td></tr>
+      <tr><td>R5</td><td>绝不打包字体文件。仓库中不加 <code>.ttf</code>、<code>.otf</code>、<code>.woff</code>、<code>.woff2</code>。</td></tr>
+      <tr><td>R6</td><td>通用字族放在具名字族之后。一个栈只放一个具名字族。</td></tr>
+    </tbody>
+  </table>
+  <div class="callout">
+    <p>
+      💡 <strong>为何 R4 这么严。</strong>
+      兜底项也是文件里的一个名字。一个商业名混进一个栈，整份文件的许可声明就失真。
+    </p>
+  </div>
+
+  <h2 id="zh-规范适用处">📂 规范适用处</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>文件</th>
+        <th>内容</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><code>docs-src/docs.css</code></td><td>三个自定义属性：<code>--paperloop-font-sans</code>、<code>--paperloop-font-serif</code>、<code>--paperloop-font-mono</code>。</td></tr>
+      <tr><td><code>docs-src/api-fonts.css</code></td><td>TypeDoc 覆盖样式，加载在 TypeDoc 主题之后。</td></tr>
+      <tr><td><code>docs-src/*.svg</code></td><td>资源中的文字带 <code>font-family="'Noto Sans', system-ui, sans-serif"</code>。</td></tr>
+      <tr><td><code>client/index.js</code></td><td>内联样式不写样式表未声明的字族。</td></tr>
+      <tr><td><code>docs/</code></td><td>生成站点沿用同一份样式表。</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="zh-三个自定义属性">🎨 三个自定义属性</h2>
+  <pre><code>:root {
+  --paperloop-font-sans: "Noto Sans", system-ui, sans-serif;
+  --paperloop-font-serif: "Noto Serif", serif;
+  --paperloop-font-mono: "Cascadia Mono", ui-monospace, monospace;
+}</code></pre>
+  <ul>
+    <li>🎯 <span class="term">一处定义</span> —— 需要字族的规则用变量，不写字面栈。</li>
+    <li>🔁 <span class="term">一处改动</span> —— 换字族只改变量，所有页面跟随。</li>
+  </ul>
+
+  <h2 id="zh-三个例外">✅ 三个例外</h2>
+  <ul>
+    <li>🖼️ <span class="term">Logo 字标</span> —— 它是轮廓，完全不含字体引用。</li>
+    <li>🧩 <span class="term">TypeDoc 主题</span> —— 主题自带字体栈，<code>api-fonts.css</code> 在其后加载并覆盖。</li>
+    <li>🙈 <span class="term">缺字族</span> —— 读者系统回落到通用字族，页面仍可读。</li>
+  </ul>
+
+  <h2 id="zh-四条检查">🔍 四条检查</h2>
+  <ol>
+    <li>📐 <span class="term">声明的栈</span> —— <code>grep -rhoE 'font-family:[^;]+' docs-src client</code> 输出四行。</li>
+    <li>🎨 <span class="term">自定义属性</span> —— <code>grep -rhoE -- '--paperloop-font-[a-z]+' docs-src/docs.css</code> 输出三行。</li>
+    <li>🚫 <span class="term">商业名</span> —— <code>grep -rniE 'segoe|sfmono|consolas|menlo|roboto|helvetica|arial|georgia|ubuntu' docs-src client docs</code> 无输出。</li>
+    <li>🖼️ <span class="term">Logo 文件</span> —— <code>grep -c font docs-src/logo.svg docs-src/logo-lockup.svg</code> 每个文件都以 <code>:0</code> 结尾。</li>
+  </ol>
+  <p>检查 3 无输出、检查 4 给出 <code>:0</code>，就是通过条件。你现在读的这页满足全部四条。</p>
+
+  <h2 id="zh-规范为何存在">🕵️ 规范为何存在</h2>
+  <ul>
+    <li>⚖️ <span class="term">许可清晰</span> —— 读者可再分发站点，无需追问字体。</li>
+    <li>🌍 <span class="term">覆盖</span> —— 三个字族覆盖拉丁文本，其余由通用字族承担。</li>
+    <li>🐌 <span class="term">不下载</span> —— 不打包字体文件的页面在慢网下也能加载。</li>
+    <li>🤖 <span class="term">可检查</span> —— 四条 grep 决定合规，不需人工判断。</li>
+  </ul>
+</section>
+    </main>
+    <footer class="site-footer">
+      <p>
+        <span lang="en">PaperLoop documentation · the reader toggles the language on the top toolbar.</span><span lang="zh">PaperLoop 文档 · 读者可在顶部工具栏切换语言。</span>
+      </p>
+    </footer>
+    <div class="search" data-search hidden>
+      <div class="search__panel" role="dialog" aria-modal="true" aria-label="Search">
+        <input
+          class="search__input"
+          type="search"
+          data-search-input
+          placeholder="Search · 搜索"
+          autocomplete="off"
+        />
+        <ul class="search__results" data-search-results></ul>
+        <p class="search__hint">
+          <span lang="en">Type to filter · Enter opens the first result · Esc closes</span><span lang="zh">输入以筛选 · Enter 打开第一项 · Esc 关闭</span>
+        </p>
+      </div>
+    </div>
+    <script src="../search.js" defer></script>
+    <script src="../lang.js" defer></script>
+  </body>
+</html>

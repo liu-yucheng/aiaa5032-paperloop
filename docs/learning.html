@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Learning Framework | PaperLoop</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="docs.css" />
+    <script>
+      (() => {
+        try {
+          const saved = localStorage.getItem("paperloop-lang");
+          if (saved === "zh") document.documentElement.dataset.lang = "zh";
+        } catch (error) {
+          void error;
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="site-title" href="index.html"
+          ><img src="logo-lockup.svg" alt="PaperLoop documentation"
+        /></a>
+        <nav class="toolbar" aria-label="Page navigation"><a class="toolbar__icon" href="index.html" title="Home page · 主页" aria-label="Home page"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 2 11h3v9h5v-6h4v6h5v-9h3z"/></svg><span class="toolbar__icon-text"><span lang="en">Home</span><span lang="zh">主页</span></span></a><a href="index.html">undefined <span lang="en">Overview</span><span lang="zh">概览</span></a><a href="changelog.html">undefined <span lang="en">Changelogs</span><span lang="zh">更新日志</span></a><a href="learning.html" aria-current="page">undefined <span lang="en">Learning Framework</span><span lang="zh">学习框架</span></a><a href="contract.html">undefined <span lang="en">Subagent Contract</span><span lang="zh">子智能体契约</span></a><a href="regulations.html">undefined <span lang="en">Regulations</span><span lang="zh">规范</span></a><a href="api.html">undefined <span lang="en">API Documentations</span><span lang="zh">API 文档</span></a><button class="toolbar__icon" type="button" data-search-open title="Search · 搜索 (Ctrl+K)" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/></svg></button><button class="lang-toggle" type="button" data-lang-toggle title="Language · 语言"><span lang="en">中文</span><span lang="zh">English</span></button></nav>
+      </div>
+    </header>
+    <main class="page">
+      <p class="eyebrow"><span lang="en">PaperLoop</span><span lang="zh">PaperLoop</span></p>
+      <h1>📉 <span lang="en">Learning Framework</span><span lang="zh">学习框架</span></h1>
+<section lang="en">
+  <p class="lede">
+    📉 The loop learns through four quantities: a <em>loss</em>, a <em>learning record</em>, a <em>time budget</em>, and a <em>shared runtime</em>.
+  </p>
+
+  <h2 id="what-the-agent-can-learn">🧠 What the agent can learn</h2>
+  <ul>
+    <li>📄 <span class="term">A paper</span> — one PDF is one data item. Each split holds its own papers.</li>
+    <li>🔁 <span class="term">One pass</span> — a forward pass teaches one paper and writes one reading.</li>
+    <li>📈 <span class="term">Few-shot</span> — a split holds 1–6 papers, so a claim must survive <strong>few</strong> items and <strong>repeated</strong> runs.</li>
+    <li>🎯 <span class="term">Learnable target</span> — how well the team reproduces, reports, and improves on a paper. <s>Not</s> the wording of a single prompt.</li>
+  </ul>
+  <table>
+    <thead>
+      <tr>
+        <th>Layer</th>
+        <th>Artifact</th>
+        <th>What it states</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Parameters</td><td><code>configs_rw/v&lt;N&gt;/</code></td><td>The subagent configs of one checkpoint.</td></tr>
+      <tr><td>Data item</td><td>one PDF</td><td>One paper of a split.</td></tr>
+      <tr><td>Forward pass</td><td><code>report.html</code></td><td>The product: reproduction plus two reports.</td></tr>
+      <tr><td>Loss</td><td><code>evals.json</code> → <code>loss.json</code></td><td>How far the product is from the target.</td></tr>
+      <tr><td>Gradient</td><td><code>gradient.json</code></td><td>What the next version must change.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="the-loss">📐 The loss</h2>
+  <ul>
+    <li>🎯 <span class="term">Scale</span> — <code>0</code> is perfect, <code>1</code> is worst. A smaller loss is better.</li>
+    <li>🧮 <span class="term">Per task</span> — <code>score = (1 − w<sub>weakest</sub>) · Σ(w<sub>a</sub> · aspect<sub>a</sub>) + w<sub>weakest</sub> · min(aspects)</code>.</li>
+    <li>📉 <span class="term">Per task loss</span> — <code>1 − score / 5</code>. An unscored task counts as <code>1.0</code>, so a gap cannot look good.</li>
+    <li>Σ <span class="term">Split loss</span> — the mean over the five tasks.</li>
+    <li>🧾 <span class="term">Learning record</span> — the same file also states <em>what</em> moved, and whether the move is bigger than the noise.</li>
+  </ul>
+  <p><a href="learning/loss.html">📐 Read the loss record →</a></p>
+
+  <h2 id="the-time-budget">⏱️ The time budget</h2>
+  <ul>
+    <li>⏳ <span class="term">Two limits</span> — a soft limit records an overrun; a hard limit stops the stage at <code>2 ×</code> the soft limit.</li>
+    <li>🔁 <span class="term">Scaling</span> — each limit is multiplied by one factor from the measured latency and the measured inference speed.</li>
+    <li>🧾 <span class="term">Setup credit</span> — dependency download and install time is <u>not</u> charged. The stage states it in <code>setup_seconds</code>.</li>
+    <li>🕐 <span class="term">Pass clock</span> — 1080 s for a forward, validation, or test pass, and 180 s for a backward pass, scaled by the same factor.</li>
+  </ul>
+  <p><a href="learning/timing.html">⏱️ Read the time limits →</a></p>
+
+  <h2 id="the-shared-runtime">🐍 The shared runtime</h2>
+  <ul>
+    <li>📦 <span class="term">One environment</span> — <code>&lt;pws&gt;/runtime/.venv</code> serves <code>original</code>, <code>reproduction</code>, <code>exploration</code>, and <code>innovation</code>.</li>
+    <li>🔌 <span class="term">Three scripts</span> — <code>activate_runtime_venv.{ps1,sh,cmd}</code> in each of the four code directories.</li>
+    <li>♻️ <span class="term">Reuse</span> — the plugin prepares the runtime before the pass clock starts, and a later pass reuses it.</li>
+  </ul>
+  <p><a href="learning/runtime.html">🐍 Read the shared runtime →</a></p>
+
+  <h2 id="verdict-table">⚖️ Verdict table</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Verdict</th>
+        <th>Condition</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><span class="tag tag--warn">provisional</span></td><td>Fewer than <code>learningMinimumPairs</code> pairs, default 2.</td><td>Record the reading, claim nothing.</td></tr>
+      <tr><td><span class="tag">no-change</span></td><td><code>|z| &lt; 1.96</code>.</td><td>The change is inside the noise.</td></tr>
+      <tr><td><span class="tag tag--ok">stable-improvement</span></td><td><code>z ≤ −1.96</code>.</td><td>The loss fell by more than the noise.</td></tr>
+      <tr><td><span class="tag tag--stop">stable-regression</span></td><td><code>z ≥ 1.96</code>.</td><td>The loss rose by more than the noise.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="integrity-rules">🛡️ Integrity rules</h2>
+  <ul>
+    <li>🚫 <span class="term">No edited policy</span> — never edit <code>configs_ro/v&lt;N&gt;/rsi.json</code> to make a metric pass.</li>
+    <li>✅ <span class="term">No unsupported claim</span> — never report a result that the output files do not support.</li>
+    <li>✍️ <span class="term">Who writes what</span> — the evaluator writes <code>evals.json</code> and <code>gradient.json</code>; the plugin writes <code>loss.json</code> and <code>CHECKPOINT.json</code>.</li>
+    <li>❓ <span class="term">Missing input</span> — ask for that one input. Never invent a credential, a dataset, or a result.</li>
+  </ul>
+</section>
+
+<section lang="zh">
+  <p class="lede">📉 循环通过四个量学习：<em>损失</em>、<em>学习记录</em>、<em>时间预算</em> 和 <em>共享运行时</em>。</p>
+
+  <h2 id="zh-智能体能学到什么">🧠 智能体能学到什么</h2>
+  <ul>
+    <li>📄 <span class="term">一篇论文</span> —— 一个 PDF 是一个数据项。每个划分持有自己的论文。</li>
+    <li>🔁 <span class="term">一次运行</span> —— 一次前向运行教一篇论文，并写出一个读数。</li>
+    <li>📈 <span class="term">少样本</span> —— 一个划分只有 1–6 篇，所以结论必须经得起<strong>少</strong>样本与<strong>重复</strong>运行。</li>
+    <li>🎯 <span class="term">可学目标</span> —— 团队在复现、报告和改进一篇论文上的水平，<s>而非</s>单条提示词的措辞。</li>
+  </ul>
+  <table>
+    <thead>
+      <tr>
+        <th>层</th>
+        <th>产物</th>
+        <th>说明</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>参数</td><td><code>configs_rw/v&lt;N&gt;/</code></td><td>一个检查点的子智能体配置。</td></tr>
+      <tr><td>数据项</td><td>一个 PDF</td><td>划分中的一篇论文。</td></tr>
+      <tr><td>前向运行</td><td><code>report.html</code></td><td>产物：复现加两份报告。</td></tr>
+      <tr><td>损失</td><td><code>evals.json</code> → <code>loss.json</code></td><td>产物与目标的距离。</td></tr>
+      <tr><td>梯度</td><td><code>gradient.json</code></td><td>下一个版本要改什么。</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="zh-损失">📐 损失</h2>
+  <ul>
+    <li>🎯 <span class="term">量纲</span> —— <code>0</code> 最好，<code>1</code> 最差。损失越小越好。</li>
+    <li>🧮 <span class="term">每个任务</span> —— <code>score = (1 − w<sub>weakest</sub>) · Σ(w<sub>a</sub> · aspect<sub>a</sub>) + w<sub>weakest</sub> · min(aspects)</code>。</li>
+    <li>📉 <span class="term">任务损失</span> —— <code>1 − score / 5</code>。未评分任务按 <code>1.0</code> 计，空缺不能显得好看。</li>
+    <li>Σ <span class="term">划分损失</span> —— 五个任务的均值。</li>
+    <li>🧾 <span class="term">学习记录</span> —— 同一文件还说明<em>什么</em>动了，以及动幅是否大于噪声。</li>
+  </ul>
+  <p><a href="learning/loss.html">📐 阅读损失记录 →</a></p>
+
+  <h2 id="zh-时间预算">⏱️ 时间预算</h2>
+  <ul>
+    <li>⏳ <span class="term">两个限制</span> —— 软限制记录超时；硬限制在软限制的 <code>2 ×</code> 处停止阶段。</li>
+    <li>🔁 <span class="term">缩放</span> —— 每个限制乘以由实测网络延迟与实测推理速度算出的因子。</li>
+    <li>🧾 <span class="term">安装抵扣</span> —— 依赖下载与安装时间<u>不</u>计入。阶段在 <code>setup_seconds</code> 中说明。</li>
+    <li>🕐 <span class="term">整轮时限</span> —— 前向、验证、测试轮为 1080 s，反向轮为 180 s，同样按因子缩放。</li>
+  </ul>
+  <p><a href="learning/timing.html">⏱️ 阅读时间限制 →</a></p>
+
+  <h2 id="zh-共享运行时">🐍 共享运行时</h2>
+  <ul>
+    <li>📦 <span class="term">一个环境</span> —— <code>&lt;pws&gt;/runtime/.venv</code> 服务 <code>original</code>、<code>reproduction</code>、<code>exploration</code>、<code>innovation</code>。</li>
+    <li>🔌 <span class="term">三个脚本</span> —— 四个代码目录各有 <code>activate_runtime_venv.{ps1,sh,cmd}</code>。</li>
+    <li>♻️ <span class="term">复用</span> —— 插件在整轮计时开始前准备好运行时，之后的运行直接复用。</li>
+  </ul>
+  <p><a href="learning/runtime.html">🐍 阅读共享运行时 →</a></p>
+
+  <h2 id="zh-结论表">⚖️ 结论表</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>结论</th>
+        <th>条件</th>
+        <th>动作</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><span class="tag tag--warn">provisional</span></td><td>配对数少于 <code>learningMinimumPairs</code>，默认 2。</td><td>记录读数，不作结论。</td></tr>
+      <tr><td><span class="tag">no-change</span></td><td><code>|z| &lt; 1.96</code>。</td><td>变化在噪声内。</td></tr>
+      <tr><td><span class="tag tag--ok">stable-improvement</span></td><td><code>z ≤ −1.96</code>。</td><td>损失下降超过噪声。</td></tr>
+      <tr><td><span class="tag tag--stop">stable-regression</span></td><td><code>z ≥ 1.96</code>。</td><td>损失上升超过噪声。</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="zh-完整性规则">🛡️ 完整性规则</h2>
+  <ul>
+    <li>🚫 <span class="term">不改策略</span> —— 绝不为让指标通过而修改 <code>configs_ro/v&lt;N&gt;/rsi.json</code>。</li>
+    <li>✅ <span class="term">不报无据结果</span> —— 绝不报告输出文件不支持的结果。</li>
+    <li>✍️ <span class="term">谁写什么</span> —— 评估器写 <code>evals.json</code> 与 <code>gradient.json</code>；插件写 <code>loss.json</code> 与 <code>CHECKPOINT.json</code>。</li>
+    <li>❓ <span class="term">缺输入</span> —— 只索取那一个输入。绝不编造凭证、数据集或结果。</li>
+  </ul>
+</section>
+    </main>
+    <footer class="site-footer">
+      <p>
+        <span lang="en">PaperLoop documentation · the reader toggles the language on the top toolbar.</span><span lang="zh">PaperLoop 文档 · 读者可在顶部工具栏切换语言。</span>
+      </p>
+    </footer>
+    <div class="search" data-search hidden>
+      <div class="search__panel" role="dialog" aria-modal="true" aria-label="Search">
+        <input
+          class="search__input"
+          type="search"
+          data-search-input
+          placeholder="Search · 搜索"
+          autocomplete="off"
+        />
+        <ul class="search__results" data-search-results></ul>
+        <p class="search__hint">
+          <span lang="en">Type to filter · Enter opens the first result · Esc closes</span><span lang="zh">输入以筛选 · Enter 打开第一项 · Esc 关闭</span>
+        </p>
+      </div>
+    </div>
+    <script src="search.js" defer></script>
+    <script src="lang.js" defer></script>
+  </body>
+</html>

@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Time Limits | PaperLoop</title>
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../docs.css" />
+    <script>
+      (() => {
+        try {
+          const saved = localStorage.getItem("paperloop-lang");
+          if (saved === "zh") document.documentElement.dataset.lang = "zh";
+        } catch (error) {
+          void error;
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="site-title" href="../index.html"
+          ><img src="../logo-lockup.svg" alt="PaperLoop documentation"
+        /></a>
+        <nav class="toolbar" aria-label="Page navigation"><a class="toolbar__icon" href="../learning.html" title="Upper level · 上一级：学习框架" aria-label="Upper level"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5 4 13h4v6h8v-6h4z"/></svg><span class="toolbar__icon-text"><span lang="en">Up</span><span lang="zh">上一级</span></span></a><a href="../learning/loss.html">📐 <span lang="en">Loss Record</span><span lang="zh">损失记录</span></a><a href="../learning/timing.html" aria-current="page">⏱️ <span lang="en">Time Limits</span><span lang="zh">时间限制</span></a><a href="../learning/runtime.html">🐍 <span lang="en">Shared Runtime</span><span lang="zh">共享运行时</span></a><button class="toolbar__icon" type="button" data-search-open title="Search · 搜索 (Ctrl+K)" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/></svg></button><button class="lang-toggle" type="button" data-lang-toggle title="Language · 语言"><span lang="en">中文</span><span lang="zh">English</span></button></nav>
+      </div>
+    </header>
+    <main class="page">
+      <p class="eyebrow"><a href="../learning.html">📉 <span lang="en">Learning Framework</span><span lang="zh">学习框架</span></a></p>
+      <h1>⏱️ <span lang="en">Time Limits</span><span lang="zh">时间限制</span></h1>
+<section lang="en">
+  <p class="lede">
+    ⏱️ A limit describes the work, not the network. Dependency setup is not charged, and every limit scales with the measured machine speed.
+  </p>
+
+  <h2 id="two-limits-per-stage">⏳ Two limits per stage</h2>
+  <ul>
+    <li>🟡 <span class="term">Soft limit</span> — the expected time. An attempt that finishes after it keeps its result and records one <em>time limit event</em>.</li>
+    <li>🔴 <span class="term">Hard limit</span> — <code>2 ×</code> the soft limit. The plugin stops the stage there and starts one fresh attempt.</li>
+    <li>📝 <span class="term">Event</span> — <code>{stage, attempt, softSeconds, hardSeconds, elapsedSeconds, outcome: kept | stopped, setupSeconds}</code>.</li>
+    <li>🔁 <span class="term">Retry</span> — a stopped attempt counts as one retry of the stage. A stage retries at most twice.</li>
+  </ul>
+
+  <h2 id="default-soft-limits">📋 Default soft limits</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Stage</th>
+        <th>Default</th>
+        <th>Absolute minimum</th>
+        <th>Work</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><code>runtime_setup</code></td><td>120 s</td><td>60 s</td><td>Declare the dependencies of the paper in the shared runtime.</td></tr>
+      <tr><td><code>reproduction_code</code></td><td>180 s</td><td>90 s</td><td>Write a runnable library that reproduces the paper.</td></tr>
+      <tr><td><code>reproduction_report</code></td><td>90 s</td><td>90 s</td><td>Critical report plus up to three exploration rounds.</td></tr>
+      <tr><td><code>exploration_code</code></td><td>75 s</td><td>60 s</td><td>Probe the reproduction with a small experiment.</td></tr>
+      <tr><td><code>innovation_code</code></td><td>150 s</td><td>90 s</td><td>Write the improvement and its documentation site.</td></tr>
+      <tr><td><code>innovation_report</code></td><td>75 s</td><td>60 s</td><td>Report what the improvement did and did not show.</td></tr>
+      <tr><td><code>self_eval</code></td><td>90 s</td><td>45 s</td><td>Score the five tasks, write <code>evals.json</code> and <code>gradient.json</code>.</td></tr>
+      <tr><td><code>self_evolve</code></td><td>60 s</td><td>45 s</td><td>Write the next parameters version.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="whole-pass-clocks">🕐 Whole-pass clocks</h2>
+  <ul>
+    <li>▶️ <span class="term">Forward, validation, test</span> — <code>1080 s</code> each.</li>
+    <li>◀️ <span class="term">Backward</span> — <code>180 s</code>.</li>
+    <li>📉 <span class="term">Validation and test</span> — both keep <code>0.8 ×</code> of that clock, because neither writes a gradient.</li>
+    <li>🔗 <span class="term">Consistency</span> — the pass clock takes the same speed factor as the stage limits, so the two never disagree.</li>
+  </ul>
+
+  <h2 id="the-speed-factor">📏 The speed factor</h2>
+  <pre><code>factor = 1
+       + latencySensitivity          × (latency / latencyAnchor − 1)
+       + tokensPerSecondSensitivity  × (tokensPerSecondAnchor / tokensPerSecond − 1)</code></pre>
+  <ul>
+    <li>⚓ <span class="term">Anchor</span> — <code>15 ms</code> latency and <code>200 tokens/s</code>. At the anchor the factor is <code>1</code>, so the shipped limits reproduce unchanged.</li>
+    <li>🔧 <span class="term">Defaults</span> — both sensitivities <code>0.5</code>; the range is <code>0.5 … 4</code>.</li>
+    <li>🐌 <span class="term">Slower machine</span> — <code>60 ms</code> and <code>80 tokens/s</code> give <code>1 + 0.5·3 + 0.5·1.5 = 3.25</code>.</li>
+    <li>🚀 <span class="term">Faster machine</span> — <code>5 ms</code> and <code>400 tokens/s</code> give <code>1 − 0.33 + 0.25 = 0.92</code>.</li>
+    <li>🔒 <span class="term">Clamp</span> — a value outside <code>0.5 … 4</code> becomes the nearer bound, so a wrong setting cannot remove a limit.</li>
+    <li>🧾 <span class="term">Record</span> — the session state holds <code>speedProfile {latencyMilliseconds, tokensPerSecond, latencySource, tokensPerSecondSource, factor, at}</code>.</li>
+  </ul>
+
+  <h2 id="setup-is-not-charged">🧾 Setup is not charged</h2>
+  <ul>
+    <li>📤 <span class="term">Stage field</span> — the result JSON holds <code>"setup_seconds": 0</code>. The stage states the seconds it spent on a download or an install.</li>
+    <li>➖ <span class="term">Charge</span> — <code>charged = elapsed − min(setup_seconds, setupCreditSeconds, elapsed)</code>.</li>
+    <li>🎁 <span class="term">Credit</span> — the same amount raises the soft and hard limit of the <em>next</em> attempt of that stage, because the download is now cached.</li>
+    <li>🔒 <span class="term">Cap</span> — <code>setupCreditSeconds</code>, default <code>600</code>. A stage cannot claim an unlimited exemption.</li>
+    <li>🐍 <span class="term">Before the clock</span> — the plugin prepares <code>&lt;pws&gt;/runtime/</code> before the pass clock starts.</li>
+  </ul>
+  <div class="callout callout--warn">
+    <p>
+      ⚠️ <strong>Why this matters.</strong>
+      In the 2026-11 runs the dominant stop reason was <code>runtime_setup</code> at <code>1079 s</code> against a <code>1079 s</code> hard limit. The work was a download, not a wrong result.
+    </p>
+  </div>
+
+  <h2 id="settings">🎛️ Settings</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Key</th>
+        <th>Effect</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><code>stageRuntimeSetupSeconds</code> …</td><td>One soft limit per stage. <code>0</code> keeps the read-only configuration value.</td></tr>
+      <tr><td><code>latencyMilliseconds</code></td><td>Measured network latency of this machine. <code>0</code> means the anchor.</td></tr>
+      <tr><td><code>tokensPerSecond</code></td><td>Measured average inference speed. <code>0</code> means the anchor.</td></tr>
+      <tr><td><code>validationRollbackStreak</code></td><td>How many worse validation passes trigger a rollback.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="precedence">🧮 Precedence</h2>
+  <ol>
+    <li>1️⃣ The settings page value, when it is above <code>0</code>.</li>
+    <li>2️⃣ <code>rsi.json</code> → <code>stageTimeLimitSeconds</code>.</li>
+    <li>3️⃣ The shipping default of <code>DEFAULT_STAGE_TIME_LIMITS</code>.</li>
+    <li>4️⃣ The absolute minimum of the stage, so a limit never reaches <code>0</code>.</li>
+    <li>5️⃣ The speed factor, then the clamp.</li>
+  </ol>
+
+  <h2 id="what-the-2026-11-runs-showed">🕵️ What the 2026-11 runs showed</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Session</th>
+        <th>Stop</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>TimeVAE</td><td><code>runtime_setup 1079.1 / 1079</code>, <code>reproduction_report 103 / 103</code>, <code>innovation_code 30 / 30</code></td></tr>
+      <tr><td>Tree-Decomposed GNN</td><td><code>runtime_setup 1079.1 / 1079</code>, <code>reproduction_report 93.1 / 93</code>, <code>innovation_report 201.2 / 189</code></td></tr>
+      <tr><td>Latent Spectral Models 1</td><td><code>runtime_setup 863.1 / 863</code>, <code>reproduction_report 202.1 / 202</code></td></tr>
+      <tr><td>Latent Spectral Models 2</td><td><code>reproduction_code 220 / 220</code>, <code>innovation_code 185 / 185</code></td></tr>
+      <tr><td>Batch and Match</td><td><code>reproduction_report 109 / 109</code>, <code>innovation_report 150 / 150</code></td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>📌 <span class="term">Reading</span> — 12 of 15 events land within one second of the limit, which is the signature of a hard stop.</li>
+    <li>📌 <span class="term">Consequence</span> — an untimed protocol (<code>PAPERLOOP_DEBUG_UNLIMITED=1</code>) is a diagnostic tool, not a fix. Version 0.18.0 keeps the clock and stops charging the download.</li>
+  </ul>
+</section>
+
+<section lang="zh">
+  <p class="lede">⏱️ 限制描述工作量，不描述网络。依赖安装不计入，每个限制按实测机器速度缩放。</p>
+
+  <h2 id="zh-每个阶段两个限制">⏳ 每个阶段两个限制</h2>
+  <ul>
+    <li>🟡 <span class="term">软限制</span> —— 预期时间。超过后完成的尝试保留结果，并记录一次<em>时间限制事件</em>。</li>
+    <li>🔴 <span class="term">硬限制</span> —— 软限制的 <code>2 ×</code>。插件在此停止阶段，并重新开始一次尝试。</li>
+    <li>📝 <span class="term">事件</span> —— <code>{stage, attempt, softSeconds, hardSeconds, elapsedSeconds, outcome: kept | stopped, setupSeconds}</code>。</li>
+    <li>🔁 <span class="term">重试</span> —— 被停下的尝试算一次阶段重试。一个阶段最多重试两次。</li>
+  </ul>
+
+  <h2 id="zh-默认软限制">📋 默认软限制</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>阶段</th>
+        <th>默认</th>
+        <th>绝对最小</th>
+        <th>工作</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><code>runtime_setup</code></td><td>120 s</td><td>60 s</td><td>在共享运行时中声明论文依赖。</td></tr>
+      <tr><td><code>reproduction_code</code></td><td>180 s</td><td>90 s</td><td>写出可运行、可复现论文的库。</td></tr>
+      <tr><td><code>reproduction_report</code></td><td>90 s</td><td>90 s</td><td>批判性报告，外加最多三轮探索。</td></tr>
+      <tr><td><code>exploration_code</code></td><td>75 s</td><td>60 s</td><td>用小实验探查复现结果。</td></tr>
+      <tr><td><code>innovation_code</code></td><td>150 s</td><td>90 s</td><td>写出改进及其文档站点。</td></tr>
+      <tr><td><code>innovation_report</code></td><td>75 s</td><td>60 s</td><td>报告改进证明了什么、没证明什么。</td></tr>
+      <tr><td><code>self_eval</code></td><td>90 s</td><td>45 s</td><td>给五个任务打分，写 <code>evals.json</code> 与 <code>gradient.json</code>。</td></tr>
+      <tr><td><code>self_evolve</code></td><td>60 s</td><td>45 s</td><td>写出下一个参数版本。</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="zh-整轮时限">🕐 整轮时限</h2>
+  <ul>
+    <li>▶️ <span class="term">前向、验证、测试</span> —— 各 <code>1080 s</code>。</li>
+    <li>◀️ <span class="term">反向</span> —— <code>180 s</code>。</li>
+    <li>📉 <span class="term">验证与测试</span> —— 各保留 <code>0.8 ×</code>，因为都不写梯度。</li>
+    <li>🔗 <span class="term">一致</span> —— 整轮时限使用与阶段限制相同的速度因子，两者永不矛盾。</li>
+  </ul>
+
+  <h2 id="zh-速度因子">📏 速度因子</h2>
+  <pre><code>factor = 1
+       + latencySensitivity          × (latency / latencyAnchor − 1)
+       + tokensPerSecondSensitivity  × (tokensPerSecondAnchor / tokensPerSecond − 1)</code></pre>
+  <ul>
+    <li>⚓ <span class="term">锚点</span> —— <code>15 ms</code> 延迟与 <code>200 tokens/s</code>。锚点处因子为 <code>1</code>，出厂限制原样复现。</li>
+    <li>🔧 <span class="term">默认</span> —— 两个敏感度都是 <code>0.5</code>；范围为 <code>0.5 … 4</code>。</li>
+    <li>🐌 <span class="term">更慢的机器</span> —— <code>60 ms</code> 与 <code>80 tokens/s</code> 得 <code>1 + 0.5·3 + 0.5·1.5 = 3.25</code>。</li>
+    <li>🚀 <span class="term">更快的机器</span> —— <code>5 ms</code> 与 <code>400 tokens/s</code> 得 <code>1 − 0.33 + 0.25 = 0.92</code>。</li>
+    <li>🔒 <span class="term">钳制</span> —— 超出 <code>0.5 … 4</code> 的取值取就近边界，错误设置无法取消限制。</li>
+    <li>🧾 <span class="term">记录</span> —— 会话状态保存 <code>speedProfile {latencyMilliseconds, tokensPerSecond, latencySource, tokensPerSecondSource, factor, at}</code>。</li>
+  </ul>
+
+  <h2 id="zh-安装时间不计入">🧾 安装时间不计入</h2>
+  <ul>
+    <li>📤 <span class="term">阶段字段</span> —— 结果 JSON 含 <code>"setup_seconds": 0</code>。阶段声明其用于下载或安装的秒数。</li>
+    <li>➖ <span class="term">计入</span> —— <code>charged = elapsed − min(setup_seconds, setupCreditSeconds, elapsed)</code>。</li>
+    <li>🎁 <span class="term">补偿</span> —— 同一阶段<em>下一次</em>尝试的软硬限制各增加同等时间，因为下载已缓存。</li>
+    <li>🔒 <span class="term">上限</span> —— <code>setupCreditSeconds</code>，默认 <code>600</code>。阶段不能索取无限豁免。</li>
+    <li>🐍 <span class="term">计时之前</span> —— 插件在整轮计时开始前准备好 <code>&lt;pws&gt;/runtime/</code>。</li>
+  </ul>
+  <div class="callout callout--warn">
+    <p>
+      ⚠️ <strong>为何重要。</strong>
+      2026-11 运行的主要停机原因是 <code>runtime_setup</code> 在 <code>1079 s</code> 撞上 <code>1079 s</code> 硬限制。那是下载，不是错误结果。
+    </p>
+  </div>
+
+  <h2 id="zh-设置项">🎛️ 设置项</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>键</th>
+        <th>作用</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><code>stageRuntimeSetupSeconds</code> …</td><td>每阶段一个软限制。<code>0</code> 表示沿用只读配置值。</td></tr>
+      <tr><td><code>latencyMilliseconds</code></td><td>本机实测网络延迟。<code>0</code> 表示用锚点。</td></tr>
+      <tr><td><code>tokensPerSecond</code></td><td>实测平均推理速度。<code>0</code> 表示用锚点。</td></tr>
+      <tr><td><code>validationRollbackStreak</code></td><td>连续多少轮验证变差触发回滚。</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="zh-优先级">🧮 优先级</h2>
+  <ol>
+    <li>1️⃣ 设置页数值（大于 <code>0</code> 时）。</li>
+    <li>2️⃣ <code>rsi.json</code> 的 <code>stageTimeLimitSeconds</code>。</li>
+    <li>3️⃣ 出厂默认 <code>DEFAULT_STAGE_TIME_LIMITS</code>。</li>
+    <li>4️⃣ 阶段绝对最小值，限制不会变成 <code>0</code>。</li>
+    <li>5️⃣ 速度因子，然后钳制。</li>
+  </ol>
+
+  <h2 id="zh-2026-11-运行说明了什么">🕵️ 2026-11 运行说明了什么</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>会话</th>
+        <th>停机</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>TimeVAE</td><td><code>runtime_setup 1079.1 / 1079</code>、<code>reproduction_report 103 / 103</code>、<code>innovation_code 30 / 30</code></td></tr>
+      <tr><td>Tree-Decomposed GNN</td><td><code>runtime_setup 1079.1 / 1079</code>、<code>reproduction_report 93.1 / 93</code>、<code>innovation_report 201.2 / 189</code></td></tr>
+      <tr><td>Latent Spectral Models 1</td><td><code>runtime_setup 863.1 / 863</code>、<code>reproduction_report 202.1 / 202</code></td></tr>
+      <tr><td>Latent Spectral Models 2</td><td><code>reproduction_code 220 / 220</code>、<code>innovation_code 185 / 185</code></td></tr>
+      <tr><td>Batch and Match</td><td><code>reproduction_report 109 / 109</code>、<code>innovation_report 150 / 150</code></td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>📌 <span class="term">解读</span> —— 15 个事件中有 12 个落在限制前 1 秒内，这是硬停的特征。</li>
+    <li>📌 <span class="term">后果</span> —— 不计时协议（<code>PAPERLOOP_DEBUG_UNLIMITED=1</code>）是诊断工具，不是修复。0.18.0 保留时钟，改为不把下载计入。</li>
+  </ul>
+</section>
+    </main>
+    <footer class="site-footer">
+      <p>
+        <span lang="en">PaperLoop documentation · the reader toggles the language on the top toolbar.</span><span lang="zh">PaperLoop 文档 · 读者可在顶部工具栏切换语言。</span>
+      </p>
+    </footer>
+    <div class="search" data-search hidden>
+      <div class="search__panel" role="dialog" aria-modal="true" aria-label="Search">
+        <input
+          class="search__input"
+          type="search"
+          data-search-input
+          placeholder="Search · 搜索"
+          autocomplete="off"
+        />
+        <ul class="search__results" data-search-results></ul>
+        <p class="search__hint">
+          <span lang="en">Type to filter · Enter opens the first result · Esc closes</span><span lang="zh">输入以筛选 · Enter 打开第一项 · Esc 关闭</span>
+        </p>
+      </div>
+    </div>
+    <script src="../search.js" defer></script>
+    <script src="../lang.js" defer></script>
+  </body>
+</html>

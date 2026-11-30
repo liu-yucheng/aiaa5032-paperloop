@@ -1,0 +1,62 @@
+/* Copyright (C) 2026 The PaperLoop Team. Released under the GNU AGPL 3.0 License. */
+/* GNU AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt. */
+
+/*
+ * The API reference uses free fonts only.
+ * The default theme names several commercial fonts.
+ * This file loads after the theme and replaces each stack.
+ */
+
+:root {
+  --paperloop-font-sans: "Noto Sans", system-ui, sans-serif;
+  --paperloop-font-mono: "Cascadia Mono", ui-monospace, monospace;
+}
+
+body,
+input,
+button,
+select,
+textarea {
+  font-family: var(--paperloop-font-sans);
+}
+
+code,
+pre,
+kbd,
+samp,
+.tsd-signature,
+.tsd-parameters .tsd-signature {
+  font-family: var(--paperloop-font-mono);
+}
+
+/*
+ * A TypeDoc page holds one upper-level icon in its top toolbar.
+ * The icon returns to the API hub page.
+ */
+.upper-level-float {
+  position: fixed;
+  top: 0.55rem;
+  left: 0.55rem;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid #d9e2ec;
+  border-radius: 0.35rem;
+  background: #fbfdff;
+  color: #1f6f8b;
+}
+
+.upper-level-float:hover,
+.upper-level-float:focus-visible {
+  background: #e6f4f8;
+  text-decoration: none;
+}
+
+.upper-level-float svg {
+  width: 1.05rem;
+  height: 1.05rem;
+  fill: currentColor;
+}
