@@ -31,8 +31,32 @@
       <h1>🗓️ <span lang="en">Changelogs</span><span lang="zh">更新日志</span></h1>
 <section lang="en">
   <p class="lede">
-    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.19.2</span>.
+    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.19.3</span>.
   </p>
+
+  <h2 id="0-19-3-30-november-2026">0.19.3 · 30 November 2026</h2>
+  <p>
+    Uses the full width of the screen, states how each subagent learns, and adds a Chinese tree to the API documentation.
+  </p>
+
+  <h3 id="layout">📐 Layout</h3>
+  <ul>
+    <li>📏 <span class="term">Line width</span> — a paragraph and a list item were capped at <code>78 ch</code>, so the text stopped at about half the screen. The cap is removed; the container width decides the line length.</li>
+  </ul>
+
+  <h3 id="learning-framework">🧑‍🏫 Learning Framework</h3>
+  <ul>
+    <li>🧭 <span class="term">New section</span> — <em>How each subagent learns</em> states one table of reads, writes, and learns, then six subsections: runtime, coder, researcher, evaluator, evolver, and the effect of one backward pass.</li>
+    <li>🔒 <span class="term">Evaluator</span> — the section says what the evaluator does <strong>not</strong> learn: it learns the rubric, and never the answer.</li>
+  </ul>
+
+  <h3 id="api-documentation">🈯 API documentation</h3>
+  <ul>
+    <li>🇨🇳 <span class="term">Chinese tree</span> — <code>docs/api/zh/</code> is a second TypeDoc tree with <code>lang: zh</code>: the interface, the navigation, and the search are Chinese.</li>
+    <li>🔤 <span class="term">Identifiers stay English</span> — a function name, a type name, a parameter name, and a file name identify code, so they are never translated. The docstrings stay English too, because each one sits in the source file that the code guide governs.</li>
+    <li>📝 <span class="term">One Chinese sentence per page</span> — a banner under the heading states the kind of the page and one Chinese statement about it, so a reader can decide whether the page is the one to read.</li>
+    <li>🔁 <span class="term">Language link</span> — every page of both trees holds a language link in its toolbar. The English tree links to <code>中文</code>; the Chinese tree links to <code>English</code>.</li>
+  </ul>
 
   <h2 id="0-19-2-30-november-2026">0.19.2 · 30 November 2026</h2>
   <p>
@@ -172,7 +196,29 @@
 </section>
 
 <section lang="zh">
-  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.19.2</span>。</p>
+  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.19.3</span>。</p>
+
+  <h2 id="zh-0-19-3-2026-年-11-月-30-日">0.19.3 · 2026 年 11 月 30 日</h2>
+  <p>用满屏幕宽度，说明每个子智能体如何学习，并为 API 文档增加中文树。</p>
+
+  <h3 id="zh-版式">📐 版式</h3>
+  <ul>
+    <li>📏 <span class="term">行宽</span> —— 段落与列表项曾限制为 <code>78 ch</code>，文字因此在屏宽一半处断行。该限制已删除，行宽由容器宽度决定。</li>
+  </ul>
+
+  <h3 id="zh-学习框架">🧑‍🏫 学习框架</h3>
+  <ul>
+    <li>🧭 <span class="term">新增小节</span> —— 《各子智能体如何学习》先给出一张「读取、写出、学到」的表，再给六个子小节：运行时、编码、研究、评估、进化，以及一次反向传递的效果。</li>
+    <li>🔒 <span class="term">评估子智能体</span> —— 该小节写明评估子智能体<strong>不</strong>学什么：它学评分标准，绝不学答案。</li>
+  </ul>
+
+  <h3 id="zh-api-文档">🈯 API 文档</h3>
+  <ul>
+    <li>🇨🇳 <span class="term">中文树</span> —— <code>docs/api/zh/</code> 是第二棵 TypeDoc 树，<code>lang</code> 为 <code>zh</code>：界面、导航与搜索均为中文。</li>
+    <li>🔤 <span class="term">标识符保持英文</span> —— 函数名、类型名、参数名与文件名指代代码，因此不翻译。文档字符串同样保持英文，因为它与代码位于同一个源文件，受代码规范约束。</li>
+    <li>📝 <span class="term">每页一句中文</span> —— 标题下方的一条提示写明页面类别，并给出一句中文说明，读者据此判断这一页是否要读。</li>
+    <li>🔁 <span class="term">语言链接</span> —— 两棵树的每一页工具栏都带语言链接。英文树指向 <code>中文</code>，中文树指向 <code>English</code>。</li>
+  </ul>
 
   <h2 id="zh-0-19-2-2026-年-11-月-30-日">0.19.2 · 2026 年 11 月 30 日</h2>
   <p>修复页面设计的三处缺陷：工具栏图标缺失、图标盖住项目标题、正文过窄。</p>

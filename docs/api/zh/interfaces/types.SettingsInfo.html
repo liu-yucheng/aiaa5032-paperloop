@@ -1,0 +1,132 @@
+<!DOCTYPE html><html class="default" lang="zh" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>SettingsInfo | PaperLoop - v0.19.3</title><meta name="description" content="Documentation for PaperLoop"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><link rel="stylesheet" href="../assets/custom.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a class="api-upper-level" href="../../../api.html" title="Upper level · 上一级" aria-label="Upper level"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5 4 13h4v6h8v-6h4z"/></svg></a><a class="api-lang" href="../../interfaces/types.SettingsInfo.html" lang="en" title="English" aria-label="English">English</a><a href="../index.html" class="title">PaperLoop - v0.19.3</a>
+<div id="tsd-toolbar-links"></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="搜索"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="搜索"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="搜索文档" maxLength="100"/>
+<ul role="listbox" id="tsd-search-results"></ul>
+<div id="tsd-search-status" aria-live="polite" aria-atomic="true">
+<div>正在准备搜索索引...</div></div></dialog><a href="#" class="tsd-widget menu" id="tsd-toolbar-menu-trigger" data-toggle="menu" aria-label="菜单"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-menu"></use></svg></a></div></header>
+<div class="container container-main">
+<div class="col-content">
+<div class="tsd-page-title">
+<ul class="tsd-breadcrumb" aria-label="Breadcrumb">
+<li><a href="../modules/types.html">types</a></li>
+<li><a href="" aria-current="page">SettingsInfo</a></li></ul>
+<h1>接口 SettingsInfo</h1></div><div class="api-zh-note" lang="zh"><p><strong>接口</strong> · 接口，属于模块 types。插件全部共享类型的唯一来源。</p><p class="api-zh-note__hint">代码标识符、签名与参数名保持英文，因为它们指代代码本身；本页的中文说明用于判断这一页是否要读。</p></div>
+<section class="tsd-panel tsd-comment">
+<div class="tsd-comment tsd-typography"><p>The information that the settings page shows.</p>
+</div></section>
+<div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">SettingsInfo</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#appdataroot">appDataRoot</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#configuredroot">configuredRoot</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#effectiveroot">effectiveRoot</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#defaultroot">defaultRoot</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#exists">exists</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#initialized">initialized</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#seeddirectory">seedDirectory</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#seedfiles">seedFiles</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#stagetimelimits">stageTimeLimits</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Readonly</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><a href="../types/types.StageId.html" class="tsd-signature-type tsd-kind-type-alias">StageId</a><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#timelimits">timeLimits</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="types.TimeLimitInfo.html" class="tsd-signature-type tsd-kind-interface">TimeLimitInfo</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#rollback">rollback</a><span class="tsd-signature-symbol">:</span> <a href="types.RollbackInfo.html" class="tsd-signature-type tsd-kind-interface">RollbackInfo</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#budget">budget</a><span class="tsd-signature-symbol">:</span> <a href="types.TimeBudgetInfo.html" class="tsd-signature-type tsd-kind-interface">TimeBudgetInfo</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#stallstreaklimit">stallStreakLimit</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div><aside class="tsd-sources">
+<ul>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/4d91c6c7b23864a8d511ced82ce8aca0be8f5234/src/types.ts#L913">types.ts:913</a></li></ul></aside>
+<section class="tsd-panel-group tsd-index-group">
+<section class="tsd-panel tsd-index-panel">
+<details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h5 class="tsd-index-heading uppercase">索引</h5></summary>
+<div class="tsd-accordion-details">
+<section class="tsd-index-section">
+<h3 class="tsd-index-heading tsd-anchor-link" id="属性">属性<a href="#属性" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-index-list"><a href="#appdataroot" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>app<wbr/>Data<wbr/>Root</span></a>
+<a href="#configuredroot" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>configured<wbr/>Root</span></a>
+<a href="#effectiveroot" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>effective<wbr/>Root</span></a>
+<a href="#defaultroot" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>default<wbr/>Root</span></a>
+<a href="#exists" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>exists</span></a>
+<a href="#initialized" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>initialized</span></a>
+<a href="#seeddirectory" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>seed<wbr/>Directory</span></a>
+<a href="#seedfiles" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>seed<wbr/>Files</span></a>
+<a href="#stagetimelimits" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>stage<wbr/>Time<wbr/>Limits</span></a>
+<a href="#timelimits" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>time<wbr/>Limits</span></a>
+<a href="#rollback" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>rollback</span></a>
+<a href="#budget" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>budget</span></a>
+<a href="#stallstreaklimit" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>stall<wbr/>Streak<wbr/>Limit</span></a>
+</div></section></div></details></section></section>
+<details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-属性"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h2 class="tsd-anchor-link" id="属性-1">属性<a href="#属性-1" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
+<section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="appdataroot"><code class="tsd-tag">只读</code><span>app<wbr/>Data<wbr/>Root</span><a href="#appdataroot" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">appDataRoot</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div><aside class="tsd-sources">
+<ul>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/4d91c6c7b23864a8d511ced82ce8aca0be8f5234/src/types.ts#L914">types.ts:914</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="configuredroot"><code class="tsd-tag">只读</code><span>configured<wbr/>Root</span><a href="#configuredroot" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">configuredRoot</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div><aside class="tsd-sources">
+<ul>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/4d91c6c7b23864a8d511ced82ce8aca0be8f5234/src/types.ts#L915">types.ts:915</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="effectiveroot"><code class="tsd-tag">只读</code><span>effective<wbr/>Root</span><a href="#effectiveroot" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">effectiveRoot</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div><aside class="tsd-sources">
+<ul>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/4d91c6c7b23864a8d511ced82ce8aca0be8f5234/src/types.ts#L916">types.ts:916</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="defaultroot"><code class="tsd-tag">只读</code><span>default<wbr/>Root</span><a href="#defaultroot" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">defaultRoot</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div><aside class="tsd-sources">
+<ul>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/4d91c6c7b23864a8d511ced82ce8aca0be8f5234/src/types.ts#L917">types.ts:917</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="exists"><code class="tsd-tag">只读</code><span>exists</span><a href="#exists" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">exists</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span></div><aside class="tsd-sources">
+<ul>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/4d91c6c7b23864a8d511ced82ce8aca0be8f5234/src/types.ts#L918">types.ts:918</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="initialized"><code class="tsd-tag">只读</code><span>initialized</span><a href="#initialized" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">initialized</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span></div><aside class="tsd-sources">
+<ul>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/4d91c6c7b23864a8d511ced82ce8aca0be8f5234/src/types.ts#L919">types.ts:919</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="seeddirectory"><code class="tsd-tag">只读</code><span>seed<wbr/>Directory</span><a href="#seeddirectory" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">seedDirectory</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div><aside class="tsd-sources">
+<ul>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/4d91c6c7b23864a8d511ced82ce8aca0be8f5234/src/types.ts#L920">types.ts:920</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="seedfiles"><code class="tsd-tag">只读</code><span>seed<wbr/>Files</span><a href="#seedfiles" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">seedFiles</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div><aside class="tsd-sources">
+<ul>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/4d91c6c7b23864a8d511ced82ce8aca0be8f5234/src/types.ts#L921">types.ts:921</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="stagetimelimits"><code class="tsd-tag">只读</code><span>stage<wbr/>Time<wbr/>Limits</span><a href="#stagetimelimits" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">stageTimeLimits</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Readonly</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><a href="../types/types.StageId.html" class="tsd-signature-type tsd-kind-type-alias">StageId</a><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span></div><aside class="tsd-sources">
+<ul>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/4d91c6c7b23864a8d511ced82ce8aca0be8f5234/src/types.ts#L922">types.ts:922</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="timelimits"><code class="tsd-tag">只读</code><span>time<wbr/>Limits</span><a href="#timelimits" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">timeLimits</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="types.TimeLimitInfo.html" class="tsd-signature-type tsd-kind-interface">TimeLimitInfo</a><span class="tsd-signature-symbol">[]</span></div><aside class="tsd-sources">
+<ul>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/4d91c6c7b23864a8d511ced82ce8aca0be8f5234/src/types.ts#L923">types.ts:923</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="rollback"><code class="tsd-tag">只读</code><span>rollback</span><a href="#rollback" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">rollback</span><span class="tsd-signature-symbol">:</span> <a href="types.RollbackInfo.html" class="tsd-signature-type tsd-kind-interface">RollbackInfo</a></div><aside class="tsd-sources">
+<ul>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/4d91c6c7b23864a8d511ced82ce8aca0be8f5234/src/types.ts#L924">types.ts:924</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="budget"><code class="tsd-tag">只读</code><span>budget</span><a href="#budget" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">budget</span><span class="tsd-signature-symbol">:</span> <a href="types.TimeBudgetInfo.html" class="tsd-signature-type tsd-kind-interface">TimeBudgetInfo</a></div><aside class="tsd-sources">
+<ul>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/4d91c6c7b23864a8d511ced82ce8aca0be8f5234/src/types.ts#L925">types.ts:925</a></li></ul></aside></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="stallstreaklimit"><code class="tsd-tag">只读</code><span>stall<wbr/>Streak<wbr/>Limit</span><a href="#stallstreaklimit" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<div class="tsd-signature"><span class="tsd-kind-property">stallStreakLimit</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
+<div class="tsd-comment tsd-typography"><p>The number of consecutive missed changes that counts as a stalled learning loop.</p>
+</div><aside class="tsd-sources">
+<ul>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/4d91c6c7b23864a8d511ced82ce8aca0be8f5234/src/types.ts#L927">types.ts:927</a></li></ul></aside></section></section></details></div>
+<div class="col-sidebar">
+<div class="page-menu">
+<div class="tsd-navigation settings">
+<details class="tsd-accordion"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>显示设置</h3></summary>
+<div class="tsd-accordion-details">
+<div class="tsd-filter-visibility"><span class="settings-label">成员可见性</span>
+<ul id="tsd-filter-options">
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-protected" name="protected"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>受保护</span></label></li>
+<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-inherited" name="inherited" checked/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>继承</span></label></li></ul></div>
+<div class="tsd-theme-toggle"><label class="settings-label" for="tsd-theme">配色</label><select id="tsd-theme"><option value="os">自动</option><option value="light">浅色</option><option value="dark">深色</option></select></div></div></details></div>
+<details open class="tsd-accordion tsd-page-navigation"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
+<h3>目录</h3></summary>
+<div class="tsd-accordion-details">
+<details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-属性"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>属性</summary>
+<div><a href="#appdataroot"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>app<wbr/>Data<wbr/>Root</span></a><a href="#configuredroot"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>configured<wbr/>Root</span></a><a href="#effectiveroot"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>effective<wbr/>Root</span></a><a href="#defaultroot"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>default<wbr/>Root</span></a><a href="#exists"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>exists</span></a><a href="#initialized"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>initialized</span></a><a href="#seeddirectory"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>seed<wbr/>Directory</span></a><a href="#seedfiles"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>seed<wbr/>Files</span></a><a href="#stagetimelimits"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>stage<wbr/>Time<wbr/>Limits</span></a><a href="#timelimits"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>time<wbr/>Limits</span></a><a href="#rollback"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>rollback</span></a><a href="#budget"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>budget</span></a><a href="#stallstreaklimit"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>stall<wbr/>Streak<wbr/>Limit</span></a></div></details></div></details></div>
+<div class="site-menu">
+<nav class="tsd-navigation"><a href="../modules.html">PaperLoop - v0.19.3</a>
+<ul class="tsd-small-nested-navigation" id="tsd-nav-container">
+<li>加载中……</li></ul></nav></div></div></div><footer>
+<p class="tsd-generator">使用 <a href="https://typedoc.org/" target="_blank">TypeDoc</a> 生成</p></footer>
+<div class="overlay"></div></body></html>

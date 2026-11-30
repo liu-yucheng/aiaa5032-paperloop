@@ -1,0 +1,24 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "name": "PaperLoop",
+  "entryPoints": [
+    "src"
+  ],
+  "entryPointStrategy": "expand",
+  "out": "docs/api/zh",
+  "lang": "zh",
+  "readme": "typedoc-readme.zh.md",
+  "includeVersion": true,
+  "customCss": [
+    "docs-src/api-fonts.css"
+  ],
+  "excludePrivate": true,
+  "excludeInternal": true,
+  "excludeExternals": true,
+  "sort": [
+    "source-order"
+  ],
+  "validation": {
+    "invalidPath": false
+  }
+}
