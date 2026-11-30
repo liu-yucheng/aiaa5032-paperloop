@@ -14,7 +14,8 @@ reproduction report, exploration code, innovation code, innovation report, and s
 A backward pass runs stage 8, self-evolution, and writes the next configuration revision.
 The plugin treats one paper as one data item and the evaluator as the loss function. The loss has
 three levels: one number for the whole loop, one number for each subagent, and one measured number
-for each of twenty aspects. Each subagent also holds a read-only constitution with the range and the
+for each of twenty aspects. Every level is continuous, and no level uses a whole-number score or a
+true-or-false switch. Each subagent also holds a read-only constitution with the range and the
 largest step of every sampling parameter, and an append-only list of prompt statements.
 Each stage has one soft time limit and one hard time limit of twice the soft limit.
 The plugin enforces a wall clock of 1080 seconds on each forward, validation, and test pass,

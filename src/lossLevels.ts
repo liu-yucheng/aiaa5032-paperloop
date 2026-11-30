@@ -27,6 +27,7 @@ import {
   GRADIENT_FILE_NAME,
   ASSET_INDEX_FILE_NAME,
   DOCS_ENTRY_FILE_NAME,
+  DEFAULT_LOSS_WEIGHT_MAX_STEP,
   LOSS_WEIGHT_FILE_NAME,
   MAIN_SCRIPT_FILE_NAME,
   MINIMAL_RUN_FILE_NAME,
@@ -124,16 +125,49 @@ async function listEntries(directory: string): Promise<string[]> {
 }
 
 /**
- * Clamp one quality to the range from zero to one.
+ * Clamp one measured quality to the range from zero to one.
+ *
+ * A measurement is continuous, so an artifact that grows by one byte or one line moves the loss by a
+ * small amount instead of jumping across a threshold.
  *
  * @param value The raw quality.
- * @returns The clamped quality.
+ * @returns The clamped quality, rounded to four decimal places.
  */
 function quality(value: number): number {
   if (!Number.isFinite(value)) {
     return 0;
   }
   return round(Math.min(1, Math.max(0, value)));
+}
+
+/**
+ * Return the fraction of one target that one count reaches.
+ *
+ * The function grows one unit at a time and saturates at one, so it is continuous and monotone in
+ * the count.
+ *
+ * @param count The measured count.
+ * @param target The count that earns the whole fraction.
+ * @returns The fraction, from zero to one.
+ */
+function reach(count: number, target: number): number {
+  if (!(target > 0) || !(count > 0)) {
+    return 0;
+  }
+  return Math.min(1, count / target);
+}
+
+/**
+ * Return the mean of two measured fractions.
+ *
+ * Two independent measures of one aspect give a steadier value than one measure alone.
+ *
+ * @param first The first fraction.
+ * @param second The second fraction.
+ * @returns The mean fraction.
+ */
+function mix(first: number, second: number): number {
+  return (first + second) / 2;
 }
 
 /**
@@ -150,32 +184,23 @@ function reading(aspect: string, value: number, detail: string): LevelThreeReadi
 }
 
 /**
- * Read one manifest that holds a list of run records.
+ * Read the run records of one manifest.
  *
  * @param file The path of the manifest.
- * @param expected The smallest accepted number of records.
- * @returns The measured quality and the detail.
+ * @returns The number of records and the size of the file in bytes.
  */
-async function manifestQuality(
-  file: string,
-  expected: number,
-): Promise<{ value: number; detail: string }> {
+async function runRecordCount(file: string): Promise<{ records: number; bytes: number }> {
+  const text = await readText(file);
   const value = await readJsoncFile(file);
   if (value === undefined) {
-    return { value: 0, detail: `${path.basename(file)} is absent or not readable` };
+    return { records: 0, bytes: text.length };
   }
   const records = Array.isArray(value)
     ? value
     : value !== null && typeof value === "object" && Array.isArray((value as Record<string, unknown>)["runs"])
       ? ((value as Record<string, unknown>)["runs"] as unknown[])
       : [];
-  if (records.length === 0) {
-    return { value: 0.2, detail: `${path.basename(file)} holds no run record` };
-  }
-  return {
-    value: quality(records.length / expected),
-    detail: `${path.basename(file)} holds ${records.length} run records and ${expected} are expected`,
-  };
+  return { records: records.length, bytes: text.length };
 }
 
 /**
@@ -189,19 +214,12 @@ async function measureRuntime(layout: PaperLoopLayout): Promise<LevelThreeReadin
   const dependencyCount = manifest
     .split("\n")
     .filter((line) => /^[\s"']*[A-Za-z0-9_.-]+\s*(>=|==|~=|>|<|\^)/u.test(line)).length;
-  const manifestScore = manifest.includes("[project]")
-    ? quality(0.4 + Math.min(dependencyCount, 6) / 10)
-    : manifest.trim() === ""
-      ? 0
-      : 0.2;
+  const manifestQuality = mix(reach(dependencyCount, 8), reach(manifest.length, 240));
 
   const environmentConfiguration = path.join(layout.runtimeEnvironment, "pyvenv.cfg");
-  const environmentExists = await exists(layout.runtimeEnvironment);
-  const environmentQuality = (await exists(environmentConfiguration))
-    ? 1
-    : environmentExists
-      ? 0.6
-      : 0;
+  const environmentText = await readText(environmentConfiguration);
+  const distributions = await countInstalledDistributions(layout.runtimeEnvironment);
+  const environmentQuality = mix(reach(distributions, 12), reach(environmentText.length, 120));
 
   let scriptsPresent = 0;
   for (const codeDirectory of layout.codeDirectories) {
@@ -211,29 +229,58 @@ async function measureRuntime(layout: PaperLoopLayout): Promise<LevelThreeReadin
       }
     }
   }
-  const scriptTotal = layout.codeDirectories.length * runtimeActivationScripts(layout.codeDirectories[0] ?? "").length;
+  const scriptsPerDirectory = runtimeActivationScripts(layout.codeDirectories[0] ?? "").length;
+  const scriptTotal = layout.codeDirectories.length * scriptsPerDirectory;
+  const scriptQuality = reach(scriptsPresent, scriptTotal);
 
-  const minimal = await manifestQuality(layout.originalMinimalRun, 1);
+  const minimal = await runRecordCount(layout.originalMinimalRun);
+  const minimalQuality = mix(reach(minimal.records, 1), reach(minimal.bytes, 200));
   return [
     reading(
       "runtime_manifest",
-      manifestScore,
-      `runtime/pyproject.toml declares ${dependencyCount} dependencies`,
+      manifestQuality,
+      `runtime/pyproject.toml declares ${dependencyCount} dependencies in ${manifest.length} bytes`,
     ),
     reading(
       "runtime_environment",
       environmentQuality,
-      environmentExists
-        ? `the shared environment exists and ${environmentConfiguration.endsWith("pyvenv.cfg") ? "holds" : "lacks"} pyvenv.cfg`
-        : "the shared environment is absent",
+      `the shared environment holds ${distributions} installed distributions and a ${environmentText.length} byte configuration`,
     ),
     reading(
       "runtime_scripts",
-      scriptTotal === 0 ? 0 : scriptsPresent / scriptTotal,
+      scriptQuality,
       `${scriptsPresent} of ${scriptTotal} activation scripts exist`,
     ),
-    reading("runtime_minimal_run", minimal.value, minimal.detail),
+    reading(
+      "runtime_minimal_run",
+      minimalQuality,
+      `minimal_run.json holds ${minimal.records} records in ${minimal.bytes} bytes`,
+    ),
   ];
+}
+
+/**
+ * Count the installed distributions of one environment.
+ *
+ * @param environment The root of the environment.
+ * @returns The number of distribution records.
+ */
+async function countInstalledDistributions(environment: string): Promise<number> {
+  const candidates = [
+    path.join(environment, "Lib", "site-packages"),
+    path.join(environment, "lib"),
+  ];
+  let total = 0;
+  for (const candidate of candidates) {
+    const entries = await listEntries(candidate);
+    total = Math.max(total, entries.filter((entry) => entry.endsWith(".dist-info")).length);
+  }
+  const libraries = await listEntries(path.join(environment, "lib"));
+  for (const library of libraries) {
+    const entries = await listEntries(path.join(environment, "lib", library, "site-packages"));
+    total = Math.max(total, entries.filter((entry) => entry.endsWith(".dist-info")).length);
+  }
+  return total;
 }
 
 /**
@@ -243,44 +290,68 @@ async function measureRuntime(layout: PaperLoopLayout): Promise<LevelThreeReadin
  * @returns The readings, in report order.
  */
 async function measureCoder(layout: PaperLoopLayout): Promise<LevelThreeReading[]> {
-  const tasks: readonly { code: string; source: string; docs: string; expected: number }[] = [
+  const tasks: readonly {
+    code: string;
+    source: string;
+    docs: string;
+    expected: number;
+  }[] = [
     { code: layout.reproductionCode, source: layout.reproductionSource, docs: layout.reproductionDocs, expected: 2 },
     { code: layout.explorationCode, source: layout.explorationSource, docs: layout.explorationDocs, expected: 1 },
     { code: layout.innovationCode, source: layout.innovationSource, docs: layout.innovationDocs, expected: 2 },
   ];
-  let runScore = 0;
-  let libraryScore = 0;
-  let docsScore = 0;
+  let runQuality = 0;
+  let libraryQuality = 0;
+  let docsQuality = 0;
   const details: string[] = [];
   for (const task of tasks) {
-    const manifest = await manifestQuality(path.join(task.code, RUN_MANIFEST_FILE_NAME), task.expected);
-    runScore += manifest.value;
-    const sources = (await listEntries(task.source)).filter((entry) => /\.(py|m|r|c|cpp|f90|ts|js|sql)$/u.test(entry));
-    libraryScore += sources.length === 0 ? 0 : quality(Math.min(sources.length, 4) / 4);
+    const manifest = await runRecordCount(path.join(task.code, RUN_MANIFEST_FILE_NAME));
+    runQuality += reach(manifest.records, task.expected);
+    const sources = (await listEntries(task.source)).filter((entry) =>
+      /\.(py|m|r|c|cpp|f90|ts|js|sql)$/u.test(entry),
+    );
+    let sourceBytes = 0;
+    for (const source of sources) {
+      sourceBytes += (await readText(path.join(task.source, source))).length;
+    }
+    libraryQuality += mix(reach(sources.length, 4), reach(sourceBytes, 8_000));
     const docsText = await readText(path.join(task.docs, DOCS_ENTRY_FILE_NAME));
-    docsScore += docsText.length > 500 ? 1 : docsText.length > 0 ? 0.5 : 0;
-    details.push(`${path.basename(path.dirname(task.code))} runs ${manifest.value.toFixed(2)}`);
+    docsQuality += reach(docsText.length, 20_000);
+    details.push(`${path.basename(path.dirname(task.code))} runs ${manifest.records}`);
   }
-  const scale = tasks.length;
-  const figures: number[] = [];
+  const taskTotal = tasks.length;
+  const figureQuality: number[] = [];
   for (const [assets, index] of [
     [layout.reproductionAssets, layout.reproductionAssetIndex],
     [layout.innovationAssets, layout.innovationAssetIndex],
   ] as const) {
-    const entries = (await listEntries(assets)).filter(
-      (entry) => /\.(png|jpg|jpeg|webp|gif|svg)$/iu.test(entry),
+    const entries = (await listEntries(assets)).filter((entry) =>
+      /\.(png|jpg|jpeg|webp|gif|svg)$/iu.test(entry),
     );
+    let assetBytes = 0;
+    for (const entry of entries) {
+      assetBytes += (await readText(path.join(assets, entry))).length;
+    }
     const indexText = await readText(index);
-    figures.push(entries.length === 0 ? 0 : indexText.includes(ASSET_INDEX_FILE_NAME) || indexText.length > 20 ? 1 : 0.6);
+    const indexBytes = indexText.includes(ASSET_INDEX_FILE_NAME) ? indexText.length : 0;
+    figureQuality.push(mix(mix(reach(entries.length, 4), reach(assetBytes, 40_000)), reach(indexBytes, 120)));
   }
   return [
-    reading("code_runs", runScore / scale, details.join("; ")),
-    reading("code_library", libraryScore / scale, "the source directories hold the library files"),
-    reading("code_docs", docsScore / scale, "the documentation entry pages are present"),
+    reading("code_runs", runQuality / taskTotal, `${details.join("; ")}`),
+    reading(
+      "code_library",
+      libraryQuality / taskTotal,
+      "the source directories hold the library files and their text",
+    ),
+    reading(
+      "code_docs",
+      docsQuality / taskTotal,
+      "the documentation entry pages hold their text",
+    ),
     reading(
       "code_figures",
-      figures.reduce((sum, value) => sum + value, 0) / figures.length,
-      `${figures.filter((value) => value > 0).length} of 2 reports hold named assets`,
+      figureQuality.reduce((sum, value) => sum + value, 0) / figureQuality.length,
+      "the two reports hold named assets and an asset index",
     ),
   ];
 }
@@ -293,46 +364,58 @@ async function measureCoder(layout: PaperLoopLayout): Promise<LevelThreeReading[
  */
 async function measureResearcher(layout: PaperLoopLayout): Promise<LevelThreeReading[]> {
   const decision = await readJsoncFile(layout.explorationDecision);
-  let decisionQuality = 0;
+  let chosenCharacters = 0;
+  let reasonCharacters = 0;
   if (decision !== null && typeof decision === "object") {
     const record = decision as Record<string, unknown>;
     const chosen = record["chosen"] ?? record["direction"] ?? record["decision"];
     const reason = record["reason"] ?? record["rationale"] ?? record["why"];
-    decisionQuality = typeof chosen === "string" && chosen.trim() !== "" ? 1 : 0.5;
-    if (decisionQuality === 1 && typeof reason === "string" && reason.trim() !== "") {
-      decisionQuality = 1;
-    } else if (decisionQuality === 1) {
-      decisionQuality = 0.7;
-    }
+    chosenCharacters = typeof chosen === "string" ? chosen.trim().length : 0;
+    reasonCharacters = typeof reason === "string" ? reason.trim().length : 0;
   }
+  const decisionQuality = mix(reach(chosenCharacters, 40), reach(reasonCharacters, 400));
+
   const directionsText = await readText(layout.explorationDirectionsFile);
   const directionCount = directionsText
     .split("\n")
     .filter((line) => /^\s*([-*]|\d+\.)\s+\S/u.test(line)).length;
-  const instructions = (await listEntries(layout.explorationInstructions)).filter(
-    (entry) => /\.(md|txt|json)$/u.test(entry),
+  const directionQuality = mix(reach(directionCount, 6), reach(directionsText.length, 2_000));
+
+  const instructions = (await listEntries(layout.explorationInstructions)).filter((entry) =>
+    /\.(md|txt|json)$/u.test(entry),
   );
+  let instructionBytes = 0;
+  for (const entry of instructions) {
+    instructionBytes += (await readText(path.join(layout.explorationInstructions, entry))).length;
+  }
+  const instructionQuality = mix(reach(instructions.length, 3), reach(instructionBytes, 3_000));
+
   const probes = (await listEntries(layout.explorationOutputs)).filter((entry) => !entry.startsWith("."));
+  let probeBytes = 0;
+  for (const entry of probes) {
+    probeBytes += (await readText(path.join(layout.explorationOutputs, entry))).length;
+  }
+  const probeQuality = mix(reach(probes.length, 3), reach(probeBytes, 2_000));
   return [
     reading(
       "research_decision",
       decisionQuality,
-      decisionQuality === 0 ? "decision.json is absent or names no direction" : "decision.json names a direction",
+      `decision.json names ${chosenCharacters} characters of direction and ${reasonCharacters} characters of reason`,
     ),
     reading(
       "research_directions",
-      directionCount === 2 ? 1 : directionCount === 1 ? 0.6 : directionCount > 2 ? 0.8 : 0,
-      `directions.md holds ${directionCount} listed directions`,
+      directionQuality,
+      `directions.md holds ${directionCount} listed directions in ${directionsText.length} bytes`,
     ),
     reading(
       "research_instructions",
-      instructions.length === 0 ? 0 : 1,
-      `the instructions directory holds ${instructions.length} instruction files`,
+      instructionQuality,
+      `the instructions directory holds ${instructions.length} files in ${instructionBytes} bytes`,
     ),
     reading(
       "research_probes",
-      probes.length === 0 ? 0 : quality(Math.min(probes.length, 3) / 3),
-      `the exploration output holds ${probes.length} entries`,
+      probeQuality,
+      `the exploration output holds ${probes.length} entries in ${probeBytes} bytes`,
     ),
   ];
 }
@@ -352,9 +435,10 @@ async function measureEvaluator(layout: PaperLoopLayout): Promise<LevelThreeRead
     document !== null && typeof document === "object" && Array.isArray((document as Record<string, unknown>)["tasks"])
       ? ((document as Record<string, unknown>)["tasks"] as unknown[])
       : [];
-  let evidenceScore = 0;
-  let parityScore = 0;
-  let consistencyScore = 0;
+  let evidenceFiles = 0;
+  let presentFiles = 0;
+  let parityHits = 0;
+  let consistency = 0;
   for (const entry of tasks) {
     if (entry === null || typeof entry !== "object") {
       continue;
@@ -370,34 +454,41 @@ async function measureEvaluator(layout: PaperLoopLayout): Promise<LevelThreeRead
           return typeof file === "string" ? [file] : [];
         })
       : [];
-    let present = 0;
+    evidenceFiles += files.length;
     for (const file of files) {
-      if (await exists(path.join(layout.sessionDirectory, file)) || await exists(path.join(layout.workspace, file))) {
-        present += 1;
+      if (
+        (await exists(path.join(layout.sessionDirectory, file))) ||
+        (await exists(path.join(layout.workspace, file)))
+      ) {
+        presentFiles += 1;
       }
     }
-    evidenceScore += files.length === 0 ? 0 : present / files.length;
-    const score = typeof task["qualityScore"] === "number" ? task["qualityScore"] : Number.NaN;
-    if (Number.isFinite(score) && markdown.includes(score.toFixed(1))) {
-      parityScore += 1;
+    const statedScore = typeof task["qualityScore"] === "number" ? task["qualityScore"] : Number.NaN;
+    if (Number.isFinite(statedScore) && markdown.includes(statedScore.toFixed(1))) {
+      parityHits += 1;
     }
     const aspects = task["aspects"];
-    let weighted = Number.NaN;
+    let aspectMean = Number.NaN;
+    let aspectCoverage = 0;
     if (aspects !== null && typeof aspects === "object") {
       const values = Object.values(aspects as Record<string, unknown>).filter(
         (value): value is number => typeof value === "number",
       );
+      aspectCoverage = reach(values.length, 5);
       if (values.length > 0) {
-        weighted = values.reduce((sum, value) => sum + value, 0) / values.length;
+        aspectMean = values.reduce((sum, value) => sum + value, 0) / values.length;
       }
     }
-    if (Number.isFinite(score) && Number.isFinite(weighted) && Math.abs(score - weighted) <= 1) {
-      consistencyScore += 1;
-    }
+    const distance =
+      Number.isFinite(statedScore) && Number.isFinite(aspectMean)
+        ? Math.min(1, Math.abs(statedScore - aspectMean) / MAX_QUALITY_SCORE)
+        : 1;
+    consistency += mix(aspectCoverage, 1 - distance);
   }
-  const taskCount = tasks.length === 0 ? 5 : Math.max(5, tasks.length);
+  const taskTotal = tasks.length;
   const changes =
-    gradient !== null && typeof gradient === "object" && Array.isArray((gradient as Record<string, unknown>)["proposed_changes"])
+    gradient !== null && typeof gradient === "object" &&
+    Array.isArray((gradient as Record<string, unknown>)["proposed_changes"])
       ? ((gradient as Record<string, unknown>)["proposed_changes"] as unknown[])
       : [];
   let completeChanges = 0;
@@ -406,35 +497,34 @@ async function measureEvaluator(layout: PaperLoopLayout): Promise<LevelThreeRead
       continue;
     }
     const record = change as Record<string, unknown>;
-    const complete =
-      typeof record["target_metric"] === "string" &&
-      typeof record["expected_direction"] === "string" &&
-      typeof record["expected_change"] === "number" &&
-      typeof record["reason"] === "string";
-    if (complete) {
-      completeChanges += 1;
-    }
+    const fields = [
+      record["target_metric"],
+      record["expected_direction"],
+      record["expected_change"],
+      record["reason"],
+    ];
+    completeChanges += fields.filter((field) => field !== undefined && field !== null && field !== "").length / 4;
   }
   return [
     reading(
       "evaluation_evidence",
-      evidenceScore / taskCount,
-      `${evidenceScore.toFixed(1)} of ${taskCount} task evidence sets resolve to a file`,
+      reach(presentFiles, evidenceFiles),
+      `${presentFiles} of ${evidenceFiles} evidence files resolve to a file`,
     ),
     reading(
       "evaluation_parity",
-      parityScore / taskCount,
-      `${parityScore} of ${taskCount} task scores appear in evals.md`,
+      mix(reach(parityHits, taskTotal), reach(markdown.length, 3_000)),
+      `${parityHits} of ${taskTotal} task scores appear in ${markdown.length} bytes of evals.md`,
     ),
     reading(
       "evaluation_gradient",
-      changes.length === 0 ? 0 : completeChanges / changes.length,
-      `${completeChanges} of ${changes.length} proposed changes name a metric, a direction, and a size`,
+      mix(reach(completeChanges, Math.max(1, changes.length)), reach(changes.length, 3)),
+      `the gradient holds ${changes.length} proposed changes and ${completeChanges.toFixed(2)} complete ones`,
     ),
     reading(
       "evaluation_consistency",
-      consistencyScore / taskCount,
-      `${consistencyScore} of ${taskCount} task scores stay inside the consistency tolerance`,
+      taskTotal === 0 ? 0 : consistency / taskTotal,
+      `the stated scores agree with the aspect means over ${taskTotal} tasks`,
     ),
   ];
 }
@@ -458,38 +548,46 @@ async function measureEvolver(
   const parent = Math.max(0, latest - 1);
   let configurations = 0;
   for (const name of SUBAGENT_NAMES) {
-    if (await exists(path.join(layout.configsReadWrite, `v${latest}`, name, SUBAGENT_CONFIG_FILE_NAME))) {
+    if (
+      await exists(path.join(layout.configsReadWrite, `v${latest}`, name, SUBAGENT_CONFIG_FILE_NAME))
+    ) {
       configurations += 1;
     }
   }
-  const notes = await readText(path.join(layout.configsReadWrite, `v${latest}`, EVOLUTION_NOTES_FILE_NAME));
-  const notesQuality =
-    notes.trim() === ""
-      ? 0
-      : ["reason", "expect", "rollback"].filter((word) => notes.toLowerCase().includes(word)).length / 3;
+  const notes = await readText(
+    path.join(layout.configsReadWrite, `v${latest}`, EVOLUTION_NOTES_FILE_NAME),
+  );
+  const notesWords = ["reason", "expect", "rollback"].filter((word) =>
+    notes.toLowerCase().includes(word),
+  ).length;
+  const notesQuality = mix(reach(notesWords, 3), reach(notes.length, 1_200));
 
   let appends = 0;
-  let withinLimit = 0;
-  let stepProblems = 0;
+  let promptBytes = 0;
   let checkedSteps = 0;
+  let overshoot = 0;
   for (const name of SUBAGENT_NAMES) {
+    const nextText = await readText(
+      path.join(layout.configsReadWrite, `v${latest}`, name, PROMPTS_FILE_NAME),
+    );
+    promptBytes += nextText.length;
     const next = normalizePromptStatements(
-      ((await readJsoncFile(path.join(layout.configsReadWrite, `v${latest}`, name, PROMPTS_FILE_NAME))) as
-        | { statements?: unknown }
-        | undefined)?.statements,
+      ((await readJsoncFile(
+        path.join(layout.configsReadWrite, `v${latest}`, name, PROMPTS_FILE_NAME),
+      )) as { statements?: unknown } | undefined)?.statements,
     );
     const previous = normalizePromptStatements(
-      ((await readJsoncFile(path.join(layout.configsReadWrite, `v${parent}`, name, PROMPTS_FILE_NAME))) as
-        | { statements?: unknown }
-        | undefined)?.statements,
+      ((await readJsoncFile(
+        path.join(layout.configsReadWrite, `v${parent}`, name, PROMPTS_FILE_NAME),
+      )) as { statements?: unknown } | undefined)?.statements,
     );
-    const appended = Math.max(0, next.length - previous.length);
-    appends += appended;
-    if (next.length >= 0) {
-      withinLimit += 1;
-    }
-    const nextWeights = await readJsoncFile(path.join(layout.configsReadWrite, `v${latest}`, name, LOSS_WEIGHT_FILE_NAME));
-    const previousWeights = await readJsoncFile(path.join(layout.configsReadWrite, `v${parent}`, name, LOSS_WEIGHT_FILE_NAME));
+    appends += Math.max(0, next.length - previous.length);
+    const nextWeights = await readJsoncFile(
+      path.join(layout.configsReadWrite, `v${latest}`, name, LOSS_WEIGHT_FILE_NAME),
+    );
+    const previousWeights = await readJsoncFile(
+      path.join(layout.configsReadWrite, `v${parent}`, name, LOSS_WEIGHT_FILE_NAME),
+    );
     if (nextWeights !== undefined && previousWeights !== undefined) {
       checkedSteps += 1;
       const nextRecord = nextWeights as Record<string, unknown>;
@@ -497,34 +595,37 @@ async function measureEvolver(
       const weightsNext = (nextRecord["weights"] ?? nextRecord) as Record<string, number>;
       const weightsPrevious = (previousRecord["weights"] ?? previousRecord) as Record<string, number>;
       const keys = Object.keys(weightsNext).filter((key) => typeof weightsNext[key] === "number");
-      const violations = keys.filter(
-        (key) =>
-          typeof weightsPrevious[key] !== "number" ||
-          Math.abs(weightsNext[key] - weightsPrevious[key]) > 0.1001,
-      );
-      if (violations.length > 0) {
-        stepProblems += 1;
+      let largest = 0;
+      for (const key of keys) {
+        if (typeof weightsPrevious[key] === "number") {
+          largest = Math.max(largest, Math.abs(weightsNext[key] - weightsPrevious[key]));
+        }
       }
+      overshoot += Math.min(1, largest / DEFAULT_LOSS_WEIGHT_MAX_STEP);
     }
   }
-  const isAdvanced = latest > state.configVersion ? true : latest > 0;
+  const stepQuality = reach(checkedSteps, SUBAGENT_NAMES.length) * (1 - overshoot / Math.max(1, checkedSteps));
   return [
     reading(
       "evolution_revision",
-      !isAdvanced ? 0 : configurations / SUBAGENT_NAMES.length,
+      mix(reach(configurations, SUBAGENT_NAMES.length), reach(latest - state.configVersion, 2)),
       `v${latest} holds ${configurations} of ${SUBAGENT_NAMES.length} subagent configurations`,
     ),
     reading(
       "evolution_prompt_appends",
-      appends === 0 ? 0 : quality(Math.min(appends, 5) / 5),
-      `${appends} statements were appended in v${latest}`,
+      mix(reach(appends, 5), reach(promptBytes, 600)),
+      `${appends} statements were appended in v${latest}, across ${promptBytes} bytes of prompts`,
     ),
     reading(
       "evolution_weight_steps",
-      checkedSteps === 0 || stepProblems > 0 ? (stepProblems > 0 ? 0 : 0.4) : 1,
-      `${stepProblems} of ${checkedSteps} subagents left the accepted weight step`,
+      stepQuality,
+      `the largest weight move of ${checkedSteps} subagents is ${overshoot.toFixed(2)} times the accepted step`,
     ),
-    reading("evolution_depth", notesQuality, `EVOLUTION.md covers ${Math.round(notesQuality * 3)} of 3 points`),
+    reading(
+      "evolution_depth",
+      notesQuality,
+      `EVOLUTION.md mentions ${notesWords} of 3 points in ${notes.length} bytes`,
+    ),
   ];
 }
 

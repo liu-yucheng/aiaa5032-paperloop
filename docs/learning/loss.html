@@ -34,20 +34,18 @@
     📐 One file states how far a pass is from the target, <em>what</em> moved, and whether the move is bigger than the noise.
   </p>
 
-  <h2 id="the-score">🧮 The score</h2>
+  <h2 id="the-loss-is-continuous">🧮 The loss is continuous</h2>
   <ul>
-    <li>🎯 <span class="term">Aspect</span> — a score from <code>0</code> to <code>5</code> for one of five aspects:
-      <code>completion</code>, <code>correctness</code>, <code>depth</code>, <code>presentation</code>, <code>reproducibility</code>.</li>
-    <li>⚖️ <span class="term">Task score</span> — <code>(1 − w<sub>weakest</sub>) · Σ(w<sub>a</sub> · aspect<sub>a</sub>) + w<sub>weakest</sub> · min(aspects)</code>.</li>
-    <li>📉 <span class="term">Task loss</span> — <code>1 − score / 5</code>.</li>
-    <li>Σ <span class="term">Split loss</span> — the mean over the five tasks. An unscored task counts as <code>1.0</code>.</li>
-    <li>🔧 <span class="term">Defaults</span> — <code>w<sub>a</sub> = 0.2</code> for each aspect, <code>w<sub>weakest</sub> = 0.4</code>.</li>
+    <li>📈 <span class="term">Continuous</span> — every level is a real number in <code>[0, 1]</code>. One byte, one line, or one file moves it a small amount.</li>
+    <li>🚫 <span class="term">Never a ladder</span> — a whole-number score such as <code>[1, 2, 3, 4, 5]</code> and a true-or-false switch are not losses.</li>
+    <li>📐 <span class="term">Measured</span> — level 3 counts a size in bytes, a share of files, or a number of records, and divides it by a target.</li>
+    <li>∑ <span class="term">Summed</span> — level 2 and level 1 are weighted means of the level below them, so both stay continuous.</li>
+    <li>🗂️ <span class="term">Rubric</span> — the <code>0</code>–<code>5</code> aspect scores of the Evaluator are <em>evidence</em> for a human reader. They stay in <code>evals.json</code> and never enter a loss.</li>
   </ul>
   <div class="callout">
     <p>
-      🔎 <strong>The <code>weakest</code> term.</strong>
-      Forty percent of a task score comes from its <mark>worst</mark> aspect.
-      A team cannot buy a good score with four strong aspects and one broken aspect.
+      🔎 <strong>The scalar in <code>loss.json</code>.</strong>
+      <code>loss</code> is the level-1 loss. The older rubric mean stays readable as <code>learning.rubricLoss</code>.
     </p>
   </div>
 
@@ -113,7 +111,7 @@
       </tr>
     </thead>
     <tbody>
-      <tr><td><code>schemaVersion</code></td><td><code>4</code> for the current record.</td></tr>
+      <tr><td><code>schemaVersion</code></td><td><code>5</code> for the current record.</td></tr>
       <tr><td><code>sessionId</code>, <code>split</code>, <code>configVersion</code></td><td>Which pass produced the reading.</td></tr>
       <tr><td><code>paperKey</code></td><td>The paper identity, normalized from the file name. A pair needs the same key on both sides.</td></tr>
       <tr><td><code>loss</code></td><td>The split loss. The rollback policy reads this value only.</td></tr>
@@ -170,7 +168,7 @@
 
   <h2 id="example-record">📄 Example record</h2>
   <pre><code>{
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "sessionId": "20261121T054601_1_2021_Desai-Etal_TimeVAE_0",
   "split": "train",
   "configVersion": 2,
@@ -179,7 +177,7 @@
   "scoredTasks": 5,
   "unsupportedTasks": 0,
   "learning": {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "capability": [
       { "axis": "completion", "score": 0.8, "weight": 0.2, "delta": 0.0 },
       { "axis": "correctness", "score": 0.8, "weight": 0.2, "delta": 0.0 },
@@ -203,6 +201,7 @@
     "weightsHash": "9f2c…",
     "rubricHash": "4b71…",
     "recalibrated": true,
+    "rubricLoss": 0.236,
     "samples": { "papers": 1, "repeats": 1 }
   }
 }</code></pre>
@@ -219,19 +218,18 @@
 <section lang="zh">
   <p class="lede">📐 一个文件说明一次运行离目标多远、<em>什么</em>动了，以及变化是否大于噪声。</p>
 
-  <h2 id="zh-分数">🧮 分数</h2>
+  <h2 id="zh-损失是连续的">🧮 损失是连续的</h2>
   <ul>
-    <li>🎯 <span class="term">方面</span> —— 五个方面之一的 <code>0</code> 到 <code>5</code> 分：
-      <code>completion</code>、<code>correctness</code>、<code>depth</code>、<code>presentation</code>、<code>reproducibility</code>。</li>
-    <li>⚖️ <span class="term">任务分</span> —— <code>(1 − w<sub>weakest</sub>) · Σ(w<sub>a</sub> · aspect<sub>a</sub>) + w<sub>weakest</sub> · min(aspects)</code>。</li>
-    <li>📉 <span class="term">任务损失</span> —— <code>1 − score / 5</code>。</li>
-    <li>Σ <span class="term">划分损失</span> —— 五个任务的均值。未评分任务按 <code>1.0</code> 计。</li>
-    <li>🔧 <span class="term">默认</span> —— 每方面 <code>w<sub>a</sub> = 0.2</code>，<code>w<sub>weakest</sub> = 0.4</code>。</li>
+    <li>📈 <span class="term">连续</span> —— 每一层都是 <code>[0, 1]</code> 里的实数。一个字节、一行或一个文件只让它移动一点。</li>
+    <li>🚫 <span class="term">不用阶梯</span> —— <code>[1, 2, 3, 4, 5]</code> 这类整数分和对错开关都不是损失。</li>
+    <li>📐 <span class="term">测量</span> —— 第三层数出字节数、文件占比或记录条数，再除以目标。</li>
+    <li>∑ <span class="term">加权</span> —— 第二层与第一层是下一层的加权平均，因此都保持连续。</li>
+    <li>🗂️ <span class="term">评分表</span> —— 评估器的 <code>0</code>–<code>5</code> 方面分是给人看的<em>证据</em>，留在 <code>evals.json</code>，不进损失。</li>
   </ul>
   <div class="callout">
     <p>
-      🔎 <strong><code>weakest</code> 项。</strong>
-      任务分的四成来自<mark>最差</mark>方面。四项很强、一项崩掉，拿不到高分。
+      🔎 <strong><code>loss.json</code> 里的标量。</strong>
+      <code>loss</code> 是第一层损失。旧的评分表均值仍可在 <code>learning.rubricLoss</code> 读到。
     </p>
   </div>
 
@@ -277,7 +275,7 @@
       </tr>
     </thead>
     <tbody>
-      <tr><td><code>schemaVersion</code></td><td>当前记录为 <code>4</code>。</td></tr>
+      <tr><td><code>schemaVersion</code></td><td>当前记录为 <code>5</code>。</td></tr>
       <tr><td><code>sessionId</code>、<code>split</code>、<code>configVersion</code></td><td>哪个运行产生了该读数。</td></tr>
       <tr><td><code>paperKey</code></td><td>由文件名归一化的论文标识。配对要求两侧同键。</td></tr>
       <tr><td><code>loss</code></td><td>划分损失。回滚策略只读这个值。</td></tr>
@@ -334,7 +332,7 @@
 
   <h2 id="zh-记录示例">📄 记录示例</h2>
   <pre><code>{
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "sessionId": "20261121T054601_1_2021_Desai-Etal_TimeVAE_0",
   "split": "train",
   "configVersion": 2,
@@ -343,7 +341,7 @@
   "scoredTasks": 5,
   "unsupportedTasks": 0,
   "learning": {
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "capability": [
       { "axis": "completion", "score": 0.8, "weight": 0.2, "delta": 0.0 },
       { "axis": "correctness", "score": 0.8, "weight": 0.2, "delta": 0.0 },
@@ -367,6 +365,7 @@
     "weightsHash": "9f2c…",
     "rubricHash": "4b71…",
     "recalibrated": true,
+    "rubricLoss": 0.236,
     "samples": { "papers": 1, "repeats": 1 }
   }
 }</code></pre>

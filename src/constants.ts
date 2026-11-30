@@ -20,11 +20,11 @@ import type {
 } from "./types.js";
 import { DEFAULT_EVALUATOR_WEIGHTS, DEFAULT_MAX_WEIGHT_STEP } from "./weights.js";
 export const PLUGIN_NAME = "dsh-aiaa5032-paperloop";
-export const PLUGIN_VERSION = "0.20.2";
+export const PLUGIN_VERSION = "0.20.3";
 export const CONFIG_SCHEMA_VERSION = 3;
 export const STATE_SCHEMA_VERSION = 3;
 /** The schema version of one loss record. */
-export const LOSS_RECORD_SCHEMA_VERSION = 4;
+export const LOSS_RECORD_SCHEMA_VERSION = 5;
 export const DEFAULT_APP_DATA_DIRECTORY = ".dsh-aiaa5032-paperloop";
 /** The name prefix of the temporary root of one session. One session keeps one such root. */
 export const TEMPORARY_ROOT_PREFIX = "paperloop-";
@@ -853,12 +853,29 @@ export const NATURAL_LANGUAGE_RULES = [
     "Write one idea in one sentence. Use one term for one concept.",
     "Do not write a report in another language. A quotation keeps its original language " +
         "inside a quotation block.",
+    "In a markup source file, end each complete sentence with one line break and each " +
+        "complete paragraph with two line breaks.",
+    "In a rendered text, end each complete sentence with one space after the terminal " +
+        "punctuation and each complete paragraph with one paragraph break.",
+    "When a markup rule contradicts a rendered text rule, enforce the rendered text rule.",
+    "Assume a human reader reads under intense time pressure and an agent reader checks " +
+        "every detail.",
+    "Prefer a bullet list over a paragraph, and an emoji-prefixed short term over a long " +
+        "textual term.",
+    "Use bold, italic, monospaced, underscored, and strike-through text to emphasize " +
+        "important content.",
 ].join("\n");
 /** The general code rules that apply to every language. */
 export const CODE_STYLE_RULES = [
     "Readability is the first priority.",
-    "Use meaningful full words for every name. Do not use an abbreviation.",
-    "Write a documentation string for every function, type, module, and constant.",
+    "Use meaningful full words for every name. Do not use an abbreviation, without " +
+        "exception.",
+    "Write a documentation string for every function, type, module, and constant, without " +
+        "exception.",
+    "In a documentation string, end each complete sentence with one line break and each " +
+        "complete paragraph with two line breaks.",
+    "Prefer an open-source and free monospace font for code, and render code without a " +
+        "ligature.",
     "In documentation, put one complete sentence on one or more complete lines. " +
         "This rule applies to `README.md` and every other document.",
     "Use a maximum line length of 119 characters.",
@@ -1355,11 +1372,15 @@ export const LOSS_RULES = [
     "Read the five tasks of this session. Score the quality of each task product on five " +
         "aspects from 0 to 5: completion, correctness, depth, presentation, and " +
         "reproducibility.",
-    "Your aspect scores become one scalar loss. The plugin computes it after your stage " +
-        "ends, with the score weights of your own config.json. For one task it computes " +
-        "score = (1 - weights.weakest) * sum(weights.aspect * aspect) + weights.weakest * " +
-        "min(aspects), and the task loss 1 - score / 5. The loss is the mean task loss over " +
-        "the five tasks. A task without five aspect scores counts as 1.0.",
+    "Your aspect scores are evidence for the human reader. The plugin does not use them as " +
+        "the loss, because a scale of whole numbers cannot show a small change.",
+    "The loss has three continuous levels. Level 3 measures one aspect of one subagent from " +
+        "a file of the session, as a fraction of a target. Level 2 is the weighted mean of " +
+        "the level-3 losses of one subagent. Level 1 is the weighted mean of the five level-2 " +
+        "losses, and it is the loss of the whole system.",
+    "A level-3 measurement moves with one byte, one line, or one file. A count of files, a " +
+        "share of files, and a size in bytes are continuous. A whole-number score and a " +
+        "true-or-false switch are not continuous.",
     "Score the task completion and the deliverable quality. A finished artifact with weak " +
         "analysis scores low on depth. An unverified number scores low on correctness.",
     "gradient.json is the gradient of this loss with respect to configs_rw. " +

@@ -593,6 +593,8 @@ export interface LearningRecord {
   readonly rubricHash: string;
   /** True when the reference reading was rescored under the current weights. */
   readonly recalibrated: boolean;
+  /** The mean rubric loss of this reading, from zero to one. */
+  readonly rubricLoss: number;
   readonly samples: LearningSamples;
 }
 

@@ -1380,7 +1380,7 @@ ${renderHelpState(snapshot)}
       split,
       configVersion: state.configVersion,
       paperKey: key,
-      loss: computation.loss,
+      loss: levels.levelOne.loss,
       scoredTasks: computation.scoredTasks,
       unsupportedTasks: computation.unsupportedTasks,
       tasks: computation.tasks,

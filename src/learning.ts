@@ -386,6 +386,7 @@ export function buildLearningRecord(input: LearningInput): LearningRecord {
     weightsHash: hashWeights(input.weights),
     rubricHash: input.rubricHash,
     recalibrated: input.reference.some((record) => canRescore(record)),
+    rubricLoss: round(input.loss, SCORE_DIGITS),
     samples: { papers: Math.max(1, papers), repeats: noise.repeats },
   };
 }
