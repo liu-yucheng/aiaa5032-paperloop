@@ -6,7 +6,7 @@
  *
  * The script reads one fragment for each page of the site registry.
  * It adds the top toolbar, the heading identifiers, and the search index.
- * It renders the two reference style guides from Markdown.
+ * It renders the two style guides from Markdown.
  * It adds the upper-level icon to each TypeDoc page.
  * Run it after TypeDoc.
  */
@@ -37,8 +37,8 @@ const sourceDirectory = path.join(root, "docs-src");
 /** The directory that holds the page fragments. */
 const fragmentDirectory = path.join(sourceDirectory, "pages");
 
-/** The directory of the reference style guides. */
-const referenceDirectory = path.join(root, ".refs");
+/** The directory of the style guides. */
+const styleDirectory = path.join(root, "__styles__");
 
 /** The TypeDoc output directory. */
 const apiDirectory = path.join(docsDirectory, "api");
@@ -62,18 +62,18 @@ const assets = [
 ];
 
 /**
- * Render one reference style guide from Markdown.
+ * Render one style guide from Markdown.
  *
- * The English text comes from `.refs/`.
- * The Chinese text comes from `docs-src/zh/`.
+ * The English text comes from `__styles__/`.
+ * The Chinese text comes from `__styles__/zh/`.
  *
- * @param {string} englishName Markdown file name under `.refs/`.
- * @param {string} chineseName Markdown file name under `docs-src/zh/`.
+ * @param {string} englishName Markdown file name under `__styles__/`.
+ * @param {string} chineseName Markdown file name under `__styles__/zh/`.
  * @returns {Promise<string>} The two language sections.
  */
 async function renderStyleGuide(englishName, chineseName) {
-  const englishMarkdown = await readFile(path.join(referenceDirectory, englishName), "utf8");
-  const chineseMarkdown = await readFile(path.join(sourceDirectory, "zh", chineseName), "utf8");
+  const englishMarkdown = await readFile(path.join(styleDirectory, englishName), "utf8");
+  const chineseMarkdown = await readFile(path.join(styleDirectory, "zh", chineseName), "utf8");
   const options = { gfm: true, async: false };
   return (
     `<section lang="en">\n${marked.parse(englishMarkdown, options)}</section>\n` +
