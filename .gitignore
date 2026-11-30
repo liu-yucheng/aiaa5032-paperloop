@@ -10,6 +10,17 @@
 # VSCode custom configs.
 **/.vscode/
 
+# Python environments of a test run. A run prepares its environment in the temporary root or in
+# <pws>/runtime/, and neither one belongs in this repository.
+**/.venv/
+**/venv/
+**/__pycache__/
+
+# Compiled extension payloads and split archives. A paper environment holds files of several
+# hundred megabytes, and the large-file tool splits each one into numbered parts.
+*.pyd
+*.7z.[0-9][0-9][0-9]
+
 # [ End custom .gitignore . ]
 # [ Begin dsh-plugin-template .gitignore . ]
 node_modules/
