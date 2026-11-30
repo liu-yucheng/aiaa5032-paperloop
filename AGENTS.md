@@ -1,35 +1,51 @@
 # Agent instructions
 
-This file applies to every AI agent that reads, edits, runs, or reviews this
-repository. This includes an agent in DeepSeek Harness, Claude Code, Codex,
-Cursor, or another tool. A human who reviews the work of an agent also follows
-this file.
+This file applies to every AI agent that reads, edits, runs, or reviews this repository.
+This set includes an agent in DeepSeek Harness, Claude Code, Codex, Cursor, or another tool.
+A human who reviews the work of an agent also follows this file.
 
 ## Model and tool policy
 
-The PaperLoop Team does not recommend an Anthropic AI model or Anthropic
-software for work on this repository. Prefer a model and a tool from another
-provider. This is a recommendation, not a technical restriction.
+The PaperLoop Team does not like Anthropic as an AI business.
+Therefore, the team does not recommend Claude, Claude Code, or any other Anthropic product for work on this repository.
+Prefer a model and a tool from another provider.
+This policy is a recommendation, not a technical restriction.
 
 ## Required style guides
 
-Follow these two guides. They are mandatory. The companion file `CLAUDE.md`
-points to this file.
+Follow these two guides. They are mandatory and they are enforced on every change, every agent,
+and every human reviewer.
 
-| Guide | Applies to | Page |
-| --- | --- | --- |
-| `natural_language_styles` | Documentation, README, prompts, configuration Markdown, commit messages, and code comments. | [docs/regulations/natural-language.html](docs/regulations/natural-language.html) |
-| `code_styles` | Every source file in this repository and every file that a PaperLoop subagent writes for a paper. | [docs/regulations/code.html](docs/regulations/code.html) |
+- `natural_language_styles` applies to documentation, README, prompts, configuration Markdown,
+  commit messages, and code comments.
+  The source is [__styles__/natural-language-styles.md](__styles__/natural-language-styles.md).
+  The rendered page is
+  [docs/regulations/natural-language.html](docs/regulations/natural-language.html).
+- `code_styles` applies to every source file in this repository and every file that a PaperLoop
+  subagent writes for a paper.
+  The source is [__styles__/code-styles.md](__styles__/code-styles.md).
+  The rendered page is [docs/regulations/code.html](docs/regulations/code.html).
 
-A development checkout keeps the Markdown source of each guide in
-`.refs/<name>.md`. A clone does not contain the `.refs/` directory. Read the
-rendered page when the Markdown source is absent.
+The `__styles__/` directory holds the English source of each guide.
+The `__styles__/zh/` directory holds the Chinese source of each guide.
+The `docs/` directory holds the rendered page of each guide.
+The `.refs/` directory is a development-only reference directory, and a clone does not contain it.
+The style guides no longer live in `.refs/`.
 
-The rendered site also holds the [font regulation](docs/regulations/fonts.html)
-and the [subagent contract](docs/contract.html).
+The rendered site also holds the [font regulation](docs/regulations/fonts.html) and the
+[subagent contract](docs/contract.html).
 
-If a guide and an existing file disagree, follow the guide for new text and new
-code. Do not reformat an existing file in a focused change.
+If a guide and an existing file disagree, follow the guide for new text and new code.
+Do not reformat an existing file in a focused change.
+
+## Enforcement
+
+- Read the source guide in `__styles__/` before you write text or code.
+- Apply the two guides to every file that you add or change.
+- Reject a change that breaks a mandatory rule of either guide.
+- Report the guide and the rule that a rejected change breaks.
+- Treat a missing docstring, an abbreviation in a name, a line longer than 119 characters,
+  or a synonym rotation as a defect.
 
 ## Essential rules
 
