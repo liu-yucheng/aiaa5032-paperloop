@@ -133,7 +133,15 @@
     "lang": "en",
     "page": "Changelogs",
     "heading": "",
-    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.19.1 . 0.19.1 · 30 November 2026 Removes a test payload that no published file needs, and stops the ignore rules from admitting one again. 🧹 Cleanup 🗑️ Test workspace — a development checkout held a 1.9 GB .workspace/ tree: one TensorFlow environment, one clang library, and ten numbered archive parts. The tree is "
+    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.19.2 . 0.19.2 · 30 November 2026 Fixes three defects of the first page design: a missing toolbar icon, an icon that covered the project title, and a body that was too narrow. 🩹 Fixes 🏠 Toolbar icons — a top-level link read the emoji of a registry row that held none, so the toolbar printed undefined . It reads the "
+  },
+  {
+    "url": "changelog.html",
+    "id": "0-19-2-30-november-2026",
+    "lang": "en",
+    "page": "Changelogs",
+    "heading": "0.19.2 · 30 November 2026",
+    "text": "0.19.2 · 30 November 2026 Fixes three defects of the first page design: a missing toolbar icon, an icon that covered the project title, and a body that was too narrow. 🩹 Fixes 🏠 Toolbar icons — a top-level link read the emoji of a registry row that held none, so the toolbar printed undefined . It reads the decorated page list now. ↩️ API upper-level icon — the icon sat at the top-left corner of "
   },
   {
     "url": "changelog.html",
@@ -173,7 +181,15 @@
     "lang": "zh",
     "page": "更新日志",
     "heading": "",
-    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.19.1 。 0.19.1 · 2026 年 11 月 30 日 删除没有任何已发布文件需要的测试负载，并堵住让这类负载再次入库的忽略规则。 🧹 清理 🗑️ 测试工作区 —— 开发检出中曾有 1.9 GB 的 .workspace/ 目录：一个 TensorFlow 环境、一个 clang 库、十个编号归档分卷。该目录已删除。 🐍 应用数据 —— .venvs/ 下遗留的运行环境共 772 MB，已删除。插件改为在 &lt;pws&gt;/runtime/ 准备共享运行时。 🧾 临时根 —— 早期运行的 paperloop-* 目录共 60 MB，已删除。 📦 仓库体积 —— 历史中最大的 blob 仍为 145 KB 。被删目录从未被跟踪，也从未推送。 🛡️ 忽略规则 🐍 环境 —— **/.venv/ 、 "
+    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.19.2 。 0.19.2 · 2026 年 11 月 30 日 修复页面设计的三处缺陷：工具栏图标缺失、图标盖住项目标题、正文过窄。 🩹 修复 🏠 工具栏图标 —— 顶层链接读的是不含 emoji 的注册表行，工具栏因此打印 undefined 。现在改为读装饰后的页面列表。 ↩️ API 上一级图标 —— 图标固定在屏幕左上角，压住 PaperLoop - vX.Y.Z 标题链接。现在它是 TypeDoc 工具栏的第一项。 📐 正文宽度 —— 页面容器与页脚改为屏宽的 95% ，不再限制在固定的 1100 px 。 0.19.1 · 2026 年 11 月 30 日 删除没有任何已发布文件需要的测试负载，并堵住让这类负载再次入库的忽略规则。 🧹 清理 🗑️ 测试工作区 —— 开发检出中曾有 1.9 GB 的 ."
+  },
+  {
+    "url": "changelog.html",
+    "id": "zh-0-19-2-2026-年-11-月-30-日",
+    "lang": "zh",
+    "page": "更新日志",
+    "heading": "0.19.2 · 2026 年 11 月 30 日",
+    "text": "0.19.2 · 2026 年 11 月 30 日 修复页面设计的三处缺陷：工具栏图标缺失、图标盖住项目标题、正文过窄。 🩹 修复 🏠 工具栏图标 —— 顶层链接读的是不含 emoji 的注册表行，工具栏因此打印 undefined 。现在改为读装饰后的页面列表。 ↩️ API 上一级图标 —— 图标固定在屏幕左上角，压住 PaperLoop - vX.Y.Z 标题链接。现在它是 TypeDoc 工具栏的第一项。 📐 正文宽度 —— 页面容器与页脚改为屏宽的 95% ，不再限制在固定的 1100 px 。"
   },
   {
     "url": "changelog.html",
