@@ -133,7 +133,15 @@
     "lang": "en",
     "page": "Changelogs",
     "heading": "",
-    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.20.2 . 0.20.2 · 30 November 2026 Puts the help cache, the session tree, and the history into the default app data, so the whole tree shows before the first pass, and states that a seeded app data with no session is not initialized. 📁 Three more directories 🗂️ Eleven placeholders — help/ , history/ , and sessions/ "
+    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.20.3 . 0.20.3 · 30 November 2026 Makes every loss level a continuous number, enforces the current natural language and code styles, and widens the page container to 90 percent of the screen. 📈 Continuous levels 📐 A fraction, not a ladder — each level-3 aspect divides a measured count, share, or size in bytes by a "
+  },
+  {
+    "url": "changelog.html",
+    "id": "0-20-3-30-november-2026",
+    "lang": "en",
+    "page": "Changelogs",
+    "heading": "0.20.3 · 30 November 2026",
+    "text": "0.20.3 · 30 November 2026 Makes every loss level a continuous number, enforces the current natural language and code styles, and widens the page container to 90 percent of the screen. 📈 Continuous levels 📐 A fraction, not a ladder — each level-3 aspect divides a measured count, share, or size in bytes by a target, so one byte, one line, or one file moves the loss a small amount. 🚫 No whole-numb"
   },
   {
     "url": "changelog.html",
@@ -213,7 +221,15 @@
     "lang": "zh",
     "page": "更新日志",
     "heading": "",
-    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.20.2 。 0.20.2 · 2026 年 11 月 30 日 把帮助缓存、会话目录与历史放进默认应用数据，所以第一次运行之前就能看到完整目录树； 并明确写有种子但没有会话的应用数据不算已初始化。 📁 又三个目录 🗂️ 十一个占位文件 — help/ 、 history/ 与 sessions/ 加入八个账目目录，每个目录放一个 __placeholder__ 。 🧭 已初始化指有会话 — initialized 现在报告会话目录中是否已有一个会话目录，所以新的种子报告 false ，帮助手册与设置页因此一致。 0.20.1 · 2026 年 11 月 30 日 把两个账目的四个分支目录放进默认应用数据，所以新的应用数据在第一次运行写入会话之前就显示完整目录树。 📁 账目目录 🗂️ 八个目录 — 种子现在包含 e"
+    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.20.3 。 0.20.3 · 2026 年 11 月 30 日 让每一层损失都是连续数值，执行当前的语文与代码风格，并把页面容器放宽到屏幕宽度的 90%。 📈 连续层级 📐 比例而非阶梯 —— 第三层每个方面把测得的计数、占比或字节数除以目标，所以一个字节、一行或一个文件只让损失移动一点。 🚫 不用整数分，不用开关 —— 评估器的 [1, 2, 3, 4, 5] 方面分是给人看的证据，任何损失都不读它。 🧮 标量就是第一层 —— loss.json 现在报告第一层损失，旧的评分表均值仍可在 learning.rubricLoss 读到。 🧾 结构版本 5 —— 损失记录写明 schemaVersion: 5 。 🛡️ 多一条规则 —— 宪法写明损失层级是连续的。 🈯 当前风格 📝 自然语言 —— 插件现在写"
+  },
+  {
+    "url": "changelog.html",
+    "id": "zh-0-20-3-2026-年-11-月-30-日",
+    "lang": "zh",
+    "page": "更新日志",
+    "heading": "0.20.3 · 2026 年 11 月 30 日",
+    "text": "0.20.3 · 2026 年 11 月 30 日 让每一层损失都是连续数值，执行当前的语文与代码风格，并把页面容器放宽到屏幕宽度的 90%。 📈 连续层级 📐 比例而非阶梯 —— 第三层每个方面把测得的计数、占比或字节数除以目标，所以一个字节、一行或一个文件只让损失移动一点。 🚫 不用整数分，不用开关 —— 评估器的 [1, 2, 3, 4, 5] 方面分是给人看的证据，任何损失都不读它。 🧮 标量就是第一层 —— loss.json 现在报告第一层损失，旧的评分表均值仍可在 learning.rubricLoss 读到。 🧾 结构版本 5 —— 损失记录写明 schemaVersion: 5 。 🛡️ 多一条规则 —— 宪法写明损失层级是连续的。 🈯 当前风格 📝 自然语言 —— 插件现在写明标记规则、渲染规则、读者模型，以及优先用带 emoji 前缀的短术语。 ⌨️ "
   },
   {
     "url": "changelog.html",
@@ -821,15 +837,15 @@
     "lang": "en",
     "page": "Loss Record",
     "heading": "",
-    "text": "📐 One file states how far a pass is from the target, what moved, and whether the move is bigger than the noise. 🧮 The score 🎯 Aspect — a score from 0 to 5 for one of five aspects: completion , correctness , depth , presentation , reproducibility . ⚖️ Task score — (1 − w weakest ) · Σ(w a · aspect a ) + w weakest · min(aspects) . 📉 Task loss — 1 − score / 5 . Σ Split loss — the mean over the fi"
+    "text": "📐 One file states how far a pass is from the target, what moved, and whether the move is bigger than the noise. 🧮 The loss is continuous 📈 Continuous — every level is a real number in [0, 1] . One byte, one line, or one file moves it a small amount. 🚫 Never a ladder — a whole-number score such as [1, 2, 3, 4, 5] and a true-or-false switch are not losses. 📐 Measured — level 3 counts a size in "
   },
   {
     "url": "learning/loss.html",
-    "id": "the-score",
+    "id": "the-loss-is-continuous",
     "lang": "en",
     "page": "Loss Record",
-    "heading": "🧮 The score",
-    "text": "🧮 The score 🎯 Aspect — a score from 0 to 5 for one of five aspects: completion , correctness , depth , presentation , reproducibility . ⚖️ Task score — (1 − w weakest ) · Σ(w a · aspect a ) + w weakest · min(aspects) . 📉 Task loss — 1 − score / 5 . Σ Split loss — the mean over the five tasks. An unscored task counts as 1.0 . 🔧 Defaults — w a = 0.2 for each aspect, w weakest = 0.4 . 🔎 The weak"
+    "heading": "🧮 The loss is continuous",
+    "text": "🧮 The loss is continuous 📈 Continuous — every level is a real number in [0, 1] . One byte, one line, or one file moves it a small amount. 🚫 Never a ladder — a whole-number score such as [1, 2, 3, 4, 5] and a true-or-false switch are not losses. 📐 Measured — level 3 counts a size in bytes, a share of files, or a number of records, and divides it by a target. ∑ Summed — level 2 and level 1 are w"
   },
   {
     "url": "learning/loss.html",
@@ -853,7 +869,7 @@
     "lang": "en",
     "page": "Loss Record",
     "heading": "🧾 What a record holds",
-    "text": "🧾 What a record holds Field Meaning schemaVersion 4 for the current record. sessionId , split , configVersion Which pass produced the reading. paperKey The paper identity, normalized from the file name. A pair needs the same key on both sides. loss The split loss. The rollback policy reads this value only. tasks[] Per-task score , loss , unsupported , and the five raw aspects . aspectMeans , aspe"
+    "text": "🧾 What a record holds Field Meaning schemaVersion 5 for the current record. sessionId , split , configVersion Which pass produced the reading. paperKey The paper identity, normalized from the file name. A pair needs the same key on both sides. loss The split loss. The rollback policy reads this value only. tasks[] Per-task score , loss , unsupported , and the five raw aspects . aspectMeans , aspe"
   },
   {
     "url": "learning/loss.html",
@@ -893,7 +909,7 @@
     "lang": "en",
     "page": "Loss Record",
     "heading": "📄 Example record",
-    "text": "📄 Example record { \"schemaVersion\": 4, \"sessionId\": \"20261121T054601_1_2021_Desai-Etal_TimeVAE_0\", \"split\": \"train\", \"configVersion\": 2, \"paperKey\": \"1 2021 desai etal timevae\", \"loss\": 0.276, \"scoredTasks\": 5, \"unsupportedTasks\": 0, \"learning\": { \"schemaVersion\": 4, \"capability\": [ { \"axis\": \"completion\", \"score\": 0.8, \"weight\": 0.2, \"delta\": 0.0 }, { \"axis\": \"correctness\", \"score\": 0.8, \"weight"
+    "text": "📄 Example record { \"schemaVersion\": 5, \"sessionId\": \"20261121T054601_1_2021_Desai-Etal_TimeVAE_0\", \"split\": \"train\", \"configVersion\": 2, \"paperKey\": \"1 2021 desai etal timevae\", \"loss\": 0.276, \"scoredTasks\": 5, \"unsupportedTasks\": 0, \"learning\": { \"schemaVersion\": 5, \"capability\": [ { \"axis\": \"completion\", \"score\": 0.8, \"weight\": 0.2, \"delta\": 0.0 }, { \"axis\": \"correctness\", \"score\": 0.8, \"weight"
   },
   {
     "url": "learning/loss.html",
@@ -909,15 +925,15 @@
     "lang": "zh",
     "page": "损失记录",
     "heading": "",
-    "text": "📐 一个文件说明一次运行离目标多远、 什么 动了，以及变化是否大于噪声。 🧮 分数 🎯 方面 —— 五个方面之一的 0 到 5 分： completion 、 correctness 、 depth 、 presentation 、 reproducibility 。 ⚖️ 任务分 —— (1 − w weakest ) · Σ(w a · aspect a ) + w weakest · min(aspects) 。 📉 任务损失 —— 1 − score / 5 。 Σ 划分损失 —— 五个任务的均值。未评分任务按 1.0 计。 🔧 默认 —— 每方面 w a = 0.2 ， w weakest = 0.4 。 🔎 weakest 项。 任务分的四成来自 最差 方面。四项很强、一项崩掉，拿不到高分。 🪜 三个层级 损失是一座金字塔。第三层是测量值，第二层和第一层是它们的加"
+    "text": "📐 一个文件说明一次运行离目标多远、 什么 动了，以及变化是否大于噪声。 🧮 损失是连续的 📈 连续 —— 每一层都是 [0, 1] 里的实数。一个字节、一行或一个文件只让它移动一点。 🚫 不用阶梯 —— [1, 2, 3, 4, 5] 这类整数分和对错开关都不是损失。 📐 测量 —— 第三层数出字节数、文件占比或记录条数，再除以目标。 ∑ 加权 —— 第二层与第一层是下一层的加权平均，因此都保持连续。 🗂️ 评分表 —— 评估器的 0 – 5 方面分是给人看的 证据 ，留在 evals.json ，不进损失。 🔎 loss.json 里的标量。 loss 是第一层损失。旧的评分表均值仍可在 learning.rubricLoss 读到。 🪜 三个层级 损失是一座金字塔。第三层是测量值，第二层和第一层是它们的加权和。 1️⃣ 第一层 —— 整个循环 —— 五个子代理上的 L"
   },
   {
     "url": "learning/loss.html",
-    "id": "zh-分数",
+    "id": "zh-损失是连续的",
     "lang": "zh",
     "page": "损失记录",
-    "heading": "🧮 分数",
-    "text": "🧮 分数 🎯 方面 —— 五个方面之一的 0 到 5 分： completion 、 correctness 、 depth 、 presentation 、 reproducibility 。 ⚖️ 任务分 —— (1 − w weakest ) · Σ(w a · aspect a ) + w weakest · min(aspects) 。 📉 任务损失 —— 1 − score / 5 。 Σ 划分损失 —— 五个任务的均值。未评分任务按 1.0 计。 🔧 默认 —— 每方面 w a = 0.2 ， w weakest = 0.4 。 🔎 weakest 项。 任务分的四成来自 最差 方面。四项很强、一项崩掉，拿不到高分。"
+    "heading": "🧮 损失是连续的",
+    "text": "🧮 损失是连续的 📈 连续 —— 每一层都是 [0, 1] 里的实数。一个字节、一行或一个文件只让它移动一点。 🚫 不用阶梯 —— [1, 2, 3, 4, 5] 这类整数分和对错开关都不是损失。 📐 测量 —— 第三层数出字节数、文件占比或记录条数，再除以目标。 ∑ 加权 —— 第二层与第一层是下一层的加权平均，因此都保持连续。 🗂️ 评分表 —— 评估器的 0 – 5 方面分是给人看的 证据 ，留在 evals.json ，不进损失。 🔎 loss.json 里的标量。 loss 是第一层损失。旧的评分表均值仍可在 learning.rubricLoss 读到。"
   },
   {
     "url": "learning/loss.html",
@@ -933,7 +949,7 @@
     "lang": "zh",
     "page": "损失记录",
     "heading": "🧾 记录包含什么",
-    "text": "🧾 记录包含什么 字段 含义 schemaVersion 当前记录为 4 。 sessionId 、 split 、 configVersion 哪个运行产生了该读数。 paperKey 由文件名归一化的论文标识。配对要求两侧同键。 loss 划分损失。回滚策略只读这个值。 tasks[] 每任务的 score 、 loss 、 unsupported ，以及五个原始 aspects 。 aspectMeans 、 aspectWeights 、 spread 已评分任务的方面均值、生效权重、任务损失的 max − min 。 learning.capability[] 能力向量：每方面一个 0…1 的 score 与一个 weight ，有参考时还有 delta 。 learning.capabilityDistance 1 − score 的加权均值。一个“离完美多远”的数。 lea"
+    "text": "🧾 记录包含什么 字段 含义 schemaVersion 当前记录为 5 。 sessionId 、 split 、 configVersion 哪个运行产生了该读数。 paperKey 由文件名归一化的论文标识。配对要求两侧同键。 loss 划分损失。回滚策略只读这个值。 tasks[] 每任务的 score 、 loss 、 unsupported ，以及五个原始 aspects 。 aspectMeans 、 aspectWeights 、 spread 已评分任务的方面均值、生效权重、任务损失的 max − min 。 learning.capability[] 能力向量：每方面一个 0…1 的 score 与一个 weight ，有参考时还有 delta 。 learning.capabilityDistance 1 − score 的加权均值。一个“离完美多远”的数。 lea"
   },
   {
     "url": "learning/loss.html",
@@ -973,7 +989,7 @@
     "lang": "zh",
     "page": "损失记录",
     "heading": "📄 记录示例",
-    "text": "📄 记录示例 { \"schemaVersion\": 4, \"sessionId\": \"20261121T054601_1_2021_Desai-Etal_TimeVAE_0\", \"split\": \"train\", \"configVersion\": 2, \"paperKey\": \"1 2021 desai etal timevae\", \"loss\": 0.276, \"scoredTasks\": 5, \"unsupportedTasks\": 0, \"learning\": { \"schemaVersion\": 4, \"capability\": [ { \"axis\": \"completion\", \"score\": 0.8, \"weight\": 0.2, \"delta\": 0.0 }, { \"axis\": \"correctness\", \"score\": 0.8, \"weight\": 0.2, \"d"
+    "text": "📄 记录示例 { \"schemaVersion\": 5, \"sessionId\": \"20261121T054601_1_2021_Desai-Etal_TimeVAE_0\", \"split\": \"train\", \"configVersion\": 2, \"paperKey\": \"1 2021 desai etal timevae\", \"loss\": 0.276, \"scoredTasks\": 5, \"unsupportedTasks\": 0, \"learning\": { \"schemaVersion\": 5, \"capability\": [ { \"axis\": \"completion\", \"score\": 0.8, \"weight\": 0.2, \"delta\": 0.0 }, { \"axis\": \"correctness\", \"score\": 0.8, \"weight\": 0.2, \"d"
   },
   {
     "url": "learning/loss.html",
@@ -1877,7 +1893,47 @@
     "lang": "zh",
     "page": "自然语言",
     "heading": "",
-    "text": "自然语言风格 英文：ASD-STE100 非严格模式，以学术美式英语为后备。 中文：简明技术中文非严格模式。"
+    "text": "自然语言风格 这些风格适用于所有自然语言写作。 语言 英文：ASD-STE100 非严格模式，以学术美式英语为后备。 中文：简明技术中文非严格模式。 标记语言源文件 每个标记语言源文件都遵循 code-styles.md 的标记规则。 每个完整句子以一次换行结束。 长句内部可用换行改善可读性。 每个完整段落以两次换行结束。 渲染文本 用常规换行方式渲染文本。 每个完整句子在终止标点后加一个空格结束。 每个完整段落以一个段落分隔结束。 若标记规则与渲染规则冲突，执行渲染文本风格。 正式写作 面向人类读者和 AI 代理读者。 假想人类读者在极大时间压力下阅读。 假想 AI 代理读者自动检查每一个细节。 优先使用开源且免费的无衬线字体。 非正式写作 用尽可能简明的语言。 优先用项目符号列表，而不是完整的自然语言段落。 优先用带 emoji 前缀的短术语，而不是长文本术语。 用带 emoji 前缀"
+  },
+  {
+    "url": "regulations/natural-language.html",
+    "id": "zh-语言",
+    "lang": "zh",
+    "page": "自然语言",
+    "heading": "语言",
+    "text": "语言 英文：ASD-STE100 非严格模式，以学术美式英语为后备。 中文：简明技术中文非严格模式。"
+  },
+  {
+    "url": "regulations/natural-language.html",
+    "id": "zh-标记语言源文件",
+    "lang": "zh",
+    "page": "自然语言",
+    "heading": "标记语言源文件",
+    "text": "标记语言源文件 每个标记语言源文件都遵循 code-styles.md 的标记规则。 每个完整句子以一次换行结束。 长句内部可用换行改善可读性。 每个完整段落以两次换行结束。"
+  },
+  {
+    "url": "regulations/natural-language.html",
+    "id": "zh-渲染文本",
+    "lang": "zh",
+    "page": "自然语言",
+    "heading": "渲染文本",
+    "text": "渲染文本 用常规换行方式渲染文本。 每个完整句子在终止标点后加一个空格结束。 每个完整段落以一个段落分隔结束。 若标记规则与渲染规则冲突，执行渲染文本风格。"
+  },
+  {
+    "url": "regulations/natural-language.html",
+    "id": "zh-正式写作",
+    "lang": "zh",
+    "page": "自然语言",
+    "heading": "正式写作",
+    "text": "正式写作 面向人类读者和 AI 代理读者。 假想人类读者在极大时间压力下阅读。 假想 AI 代理读者自动检查每一个细节。 优先使用开源且免费的无衬线字体。"
+  },
+  {
+    "url": "regulations/natural-language.html",
+    "id": "zh-非正式写作",
+    "lang": "zh",
+    "page": "自然语言",
+    "heading": "非正式写作",
+    "text": "非正式写作 用尽可能简明的语言。 优先用项目符号列表，而不是完整的自然语言段落。 优先用带 emoji 前缀的短术语，而不是长文本术语。 用带 emoji 前缀的、着色、加粗、斜体、等宽、下划线、删除线文本强调重要内容并改善视觉表达。 优先使用开源且免费的衬线字体。"
   },
   {
     "url": "regulations/code.html",
@@ -1998,6 +2054,14 @@
     "page": "代码风格",
     "heading": "通用规则",
     "text": "通用规则 使用 ASD-STE100 非严格模式，以学术美式英语为后备。 每个名称使用有意义的完整单词。 无例外。 不使用缩写。 为每个函数、类型、模块和常量写文档字符串。 无例外。 在文档中，每个完整句子占一行或多行完整行。 此规则适用于 README.md 和所有其他文档。 每段自然语言文本遵循 natural-language-styles.md 。 对 LaTeX、Typst、Markdown 等标记语言，在源文件中，每个完整自然语言句子以一次换行结束。 长句内部可用换行改善可读性。 每个完整自然语言段落以两次换行结束。 对编程语言中的文档字符串，每个完整自然语言句子以一次换行结束。 长句内部可用换行改善可读性。 每个完整自然语言段落以两次换行结束。 行长上限为 119 个字符。 用换行改善可读性并满足行长限制。 写人类可理解、最小、必要的测试。 复现基线： 把所有输入数据放入只读"
+  },
+  {
+    "url": "regulations/code.html",
+    "id": "zh-排版",
+    "lang": "zh",
+    "page": "代码风格",
+    "heading": "排版",
+    "text": "排版 所有编程语言优先使用开源且免费的等宽字体。 渲染代码时不要连字。"
   },
   {
     "url": "regulations/code.html",

@@ -17,6 +17,9 @@ backward pass runs the eighth stage.
   runs through the matching tool.
 - **Training loop**: `configs_rw/` holds the parameters, one paper is one data item, and the
   evaluator is the loss function. The evolver writes the gradient.
+- **Three levels**: level 3 measures one aspect of one subagent as a continuous fraction of a
+  target, level 2 is the weighted mean of one subagent, and level 1 is the weighted mean of the
+  five subagents. No level uses a whole-number score.
 - **Stages**: `runtime_setup`, `reproduction_code`, `reproduction_report`, `exploration_code`,
   `innovation_code`, `innovation_report`, `self_eval`, and `self_evolve`.
 - **Three loss levels**: level 1 is the loss of the whole loop, a weighted sum of the five level-2

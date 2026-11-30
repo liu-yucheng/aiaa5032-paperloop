@@ -3656,7 +3656,43 @@ test("a better artifact lowers the level-3 loss of the subagent that wrote it", 
     const after = await measureSubagent(layout, state, "coder", definitions);
     const afterLoss = levelTwoLoss(after, defaultLevelTwoWeights(after.map((entry) => entry.aspect)));
     assert.ok(afterLoss < beforeLoss, `expected ${afterLoss} below ${beforeLoss}`);
-    assert.equal(after.find((entry) => entry.aspect === "code_docs")?.quality, 1);
+    const docsQuality = after.find((entry) => entry.aspect === "code_docs")?.quality ?? 0;
+    assert.ok(docsQuality > 0 && docsQuality < 1, `expected a partial quality, got ${docsQuality}`);
+    for (const docs of [layout.reproductionDocs, layout.explorationDocs, layout.innovationDocs]) {
+      await fs.writeFile(path.join(docs, "index.html"), "x".repeat(1_200), "utf8");
+    }
+    const longer = await measureSubagent(layout, state, "coder", definitions);
+    const longerQuality = longer.find((entry) => entry.aspect === "code_docs")?.quality ?? 0;
+    assert.ok(
+      Math.abs(longerQuality - docsQuality * 2) < 0.001,
+      "a doubled document size doubles the measured quality",
+    );
+  } finally {
+    await fs.rm(root, { recursive: true, force: true });
+  }
+});
+
+test("one more installed distribution moves the runtime environment loss by one small step", async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "paperloop-levels-continuous-"));
+  try {
+    const workspace = path.join(root, "workspace");
+    const layout = buildLayout(path.join(root, "app-data"), workspace, 0, "session_3");
+    const definitions = defaultLossDefinitions().levelThree;
+    const state = { sessionId: "session_3", configVersion: 0, paper: "p.pdf", paperFileName: "p.pdf" };
+    const environment = path.join(layout.runtimeEnvironment, "lib", "python3.12", "site-packages");
+    await fs.mkdir(environment, { recursive: true });
+    const readings = [];
+    for (let count = 0; count < 3; count += 1) {
+      const measured = await measureSubagent(layout, state, "runtime", definitions);
+      readings.push(measured.find((entry) => entry.aspect === "runtime_environment")?.quality ?? 0);
+      await fs.mkdir(path.join(environment, `package_${count}-0.1.0.dist-info`), { recursive: true });
+    }
+    assert.equal(readings[0], 0);
+    assert.ok(readings[1] > 0 && readings[1] < 1, `expected a partial quality, got ${readings[1]}`);
+    assert.ok(
+      Math.abs(readings[2] - readings[1] * 2) < 0.001,
+      "each further distribution adds the same small step",
+    );
   } finally {
     await fs.rm(root, { recursive: true, force: true });
   }

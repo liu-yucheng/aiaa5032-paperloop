@@ -59,10 +59,18 @@ Write every report and every document in academic US English.
 Use ASD-STE100 non-strict mode with academic US English fallback.
 Write one idea in one sentence. Use one term for one concept.
 Do not write a report in another language. A quotation keeps its original language inside a quotation block.
+In a markup source file, end each complete sentence with one line break and each complete paragraph with two line breaks.
+In a rendered text, end each complete sentence with one space after the terminal punctuation and each complete paragraph with one paragraph break.
+When a markup rule contradicts a rendered text rule, enforce the rendered text rule.
+Assume a human reader reads under intense time pressure and an agent reader checks every detail.
+Prefer a bullet list over a paragraph, and an emoji-prefixed short term over a long textual term.
+Use bold, italic, monospaced, underscored, and strike-through text to emphasize important content.
 
 Readability is the first priority.
-Use meaningful full words for every name. Do not use an abbreviation.
-Write a documentation string for every function, type, module, and constant.
+Use meaningful full words for every name. Do not use an abbreviation, without exception.
+Write a documentation string for every function, type, module, and constant, without exception.
+In a documentation string, end each complete sentence with one line break and each complete paragraph with two line breaks.
+Prefer an open-source and free monospace font for code, and render code without a ligature.
 In documentation, put one complete sentence on one or more complete lines. This rule applies to `README.md` and every other document.
 Use a maximum line length of 119 characters.
 Use line breaks to improve readability and to satisfy the line length limit.
