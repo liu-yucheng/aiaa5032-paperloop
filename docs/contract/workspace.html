@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Workspace | PaperLoop</title>
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../docs.css" />
+    <script>
+      (() => {
+        try {
+          const saved = localStorage.getItem("paperloop-lang");
+          if (saved === "zh") document.documentElement.dataset.lang = "zh";
+        } catch (error) {
+          void error;
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="site-title" href="../index.html"
+          ><img src="../logo-lockup.svg" alt="PaperLoop documentation"
+        /></a>
+        <nav class="toolbar" aria-label="Page navigation"><a class="toolbar__icon" href="../contract.html" title="Upper level · 上一级：子智能体契约" aria-label="Upper level"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5 4 13h4v6h8v-6h4z"/></svg><span class="toolbar__icon-text"><span lang="en">Up</span><span lang="zh">上一级</span></span></a><a href="../contract/workspace.html" aria-current="page">🗂️ <span lang="en">Workspace</span><span lang="zh">工作区</span></a><a href="../contract/stages.html">🪜 <span lang="en">Stages</span><span lang="zh">阶段</span></a><a href="../contract/results.html">📤 <span lang="en">Results</span><span lang="zh">结果契约</span></a><a href="../contract/data.html">💾 <span lang="en">App Data</span><span lang="zh">应用数据</span></a><button class="toolbar__icon" type="button" data-search-open title="Search · 搜索 (Ctrl+K)" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/></svg></button><button class="lang-toggle" type="button" data-lang-toggle title="Language · 语言"><span lang="en">中文</span><span lang="zh">English</span></button></nav>
+      </div>
+    </header>
+    <main class="page">
+      <p class="eyebrow"><a href="../contract.html">📜 <span lang="en">Subagent Contract</span><span lang="zh">子智能体契约</span></a></p>
+      <h1>🗂️ <span lang="en">Workspace</span><span lang="zh">工作区</span></h1>
+<section lang="en">
+  <p class="lede">
+    🗂️ One pass, one folder. Everything a pass reads or writes lives under four roots, and no subagent invents a fifth.
+  </p>
+
+  <h2 id="the-folder-of-one-pass">📁 The folder of one pass</h2>
+  <pre><code>&lt;workspace&gt;/&lt;timestamp&gt;_&lt;paper_stem&gt;_&lt;rerun_count&gt;/
+├── original/
+│   ├── paper/          ← the source PDF and its copy
+│   └── code/           ← the original code, if the paper links one
+├── runtime/            ← the shared environment (see Shared Runtime)
+├── reproduction/
+│   ├── code/
+│   │   ├── source/     ← the library
+│   │   ├── docs/       ← the generated documentation site
+│   │   ├── inputs/     ← read-only input data
+│   │   ├── outputs/    ← read-write output data
+│   │   └── activate_runtime_venv.{ps1,sh,cmd}
+│   └── report/
+│       ├── report.html
+│       └── assets/     ← figures and assets.json
+├── exploration/
+│   ├── code/           ← the probe experiment
+│   ├── directions/     ← decision.json and directions.md
+│   └── instructions/   ← code instructions for the Coder
+└── innovation/
+    ├── code/           ← the improvement
+    └── report/         ← report.html and assets/</code></pre>
+  <ul>
+    <li>🕐 <span class="term">Timestamp</span> — the identifier of the session. A rerun of the same paper gets another value.</li>
+    <li>📄 <span class="term">Paper stem</span> — the file name without the suffix, with spaces replaced.</li>
+    <li>🔢 <span class="term">Rerun count</span> — <code>0</code> for the first pass on that paper.</li>
+  </ul>
+
+  <h2 id="the-four-roots">🔒 The four roots</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Root</th>
+        <th>Holder</th>
+        <th>Lifetime</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>1 · DSH workspace</td><td>The user</td><td>Permanent</td></tr>
+      <tr><td>2 · Paper sub-workspace</td><td>One pass</td><td>Permanent</td></tr>
+      <tr><td>3 · App data</td><td>The plugin</td><td>Permanent</td></tr>
+      <tr><td>4 · System temporary directory</td><td>The plugin</td><td>Deleted at the end of the pass</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>✅ <span class="term">Allowed</span> — a relative path inside a root, and an absolute path inside a root.</li>
+    <li>🚫 <span class="term">Refused</span> — <code>..</code>, a <code>~</code> home path, a <code>%VAR%</code> or <code>$VAR</code> expansion, and an absolute path outside every root.</li>
+    <li>🌍 <span class="term">Environment variables</span> — <code>UV_PROJECT_ENVIRONMENT</code>, <code>UV_CACHE_DIR</code>, <code>PIP_CACHE_DIR</code>, and <code>VIRTUAL_ENV</code> must point inside a root.</li>
+  </ul>
+
+  <h2 id="hygiene">🧹 Hygiene</h2>
+  <ul>
+    <li>🔤 <span class="term">Temporary entry</span> — any file or directory whose name starts with a dot.</li>
+    <li>🗑️ <span class="term">Deleted after each stage</span> — each temporary entry of the session workspace.</li>
+    <li>🛡️ <span class="term">Kept</span> — <code>.git</code>, <code>.tmp</code>, and <code>runtime/.venv/</code>.</li>
+    <li>🧾 <span class="term">Always temporary</span> — <code>__pycache__/</code>, <code>node_modules/</code>, <code>target/</code>, <code>venv/</code>, a <code>**/.venv/</code> outside <code>runtime/</code>, <code>.pyc</code>, <code>.pyo</code>, <code>.tmp</code>, <code>.DS_Store</code>, <code>Thumbs.db</code>.</li>
+    <li>📋 <span class="term">Report</span> — the audit lists the leftover paths, up to 20 of them.</li>
+  </ul>
+  <div class="callout">
+    <p>
+      💡 <strong>Why a dot rule.</strong>
+      One rule covers every tool: a cache, a scratch file, and a build tree are all temporary, and the name states it.
+    </p>
+  </div>
+
+  <h2 id="inputs-and-outputs">📥 Inputs and outputs</h2>
+  <ul>
+    <li>🔒 <span class="term"><code>inputs/</code></span> — read-only. A stage copies a dataset here and never edits it in place.</li>
+    <li>✍️ <span class="term"><code>outputs/</code></span> — read-write. A run writes its result here with the seed and the tool versions.</li>
+    <li>🧾 <span class="term">Manifest</span> — <code>run.json</code> records the command, the seed, the scale, and the versions.</li>
+    <li>⏱️ <span class="term">Scale</span> — <code>--minimal-scale</code> is the default; <code>--reduced-scale</code> and <code>--full-scale</code> exist for a longer run.</li>
+  </ul>
+
+  <h2 id="the-report-page">🖼️ The report page</h2>
+  <ul>
+    <li>🌐 <span class="term">Entry</span> — <code>report/report.html</code>. It opens from the local file system without a server.</li>
+    <li>📦 <span class="term">Assets</span> — <code>report/assets/assets.json</code> lists every figure and its type.</li>
+    <li>🔗 <span class="term">Links</span> — a link ends with a file name and a suffix, never with a directory name.</li>
+    <li>🎨 <span class="term">Fonts</span> — the report follows the <a href="../regulations/fonts.html">font regulation</a>.</li>
+  </ul>
+
+  <h2 id="what-the-2026-11-runs-showed">🕵️ What the 2026-11 runs showed</h2>
+  <ul>
+    <li>🧹 <span class="term">Leftovers</span> — no <code>.venv</code> survived in a code directory, so the cleanup rule held.</li>
+    <li>🐍 <span class="term">Repeated setup</span> — each stage still prepared its own environment, which is the cost that version 0.18.0 removes.</li>
+    <li>🔗 <span class="term">Broken links</span> — a documentation link that ended with a directory name opened a listing instead of a page.</li>
+  </ul>
+</section>
+
+<section lang="zh">
+  <p class="lede">🗂️ 一次运行一个文件夹。一次运行读写的东西都在四个根内，没有子智能体自造第五个。</p>
+
+  <h2 id="zh-一次运行的文件夹">📁 一次运行的文件夹</h2>
+  <pre><code>&lt;workspace&gt;/&lt;timestamp&gt;_&lt;paper_stem&gt;_&lt;rerun_count&gt;/
+├── original/
+│   ├── paper/          ← 源 PDF 及其副本
+│   └── code/           ← 论文链接的原始代码（若有）
+├── runtime/            ← 共享环境（见“共享运行时”）
+├── reproduction/
+│   ├── code/
+│   │   ├── source/     ← 库
+│   │   ├── docs/       ← 生成的文档站点
+│   │   ├── inputs/     ← 只读输入数据
+│   │   ├── outputs/    ← 可读写输出数据
+│   │   └── activate_runtime_venv.{ps1,sh,cmd}
+│   └── report/
+│       ├── report.html
+│       └── assets/     ← 图与 assets.json
+├── exploration/
+│   ├── code/           ← 探查实验
+│   ├── directions/     ← decision.json 与 directions.md
+│   └── instructions/   ← 给 Coder 的代码指令
+└── innovation/
+    ├── code/           ← 改进
+    └── report/         ← report.html 与 assets/</code></pre>
+  <ul>
+    <li>🕐 <span class="term">时间戳</span> —— 会话标识。同一论文重跑会得到另一个值。</li>
+    <li>📄 <span class="term">论文主名</span> —— 去后缀的文件名，空格已替换。</li>
+    <li>🔢 <span class="term">重跑计数</span> —— 该论文第一次运行为 <code>0</code>。</li>
+  </ul>
+
+  <h2 id="zh-四个根">🔒 四个根</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>根</th>
+        <th>持有者</th>
+        <th>生命周期</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>1 · DSH 工作区</td><td>用户</td><td>永久</td></tr>
+      <tr><td>2 · 论文子工作区</td><td>一次运行</td><td>永久</td></tr>
+      <tr><td>3 · 应用数据</td><td>插件</td><td>永久</td></tr>
+      <tr><td>4 · 系统临时目录</td><td>插件</td><td>运行结束时删除</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>✅ <span class="term">允许</span> —— 根内的相对路径，以及根内的绝对路径。</li>
+    <li>🚫 <span class="term">拒绝</span> —— <code>..</code>、<code>~</code> 家目录路径、<code>%VAR%</code> 或 <code>$VAR</code> 展开、以及任何根外的绝对路径。</li>
+    <li>🌍 <span class="term">环境变量</span> —— <code>UV_PROJECT_ENVIRONMENT</code>、<code>UV_CACHE_DIR</code>、<code>PIP_CACHE_DIR</code>、<code>VIRTUAL_ENV</code> 必须指向根内。</li>
+  </ul>
+
+  <h2 id="zh-卫生">🧹 卫生</h2>
+  <ul>
+    <li>🔤 <span class="term">临时条目</span> —— 任何以点开头的文件或目录。</li>
+    <li>🗑️ <span class="term">每阶段后删除</span> —— 会话工作区中的每个临时条目。</li>
+    <li>🛡️ <span class="term">保留</span> —— <code>.git</code>、<code>.tmp</code>、<code>runtime/.venv/</code>。</li>
+    <li>🧾 <span class="term">始终临时的</span> —— <code>__pycache__/</code>、<code>node_modules/</code>、<code>target/</code>、<code>venv/</code>、<code>runtime/</code> 之外的 <code>**/.venv/</code>、<code>.pyc</code>、<code>.pyo</code>、<code>.tmp</code>、<code>.DS_Store</code>、<code>Thumbs.db</code>。</li>
+    <li>📋 <span class="term">报告</span> —— 审计列出残留路径，最多 20 条。</li>
+  </ul>
+  <div class="callout">
+    <p>
+      💡 <strong>为何用点规则。</strong>
+      一条规则覆盖所有工具：缓存、草稿、构建树都是临时的，名字本身说明了这一点。
+    </p>
+  </div>
+
+  <h2 id="zh-输入与输出">📥 输入与输出</h2>
+  <ul>
+    <li>🔒 <span class="term"><code>inputs/</code></span> —— 只读。阶段把数据集复制进来，绝不原地修改。</li>
+    <li>✍️ <span class="term"><code>outputs/</code></span> —— 可读写。运行把结果、种子与工具版本写在这里。</li>
+    <li>🧾 <span class="term">清单</span> —— <code>run.json</code> 记录命令、种子、规模与版本。</li>
+    <li>⏱️ <span class="term">规模</span> —— 默认 <code>--minimal-scale</code>；更长的运行用 <code>--reduced-scale</code> 与 <code>--full-scale</code>。</li>
+  </ul>
+
+  <h2 id="zh-报告页面">🖼️ 报告页面</h2>
+  <ul>
+    <li>🌐 <span class="term">入口</span> —— <code>report/report.html</code>，无需服务器即可从本地文件系统打开。</li>
+    <li>📦 <span class="term">资源</span> —— <code>report/assets/assets.json</code> 列出每张图及其类型。</li>
+    <li>🔗 <span class="term">链接</span> —— 链接以文件名加后缀结尾，绝不以目录名结尾。</li>
+    <li>🎨 <span class="term">字体</span> —— 报告遵循 <a href="../regulations/fonts.html">字体规范</a>。</li>
+  </ul>
+
+  <h2 id="zh-2026-11-运行说明了什么">🕵️ 2026-11 运行说明了什么</h2>
+  <ul>
+    <li>🧹 <span class="term">残留</span> —— 代码目录里没有 <code>.venv</code> 存活，清理规则生效。</li>
+    <li>🐍 <span class="term">重复准备</span> —— 每个阶段仍自建环境，这正是 0.18.0 消除的开销。</li>
+    <li>🔗 <span class="term">坏链接</span> —— 以目录名结尾的文档链接打开了目录列表而非页面。</li>
+  </ul>
+</section>
+    </main>
+    <footer class="site-footer">
+      <p>
+        <span lang="en">PaperLoop documentation · the reader toggles the language on the top toolbar.</span><span lang="zh">PaperLoop 文档 · 读者可在顶部工具栏切换语言。</span>
+      </p>
+    </footer>
+    <div class="search" data-search hidden>
+      <div class="search__panel" role="dialog" aria-modal="true" aria-label="Search">
+        <input
+          class="search__input"
+          type="search"
+          data-search-input
+          placeholder="Search · 搜索"
+          autocomplete="off"
+        />
+        <ul class="search__results" data-search-results></ul>
+        <p class="search__hint">
+          <span lang="en">Type to filter · Enter opens the first result · Esc closes</span><span lang="zh">输入以筛选 · Enter 打开第一项 · Esc 关闭</span>
+        </p>
+      </div>
+    </div>
+    <script src="../search.js" defer></script>
+    <script src="../lang.js" defer></script>
+  </body>
+</html>

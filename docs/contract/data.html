@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>App Data | PaperLoop</title>
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../docs.css" />
+    <script>
+      (() => {
+        try {
+          const saved = localStorage.getItem("paperloop-lang");
+          if (saved === "zh") document.documentElement.dataset.lang = "zh";
+        } catch (error) {
+          void error;
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="site-title" href="../index.html"
+          ><img src="../logo-lockup.svg" alt="PaperLoop documentation"
+        /></a>
+        <nav class="toolbar" aria-label="Page navigation"><a class="toolbar__icon" href="../contract.html" title="Upper level · 上一级：子智能体契约" aria-label="Upper level"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5 4 13h4v6h8v-6h4z"/></svg><span class="toolbar__icon-text"><span lang="en">Up</span><span lang="zh">上一级</span></span></a><a href="../contract/workspace.html">🗂️ <span lang="en">Workspace</span><span lang="zh">工作区</span></a><a href="../contract/stages.html">🪜 <span lang="en">Stages</span><span lang="zh">阶段</span></a><a href="../contract/results.html">📤 <span lang="en">Results</span><span lang="zh">结果契约</span></a><a href="../contract/data.html" aria-current="page">💾 <span lang="en">App Data</span><span lang="zh">应用数据</span></a><button class="toolbar__icon" type="button" data-search-open title="Search · 搜索 (Ctrl+K)" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/></svg></button><button class="lang-toggle" type="button" data-lang-toggle title="Language · 语言"><span lang="en">中文</span><span lang="zh">English</span></button></nav>
+      </div>
+    </header>
+    <main class="page">
+      <p class="eyebrow"><a href="../contract.html">📜 <span lang="en">Subagent Contract</span><span lang="zh">子智能体契约</span></a></p>
+      <h1>💾 <span lang="en">App Data</span><span lang="zh">应用数据</span></h1>
+<section lang="en">
+  <p class="lede">
+    💾 The app data holds the parameters, the readings, and the plans. Three writers, three kinds of file, and no writer touches another writer's file.
+  </p>
+
+  <h2 id="the-tree">🗂️ The tree</h2>
+  <pre><code>~/.dsh-aiaa5032-paperloop/
+├── configs_ro/
+│   └── v0/
+│       ├── paperloop.json    ← plugin defaults
+│       └── rsi.json          ← policy: evaluation, time limits, scales
+├── configs_rw/
+│   ├── v0/                   ← the seed parameters
+│   │   ├── CHECKPOINT.json
+│   │   ├── runtime/{config.json,prompt.md}
+│   │   ├── coder/, researcher/, evaluator/, evolver/
+│   ├── v1/                   ← one applied gradient
+│   └── v2/
+├── evals/
+│   ├── pending/&lt;session&gt;/    ← train split
+│   ├── applied/&lt;session&gt;/    ← train split, after a backward pass
+│   ├── validated/&lt;session&gt;/  ← validation split
+│   └── tested/&lt;session&gt;/     ← test split
+├── evolutions/
+│   ├── pending/&lt;session&gt;/    ← gradient plus plan
+│   └── applied/&lt;session&gt;/
+├── sessions/&lt;session&gt;/state.json
+├── history/
+└── cache/                    ← shared download cache</code></pre>
+
+  <h2 id="who-writes-what">🅰️ Who writes what</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>File</th>
+        <th>Writer</th>
+        <th>Content</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><code>evals.json</code>, <code>evals.md</code></td><td>📉 evaluator</td><td>The five task scores, the reasons, and the evidence.</td></tr>
+      <tr><td><code>gradient.json</code></td><td>📉 evaluator</td><td>The diagnosis and the proposed parameter changes.</td></tr>
+      <tr><td><code>loss.json</code></td><td>🔧 plugin</td><td>The scalar loss and the learning record.</td></tr>
+      <tr><td><code>CHECKPOINT.json</code></td><td>🔧 plugin</td><td>The state of one parameters version.</td></tr>
+      <tr><td><code>scores.json</code>, <code>scores.md</code></td><td>🔧 plugin</td><td>The recomputed audit scores.</td></tr>
+      <tr><td><code>plan.json</code></td><td>🧬 evolver</td><td>The ordered parameter changes of one version step.</td></tr>
+      <tr><td><code>config.json</code>, <code>prompt.md</code></td><td>🧬 evolver</td><td>The parameters of the next version.</td></tr>
+    </tbody>
+  </table>
+  <div class="callout callout--warn">
+    <p>
+      ⛔ <strong>Never write across the line.</strong>
+      A subagent never writes <code>loss.json</code>, <code>CHECKPOINT.json</code>, or a new <code>configs_rw</code> version.
+      The plugin never writes <code>evals.json</code> or <code>gradient.json</code>.
+    </p>
+  </div>
+
+  <h2 id="the-three-splits">🔀 The three splits</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Split</th>
+        <th>Folder</th>
+        <th>Effect</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Train</td><td><code>evals/pending</code></td><td>Writes a gradient and a plan.</td></tr>
+      <tr><td>Validation</td><td><code>evals/validated</code></td><td>No plan. The plugin keeps or rolls back the parameters.</td></tr>
+      <tr><td>Test</td><td><code>evals/tested</code></td><td>No plan, no rollback. Reports whether the loss improved.</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>🕐 <span class="term">Validation clock</span> — 80 % of the pass clock, because no gradient is written.</li>
+    <li>🕐 <span class="term">Test clock</span> — also 80 %.</li>
+    <li>🚫 <span class="term">No tuning on the test split</span> — a test reading never changes a parameter.</li>
+  </ul>
+
+  <h2 id="rollback">↩️ Rollback</h2>
+  <ul>
+    <li>📉 <span class="term">Trigger</span> — the validation loss grows worse for three consecutive passes.</li>
+    <li>🔢 <span class="term">Setting</span> — <code>validationRollbackStreak</code>; <code>0</code> keeps the read-only value.</li>
+    <li>📌 <span class="term">Record</span> — the plugin records one <code>rollback</code> intervention with weight 5.0.</li>
+    <li>✅ <span class="term">Kept</span> — a version that holds its loss stays.</li>
+  </ul>
+
+  <h2 id="human-feedback">💬 Human feedback</h2>
+  <ul>
+    <li>✍️ <span class="term">Appended</span> — the text goes to <code>evals/pending/&lt;session&gt;/feedback.json</code>.</li>
+    <li>🔁 <span class="term">Re-scored</span> — the evaluator runs again, and the plugin rewrites <code>loss.json</code>.</li>
+    <li>📝 <span class="term">Re-planned</span> — the plan in <code>evolutions/pending/&lt;session&gt;/</code> is replaced.</li>
+    <li>🚫 <span class="term">No version</span> — feedback changes no parameter and applies nothing.</li>
+  </ul>
+
+  <h2 id="the-evolution-folders">🧬 The evolution folders</h2>
+  <ul>
+    <li>📥 <span class="term"><code>evolutions/pending/</code></span> — a gradient and a plan that wait for a backward pass.</li>
+    <li>📤 <span class="term"><code>evolutions/applied/</code></span> — a plan whose version already exists.</li>
+    <li>🗃️ <span class="term">Moved together</span> — a backward pass moves the plan and the reading from <code>pending</code> to <code>applied</code>.</li>
+  </ul>
+
+  <h2 id="what-the-2026-11-app-data-showed">🕵️ What the 2026-11 app data showed</h2>
+  <ul>
+    <li>🔗 <span class="term">Broken parent</span> — both version 1 and version 2 named parent 1, so the chain did not start at 0.</li>
+    <li>📉 <span class="term">Thin records</span> — the stored readings held the scalar loss only, with no per-task scores, so a later reading could not be compared under current weights.</li>
+    <li>🐍 <span class="term">Stray environment</span> — one virtual environment survived in the app data, outside every declared root.</li>
+    <li>📊 <span class="term">Equal readings</span> — two papers produced the same reading, so the record could not rank them.</li>
+  </ul>
+</section>
+
+<section lang="zh">
+  <p class="lede">💾 应用数据保存参数、读数与计划。三种写者、三类文件，谁也不动别人的文件。</p>
+
+  <h2 id="zh-目录树">🗂️ 目录树</h2>
+  <pre><code>~/.dsh-aiaa5032-paperloop/
+├── configs_ro/
+│   └── v0/
+│       ├── paperloop.json    ← 插件默认值
+│       └── rsi.json          ← 策略：评估、时限、规模
+├── configs_rw/
+│   ├── v0/                   ← 种子参数
+│   │   ├── CHECKPOINT.json
+│   │   ├── runtime/{config.json,prompt.md}
+│   │   ├── coder/, researcher/, evaluator/, evolver/
+│   ├── v1/                   ← 一次已应用的梯度
+│   └── v2/
+├── evals/
+│   ├── pending/&lt;session&gt;/    ← 训练集
+│   ├── applied/&lt;session&gt;/    ← 训练集，后向运行之后
+│   ├── validated/&lt;session&gt;/  ← 验证集
+│   └── tested/&lt;session&gt;/     ← 测试集
+├── evolutions/
+│   ├── pending/&lt;session&gt;/    ← 梯度与计划
+│   └── applied/&lt;session&gt;/
+├── sessions/&lt;session&gt;/state.json
+├── history/
+└── cache/                    ← 共享下载缓存</code></pre>
+
+  <h2 id="zh-谁写什么">🅰️ 谁写什么</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>文件</th>
+        <th>写者</th>
+        <th>内容</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><code>evals.json</code>、<code>evals.md</code></td><td>📉 评估器</td><td>五个任务分数、理由与证据。</td></tr>
+      <tr><td><code>gradient.json</code></td><td>📉 评估器</td><td>诊断与建议的参数改动。</td></tr>
+      <tr><td><code>loss.json</code></td><td>🔧 插件</td><td>标量损失与学习记录。</td></tr>
+      <tr><td><code>CHECKPOINT.json</code></td><td>🔧 插件</td><td>一个参数版本的状态。</td></tr>
+      <tr><td><code>scores.json</code>、<code>scores.md</code></td><td>🔧 插件</td><td>重算的审计分数。</td></tr>
+      <tr><td><code>plan.json</code></td><td>🧬 进化器</td><td>一个版本步的有序参数改动。</td></tr>
+      <tr><td><code>config.json</code>、<code>prompt.md</code></td><td>🧬 进化器</td><td>下一版本的参数。</td></tr>
+    </tbody>
+  </table>
+  <div class="callout callout--warn">
+    <p>
+      ⛔ <strong>绝不越线写入。</strong>
+      子智能体不写 <code>loss.json</code>、<code>CHECKPOINT.json</code> 或新的 <code>configs_rw</code> 版本；
+      插件不写 <code>evals.json</code> 或 <code>gradient.json</code>。
+    </p>
+  </div>
+
+  <h2 id="zh-三个划分">🔀 三个划分</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>划分</th>
+        <th>文件夹</th>
+        <th>作用</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>训练</td><td><code>evals/pending</code></td><td>产出梯度与计划。</td></tr>
+      <tr><td>验证</td><td><code>evals/validated</code></td><td>不产出计划；插件保留或回滚参数。</td></tr>
+      <tr><td>测试</td><td><code>evals/tested</code></td><td>不产出计划，不回滚；报告损失是否改善。</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>🕐 <span class="term">验证时钟</span> —— 运行时钟的 80%，因为不写梯度。</li>
+    <li>🕐 <span class="term">测试时钟</span> —— 同样是 80%。</li>
+    <li>🚫 <span class="term">不在测试集上调参</span> —— 测试读数绝不改变参数。</li>
+  </ul>
+
+  <h2 id="zh-回滚">↩️ 回滚</h2>
+  <ul>
+    <li>📉 <span class="term">触发</span> —— 验证损失连续三次变差。</li>
+    <li>🔢 <span class="term">设置</span> —— <code>validationRollbackStreak</code>；<code>0</code> 表示沿用只读值。</li>
+    <li>📌 <span class="term">记录</span> —— 插件记一次权重 5.0 的 <code>rollback</code> 干预。</li>
+    <li>✅ <span class="term">保留</span> —— 损失持平的版本保留。</li>
+  </ul>
+
+  <h2 id="zh-人工反馈">💬 人工反馈</h2>
+  <ul>
+    <li>✍️ <span class="term">追加</span> —— 文本写入 <code>evals/pending/&lt;session&gt;/feedback.json</code>。</li>
+    <li>🔁 <span class="term">重新打分</span> —— 评估器再跑一次，插件重写 <code>loss.json</code>。</li>
+    <li>📝 <span class="term">重新计划</span> —— <code>evolutions/pending/&lt;session&gt;/</code> 中的计划被替换。</li>
+    <li>🚫 <span class="term">不产生版本</span> —— 反馈不改变参数，也不应用任何东西。</li>
+  </ul>
+
+  <h2 id="zh-进化文件夹">🧬 进化文件夹</h2>
+  <ul>
+    <li>📥 <span class="term"><code>evolutions/pending/</code></span> —— 等待后向运行的梯度与计划。</li>
+    <li>📤 <span class="term"><code>evolutions/applied/</code></span> —— 版本已存在的计划。</li>
+    <li>🗃️ <span class="term">一起移动</span> —— 后向运行把计划与读数从 <code>pending</code> 移到 <code>applied</code>。</li>
+  </ul>
+
+  <h2 id="zh-2026-11-应用数据说明了什么">🕵️ 2026-11 应用数据说明了什么</h2>
+  <ul>
+    <li>🔗 <span class="term">父链断开</span> —— 版本 1 与版本 2 都写着父版本 1，链条没有从 0 开始。</li>
+    <li>📉 <span class="term">记录很薄</span> —— 存下的读数只有标量损失，没有分任务分数，后来的读数无法按当前权重比较。</li>
+    <li>🐍 <span class="term">漂移的环境</span> —— 一个虚拟环境残留在应用数据中，位于所有声明的根之外。</li>
+    <li>📊 <span class="term">读数相同</span> —— 两篇论文得到同一读数，记录无法排序。</li>
+  </ul>
+</section>
+    </main>
+    <footer class="site-footer">
+      <p>
+        <span lang="en">PaperLoop documentation · the reader toggles the language on the top toolbar.</span><span lang="zh">PaperLoop 文档 · 读者可在顶部工具栏切换语言。</span>
+      </p>
+    </footer>
+    <div class="search" data-search hidden>
+      <div class="search__panel" role="dialog" aria-modal="true" aria-label="Search">
+        <input
+          class="search__input"
+          type="search"
+          data-search-input
+          placeholder="Search · 搜索"
+          autocomplete="off"
+        />
+        <ul class="search__results" data-search-results></ul>
+        <p class="search__hint">
+          <span lang="en">Type to filter · Enter opens the first result · Esc closes</span><span lang="zh">输入以筛选 · Enter 打开第一项 · Esc 关闭</span>
+        </p>
+      </div>
+    </div>
+    <script src="../search.js" defer></script>
+    <script src="../lang.js" defer></script>
+  </body>
+</html>

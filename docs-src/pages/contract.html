@@ -1,0 +1,199 @@
+<section lang="en">
+  <p class="lede">
+    📜 Five subagents, eight stages, five tasks, one result contract. A subagent owns one stage and states one result.
+  </p>
+
+  <h2>🤖 The five subagents</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Subagent</th>
+        <th>Owns</th>
+        <th>Writes</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>🐍 <code>runtime</code></td><td>Stage 1</td><td>Dependencies in <code>runtime/pyproject.toml</code>, the environment, <code>RUNTIME_NOTES.md</code>.</td></tr>
+      <tr><td>⌨️ <code>coder</code></td><td>Stages 2, 4, and the exploration code</td><td><code>code/source/</code>, <code>code/docs/</code>, <code>code/inputs/</code>, <code>code/outputs/</code>.</td></tr>
+      <tr><td>🔬 <code>researcher</code></td><td>Stages 3 and 5</td><td><code>report/report.html</code>, <code>exploration/directions/</code>, <code>exploration/instructions/</code>.</td></tr>
+      <tr><td>📉 <code>evaluator</code></td><td>Stage 7</td><td><code>evals.json</code>, <code>evals.md</code>, <code>gradient.json</code>.</td></tr>
+      <tr><td>🧬 <code>evolver</code></td><td>Stage 8</td><td>The next <code>configs_rw/v&lt;N&gt;/</code>.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>🪜 The eight stages</h2>
+  <ol>
+    <li><code>runtime_setup</code> — one shared environment.</li>
+    <li><code>reproduction_code</code> — a runnable library.</li>
+    <li><code>reproduction_report</code> — a critical report, plus up to three exploration rounds.</li>
+    <li><code>exploration_code</code> — one small experiment on the reproduction.</li>
+    <li><code>innovation_code</code> — the improvement.</li>
+    <li><code>innovation_report</code> — what the improvement did and did not show.</li>
+    <li><code>self_eval</code> — the loss and the gradient.</li>
+    <li><code>self_evolve</code> — the next parameters version.</li>
+  </ol>
+  <p><a href="contract/stages.html">🪜 Read the stage contract →</a></p>
+
+  <h2>🎯 The five tasks</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Task</th>
+        <th>Stages</th>
+        <th>Question</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>1 · Runtime setup</td><td><code>runtime_setup</code></td><td>Can the team run the paper at all?</td></tr>
+      <tr><td>2 · Reproduction code</td><td><code>reproduction_code</code></td><td>Does the code reproduce the claim?</td></tr>
+      <tr><td>3 · Report and exploration</td><td><code>reproduction_report</code>, <code>exploration_code</code></td><td>Does the report explain what the code shows?</td></tr>
+      <tr><td>4 · Innovation code</td><td><code>innovation_code</code></td><td>Is the improvement real and documented?</td></tr>
+      <tr><td>5 · Innovation report</td><td><code>innovation_report</code></td><td>Does the report separate evidence from hope?</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>5️⃣ <span class="term">Why five</span> — the loss averages five readings, so one broken stage cannot hide behind four good ones.</li>
+    <li>⚖️ <span class="term">Same rubric</span> — each task is scored on the same five aspects.</li>
+  </ul>
+
+  <h2>📤 The result contract</h2>
+  <pre><code>{
+  "status": "ok",
+  "summary": "One sentence that states the outcome.",
+  "artifacts": ["reproduction/code/source/model.py"],
+  "notes": ["The minimal run used 30 seconds."],
+  "retry_reason": "",
+  "setup_seconds": 0
+}</code></pre>
+  <ul>
+    <li>✅ <span class="term"><code>ok</code></span> — the stage did its work; the artifacts exist.</li>
+    <li>🔁 <span class="term"><code>retry</code></span> — the stage knows why it failed and states <code>retry_reason</code>.</li>
+    <li>⛔ <span class="term"><code>blocked</code></span> — a human must decide. The session stops and records one intervention.</li>
+    <li>🧾 <span class="term"><code>setup_seconds</code></span> — the seconds spent on a dependency download or an install. Not charged to the limit.</li>
+  </ul>
+  <p><a href="contract/results.html">📤 Read the result contract →</a></p>
+
+  <h2>🗂️ Where a subagent writes</h2>
+  <ul>
+    <li>📁 <span class="term">Four roots</span> — the DSH workspace, the paper sub-workspace, the app data, and the system temporary directory.</li>
+    <li>🚫 <span class="term">No fifth root</span> — a user profile path, a home directory path, and a global cache path are out of bounds.</li>
+    <li>🧹 <span class="term">Hygiene</span> — a temporary entry starts with a dot; the plugin deletes it after each stage.</li>
+  </ul>
+  <p><a href="contract/workspace.html">🗂️ Read the workspace contract →</a></p>
+
+  <h2>💾 Where the results land</h2>
+  <ul>
+    <li>📉 <span class="term">Evaluator</span> — writes <code>evals.json</code> and <code>gradient.json</code>.</li>
+    <li>🔧 <span class="term">Plugin</span> — writes <code>loss.json</code> and <code>CHECKPOINT.json</code>.</li>
+    <li>🧬 <span class="term">Evolver</span> — writes <code>plan.json</code> and the next <code>configs_rw/v&lt;N&gt;</code>.</li>
+  </ul>
+  <p><a href="contract/data.html">💾 Read the app data contract →</a></p>
+
+  <h2>🛡️ Integrity rules</h2>
+  <ul>
+    <li>🚫 <span class="term">Frozen policy</span> — <code>configs_ro/</code> is read-only. A stage never edits it.</li>
+    <li>✅ <span class="term">Evidence only</span> — a score needs a reason and an existing evidence file.</li>
+    <li>🖊️ <span class="term">Final evidence only</span> — a stage scores the file that it leaves behind, not an earlier draft.</li>
+    <li>❓ <span class="term">One missing input</span> — ask for it. Never invent a credential, a dataset, or a result.</li>
+    <li>🤝 <span class="term">Human intervention</span> — the plugin records it with a weight, and the weight enters the human intervention burden.</li>
+  </ul>
+</section>
+
+<section lang="zh">
+  <p class="lede">📜 五个子智能体、八个阶段、五个任务、一份结果契约。一个子智能体管一个阶段，报一个结果。</p>
+
+  <h2>🤖 五个子智能体</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>子智能体</th>
+        <th>负责</th>
+        <th>写出</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>🐍 <code>runtime</code></td><td>阶段 1</td><td><code>runtime/pyproject.toml</code> 中的依赖、环境、<code>RUNTIME_NOTES.md</code>。</td></tr>
+      <tr><td>⌨️ <code>coder</code></td><td>阶段 2、4 与探索代码</td><td><code>code/source/</code>、<code>code/docs/</code>、<code>code/inputs/</code>、<code>code/outputs/</code>。</td></tr>
+      <tr><td>🔬 <code>researcher</code></td><td>阶段 3 与 5</td><td><code>report/report.html</code>、<code>exploration/directions/</code>、<code>exploration/instructions/</code>。</td></tr>
+      <tr><td>📉 <code>evaluator</code></td><td>阶段 7</td><td><code>evals.json</code>、<code>evals.md</code>、<code>gradient.json</code>。</td></tr>
+      <tr><td>🧬 <code>evolver</code></td><td>阶段 8</td><td>下一个 <code>configs_rw/v&lt;N&gt;/</code>。</td></tr>
+    </tbody>
+  </table>
+
+  <h2>🪜 八个阶段</h2>
+  <ol>
+    <li><code>runtime_setup</code> —— 一个共享环境。</li>
+    <li><code>reproduction_code</code> —— 一个可运行的库。</li>
+    <li><code>reproduction_report</code> —— 批判性报告，外加最多三轮探索。</li>
+    <li><code>exploration_code</code> —— 在复现上做一个小实验。</li>
+    <li><code>innovation_code</code> —— 改进本身。</li>
+    <li><code>innovation_report</code> —— 改进证明了什么、没证明什么。</li>
+    <li><code>self_eval</code> —— 损失与梯度。</li>
+    <li><code>self_evolve</code> —— 下一个参数版本。</li>
+  </ol>
+  <p><a href="contract/stages.html">🪜 阅读阶段契约 →</a></p>
+
+  <h2>🎯 五个任务</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>任务</th>
+        <th>阶段</th>
+        <th>问题</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>1 · 运行时准备</td><td><code>runtime_setup</code></td><td>团队能跑起这篇论文吗？</td></tr>
+      <tr><td>2 · 复现代码</td><td><code>reproduction_code</code></td><td>代码复现了主张吗？</td></tr>
+      <tr><td>3 · 报告与探索</td><td><code>reproduction_report</code>、<code>exploration_code</code></td><td>报告解释了代码显示的东西吗？</td></tr>
+      <tr><td>4 · 创新代码</td><td><code>innovation_code</code></td><td>改进真实且有文档吗？</td></tr>
+      <tr><td>5 · 创新报告</td><td><code>innovation_report</code></td><td>报告把证据与期望分开了吗？</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>5️⃣ <span class="term">为何五个</span> —— 损失平均五个读数，一个崩掉的阶段无法躲在四个好阶段后面。</li>
+    <li>⚖️ <span class="term">同一量表</span> —— 每个任务都按同样的五个方面打分。</li>
+  </ul>
+
+  <h2>📤 结果契约</h2>
+  <pre><code>{
+  "status": "ok",
+  "summary": "One sentence that states the outcome.",
+  "artifacts": ["reproduction/code/source/model.py"],
+  "notes": ["The minimal run used 30 seconds."],
+  "retry_reason": "",
+  "setup_seconds": 0
+}</code></pre>
+  <ul>
+    <li>✅ <span class="term"><code>ok</code></span> —— 阶段完成工作，产物存在。</li>
+    <li>🔁 <span class="term"><code>retry</code></span> —— 阶段知道自己为何失败，并在 <code>retry_reason</code> 中说明。</li>
+    <li>⛔ <span class="term"><code>blocked</code></span> —— 需要人决定。会话停止并记录一次干预。</li>
+    <li>🧾 <span class="term"><code>setup_seconds</code></span> —— 用于依赖下载或安装的秒数，不计入限制。</li>
+  </ul>
+  <p><a href="contract/results.html">📤 阅读结果契约 →</a></p>
+
+  <h2>🗂️ 子智能体写到哪里</h2>
+  <ul>
+    <li>📁 <span class="term">四个根</span> —— DSH 工作区、论文子工作区、应用数据、系统临时目录。</li>
+    <li>🚫 <span class="term">没有第五个根</span> —— 用户配置路径、家目录路径、全局缓存路径都在边界外。</li>
+    <li>🧹 <span class="term">卫生</span> —— 以点开头的条目是临时的，插件在每个阶段后删除。</li>
+  </ul>
+  <p><a href="contract/workspace.html">🗂️ 阅读工作区契约 →</a></p>
+
+  <h2>💾 结果落在哪里</h2>
+  <ul>
+    <li>📉 <span class="term">评估器</span> —— 写 <code>evals.json</code> 与 <code>gradient.json</code>。</li>
+    <li>🔧 <span class="term">插件</span> —— 写 <code>loss.json</code> 与 <code>CHECKPOINT.json</code>。</li>
+    <li>🧬 <span class="term">进化器</span> —— 写 <code>plan.json</code> 与下一个 <code>configs_rw/v&lt;N&gt;</code>。</li>
+  </ul>
+  <p><a href="contract/data.html">💾 阅读应用数据契约 →</a></p>
+
+  <h2>🛡️ 完整性规则</h2>
+  <ul>
+    <li>🚫 <span class="term">冻结策略</span> —— <code>configs_ro/</code> 只读，阶段绝不修改。</li>
+    <li>✅ <span class="term">只要证据</span> —— 分数需要理由和一个存在的证据文件。</li>
+    <li>🖊️ <span class="term">只要最终证据</span> —— 阶段给留下的文件打分，不给早先草稿打分。</li>
+    <li>❓ <span class="term">缺一个输入</span> —— 只索取它。绝不编造凭证、数据集或结果。</li>
+    <li>🤝 <span class="term">人工干预</span> —— 插件按权重记录，权重进入人工干预负担。</li>
+  </ul>
+</section>

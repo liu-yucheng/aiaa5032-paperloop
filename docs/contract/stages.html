@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stages | PaperLoop</title>
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../docs.css" />
+    <script>
+      (() => {
+        try {
+          const saved = localStorage.getItem("paperloop-lang");
+          if (saved === "zh") document.documentElement.dataset.lang = "zh";
+        } catch (error) {
+          void error;
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="site-title" href="../index.html"
+          ><img src="../logo-lockup.svg" alt="PaperLoop documentation"
+        /></a>
+        <nav class="toolbar" aria-label="Page navigation"><a class="toolbar__icon" href="../contract.html" title="Upper level · 上一级：子智能体契约" aria-label="Upper level"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5 4 13h4v6h8v-6h4z"/></svg><span class="toolbar__icon-text"><span lang="en">Up</span><span lang="zh">上一级</span></span></a><a href="../contract/workspace.html">🗂️ <span lang="en">Workspace</span><span lang="zh">工作区</span></a><a href="../contract/stages.html" aria-current="page">🪜 <span lang="en">Stages</span><span lang="zh">阶段</span></a><a href="../contract/results.html">📤 <span lang="en">Results</span><span lang="zh">结果契约</span></a><a href="../contract/data.html">💾 <span lang="en">App Data</span><span lang="zh">应用数据</span></a><button class="toolbar__icon" type="button" data-search-open title="Search · 搜索 (Ctrl+K)" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/></svg></button><button class="lang-toggle" type="button" data-lang-toggle title="Language · 语言"><span lang="en">中文</span><span lang="zh">English</span></button></nav>
+      </div>
+    </header>
+    <main class="page">
+      <p class="eyebrow"><a href="../contract.html">📜 <span lang="en">Subagent Contract</span><span lang="zh">子智能体契约</span></a></p>
+      <h1>🪜 <span lang="en">Stages</span><span lang="zh">阶段</span></h1>
+<section lang="en">
+  <p class="lede">
+    🪜 Eight stages run in order. A stage reports <code>ok</code>, <code>retry</code>, or <code>blocked</code>, and the plugin decides what happens next.
+  </p>
+
+  <h2 id="the-stage-table">📋 The stage table</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Stage</th>
+        <th>Owner</th>
+        <th>Gate before the next stage</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>1</td><td><code>runtime_setup</code></td><td>🐍 runtime</td><td><code>runtime/pyproject.toml</code> and the three activation scripts exist.</td></tr>
+      <tr><td>2</td><td><code>reproduction_code</code></td><td>⌨️ coder</td><td><code>code/source/</code>, <code>code/docs/index.html</code>, and a minimal-scale run record exist.</td></tr>
+      <tr><td>3</td><td><code>reproduction_report</code></td><td>🔬 researcher</td><td><code>report/report.html</code> and <code>report/assets/assets.json</code> exist.</td></tr>
+      <tr><td>4</td><td><code>exploration_code</code></td><td>⌨️ coder</td><td><code>exploration/code/</code> holds a run at minimal scale.</td></tr>
+      <tr><td>5</td><td><code>innovation_code</code></td><td>⌨️ coder</td><td><code>innovation/code/source/</code> and its documentation site exist.</td></tr>
+      <tr><td>6</td><td><code>innovation_report</code></td><td>🔬 researcher</td><td><code>innovation/report/report.html</code> exists.</td></tr>
+      <tr><td>7</td><td><code>self_eval</code></td><td>📉 evaluator</td><td><code>evals.json</code>, <code>evals.md</code>, and <code>gradient.json</code> exist and agree.</td></tr>
+      <tr><td>8</td><td><code>self_evolve</code></td><td>🧬 evolver</td><td>The next <code>configs_rw/v&lt;N&gt;</code> exists.</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>➡️ <span class="term">Forward pass</span> — stages 1 to 7 only.</li>
+    <li>⬅️ <span class="term">Backward pass</span> — stage 8 only, on a named pending plan.</li>
+    <li>📊 <span class="term">Validation and test</span> — stages 1 to 7, with no plan and no parameters version.</li>
+  </ul>
+
+  <h2 id="what-retry-does">🔁 What <code>retry</code> does</h2>
+  <ul>
+    <li>2️⃣ <span class="term">At most two retries</span> — the plugin re-runs the same stage with a fresh attempt.</li>
+    <li>1️⃣ <span class="term">One repair pass</span> — a stage that returns <code>ok</code> but leaves a broken artifact gets one repair pass.</li>
+    <li>🧾 <span class="term">Recorded</span> — the state counts attempts, retries, repairs, and resumes per stage.</li>
+    <li>🚫 <span class="term">No silent loop</span> — a third failure ends the stage; it does not restart the pass.</li>
+  </ul>
+
+  <h2 id="what-blocked-does">⛔ What <code>blocked</code> does</h2>
+  <ul>
+    <li>🛑 <span class="term">Stops the session</span> — later stages do not start.</li>
+    <li>🤝 <span class="term">One intervention</span> — the plugin records one human intervention with a weight.</li>
+    <li>📝 <span class="term">Reason kept</span> — the result summary and the notes stay in the state file.</li>
+    <li>🔄 <span class="term">Resume</span> — a human fixes the cause and resumes from that stage; the <code>ok</code> stages stay.</li>
+  </ul>
+
+  <h2 id="what-the-clock-counts">⏱️ What the clock counts</h2>
+  <ul>
+    <li>🕐 <span class="term">Charged time</span> — <code>elapsed − min(setup_seconds, setupCreditSeconds, elapsed)</code>.</li>
+    <li>🧾 <span class="term">Kept overrun</span> — a stage that finishes after the soft limit still keeps its result, and the plugin records one time-limit event with outcome <code>kept</code>.</li>
+    <li>🛑 <span class="term">Hard stop</span> — the plugin stops the attempt and records outcome <code>stopped</code>. One fresh attempt follows.</li>
+    <li>🌐 <span class="term">Scaled</span> — every soft limit and every pass clock scales with the machine speed. See <a href="../learning/timing.html">Time Limits</a>.</li>
+  </ul>
+
+  <h2 id="resume">🔄 Resume</h2>
+  <ul>
+    <li>✅ <span class="term">Kept</span> — every stage that already holds the status <code>ok</code>.</li>
+    <li>🔁 <span class="term">Re-run</span> — the stage that stopped, with a resume prompt.</li>
+    <li>🤷 <span class="term">No intervention</span> — a manual interrupt records none.</li>
+    <li>⚠️ <span class="term">One intervention</span> — an automatic failure records one.</li>
+  </ul>
+
+  <h2 id="exploration-rounds">🔬 Exploration rounds</h2>
+  <ul>
+    <li>3️⃣ <span class="term">At most three</span> — one round runs the exploration code, then the researcher again.</li>
+    <li>💰 <span class="term">One budget</span> — the rounds draw from one shared budget of 240 seconds by default.</li>
+    <li>🧭 <span class="term">Output</span> — <code>exploration/directions/decision.json</code> and <code>directions.md</code>.</li>
+    <li>📜 <span class="term">Instructions</span> — <code>exploration/instructions/</code> holds the code instructions for the next coder stage.</li>
+  </ul>
+
+  <h2 id="what-one-stage-writes-to-the-state">🧾 What one stage writes to the state</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Field</th>
+        <th>Meaning</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><code>status</code></td><td><code>pending</code>, <code>running</code>, <code>ok</code>, <code>retry</code>, <code>blocked</code>, or <code>failed</code>.</td></tr>
+      <tr><td><code>attempts</code></td><td>How many attempts ran.</td></tr>
+      <tr><td><code>retries</code>, <code>repairs</code>, <code>resumes</code></td><td>How many of each kind of rerun happened.</td></tr>
+      <tr><td><code>durationSeconds</code></td><td>The measured wall-clock seconds of the attempt.</td></tr>
+      <tr><td><code>measuredSeconds</code></td><td>The charged seconds after the setup credit.</td></tr>
+      <tr><td><code>setupSeconds</code></td><td>The seconds that the stage declared as setup.</td></tr>
+      <tr><td><code>childId</code></td><td>The identifier of the subagent that ran the stage.</td></tr>
+      <tr><td><code>tokenUsage</code></td><td>The token counts that the host reported.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="what-the-2026-11-runs-showed">🕵️ What the 2026-11 runs showed</h2>
+  <ul>
+    <li>⏱️ <span class="term">The clock was the main stop reason</span> — nine stops across six sessions, and no stage stopped for a wrong result.</li>
+    <li>🐍 <span class="term">Stage 1 cost the most</span> — 863 to 1079 seconds, spent on dependency preparation.</li>
+    <li>📄 <span class="term">The two report stages came second</span> — 93 to 202 seconds, spent on a page that already held the content.</li>
+    <li>🤝 <span class="term">Interventions were cheap and mislabelled</span> — almost all read <code>missing_link</code> at weight 0.5, including failures that were not a missing link.</li>
+  </ul>
+</section>
+
+<section lang="zh">
+  <p class="lede">🪜 八个阶段按序运行。阶段报 <code>ok</code>、<code>retry</code> 或 <code>blocked</code>，由插件决定下一步。</p>
+
+  <h2 id="zh-阶段表">📋 阶段表</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>阶段</th>
+        <th>负责人</th>
+        <th>进入下一阶段的门槛</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>1</td><td><code>runtime_setup</code></td><td>🐍 runtime</td><td><code>runtime/pyproject.toml</code> 与三个激活脚本存在。</td></tr>
+      <tr><td>2</td><td><code>reproduction_code</code></td><td>⌨️ coder</td><td><code>code/source/</code>、<code>code/docs/index.html</code>、以及一条最小规模运行记录存在。</td></tr>
+      <tr><td>3</td><td><code>reproduction_report</code></td><td>🔬 researcher</td><td><code>report/report.html</code> 与 <code>report/assets/assets.json</code> 存在。</td></tr>
+      <tr><td>4</td><td><code>exploration_code</code></td><td>⌨️ coder</td><td><code>exploration/code/</code> 中有一条最小规模运行。</td></tr>
+      <tr><td>5</td><td><code>innovation_code</code></td><td>⌨️ coder</td><td><code>innovation/code/source/</code> 与其文档站点存在。</td></tr>
+      <tr><td>6</td><td><code>innovation_report</code></td><td>🔬 researcher</td><td><code>innovation/report/report.html</code> 存在。</td></tr>
+      <tr><td>7</td><td><code>self_eval</code></td><td>📉 evaluator</td><td><code>evals.json</code>、<code>evals.md</code>、<code>gradient.json</code> 存在且一致。</td></tr>
+      <tr><td>8</td><td><code>self_evolve</code></td><td>🧬 evolver</td><td>下一个 <code>configs_rw/v&lt;N&gt;</code> 存在。</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>➡️ <span class="term">前向运行</span> —— 只跑阶段 1 到 7。</li>
+    <li>⬅️ <span class="term">后向运行</span> —— 只跑阶段 8，作用于指定的待应用计划。</li>
+    <li>📊 <span class="term">验证与测试</span> —— 跑阶段 1 到 7，不产出计划，也不产出参数版本。</li>
+  </ul>
+
+  <h2 id="zh-retry-做什么">🔁 <code>retry</code> 做什么</h2>
+  <ul>
+    <li>2️⃣ <span class="term">最多两次</span> —— 插件用新的尝试重跑同一阶段。</li>
+    <li>1️⃣ <span class="term">一次修补</span> —— 返回 <code>ok</code> 但产物损坏的阶段得到一次修补运行。</li>
+    <li>🧾 <span class="term">记录</span> —— 状态按阶段统计尝试、重试、修补与恢复次数。</li>
+    <li>🚫 <span class="term">不静默循环</span> —— 第三次失败结束该阶段，不会重启整次运行。</li>
+  </ul>
+
+  <h2 id="zh-blocked-做什么">⛔ <code>blocked</code> 做什么</h2>
+  <ul>
+    <li>🛑 <span class="term">停止会话</span> —— 后续阶段不再启动。</li>
+    <li>🤝 <span class="term">一次干预</span> —— 插件按权重记录一次人工干预。</li>
+    <li>📝 <span class="term">保留原因</span> —— 结果摘要与备注留在状态文件中。</li>
+    <li>🔄 <span class="term">恢复</span> —— 人修好原因后从该阶段恢复，<code>ok</code> 的阶段保留。</li>
+  </ul>
+
+  <h2 id="zh-时钟计什么">⏱️ 时钟计什么</h2>
+  <ul>
+    <li>🕐 <span class="term">计时量</span> —— <code>elapsed − min(setup_seconds, setupCreditSeconds, elapsed)</code>。</li>
+    <li>🧾 <span class="term">超时但保留</span> —— 软限制后完成的阶段仍保留结果，插件记一条 <code>kept</code> 事件。</li>
+    <li>🛑 <span class="term">硬性停止</span> —— 插件停止尝试并记 <code>stopped</code>，随后有一次新尝试。</li>
+    <li>🌐 <span class="term">按速度缩放</span> —— 每个软限制与每段运行时钟都随机速缩放。见 <a href="../learning/timing.html">时间限制</a>。</li>
+  </ul>
+
+  <h2 id="zh-恢复">🔄 恢复</h2>
+  <ul>
+    <li>✅ <span class="term">保留</span> —— 已是 <code>ok</code> 的每个阶段。</li>
+    <li>🔁 <span class="term">重跑</span> —— 停下的那个阶段，用恢复提示词。</li>
+    <li>🤷 <span class="term">不记干预</span> —— 手动中断不记录。</li>
+    <li>⚠️ <span class="term">记一次干预</span> —— 自动失败记录一次。</li>
+  </ul>
+
+  <h2 id="zh-探索轮次">🔬 探索轮次</h2>
+  <ul>
+    <li>3️⃣ <span class="term">最多三轮</span> —— 一轮先跑探索代码，再由 researcher 运行一次。</li>
+    <li>💰 <span class="term">一个预算</span> —— 各轮共享一个预算，默认 240 秒。</li>
+    <li>🧭 <span class="term">产物</span> —— <code>exploration/directions/decision.json</code> 与 <code>directions.md</code>。</li>
+    <li>📜 <span class="term">指令</span> —— <code>exploration/instructions/</code> 存放下一次 coder 阶段的代码指令。</li>
+  </ul>
+
+  <h2 id="zh-一个阶段写入状态的字段">🧾 一个阶段写入状态的字段</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>字段</th>
+        <th>含义</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><code>status</code></td><td><code>pending</code>、<code>running</code>、<code>ok</code>、<code>retry</code>、<code>blocked</code> 或 <code>failed</code>。</td></tr>
+      <tr><td><code>attempts</code></td><td>运行了几次尝试。</td></tr>
+      <tr><td><code>retries</code>、<code>repairs</code>、<code>resumes</code></td><td>各类重跑的次数。</td></tr>
+      <tr><td><code>durationSeconds</code></td><td>尝试的实测墙钟秒数。</td></tr>
+      <tr><td><code>measuredSeconds</code></td><td>扣除准备时间后的计时秒数。</td></tr>
+      <tr><td><code>setupSeconds</code></td><td>阶段声明的准备秒数。</td></tr>
+      <tr><td><code>childId</code></td><td>运行该阶段的子智能体标识。</td></tr>
+      <tr><td><code>tokenUsage</code></td><td>宿主报告的 token 计数。</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="zh-2026-11-运行说明了什么">🕵️ 2026-11 运行说明了什么</h2>
+  <ul>
+    <li>⏱️ <span class="term">时钟是主要停止原因</span> —— 六个会话中九次停止，没有一次因结果错误而停。</li>
+    <li>🐍 <span class="term">阶段 1 最贵</span> —— 863 到 1079 秒，花在依赖准备上。</li>
+    <li>📄 <span class="term">两个报告阶段其次</span> —— 93 到 202 秒，花在内容已齐的页面上。</li>
+    <li>🤝 <span class="term">干预便宜且标错</span> —— 几乎都是权重 0.5 的 <code>missing_link</code>，包括并非缺链接的失败。</li>
+  </ul>
+</section>
+    </main>
+    <footer class="site-footer">
+      <p>
+        <span lang="en">PaperLoop documentation · the reader toggles the language on the top toolbar.</span><span lang="zh">PaperLoop 文档 · 读者可在顶部工具栏切换语言。</span>
+      </p>
+    </footer>
+    <div class="search" data-search hidden>
+      <div class="search__panel" role="dialog" aria-modal="true" aria-label="Search">
+        <input
+          class="search__input"
+          type="search"
+          data-search-input
+          placeholder="Search · 搜索"
+          autocomplete="off"
+        />
+        <ul class="search__results" data-search-results></ul>
+        <p class="search__hint">
+          <span lang="en">Type to filter · Enter opens the first result · Esc closes</span><span lang="zh">输入以筛选 · Enter 打开第一项 · Esc 关闭</span>
+        </p>
+      </div>
+    </div>
+    <script src="../search.js" defer></script>
+    <script src="../lang.js" defer></script>
+  </body>
+</html>

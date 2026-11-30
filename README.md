@@ -9,9 +9,9 @@ A DeepSeek Harness plugin for autonomous paper reproduction, critical analysis, 
 ## What it does
 
 PaperLoop takes one paper PDF and a public code repository.
-A forward pass runs six stages through isolated subagents: runtime setup, reproduction code,
-reproduction report, innovation code, innovation report, and self-evaluation.
-A backward pass runs stage 7, self-evolution, and writes the next configuration revision.
+A forward pass runs seven stages through isolated subagents: runtime setup, reproduction code,
+reproduction report, exploration code, innovation code, innovation report, and self-evaluation.
+A backward pass runs stage 8, self-evolution, and writes the next configuration revision.
 The plugin treats one paper as one data item and the evaluator as the loss function.
 Each stage has one soft time limit and one hard time limit of twice the soft limit.
 The plugin enforces a wall clock of 1080 seconds on each forward, validation, and test pass,
@@ -124,6 +124,10 @@ The app data holds the sessions, evaluations, evolution plans, and configuration
 AI agents develop and maintain this repository. Read [`AGENTS.md`](./AGENTS.md) before you edit a file.
 Each agent must follow the two style guides in [`docs/`](./docs/): natural language, and code
 styles for every language.
+The documentation site holds six top-level pages: Overview, Changelogs, Learning Framework,
+Subagent Contract, Regulations, and API Documentations.
+Every page holds an English section and a Chinese section, and the top toolbar switches between
+them.
 
 - `npm run typecheck` type-checks the source.
 - `npm test` builds the package and runs the tests.

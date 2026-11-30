@@ -1,0 +1,1954 @@
+[
+  {
+    "url": "index.html",
+    "id": "",
+    "lang": "en",
+    "page": "Overview",
+    "heading": "",
+    "text": "📌 One paper PDF in. A reproduction, two critical reports, and one self-evolution step out. 🎯 What this is 🧩 PaperLoop — a DeepSeek Harness plugin that trains a paper-reproduction agent team. 🎓 Purpose — turn one PDF into runnable code, a critical report, and a new parameters version. 🔁 Shape — a training loop , not a script: parameters, loss, gradient, checkpoint. 🧪 Central claim — learning "
+  },
+  {
+    "url": "index.html",
+    "id": "what-this-is",
+    "lang": "en",
+    "page": "Overview",
+    "heading": "🎯 What this is",
+    "text": "🎯 What this is 🧩 PaperLoop — a DeepSeek Harness plugin that trains a paper-reproduction agent team. 🎓 Purpose — turn one PDF into runnable code, a critical report, and a new parameters version. 🔁 Shape — a training loop , not a script: parameters, loss, gradient, checkpoint. 🧪 Central claim — learning must be observable and quantified , so a fancy feature waits until the learning representati"
+  },
+  {
+    "url": "index.html",
+    "id": "the-loop",
+    "lang": "en",
+    "page": "Overview",
+    "heading": "🔁 The loop",
+    "text": "🔁 The loop Step Command What happens 1 · forward /paperloop_forward &lt;pdf&gt; Seven stages. One loss.json and one evolution plan. 2 · backward /paperloop_backward Stage eight writes the next configs_rw/v&lt;N&gt; . 3 · validate /paperloop_validate &lt;pdf&gt; Same stages, no plan. Keeps or rolls back the parameters. 4 · test /paperloop_test &lt;pdf&gt; Same stages, no plan, never rolls back. 5 "
+  },
+  {
+    "url": "index.html",
+    "id": "the-four-quantities",
+    "lang": "en",
+    "page": "Overview",
+    "heading": "🧪 The four quantities",
+    "text": "🧪 The four quantities 📉 Loss — the mean task loss, kept stable for the rollback policy. 📐 Learning record — the part that states what changed: a capability vector, a paired change, a noise floor, and a verdict. ⏱️ Time limit — a soft limit and a hard limit, scaled by the measured machine speed. 🐍 Shared runtime — one .venv per paper workspace, so no stage pays for the download of another stage"
+  },
+  {
+    "url": "index.html",
+    "id": "quick-start",
+    "lang": "en",
+    "page": "Overview",
+    "heading": "🚀 Quick start",
+    "text": "🚀 Quick start 📦 Install — npm install , then npm run build . 🔌 Enable — load the plugin in the DSH profile, then open the PaperLoop settings page. 🐢 State your machine — set latencyMilliseconds and tokensPerSecond . Leave both at 0 to use the anchor of 15 ms and 200 tokens/s . 📄 Train — /paperloop_forward paper.pdf . 📈 Read — report.html in the session folder, and loss.json in the app data."
+  },
+  {
+    "url": "index.html",
+    "id": "what-one-pass-writes",
+    "lang": "en",
+    "page": "Overview",
+    "heading": "📦 What one pass writes",
+    "text": "📦 What one pass writes 🗂️ Workspace — &lt;workspace&gt;/&lt;timestamp&gt;_&lt;paper&gt;_&lt;rerun&gt;/ holds original/ , runtime/ , reproduction/ , exploration/ , innovation/ . 💾 App data — evals/ , evolutions/ , configs_rw/ , sessions/ , cache/ . 📤 Products — report.html , code/docs/index.html , grading -free evals.md at the audit step."
+  },
+  {
+    "url": "index.html",
+    "id": "read-next",
+    "lang": "en",
+    "page": "Overview",
+    "heading": "🧭 Read next",
+    "text": "🧭 Read next 📉 Learning Framework Loss record, time limits, shared runtime. 📜 Subagent Contract Workspace, stages, results, app data. ⚖️ Regulations Language, code, and font rules. 🧩 API Documentations The generated reference of every module."
+  },
+  {
+    "url": "index.html",
+    "id": "what-the-2026-11-runs-showed",
+    "lang": "en",
+    "page": "Overview",
+    "heading": "📊 What the 2026-11 runs showed",
+    "text": "📊 What the 2026-11 runs showed 🧾 Sample — 6 workspace sessions, 10 recorded attempts, 3 papers + 1 pilot paper. ⏱️ Dominant stop — the time limit , not a wrong result. runtime_setup stopped at 1079 s twice. 📉 Loss saturation — two different papers both scored 0.36 . Applied losses differed by 0.004 . 🌫️ Noise — one paper moved 0.22 → 0.26 with an unchanged evaluator configuration. 🔗 Bookkeepi"
+  },
+  {
+    "url": "index.html",
+    "id": "",
+    "lang": "zh",
+    "page": "概览",
+    "heading": "",
+    "text": "📌 输入一篇论文 PDF，输出一份复现、两份批判性报告，以及一次自进化。 🎯 这是什么 🧩 PaperLoop —— 一个 DeepSeek Harness 插件，训练一支论文复现智能体团队。 🎓 目的 —— 把一篇 PDF 变成可运行代码、一份批判性报告和一个新参数版本。 🔁 形态 —— 训练循环 ，不是脚本：参数、损失、梯度、检查点。 🧪 核心主张 —— 学习必须 可观察 且 可量化 ；花哨功能要等学习表示先成立。 🔁 循环 步骤 命令 发生什么 1 · 前向 /paperloop_forward &lt;pdf&gt; 七个阶段。生成一个 loss.json 和一个进化计划。 2 · 反向 /paperloop_backward 第八阶段写出下一个 configs_rw/v&lt;N&gt; 。 3 · 验证 /paperloop_validate &lt;pdf&gt"
+  },
+  {
+    "url": "index.html",
+    "id": "zh-这是什么",
+    "lang": "zh",
+    "page": "概览",
+    "heading": "🎯 这是什么",
+    "text": "🎯 这是什么 🧩 PaperLoop —— 一个 DeepSeek Harness 插件，训练一支论文复现智能体团队。 🎓 目的 —— 把一篇 PDF 变成可运行代码、一份批判性报告和一个新参数版本。 🔁 形态 —— 训练循环 ，不是脚本：参数、损失、梯度、检查点。 🧪 核心主张 —— 学习必须 可观察 且 可量化 ；花哨功能要等学习表示先成立。"
+  },
+  {
+    "url": "index.html",
+    "id": "zh-循环",
+    "lang": "zh",
+    "page": "概览",
+    "heading": "🔁 循环",
+    "text": "🔁 循环 步骤 命令 发生什么 1 · 前向 /paperloop_forward &lt;pdf&gt; 七个阶段。生成一个 loss.json 和一个进化计划。 2 · 反向 /paperloop_backward 第八阶段写出下一个 configs_rw/v&lt;N&gt; 。 3 · 验证 /paperloop_validate &lt;pdf&gt; 同样的阶段，不生成计划。保留或回滚参数。 4 · 测试 /paperloop_test &lt;pdf&gt; 同样的阶段，不生成计划，永不回滚。 5 · 反馈 /paperloop_feedback 人工纠正为一个待定会话重新打分。"
+  },
+  {
+    "url": "index.html",
+    "id": "zh-四个量",
+    "lang": "zh",
+    "page": "概览",
+    "heading": "🧪 四个量",
+    "text": "🧪 四个量 📉 损失 —— 任务损失均值，为回滚策略保持稳定。 📐 学习记录 —— 说明 什么 变了：能力向量、配对变化、噪声底、结论。 ⏱️ 时间限制 —— 软限制与硬限制，按实测机器速度缩放。 🐍 共享运行时 —— 每个论文工作区一个 .venv ，没有阶段为别的阶段付下载时间。 ⚖️ 本版规则。 学习表示优先。 读数要能区分两篇论文，也要经得起重复运行。两者都做不到的读数不算测量。"
+  },
+  {
+    "url": "index.html",
+    "id": "zh-快速开始",
+    "lang": "zh",
+    "page": "概览",
+    "heading": "🚀 快速开始",
+    "text": "🚀 快速开始 📦 安装 —— npm install ，然后 npm run build 。 🔌 启用 —— 在 DSH 配置中加载插件，打开 PaperLoop 设置页。 🐢 声明机器 —— 设置 latencyMilliseconds 与 tokensPerSecond 。两项都为 0 时用锚点 15 ms 与 200 tokens/s 。 📄 训练 —— /paperloop_forward paper.pdf 。 📈 阅读 —— 会话目录中的 report.html ，以及应用数据中的 loss.json 。"
+  },
+  {
+    "url": "index.html",
+    "id": "zh-一次运行写出什么",
+    "lang": "zh",
+    "page": "概览",
+    "heading": "📦 一次运行写出什么",
+    "text": "📦 一次运行写出什么 🗂️ 工作区 —— &lt;workspace&gt;/&lt;timestamp&gt;_&lt;paper&gt;_&lt;rerun&gt;/ 下有 original/ 、 runtime/ 、 reproduction/ 、 exploration/ 、 innovation/ 。 💾 应用数据 —— evals/ 、 evolutions/ 、 configs_rw/ 、 sessions/ 、 cache/ 。 📤 产物 —— report.html 、 code/docs/index.html ，以及审计步骤生成的 evals.md 。"
+  },
+  {
+    "url": "index.html",
+    "id": "zh-接下来读",
+    "lang": "zh",
+    "page": "概览",
+    "heading": "🧭 接下来读",
+    "text": "🧭 接下来读 📉 学习框架 损失记录、时间限制、共享运行时。 📜 子智能体契约 工作区、阶段、结果、应用数据。 ⚖️ 规范 自然语言、代码、字体规则。 🧩 API 文档 每个模块的生成参考。"
+  },
+  {
+    "url": "index.html",
+    "id": "zh-2026-11-运行说明了什么",
+    "lang": "zh",
+    "page": "概览",
+    "heading": "📊 2026-11 运行说明了什么",
+    "text": "📊 2026-11 运行说明了什么 🧾 样本 —— 6 个工作区会话，10 次记录尝试，3 篇论文 + 1 篇先导论文。 ⏱️ 主要停机原因 —— 时间限制 ，不是错误结果。 runtime_setup 两次停在 1079 s 。 📉 损失饱和 —— 两篇不同论文都得 0.36 。已应用损失相差 0.004 。 🌫️ 噪声 —— 评估器配置 未变 时，同一篇论文从 0.22 移到 0.26 。 🔗 记账错误 —— 两个参数检查点都写 parent: 1 ，血缘断裂。 ⚠️ 那次运行的结论。 旧损失无法展示学习。版本 0.18.0 用配对、收缩、带噪声底的读数替换它。"
+  },
+  {
+    "url": "changelog.html",
+    "id": "",
+    "lang": "en",
+    "page": "Changelogs",
+    "heading": "",
+    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.19.0 . 0.19.0 · 30 November 2026 Rebuilds the documentation as a bilingual site with one page design, a global search, and a build that fails on a broken link. 🧭 Page design 🏠 Top toolbar — the home icon, the six top-level pages, the search icon, and the language toggle. The home icon and the search icon carry no "
+  },
+  {
+    "url": "changelog.html",
+    "id": "0-19-0-30-november-2026",
+    "lang": "en",
+    "page": "Changelogs",
+    "heading": "0.19.0 · 30 November 2026",
+    "text": "0.19.0 · 30 November 2026 Rebuilds the documentation as a bilingual site with one page design, a global search, and a build that fails on a broken link. 🧭 Page design 🏠 Top toolbar — the home icon, the six top-level pages, the search icon, and the language toggle. The home icon and the search icon carry no visible text. ↩️ Deeper toolbar — the upper-level icon and the four neighbors of the same "
+  },
+  {
+    "url": "changelog.html",
+    "id": "0-18-0-29-november-2026",
+    "lang": "en",
+    "page": "Changelogs",
+    "heading": "0.18.0 · 29 November 2026",
+    "text": "0.18.0 · 29 November 2026 Answers two findings of the 21 and 22 November 2026 runs: a loss that could not show learning, and stage limits that charged dependency downloads to the agent. 📐 A loss that states what changed 🧾 Capability vector — the five quality aspects, each divided by 5 , plus one weight per aspect. 🔗 Pairing — one paper against the same paper at the reference version, so paper d"
+  },
+  {
+    "url": "changelog.html",
+    "id": "earlier-releases",
+    "lang": "en",
+    "page": "Changelogs",
+    "heading": "Earlier releases",
+    "text": "Earlier releases Version Date Change 0.17.2 22 Nov 2026 Moved the remaining caches — uv tool, Keras, Triton, CUDA, Jupyter — into the session root. 0.17.1 22 Nov 2026 Kept every write inside the four roots: workspace, sub-workspace, app data, temporary directory. 0.17.0 22 Nov 2026 Fixed the Coder documentation link that broke on the local file system. 0.15.0 22 Nov 2026 Added the browser report, "
+  },
+  {
+    "url": "changelog.html",
+    "id": "",
+    "lang": "zh",
+    "page": "更新日志",
+    "heading": "",
+    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.19.0 。 0.19.0 · 2026 年 11 月 30 日 把文档重建为双语站点：一套页面设计、一个全局搜索，以及一条遇坏链接即失败的构建。 🧭 页面设计 🏠 顶部工具栏 —— 主页图标、六个顶层页面、搜索图标、语言开关。主页图标与搜索图标不带可见文字。 ↩️ 更深层的工具栏 —— 上一级图标与同分支的四个邻居取代主页图标与顶层链接。 🧩 API 例外 —— TypeDoc 页面保留自身布局，只多一个上一级图标。 📚 六个顶层页 —— 概览、更新日志、学习框架、子智能体契约、规范、API 文档。 🪜 十个深层页面 —— 框架下三个，契约下四个，规范下三个。 🈯 每页双语 🌐 两种语言 —— 每页都有英文段与中文段，同时写作。 🔘 开关 —— 工具栏一个按钮切换整页，选择在刷新后保留。 🈯 风格指南 —"
+  },
+  {
+    "url": "changelog.html",
+    "id": "zh-0-19-0-2026-年-11-月-30-日",
+    "lang": "zh",
+    "page": "更新日志",
+    "heading": "0.19.0 · 2026 年 11 月 30 日",
+    "text": "0.19.0 · 2026 年 11 月 30 日 把文档重建为双语站点：一套页面设计、一个全局搜索，以及一条遇坏链接即失败的构建。 🧭 页面设计 🏠 顶部工具栏 —— 主页图标、六个顶层页面、搜索图标、语言开关。主页图标与搜索图标不带可见文字。 ↩️ 更深层的工具栏 —— 上一级图标与同分支的四个邻居取代主页图标与顶层链接。 🧩 API 例外 —— TypeDoc 页面保留自身布局，只多一个上一级图标。 📚 六个顶层页 —— 概览、更新日志、学习框架、子智能体契约、规范、API 文档。 🪜 十个深层页面 —— 框架下三个，契约下四个，规范下三个。 🈯 每页双语 🌐 两种语言 —— 每页都有英文段与中文段，同时写作。 🔘 开关 —— 工具栏一个按钮切换整页，选择在刷新后保留。 🈯 风格指南 —— 两份指南均已翻译，中文读者与英文读者读到同一条规则。 🔍 全局搜索 🔎 "
+  },
+  {
+    "url": "changelog.html",
+    "id": "zh-0-18-0-2026-年-11-月-29-日",
+    "lang": "zh",
+    "page": "更新日志",
+    "heading": "0.18.0 · 2026 年 11 月 29 日",
+    "text": "0.18.0 · 2026 年 11 月 29 日 回应 2026 年 11 月 21 日至 22 日运行中的两个发现：无法展示学习的损失，以及把依赖下载计入智能体的阶段限制。 📐 说明“什么变了”的损失 🧾 能力向量 —— 五个质量方面，各自除以 5 ，并带每方面权重。 🔗 配对 —— 同一篇论文与参考版本下的同一篇论文比较，论文难度相互抵消。 ♻️ 重打分 —— 参考读数用 当前 权重从已存的任务方面重算，权重变化无法凭空造出变化。 🪶 收缩 —— pairs / (pairs + learningPriorItems) 。默认先验为 2，一对只保留实测变化的三分之一。 🌫️ 噪声底 —— 由同一论文在同一版本下的重复读数测得；否则用策略值 0.05 。 ⚖️ 结论 —— 少于 2 对为 provisional ；否则把 shrunkDelta / standardError"
+  },
+  {
+    "url": "changelog.html",
+    "id": "zh-更早版本",
+    "lang": "zh",
+    "page": "更新日志",
+    "heading": "更早版本",
+    "text": "更早版本 版本 日期 变更 0.17.2 2026-11-22 把剩余缓存（uv 工具、Keras、Triton、CUDA、Jupyter）移入会话根目录。 0.17.1 2026-11-22 所有写入限制在四个根内：工作区、子工作区、应用数据、临时目录。 0.17.0 2026-11-22 修复 Coder 文档链接在本地文件系统上失效的问题。 0.15.0 2026-11-22 加入浏览器报告、报告动画，以及可随版本变化的损失。 0.14.2 2026-11-21 消除与 CC Safety Net 等宿主机命令策略的摩擦。 0.14.1 2026-11-21 允许多张图，评分权重移入参数，限制单次权重步长，时间限制用浮点秒。 0.14.0 2026-11-21 取消视频要求，按五个质量方面打分，每阶段增加软限制与硬限制。 0.13.0 2026-11-21 缩短每轮时限，所有运行固定"
+  },
+  {
+    "url": "learning.html",
+    "id": "",
+    "lang": "en",
+    "page": "Learning Framework",
+    "heading": "",
+    "text": "📉 The loop learns through four quantities: a loss , a learning record , a time budget , and a shared runtime . 🧠 What the agent can learn 📄 A paper — one PDF is one data item. Each split holds its own papers. 🔁 One pass — a forward pass teaches one paper and writes one reading. 📈 Few-shot — a split holds 1–6 papers, so a claim must survive few items and repeated runs. 🎯 Learnable target — ho"
+  },
+  {
+    "url": "learning.html",
+    "id": "what-the-agent-can-learn",
+    "lang": "en",
+    "page": "Learning Framework",
+    "heading": "🧠 What the agent can learn",
+    "text": "🧠 What the agent can learn 📄 A paper — one PDF is one data item. Each split holds its own papers. 🔁 One pass — a forward pass teaches one paper and writes one reading. 📈 Few-shot — a split holds 1–6 papers, so a claim must survive few items and repeated runs. 🎯 Learnable target — how well the team reproduces, reports, and improves on a paper. Not the wording of a single prompt. Layer Artifact"
+  },
+  {
+    "url": "learning.html",
+    "id": "the-loss",
+    "lang": "en",
+    "page": "Learning Framework",
+    "heading": "📐 The loss",
+    "text": "📐 The loss 🎯 Scale — 0 is perfect, 1 is worst. A smaller loss is better. 🧮 Per task — score = (1 − w weakest ) · Σ(w a · aspect a ) + w weakest · min(aspects) . 📉 Per task loss — 1 − score / 5 . An unscored task counts as 1.0 , so a gap cannot look good. Σ Split loss — the mean over the five tasks. 🧾 Learning record — the same file also states what moved, and whether the move is bigger than t"
+  },
+  {
+    "url": "learning.html",
+    "id": "the-time-budget",
+    "lang": "en",
+    "page": "Learning Framework",
+    "heading": "⏱️ The time budget",
+    "text": "⏱️ The time budget ⏳ Two limits — a soft limit records an overrun; a hard limit stops the stage at 2 × the soft limit. 🔁 Scaling — each limit is multiplied by one factor from the measured latency and the measured inference speed. 🧾 Setup credit — dependency download and install time is not charged. The stage states it in setup_seconds . 🕐 Pass clock — 1080 s for a forward, validation, or test p"
+  },
+  {
+    "url": "learning.html",
+    "id": "the-shared-runtime",
+    "lang": "en",
+    "page": "Learning Framework",
+    "heading": "🐍 The shared runtime",
+    "text": "🐍 The shared runtime 📦 One environment — &lt;pws&gt;/runtime/.venv serves original , reproduction , exploration , and innovation . 🔌 Three scripts — activate_runtime_venv.{ps1,sh,cmd} in each of the four code directories. ♻️ Reuse — the plugin prepares the runtime before the pass clock starts, and a later pass reuses it. 🐍 Read the shared runtime →"
+  },
+  {
+    "url": "learning.html",
+    "id": "verdict-table",
+    "lang": "en",
+    "page": "Learning Framework",
+    "heading": "⚖️ Verdict table",
+    "text": "⚖️ Verdict table Verdict Condition Action provisional Fewer than learningMinimumPairs pairs, default 2. Record the reading, claim nothing. no-change |z| &lt; 1.96 . The change is inside the noise. stable-improvement z ≤ −1.96 . The loss fell by more than the noise. stable-regression z ≥ 1.96 . The loss rose by more than the noise."
+  },
+  {
+    "url": "learning.html",
+    "id": "integrity-rules",
+    "lang": "en",
+    "page": "Learning Framework",
+    "heading": "🛡️ Integrity rules",
+    "text": "🛡️ Integrity rules 🚫 No edited policy — never edit configs_ro/v&lt;N&gt;/rsi.json to make a metric pass. ✅ No unsupported claim — never report a result that the output files do not support. ✍️ Who writes what — the evaluator writes evals.json and gradient.json ; the plugin writes loss.json and CHECKPOINT.json . ❓ Missing input — ask for that one input. Never invent a credential, a dataset, or a "
+  },
+  {
+    "url": "learning.html",
+    "id": "",
+    "lang": "zh",
+    "page": "学习框架",
+    "heading": "",
+    "text": "📉 循环通过四个量学习： 损失 、 学习记录 、 时间预算 和 共享运行时 。 🧠 智能体能学到什么 📄 一篇论文 —— 一个 PDF 是一个数据项。每个划分持有自己的论文。 🔁 一次运行 —— 一次前向运行教一篇论文，并写出一个读数。 📈 少样本 —— 一个划分只有 1–6 篇，所以结论必须经得起 少 样本与 重复 运行。 🎯 可学目标 —— 团队在复现、报告和改进一篇论文上的水平， 而非 单条提示词的措辞。 层 产物 说明 参数 configs_rw/v&lt;N&gt;/ 一个检查点的子智能体配置。 数据项 一个 PDF 划分中的一篇论文。 前向运行 report.html 产物：复现加两份报告。 损失 evals.json → loss.json 产物与目标的距离。 梯度 gradient.json 下一个版本要改什么。 📐 损失 🎯 量纲 —— 0 最好， 1 最"
+  },
+  {
+    "url": "learning.html",
+    "id": "zh-智能体能学到什么",
+    "lang": "zh",
+    "page": "学习框架",
+    "heading": "🧠 智能体能学到什么",
+    "text": "🧠 智能体能学到什么 📄 一篇论文 —— 一个 PDF 是一个数据项。每个划分持有自己的论文。 🔁 一次运行 —— 一次前向运行教一篇论文，并写出一个读数。 📈 少样本 —— 一个划分只有 1–6 篇，所以结论必须经得起 少 样本与 重复 运行。 🎯 可学目标 —— 团队在复现、报告和改进一篇论文上的水平， 而非 单条提示词的措辞。 层 产物 说明 参数 configs_rw/v&lt;N&gt;/ 一个检查点的子智能体配置。 数据项 一个 PDF 划分中的一篇论文。 前向运行 report.html 产物：复现加两份报告。 损失 evals.json → loss.json 产物与目标的距离。 梯度 gradient.json 下一个版本要改什么。"
+  },
+  {
+    "url": "learning.html",
+    "id": "zh-损失",
+    "lang": "zh",
+    "page": "学习框架",
+    "heading": "📐 损失",
+    "text": "📐 损失 🎯 量纲 —— 0 最好， 1 最差。损失越小越好。 🧮 每个任务 —— score = (1 − w weakest ) · Σ(w a · aspect a ) + w weakest · min(aspects) 。 📉 任务损失 —— 1 − score / 5 。未评分任务按 1.0 计，空缺不能显得好看。 Σ 划分损失 —— 五个任务的均值。 🧾 学习记录 —— 同一文件还说明 什么 动了，以及动幅是否大于噪声。 📐 阅读损失记录 →"
+  },
+  {
+    "url": "learning.html",
+    "id": "zh-时间预算",
+    "lang": "zh",
+    "page": "学习框架",
+    "heading": "⏱️ 时间预算",
+    "text": "⏱️ 时间预算 ⏳ 两个限制 —— 软限制记录超时；硬限制在软限制的 2 × 处停止阶段。 🔁 缩放 —— 每个限制乘以由实测网络延迟与实测推理速度算出的因子。 🧾 安装抵扣 —— 依赖下载与安装时间 不 计入。阶段在 setup_seconds 中说明。 🕐 整轮时限 —— 前向、验证、测试轮为 1080 s，反向轮为 180 s，同样按因子缩放。 ⏱️ 阅读时间限制 →"
+  },
+  {
+    "url": "learning.html",
+    "id": "zh-共享运行时",
+    "lang": "zh",
+    "page": "学习框架",
+    "heading": "🐍 共享运行时",
+    "text": "🐍 共享运行时 📦 一个环境 —— &lt;pws&gt;/runtime/.venv 服务 original 、 reproduction 、 exploration 、 innovation 。 🔌 三个脚本 —— 四个代码目录各有 activate_runtime_venv.{ps1,sh,cmd} 。 ♻️ 复用 —— 插件在整轮计时开始前准备好运行时，之后的运行直接复用。 🐍 阅读共享运行时 →"
+  },
+  {
+    "url": "learning.html",
+    "id": "zh-结论表",
+    "lang": "zh",
+    "page": "学习框架",
+    "heading": "⚖️ 结论表",
+    "text": "⚖️ 结论表 结论 条件 动作 provisional 配对数少于 learningMinimumPairs ，默认 2。 记录读数，不作结论。 no-change |z| &lt; 1.96 。 变化在噪声内。 stable-improvement z ≤ −1.96 。 损失下降超过噪声。 stable-regression z ≥ 1.96 。 损失上升超过噪声。"
+  },
+  {
+    "url": "learning.html",
+    "id": "zh-完整性规则",
+    "lang": "zh",
+    "page": "学习框架",
+    "heading": "🛡️ 完整性规则",
+    "text": "🛡️ 完整性规则 🚫 不改策略 —— 绝不为让指标通过而修改 configs_ro/v&lt;N&gt;/rsi.json 。 ✅ 不报无据结果 —— 绝不报告输出文件不支持的结果。 ✍️ 谁写什么 —— 评估器写 evals.json 与 gradient.json ；插件写 loss.json 与 CHECKPOINT.json 。 ❓ 缺输入 —— 只索取那一个输入。绝不编造凭证、数据集或结果。"
+  },
+  {
+    "url": "contract.html",
+    "id": "",
+    "lang": "en",
+    "page": "Subagent Contract",
+    "heading": "",
+    "text": "📜 Five subagents, eight stages, five tasks, one result contract. A subagent owns one stage and states one result. 🤖 The five subagents Subagent Owns Writes 🐍 runtime Stage 1 Dependencies in runtime/pyproject.toml , the environment, RUNTIME_NOTES.md . ⌨️ coder Stages 2, 4, and the exploration code code/source/ , code/docs/ , code/inputs/ , code/outputs/ . 🔬 researcher Stages 3 and 5 report/repo"
+  },
+  {
+    "url": "contract.html",
+    "id": "the-five-subagents",
+    "lang": "en",
+    "page": "Subagent Contract",
+    "heading": "🤖 The five subagents",
+    "text": "🤖 The five subagents Subagent Owns Writes 🐍 runtime Stage 1 Dependencies in runtime/pyproject.toml , the environment, RUNTIME_NOTES.md . ⌨️ coder Stages 2, 4, and the exploration code code/source/ , code/docs/ , code/inputs/ , code/outputs/ . 🔬 researcher Stages 3 and 5 report/report.html , exploration/directions/ , exploration/instructions/ . 📉 evaluator Stage 7 evals.json , evals.md , gradie"
+  },
+  {
+    "url": "contract.html",
+    "id": "the-eight-stages",
+    "lang": "en",
+    "page": "Subagent Contract",
+    "heading": "🪜 The eight stages",
+    "text": "🪜 The eight stages runtime_setup — one shared environment. reproduction_code — a runnable library. reproduction_report — a critical report, plus up to three exploration rounds. exploration_code — one small experiment on the reproduction. innovation_code — the improvement. innovation_report — what the improvement did and did not show. self_eval — the loss and the gradient. self_evolve — the next p"
+  },
+  {
+    "url": "contract.html",
+    "id": "the-five-tasks",
+    "lang": "en",
+    "page": "Subagent Contract",
+    "heading": "🎯 The five tasks",
+    "text": "🎯 The five tasks Task Stages Question 1 · Runtime setup runtime_setup Can the team run the paper at all? 2 · Reproduction code reproduction_code Does the code reproduce the claim? 3 · Report and exploration reproduction_report , exploration_code Does the report explain what the code shows? 4 · Innovation code innovation_code Is the improvement real and documented? 5 · Innovation report innovation"
+  },
+  {
+    "url": "contract.html",
+    "id": "the-result-contract",
+    "lang": "en",
+    "page": "Subagent Contract",
+    "heading": "📤 The result contract",
+    "text": "📤 The result contract { \"status\": \"ok\", \"summary\": \"One sentence that states the outcome.\", \"artifacts\": [\"reproduction/code/source/model.py\"], \"notes\": [\"The minimal run used 30 seconds.\"], \"retry_reason\": \"\", \"setup_seconds\": 0 } ✅ ok — the stage did its work; the artifacts exist. 🔁 retry — the stage knows why it failed and states retry_reason . ⛔ blocked — a human must decide. The session sto"
+  },
+  {
+    "url": "contract.html",
+    "id": "where-a-subagent-writes",
+    "lang": "en",
+    "page": "Subagent Contract",
+    "heading": "🗂️ Where a subagent writes",
+    "text": "🗂️ Where a subagent writes 📁 Four roots — the DSH workspace, the paper sub-workspace, the app data, and the system temporary directory. 🚫 No fifth root — a user profile path, a home directory path, and a global cache path are out of bounds. 🧹 Hygiene — a temporary entry starts with a dot; the plugin deletes it after each stage. 🗂️ Read the workspace contract →"
+  },
+  {
+    "url": "contract.html",
+    "id": "where-the-results-land",
+    "lang": "en",
+    "page": "Subagent Contract",
+    "heading": "💾 Where the results land",
+    "text": "💾 Where the results land 📉 Evaluator — writes evals.json and gradient.json . 🔧 Plugin — writes loss.json and CHECKPOINT.json . 🧬 Evolver — writes plan.json and the next configs_rw/v&lt;N&gt; . 💾 Read the app data contract →"
+  },
+  {
+    "url": "contract.html",
+    "id": "integrity-rules",
+    "lang": "en",
+    "page": "Subagent Contract",
+    "heading": "🛡️ Integrity rules",
+    "text": "🛡️ Integrity rules 🚫 Frozen policy — configs_ro/ is read-only. A stage never edits it. ✅ Evidence only — a score needs a reason and an existing evidence file. 🖊️ Final evidence only — a stage scores the file that it leaves behind, not an earlier draft. ❓ One missing input — ask for it. Never invent a credential, a dataset, or a result. 🤝 Human intervention — the plugin records it with a weight"
+  },
+  {
+    "url": "contract.html",
+    "id": "",
+    "lang": "zh",
+    "page": "子智能体契约",
+    "heading": "",
+    "text": "📜 五个子智能体、八个阶段、五个任务、一份结果契约。一个子智能体管一个阶段，报一个结果。 🤖 五个子智能体 子智能体 负责 写出 🐍 runtime 阶段 1 runtime/pyproject.toml 中的依赖、环境、 RUNTIME_NOTES.md 。 ⌨️ coder 阶段 2、4 与探索代码 code/source/ 、 code/docs/ 、 code/inputs/ 、 code/outputs/ 。 🔬 researcher 阶段 3 与 5 report/report.html 、 exploration/directions/ 、 exploration/instructions/ 。 📉 evaluator 阶段 7 evals.json 、 evals.md 、 gradient.json 。 🧬 evolver 阶段 8 下一个 configs_r"
+  },
+  {
+    "url": "contract.html",
+    "id": "zh-五个子智能体",
+    "lang": "zh",
+    "page": "子智能体契约",
+    "heading": "🤖 五个子智能体",
+    "text": "🤖 五个子智能体 子智能体 负责 写出 🐍 runtime 阶段 1 runtime/pyproject.toml 中的依赖、环境、 RUNTIME_NOTES.md 。 ⌨️ coder 阶段 2、4 与探索代码 code/source/ 、 code/docs/ 、 code/inputs/ 、 code/outputs/ 。 🔬 researcher 阶段 3 与 5 report/report.html 、 exploration/directions/ 、 exploration/instructions/ 。 📉 evaluator 阶段 7 evals.json 、 evals.md 、 gradient.json 。 🧬 evolver 阶段 8 下一个 configs_rw/v&lt;N&gt;/ 。"
+  },
+  {
+    "url": "contract.html",
+    "id": "zh-八个阶段",
+    "lang": "zh",
+    "page": "子智能体契约",
+    "heading": "🪜 八个阶段",
+    "text": "🪜 八个阶段 runtime_setup —— 一个共享环境。 reproduction_code —— 一个可运行的库。 reproduction_report —— 批判性报告，外加最多三轮探索。 exploration_code —— 在复现上做一个小实验。 innovation_code —— 改进本身。 innovation_report —— 改进证明了什么、没证明什么。 self_eval —— 损失与梯度。 self_evolve —— 下一个参数版本。 🪜 阅读阶段契约 →"
+  },
+  {
+    "url": "contract.html",
+    "id": "zh-五个任务",
+    "lang": "zh",
+    "page": "子智能体契约",
+    "heading": "🎯 五个任务",
+    "text": "🎯 五个任务 任务 阶段 问题 1 · 运行时准备 runtime_setup 团队能跑起这篇论文吗？ 2 · 复现代码 reproduction_code 代码复现了主张吗？ 3 · 报告与探索 reproduction_report 、 exploration_code 报告解释了代码显示的东西吗？ 4 · 创新代码 innovation_code 改进真实且有文档吗？ 5 · 创新报告 innovation_report 报告把证据与期望分开了吗？ 5️⃣ 为何五个 —— 损失平均五个读数，一个崩掉的阶段无法躲在四个好阶段后面。 ⚖️ 同一量表 —— 每个任务都按同样的五个方面打分。"
+  },
+  {
+    "url": "contract.html",
+    "id": "zh-结果契约",
+    "lang": "zh",
+    "page": "子智能体契约",
+    "heading": "📤 结果契约",
+    "text": "📤 结果契约 { \"status\": \"ok\", \"summary\": \"One sentence that states the outcome.\", \"artifacts\": [\"reproduction/code/source/model.py\"], \"notes\": [\"The minimal run used 30 seconds.\"], \"retry_reason\": \"\", \"setup_seconds\": 0 } ✅ ok —— 阶段完成工作，产物存在。 🔁 retry —— 阶段知道自己为何失败，并在 retry_reason 中说明。 ⛔ blocked —— 需要人决定。会话停止并记录一次干预。 🧾 setup_seconds —— 用于依赖下载或安装的秒数，不计入限制。 📤 阅读结果契约 →"
+  },
+  {
+    "url": "contract.html",
+    "id": "zh-子智能体写到哪里",
+    "lang": "zh",
+    "page": "子智能体契约",
+    "heading": "🗂️ 子智能体写到哪里",
+    "text": "🗂️ 子智能体写到哪里 📁 四个根 —— DSH 工作区、论文子工作区、应用数据、系统临时目录。 🚫 没有第五个根 —— 用户配置路径、家目录路径、全局缓存路径都在边界外。 🧹 卫生 —— 以点开头的条目是临时的，插件在每个阶段后删除。 🗂️ 阅读工作区契约 →"
+  },
+  {
+    "url": "contract.html",
+    "id": "zh-结果落在哪里",
+    "lang": "zh",
+    "page": "子智能体契约",
+    "heading": "💾 结果落在哪里",
+    "text": "💾 结果落在哪里 📉 评估器 —— 写 evals.json 与 gradient.json 。 🔧 插件 —— 写 loss.json 与 CHECKPOINT.json 。 🧬 进化器 —— 写 plan.json 与下一个 configs_rw/v&lt;N&gt; 。 💾 阅读应用数据契约 →"
+  },
+  {
+    "url": "contract.html",
+    "id": "zh-完整性规则",
+    "lang": "zh",
+    "page": "子智能体契约",
+    "heading": "🛡️ 完整性规则",
+    "text": "🛡️ 完整性规则 🚫 冻结策略 —— configs_ro/ 只读，阶段绝不修改。 ✅ 只要证据 —— 分数需要理由和一个存在的证据文件。 🖊️ 只要最终证据 —— 阶段给留下的文件打分，不给早先草稿打分。 ❓ 缺一个输入 —— 只索取它。绝不编造凭证、数据集或结果。 🤝 人工干预 —— 插件按权重记录，权重进入人工干预负担。"
+  },
+  {
+    "url": "regulations.html",
+    "id": "",
+    "lang": "en",
+    "page": "Regulations",
+    "heading": "",
+    "text": "⚖️ Three regulations govern every file. Two cover the words and the code; one covers the type. 📋 The three regulations Regulation Governs The rule in one line 🈯 Natural language styles Documents, prompts, commit messages, comments ASD-STE100 non-strict with academic US English fallback; Simplified Technical Chinese for Chinese text. ⌨️ Code styles Every source file, in nine languages Readability"
+  },
+  {
+    "url": "regulations.html",
+    "id": "the-three-regulations",
+    "lang": "en",
+    "page": "Regulations",
+    "heading": "📋 The three regulations",
+    "text": "📋 The three regulations Regulation Governs The rule in one line 🈯 Natural language styles Documents, prompts, commit messages, comments ASD-STE100 non-strict with academic US English fallback; Simplified Technical Chinese for Chinese text. ⌨️ Code styles Every source file, in nine languages Readability first, full-word names, one docstring per unit, 119 characters, UTF-8 and LF. 🔤 Font regulati"
+  },
+  {
+    "url": "regulations.html",
+    "id": "natural-language-styles",
+    "lang": "en",
+    "page": "Regulations",
+    "heading": "🈯 Natural language styles",
+    "text": "🈯 Natural language styles 🇬🇧 English — ASD-STE100 non-strict mode, with academic US English as the fallback. 🇨🇳 Chinese — Simplified Technical Chinese, non-strict mode. 1️⃣ One term, one concept — do not rotate synonyms. 📏 One sentence per line — a complete sentence occupies one or more complete lines."
+  },
+  {
+    "url": "regulations.html",
+    "id": "code-styles",
+    "lang": "en",
+    "page": "Regulations",
+    "heading": "⌨️ Code styles",
+    "text": "⌨️ Code styles 🔤 Full words — no abbreviation in a name. 📝 Docstrings — one for every function, type, module, and constant. 📐 119 characters — the maximum line length, in every language. 🅰️ Nine languages — Python, C, C++, R, MATLAB, Fortran, TypeScript, JavaScript, SQL. 🧪 Tests — human-understandable, minimal, necessary. 🌱 Reproducibility — record the tool versions and the random seed of a "
+  },
+  {
+    "url": "regulations.html",
+    "id": "font-regulation",
+    "lang": "en",
+    "page": "Regulations",
+    "heading": "🔤 Font regulation",
+    "text": "🔤 Font regulation 3️⃣ Three families — Noto Sans, Noto Serif, Cascadia Mono. All under SIL OFL 1.1. 🚫 No commercial name — not even as a fallback entry. 📦 No bundled file — the page asks the reader's system for the family."
+  },
+  {
+    "url": "regulations.html",
+    "id": "when-two-rules-disagree",
+    "lang": "en",
+    "page": "Regulations",
+    "heading": "⚖️ When two rules disagree",
+    "text": "⚖️ When two rules disagree 📄 New text — follow the regulation. 🗂️ Existing text — do not reformat a file that a focused change does not touch. 🎯 Close call — the regulation wins for new work, and the change stays small."
+  },
+  {
+    "url": "regulations.html",
+    "id": "where-a-regulation-applies",
+    "lang": "en",
+    "page": "Regulations",
+    "heading": "🧾 Where a regulation applies",
+    "text": "🧾 Where a regulation applies Place Natural language Code Font Documentation pages ✅ — ✅ Prompts and configuration Markdown ✅ — — Source files ✅ comments ✅ — Commit messages ✅ — — Generated report pages ✅ ✅ ✅"
+  },
+  {
+    "url": "regulations.html",
+    "id": "",
+    "lang": "zh",
+    "page": "规范",
+    "heading": "",
+    "text": "⚖️ 三条规范管所有文件。两条管文字与代码，一条管字体。 📋 三条规范 规范 管辖范围 一句话规则 🈯 自然语言规范 文档、提示词、提交信息、注释 英文用 ASD-STE100 非严格模式并以学术美式英语兜底；中文用简明技术中文。 ⌨️ 代码规范 九种语言的所有源文件 可读性优先、全词命名、每单元一个文档串、119 字符、UTF-8 与 LF。 🔤 字体规范 样式表、SVG 资源、客户端、生成站点 三个免费字族、六条规则、不打包字体文件。 🈯 自然语言规范 🇬🇧 英文 —— ASD-STE100 非严格模式，学术美式英语兜底。 🇨🇳 中文 —— 简明技术中文，非严格模式。 1️⃣ 一词一义 —— 不轮换同义词。 📏 一句一行 —— 一个完整句子占一行或多行完整行。 ⌨️ 代码规范 🔤 全词 —— 名字中不用缩写。 📝 文档串 —— 每个函数、类型、模块、常量都有一个。"
+  },
+  {
+    "url": "regulations.html",
+    "id": "zh-三条规范",
+    "lang": "zh",
+    "page": "规范",
+    "heading": "📋 三条规范",
+    "text": "📋 三条规范 规范 管辖范围 一句话规则 🈯 自然语言规范 文档、提示词、提交信息、注释 英文用 ASD-STE100 非严格模式并以学术美式英语兜底；中文用简明技术中文。 ⌨️ 代码规范 九种语言的所有源文件 可读性优先、全词命名、每单元一个文档串、119 字符、UTF-8 与 LF。 🔤 字体规范 样式表、SVG 资源、客户端、生成站点 三个免费字族、六条规则、不打包字体文件。"
+  },
+  {
+    "url": "regulations.html",
+    "id": "zh-自然语言规范",
+    "lang": "zh",
+    "page": "规范",
+    "heading": "🈯 自然语言规范",
+    "text": "🈯 自然语言规范 🇬🇧 英文 —— ASD-STE100 非严格模式，学术美式英语兜底。 🇨🇳 中文 —— 简明技术中文，非严格模式。 1️⃣ 一词一义 —— 不轮换同义词。 📏 一句一行 —— 一个完整句子占一行或多行完整行。"
+  },
+  {
+    "url": "regulations.html",
+    "id": "zh-代码规范",
+    "lang": "zh",
+    "page": "规范",
+    "heading": "⌨️ 代码规范",
+    "text": "⌨️ 代码规范 🔤 全词 —— 名字中不用缩写。 📝 文档串 —— 每个函数、类型、模块、常量都有一个。 📐 119 字符 —— 所有语言的最大行长。 🅰️ 九种语言 —— Python、C、C++、R、MATLAB、Fortran、TypeScript、JavaScript、SQL。 🧪 测试 —— 人可理解、最小、必要。 🌱 可复现 —— 记录报告结果的工具版本与随机种子。"
+  },
+  {
+    "url": "regulations.html",
+    "id": "zh-字体规范",
+    "lang": "zh",
+    "page": "规范",
+    "heading": "🔤 字体规范",
+    "text": "🔤 字体规范 3️⃣ 三个字族 —— Noto Sans、Noto Serif、Cascadia Mono，均为 SIL OFL 1.1。 🚫 不用商业名 —— 连兜底项都不行。 📦 不打包文件 —— 页面向读者系统索取字族。"
+  },
+  {
+    "url": "regulations.html",
+    "id": "zh-两条规则冲突时",
+    "lang": "zh",
+    "page": "规范",
+    "heading": "⚖️ 两条规则冲突时",
+    "text": "⚖️ 两条规则冲突时 📄 新文字 —— 遵守规范。 🗂️ 既有文字 —— 不改动专注变更未触及的文件。 🎯 两难 —— 新工作以规范为准，变更保持小。"
+  },
+  {
+    "url": "regulations.html",
+    "id": "zh-规范适用处",
+    "lang": "zh",
+    "page": "规范",
+    "heading": "🧾 规范适用处",
+    "text": "🧾 规范适用处 位置 自然语言 代码 字体 文档页面 ✅ — ✅ 提示词与配置 Markdown ✅ — — 源文件 ✅ 注释 ✅ — 提交信息 ✅ — — 生成的报告页面 ✅ ✅ ✅"
+  },
+  {
+    "url": "api.html",
+    "id": "",
+    "lang": "en",
+    "page": "API Documentations",
+    "heading": "",
+    "text": "🧩 The API documentation is generated from the source with TypeDoc. This page is the map; every module page comes from a docstring in the source. 🔗 Start here 📚 Module index — every exported symbol, grouped by module. 🧱 Class hierarchy — the inheritance tree of the exported classes. 🔤 All modules — one page per source file. 🗺️ The modules by role Role Modules 🚪 Entry index , dsh , dsh-tools."
+  },
+  {
+    "url": "api.html",
+    "id": "start-here",
+    "lang": "en",
+    "page": "API Documentations",
+    "heading": "🔗 Start here",
+    "text": "🔗 Start here 📚 Module index — every exported symbol, grouped by module. 🧱 Class hierarchy — the inheritance tree of the exported classes. 🔤 All modules — one page per source file."
+  },
+  {
+    "url": "api.html",
+    "id": "the-modules-by-role",
+    "lang": "en",
+    "page": "API Documentations",
+    "heading": "🗺️ The modules by role",
+    "text": "🗺️ The modules by role Role Modules 🚪 Entry index , dsh , dsh-tools.d ⚙️ Service service , runner , subagents , tools , effects 🗄️ State and layout paths , types , config , constants , weights , requirements , settingsBridge 📉 Learning loop learning , optimizer , evaluation , audit , rollbackPolicy 🐍 Execution environment runtime , environment , speedProfile , timeLimits , hygiene , files 💬 "
+  },
+  {
+    "url": "api.html",
+    "id": "the-four-entry-points-that-most-readers-need",
+    "lang": "en",
+    "page": "API Documentations",
+    "heading": "🧭 The four entry points that most readers need",
+    "text": "🧭 The four entry points that most readers need Symbol Module Use it to PaperLoopService service Run a forward, backward, validation, or test pass. buildLayout paths Resolve every path of one pass. buildLearningRecord learning Turn one evaluation document into a learning record. timeLimitFactor speedProfile Scale a limit from the measured machine speed."
+  },
+  {
+    "url": "api.html",
+    "id": "how-a-module-page-is-built",
+    "lang": "en",
+    "page": "API Documentations",
+    "heading": "📐 How a module page is built",
+    "text": "📐 How a module page is built 📝 Source docstring — the description on the page is the docstring in the file. There is no separate API text. 🔒 Excluded — a private symbol, an internal symbol, and an external symbol stay off the page. 🗂️ Order — the page follows the source order, so related symbols sit together. 🔢 Version — the page header states the release that generated it."
+  },
+  {
+    "url": "api.html",
+    "id": "the-one-design-exception",
+    "lang": "en",
+    "page": "API Documentations",
+    "heading": "🎨 The one design exception",
+    "text": "🎨 The one design exception ↩️ Upper-level icon only — a generated page gets one icon that returns to this page. 🚫 No other change — the generated layout, its navigation, and its search stay as TypeDoc wrote them. 🔤 Fonts — docs-src/api-fonts.css loads after the theme and applies the font regulation ."
+  },
+  {
+    "url": "api.html",
+    "id": "regenerate",
+    "lang": "en",
+    "page": "API Documentations",
+    "heading": "🔄 Regenerate",
+    "text": "🔄 Regenerate bash generate-docs.bash 1️⃣ Compile — npx tsc writes the declarations. 2️⃣ TypeDoc — npx typedoc writes docs/api/ . 3️⃣ Render — node scripts/render-docs.mjs writes the pages of this site and inserts the upper-level icon. ⚠️ Run it after every exported change. A page that names a symbol the source no longer exports is a documentation defect."
+  },
+  {
+    "url": "api.html",
+    "id": "",
+    "lang": "zh",
+    "page": "API 文档",
+    "heading": "",
+    "text": "🧩 API 文档由 TypeDoc 从源码生成。本页是地图；每个模块页都来自源码中的文档串。 🔗 从这里开始 📚 模块索引 —— 全部导出符号，按模块分组。 🧱 类层级 —— 导出类的继承树。 🔤 全部模块 —— 每个源文件一页。 🗺️ 按角色分的模块 角色 模块 🚪 入口 index 、 dsh 、 dsh-tools.d ⚙️ 服务 service 、 runner 、 subagents 、 tools 、 effects 🗄️ 状态与布局 paths 、 types 、 config 、 constants 、 weights 、 requirements 、 settingsBridge 📉 学习回路 learning 、 optimizer 、 evaluation 、 audit 、 rollbackPolicy 🐍 执行环境 runtime 、 envi"
+  },
+  {
+    "url": "api.html",
+    "id": "zh-从这里开始",
+    "lang": "zh",
+    "page": "API 文档",
+    "heading": "🔗 从这里开始",
+    "text": "🔗 从这里开始 📚 模块索引 —— 全部导出符号，按模块分组。 🧱 类层级 —— 导出类的继承树。 🔤 全部模块 —— 每个源文件一页。"
+  },
+  {
+    "url": "api.html",
+    "id": "zh-按角色分的模块",
+    "lang": "zh",
+    "page": "API 文档",
+    "heading": "🗺️ 按角色分的模块",
+    "text": "🗺️ 按角色分的模块 角色 模块 🚪 入口 index 、 dsh 、 dsh-tools.d ⚙️ 服务 service 、 runner 、 subagents 、 tools 、 effects 🗄️ 状态与布局 paths 、 types 、 config 、 constants 、 weights 、 requirements 、 settingsBridge 📉 学习回路 learning 、 optimizer 、 evaluation 、 audit 、 rollbackPolicy 🐍 执行环境 runtime 、 environment 、 speedProfile 、 timeLimits 、 hygiene 、 files 💬 提示词与界面 prompts 、 help 、 arguments 、 uiState 、 seed 、 errors"
+  },
+  {
+    "url": "api.html",
+    "id": "zh-多数读者需要的四个入口",
+    "lang": "zh",
+    "page": "API 文档",
+    "heading": "🧭 多数读者需要的四个入口",
+    "text": "🧭 多数读者需要的四个入口 符号 模块 用途 PaperLoopService service 跑前向、后向、验证或测试运行。 buildLayout paths 解析一次运行的全部路径。 buildLearningRecord learning 把一份评估记录变成学习记录。 timeLimitFactor speedProfile 按实测机速缩放一个限制。"
+  },
+  {
+    "url": "api.html",
+    "id": "zh-模块页如何生成",
+    "lang": "zh",
+    "page": "API 文档",
+    "heading": "📐 模块页如何生成",
+    "text": "📐 模块页如何生成 📝 源码文档串 —— 页面上的说明就是文件中的文档串，没有另外的 API 文本。 🔒 排除 —— 私有、内部、外部符号不上页面。 🗂️ 顺序 —— 页面按源码顺序排列，相关符号相邻。 🔢 版本 —— 页头写明生成它的发布版本。"
+  },
+  {
+    "url": "api.html",
+    "id": "zh-唯一的设计例外",
+    "lang": "zh",
+    "page": "API 文档",
+    "heading": "🎨 唯一的设计例外",
+    "text": "🎨 唯一的设计例外 ↩️ 只加上一级图标 —— 生成的页面只多一个返回本页的图标。 🚫 其余不变 —— 生成布局、导航、搜索保持 TypeDoc 写出的样子。 🔤 字体 —— docs-src/api-fonts.css 在主题之后加载，执行 字体规范 。"
+  },
+  {
+    "url": "api.html",
+    "id": "zh-重新生成",
+    "lang": "zh",
+    "page": "API 文档",
+    "heading": "🔄 重新生成",
+    "text": "🔄 重新生成 bash generate-docs.bash 1️⃣ 编译 —— npx tsc 写出声明文件。 2️⃣ TypeDoc —— npx typedoc 写出 docs/api/ 。 3️⃣ 渲染 —— node scripts/render-docs.mjs 写出本站各页并插入上一级图标。 ⚠️ 每次导出变更后都跑一次。 页面出现源码已不再导出的符号，就是文档缺陷。"
+  },
+  {
+    "url": "learning/loss.html",
+    "id": "",
+    "lang": "en",
+    "page": "Loss Record",
+    "heading": "",
+    "text": "📐 One file states how far a pass is from the target, what moved, and whether the move is bigger than the noise. 🧮 The score 🎯 Aspect — a score from 0 to 5 for one of five aspects: completion , correctness , depth , presentation , reproducibility . ⚖️ Task score — (1 − w weakest ) · Σ(w a · aspect a ) + w weakest · min(aspects) . 📉 Task loss — 1 − score / 5 . Σ Split loss — the mean over the fi"
+  },
+  {
+    "url": "learning/loss.html",
+    "id": "the-score",
+    "lang": "en",
+    "page": "Loss Record",
+    "heading": "🧮 The score",
+    "text": "🧮 The score 🎯 Aspect — a score from 0 to 5 for one of five aspects: completion , correctness , depth , presentation , reproducibility . ⚖️ Task score — (1 − w weakest ) · Σ(w a · aspect a ) + w weakest · min(aspects) . 📉 Task loss — 1 − score / 5 . Σ Split loss — the mean over the five tasks. An unscored task counts as 1.0 . 🔧 Defaults — w a = 0.2 for each aspect, w weakest = 0.4 . 🔎 The weak"
+  },
+  {
+    "url": "learning/loss.html",
+    "id": "what-a-record-holds",
+    "lang": "en",
+    "page": "Loss Record",
+    "heading": "🧾 What a record holds",
+    "text": "🧾 What a record holds Field Meaning schemaVersion 4 for the current record. sessionId , split , configVersion Which pass produced the reading. paperKey The paper identity, normalized from the file name. A pair needs the same key on both sides. loss The split loss. The rollback policy reads this value only. tasks[] Per-task score , loss , unsupported , and the five raw aspects . aspectMeans , aspe"
+  },
+  {
+    "url": "learning/loss.html",
+    "id": "how-a-pair-is-formed",
+    "lang": "en",
+    "page": "Loss Record",
+    "heading": "🔗 How a pair is formed",
+    "text": "🔗 How a pair is formed 📥 Take the current reading with its paperKey . 🕰️ Find the newest reading of the same paperKey at a lower configVersion . ♻️ Rescore that reading from its stored aspects under the current weights, so the two sides share one policy. ➖ Subtract: rawDelta = referenceLoss − currentLoss . A positive value means the loss fell, so a positive value is good. 🪶 Shrink: shrunkDelta"
+  },
+  {
+    "url": "learning/loss.html",
+    "id": "the-noise-floor",
+    "lang": "en",
+    "page": "Loss Record",
+    "heading": "🌫️ The noise floor",
+    "text": "🌫️ The noise floor 🔁 Measured — the pooled standard deviation of repeated readings of one paperKey at one configVersion . 📏 Policy — 0.05 when the split has no repeat. The record states \"source\": \"policy\" . 🧮 Errors — standardError = floor / √papers , standardErrorOfDelta = floor · √2 / √pairs . 💡 Why 0.05 — the 2026-11 pilot moved one paper from 0.22 to 0.26 with an unchanged evaluator, whic"
+  },
+  {
+    "url": "learning/loss.html",
+    "id": "the-verdict",
+    "lang": "en",
+    "page": "Loss Record",
+    "heading": "⚖️ The verdict",
+    "text": "⚖️ The verdict ⏸️ provisional — pairs &lt; learningMinimumPairs (default 2 ). The reading exists, the claim does not. 🧮 z — shrunkDelta / standardErrorOfDelta . ✅ stable-improvement — z ≤ −1.96 . ⛔ stable-regression — z ≥ 1.96 . ➖ no-change — otherwise. The honest answer for most small runs."
+  },
+  {
+    "url": "learning/loss.html",
+    "id": "worked-example",
+    "lang": "en",
+    "page": "Loss Record",
+    "heading": "🧪 Worked example",
+    "text": "🧪 Worked example illustrative The numbers below are an illustration of the arithmetic. They are not a measured result of a published session. 📊 Reference — aspect means 4.0, 4.0, 4.0, 3.7, 3.8 → score 3.82 → loss 0.236 . 📊 Current — aspect means 4.0, 4.0, 3.5, 3.5, 3.5 → score 3.62 → loss 0.276 . ➖ rawDelta — 0.236 − 0.276 = −0.040 . The loss rose . 🪶 shrunkDelta — −0.040 · 1 / (1 + 2) = −0.01"
+  },
+  {
+    "url": "learning/loss.html",
+    "id": "example-record",
+    "lang": "en",
+    "page": "Loss Record",
+    "heading": "📄 Example record",
+    "text": "📄 Example record { \"schemaVersion\": 4, \"sessionId\": \"20261121T054601_1_2021_Desai-Etal_TimeVAE_0\", \"split\": \"train\", \"configVersion\": 2, \"paperKey\": \"1 2021 desai etal timevae\", \"loss\": 0.276, \"scoredTasks\": 5, \"unsupportedTasks\": 0, \"learning\": { \"schemaVersion\": 4, \"capability\": [ { \"axis\": \"completion\", \"score\": 0.8, \"weight\": 0.2, \"delta\": 0.0 }, { \"axis\": \"correctness\", \"score\": 0.8, \"weight"
+  },
+  {
+    "url": "learning/loss.html",
+    "id": "what-the-record-does-not-claim",
+    "lang": "en",
+    "page": "Loss Record",
+    "heading": "🚫 What the record does not claim",
+    "text": "🚫 What the record does not claim 🙅 No causal proof — a paired change states that two readings differ. It does not prove that one prompt caused the difference. 🙅 No cross-paper average — a pair is one paper against itself. Two papers never share a pair. 🙅 No hidden weight change — if weightsHash differs across the two sides, the reader sees recalibrated and can judge. 🙅 No test-set tuning — a "
+  },
+  {
+    "url": "learning/loss.html",
+    "id": "",
+    "lang": "zh",
+    "page": "损失记录",
+    "heading": "",
+    "text": "📐 一个文件说明一次运行离目标多远、 什么 动了，以及变化是否大于噪声。 🧮 分数 🎯 方面 —— 五个方面之一的 0 到 5 分： completion 、 correctness 、 depth 、 presentation 、 reproducibility 。 ⚖️ 任务分 —— (1 − w weakest ) · Σ(w a · aspect a ) + w weakest · min(aspects) 。 📉 任务损失 —— 1 − score / 5 。 Σ 划分损失 —— 五个任务的均值。未评分任务按 1.0 计。 🔧 默认 —— 每方面 w a = 0.2 ， w weakest = 0.4 。 🔎 weakest 项。 任务分的四成来自 最差 方面。四项很强、一项崩掉，拿不到高分。 🧾 记录包含什么 字段 含义 schemaVersion 当前记录为 4"
+  },
+  {
+    "url": "learning/loss.html",
+    "id": "zh-分数",
+    "lang": "zh",
+    "page": "损失记录",
+    "heading": "🧮 分数",
+    "text": "🧮 分数 🎯 方面 —— 五个方面之一的 0 到 5 分： completion 、 correctness 、 depth 、 presentation 、 reproducibility 。 ⚖️ 任务分 —— (1 − w weakest ) · Σ(w a · aspect a ) + w weakest · min(aspects) 。 📉 任务损失 —— 1 − score / 5 。 Σ 划分损失 —— 五个任务的均值。未评分任务按 1.0 计。 🔧 默认 —— 每方面 w a = 0.2 ， w weakest = 0.4 。 🔎 weakest 项。 任务分的四成来自 最差 方面。四项很强、一项崩掉，拿不到高分。"
+  },
+  {
+    "url": "learning/loss.html",
+    "id": "zh-记录包含什么",
+    "lang": "zh",
+    "page": "损失记录",
+    "heading": "🧾 记录包含什么",
+    "text": "🧾 记录包含什么 字段 含义 schemaVersion 当前记录为 4 。 sessionId 、 split 、 configVersion 哪个运行产生了该读数。 paperKey 由文件名归一化的论文标识。配对要求两侧同键。 loss 划分损失。回滚策略只读这个值。 tasks[] 每任务的 score 、 loss 、 unsupported ，以及五个原始 aspects 。 aspectMeans 、 aspectWeights 、 spread 已评分任务的方面均值、生效权重、任务损失的 max − min 。 learning.capability[] 能力向量：每方面一个 0…1 的 score 与一个 weight ，有参考时还有 delta 。 learning.capabilityDistance 1 − score 的加权均值。一个“离完美多远”的数。 lea"
+  },
+  {
+    "url": "learning/loss.html",
+    "id": "zh-如何配对",
+    "lang": "zh",
+    "page": "损失记录",
+    "heading": "🔗 如何配对",
+    "text": "🔗 如何配对 📥 取当前读数及其 paperKey 。 🕰️ 找到 同一 paperKey 、 更低 configVersion 的最新读数。 ♻️ 用 当前 权重从已存的 aspects 重算该读数，使两侧共用一套策略。 ➖ 相减： rawDelta = referenceLoss − currentLoss 。正数表示损失下降，正数是好。 🪶 收缩： shrunkDelta = rawDelta · pairs / (pairs + priorItems) 。"
+  },
+  {
+    "url": "learning/loss.html",
+    "id": "zh-噪声底",
+    "lang": "zh",
+    "page": "损失记录",
+    "heading": "🌫️ 噪声底",
+    "text": "🌫️ 噪声底 🔁 实测 —— 同一 paperKey 在同一 configVersion 下重复读数的合并标准差。 📏 策略 —— 划分无重复时用 0.05 ，记录写 \"source\": \"policy\" 。 🧮 误差 —— standardError = floor / √papers ， standardErrorOfDelta = floor · √2 / √pairs 。 💡 为何 0.05 —— 2026-11 先导运行在评估器 未变 时把一篇论文从 0.22 移到 0.26 ，幅度 0.04 。"
+  },
+  {
+    "url": "learning/loss.html",
+    "id": "zh-结论",
+    "lang": "zh",
+    "page": "损失记录",
+    "heading": "⚖️ 结论",
+    "text": "⚖️ 结论 ⏸️ provisional —— pairs &lt; learningMinimumPairs （默认 2 ）。有读数，无结论。 🧮 z —— shrunkDelta / standardErrorOfDelta 。 ✅ stable-improvement —— z ≤ −1.96 。 ⛔ stable-regression —— z ≥ 1.96 。 ➖ no-change —— 其余情况。小样本运行的诚实答案。"
+  },
+  {
+    "url": "learning/loss.html",
+    "id": "zh-计算示例",
+    "lang": "zh",
+    "page": "损失记录",
+    "heading": "🧪 计算示例",
+    "text": "🧪 计算示例 示例 下列数字仅演示算式，不是已发布会话的实测结果。 📊 参考 —— 方面均值 4.0, 4.0, 4.0, 3.7, 3.8 → 分数 3.82 → 损失 0.236 。 📊 当前 —— 方面均值 4.0, 4.0, 3.5, 3.5, 3.5 → 分数 3.62 → 损失 0.276 。 ➖ rawDelta —— 0.236 − 0.276 = −0.040 。损失 上升 。 🪶 shrunkDelta —— −0.040 · 1 / (1 + 2) = −0.0133 。 🧮 z —— −0.0133 / (0.05 · 1.414 / 1) = −0.19 。 ⚖️ 结论 —— no-change 。一对分不开真实变化与噪声。"
+  },
+  {
+    "url": "learning/loss.html",
+    "id": "zh-记录示例",
+    "lang": "zh",
+    "page": "损失记录",
+    "heading": "📄 记录示例",
+    "text": "📄 记录示例 { \"schemaVersion\": 4, \"sessionId\": \"20261121T054601_1_2021_Desai-Etal_TimeVAE_0\", \"split\": \"train\", \"configVersion\": 2, \"paperKey\": \"1 2021 desai etal timevae\", \"loss\": 0.276, \"scoredTasks\": 5, \"unsupportedTasks\": 0, \"learning\": { \"schemaVersion\": 4, \"capability\": [ { \"axis\": \"completion\", \"score\": 0.8, \"weight\": 0.2, \"delta\": 0.0 }, { \"axis\": \"correctness\", \"score\": 0.8, \"weight\": 0.2, \"d"
+  },
+  {
+    "url": "learning/loss.html",
+    "id": "zh-记录不主张什么",
+    "lang": "zh",
+    "page": "损失记录",
+    "heading": "🚫 记录不主张什么",
+    "text": "🚫 记录不主张什么 🙅 无因果证明 —— 配对变化只说明两个读数不同，不证明某条提示词造成了差异。 🙅 无跨论文均值 —— 一对是一篇论文与自身比较。两篇论文不共享一对。 🙅 无隐藏权重变化 —— 两侧 weightsHash 不同时，读者看到 recalibrated 并自行判断。 🙅 不调测试集 —— 测试读数只报告损失。循环中任何部分都不得读测试损失来选参数。"
+  },
+  {
+    "url": "learning/timing.html",
+    "id": "",
+    "lang": "en",
+    "page": "Time Limits",
+    "heading": "",
+    "text": "⏱️ A limit describes the work, not the network. Dependency setup is not charged, and every limit scales with the measured machine speed. ⏳ Two limits per stage 🟡 Soft limit — the expected time. An attempt that finishes after it keeps its result and records one time limit event . 🔴 Hard limit — 2 × the soft limit. The plugin stops the stage there and starts one fresh attempt. 📝 Event — {stage, a"
+  },
+  {
+    "url": "learning/timing.html",
+    "id": "two-limits-per-stage",
+    "lang": "en",
+    "page": "Time Limits",
+    "heading": "⏳ Two limits per stage",
+    "text": "⏳ Two limits per stage 🟡 Soft limit — the expected time. An attempt that finishes after it keeps its result and records one time limit event . 🔴 Hard limit — 2 × the soft limit. The plugin stops the stage there and starts one fresh attempt. 📝 Event — {stage, attempt, softSeconds, hardSeconds, elapsedSeconds, outcome: kept | stopped, setupSeconds} . 🔁 Retry — a stopped attempt counts as one ret"
+  },
+  {
+    "url": "learning/timing.html",
+    "id": "default-soft-limits",
+    "lang": "en",
+    "page": "Time Limits",
+    "heading": "📋 Default soft limits",
+    "text": "📋 Default soft limits Stage Default Absolute minimum Work runtime_setup 120 s 60 s Declare the dependencies of the paper in the shared runtime. reproduction_code 180 s 90 s Write a runnable library that reproduces the paper. reproduction_report 90 s 90 s Critical report plus up to three exploration rounds. exploration_code 75 s 60 s Probe the reproduction with a small experiment. innovation_code "
+  },
+  {
+    "url": "learning/timing.html",
+    "id": "whole-pass-clocks",
+    "lang": "en",
+    "page": "Time Limits",
+    "heading": "🕐 Whole-pass clocks",
+    "text": "🕐 Whole-pass clocks ▶️ Forward, validation, test — 1080 s each. ◀️ Backward — 180 s . 📉 Validation and test — both keep 0.8 × of that clock, because neither writes a gradient. 🔗 Consistency — the pass clock takes the same speed factor as the stage limits, so the two never disagree."
+  },
+  {
+    "url": "learning/timing.html",
+    "id": "the-speed-factor",
+    "lang": "en",
+    "page": "Time Limits",
+    "heading": "📏 The speed factor",
+    "text": "📏 The speed factor factor = 1 + latencySensitivity × (latency / latencyAnchor − 1) + tokensPerSecondSensitivity × (tokensPerSecondAnchor / tokensPerSecond − 1) ⚓ Anchor — 15 ms latency and 200 tokens/s . At the anchor the factor is 1 , so the shipped limits reproduce unchanged. 🔧 Defaults — both sensitivities 0.5 ; the range is 0.5 … 4 . 🐌 Slower machine — 60 ms and 80 tokens/s give 1 + 0.5·3 +"
+  },
+  {
+    "url": "learning/timing.html",
+    "id": "setup-is-not-charged",
+    "lang": "en",
+    "page": "Time Limits",
+    "heading": "🧾 Setup is not charged",
+    "text": "🧾 Setup is not charged 📤 Stage field — the result JSON holds \"setup_seconds\": 0 . The stage states the seconds it spent on a download or an install. ➖ Charge — charged = elapsed − min(setup_seconds, setupCreditSeconds, elapsed) . 🎁 Credit — the same amount raises the soft and hard limit of the next attempt of that stage, because the download is now cached. 🔒 Cap — setupCreditSeconds , default "
+  },
+  {
+    "url": "learning/timing.html",
+    "id": "settings",
+    "lang": "en",
+    "page": "Time Limits",
+    "heading": "🎛️ Settings",
+    "text": "🎛️ Settings Key Effect stageRuntimeSetupSeconds … One soft limit per stage. 0 keeps the read-only configuration value. latencyMilliseconds Measured network latency of this machine. 0 means the anchor. tokensPerSecond Measured average inference speed. 0 means the anchor. validationRollbackStreak How many worse validation passes trigger a rollback."
+  },
+  {
+    "url": "learning/timing.html",
+    "id": "precedence",
+    "lang": "en",
+    "page": "Time Limits",
+    "heading": "🧮 Precedence",
+    "text": "🧮 Precedence 1️⃣ The settings page value, when it is above 0 . 2️⃣ rsi.json → stageTimeLimitSeconds . 3️⃣ The shipping default of DEFAULT_STAGE_TIME_LIMITS . 4️⃣ The absolute minimum of the stage, so a limit never reaches 0 . 5️⃣ The speed factor, then the clamp."
+  },
+  {
+    "url": "learning/timing.html",
+    "id": "what-the-2026-11-runs-showed",
+    "lang": "en",
+    "page": "Time Limits",
+    "heading": "🕵️ What the 2026-11 runs showed",
+    "text": "🕵️ What the 2026-11 runs showed Session Stop TimeVAE runtime_setup 1079.1 / 1079 , reproduction_report 103 / 103 , innovation_code 30 / 30 Tree-Decomposed GNN runtime_setup 1079.1 / 1079 , reproduction_report 93.1 / 93 , innovation_report 201.2 / 189 Latent Spectral Models 1 runtime_setup 863.1 / 863 , reproduction_report 202.1 / 202 Latent Spectral Models 2 reproduction_code 220 / 220 , innovati"
+  },
+  {
+    "url": "learning/timing.html",
+    "id": "",
+    "lang": "zh",
+    "page": "时间限制",
+    "heading": "",
+    "text": "⏱️ 限制描述工作量，不描述网络。依赖安装不计入，每个限制按实测机器速度缩放。 ⏳ 每个阶段两个限制 🟡 软限制 —— 预期时间。超过后完成的尝试保留结果，并记录一次 时间限制事件 。 🔴 硬限制 —— 软限制的 2 × 。插件在此停止阶段，并重新开始一次尝试。 📝 事件 —— {stage, attempt, softSeconds, hardSeconds, elapsedSeconds, outcome: kept | stopped, setupSeconds} 。 🔁 重试 —— 被停下的尝试算一次阶段重试。一个阶段最多重试两次。 📋 默认软限制 阶段 默认 绝对最小 工作 runtime_setup 120 s 60 s 在共享运行时中声明论文依赖。 reproduction_code 180 s 90 s 写出可运行、可复现论文的库。 reproduction_re"
+  },
+  {
+    "url": "learning/timing.html",
+    "id": "zh-每个阶段两个限制",
+    "lang": "zh",
+    "page": "时间限制",
+    "heading": "⏳ 每个阶段两个限制",
+    "text": "⏳ 每个阶段两个限制 🟡 软限制 —— 预期时间。超过后完成的尝试保留结果，并记录一次 时间限制事件 。 🔴 硬限制 —— 软限制的 2 × 。插件在此停止阶段，并重新开始一次尝试。 📝 事件 —— {stage, attempt, softSeconds, hardSeconds, elapsedSeconds, outcome: kept | stopped, setupSeconds} 。 🔁 重试 —— 被停下的尝试算一次阶段重试。一个阶段最多重试两次。"
+  },
+  {
+    "url": "learning/timing.html",
+    "id": "zh-默认软限制",
+    "lang": "zh",
+    "page": "时间限制",
+    "heading": "📋 默认软限制",
+    "text": "📋 默认软限制 阶段 默认 绝对最小 工作 runtime_setup 120 s 60 s 在共享运行时中声明论文依赖。 reproduction_code 180 s 90 s 写出可运行、可复现论文的库。 reproduction_report 90 s 90 s 批判性报告，外加最多三轮探索。 exploration_code 75 s 60 s 用小实验探查复现结果。 innovation_code 150 s 90 s 写出改进及其文档站点。 innovation_report 75 s 60 s 报告改进证明了什么、没证明什么。 self_eval 90 s 45 s 给五个任务打分，写 evals.json 与 gradient.json 。 self_evolve 60 s 45 s 写出下一个参数版本。"
+  },
+  {
+    "url": "learning/timing.html",
+    "id": "zh-整轮时限",
+    "lang": "zh",
+    "page": "时间限制",
+    "heading": "🕐 整轮时限",
+    "text": "🕐 整轮时限 ▶️ 前向、验证、测试 —— 各 1080 s 。 ◀️ 反向 —— 180 s 。 📉 验证与测试 —— 各保留 0.8 × ，因为都不写梯度。 🔗 一致 —— 整轮时限使用与阶段限制相同的速度因子，两者永不矛盾。"
+  },
+  {
+    "url": "learning/timing.html",
+    "id": "zh-速度因子",
+    "lang": "zh",
+    "page": "时间限制",
+    "heading": "📏 速度因子",
+    "text": "📏 速度因子 factor = 1 + latencySensitivity × (latency / latencyAnchor − 1) + tokensPerSecondSensitivity × (tokensPerSecondAnchor / tokensPerSecond − 1) ⚓ 锚点 —— 15 ms 延迟与 200 tokens/s 。锚点处因子为 1 ，出厂限制原样复现。 🔧 默认 —— 两个敏感度都是 0.5 ；范围为 0.5 … 4 。 🐌 更慢的机器 —— 60 ms 与 80 tokens/s 得 1 + 0.5·3 + 0.5·1.5 = 3.25 。 🚀 更快的机器 —— 5 ms 与 400 tokens/s 得 1 − 0.33 + 0.25 = 0.92 。 🔒 钳制 —— 超出 0.5 … 4 的取值取就近边界，错误设置无法取消限制。 "
+  },
+  {
+    "url": "learning/timing.html",
+    "id": "zh-安装时间不计入",
+    "lang": "zh",
+    "page": "时间限制",
+    "heading": "🧾 安装时间不计入",
+    "text": "🧾 安装时间不计入 📤 阶段字段 —— 结果 JSON 含 \"setup_seconds\": 0 。阶段声明其用于下载或安装的秒数。 ➖ 计入 —— charged = elapsed − min(setup_seconds, setupCreditSeconds, elapsed) 。 🎁 补偿 —— 同一阶段 下一次 尝试的软硬限制各增加同等时间，因为下载已缓存。 🔒 上限 —— setupCreditSeconds ，默认 600 。阶段不能索取无限豁免。 🐍 计时之前 —— 插件在整轮计时开始前准备好 &lt;pws&gt;/runtime/ 。 ⚠️ 为何重要。 2026-11 运行的主要停机原因是 runtime_setup 在 1079 s 撞上 1079 s 硬限制。那是下载，不是错误结果。"
+  },
+  {
+    "url": "learning/timing.html",
+    "id": "zh-设置项",
+    "lang": "zh",
+    "page": "时间限制",
+    "heading": "🎛️ 设置项",
+    "text": "🎛️ 设置项 键 作用 stageRuntimeSetupSeconds … 每阶段一个软限制。 0 表示沿用只读配置值。 latencyMilliseconds 本机实测网络延迟。 0 表示用锚点。 tokensPerSecond 实测平均推理速度。 0 表示用锚点。 validationRollbackStreak 连续多少轮验证变差触发回滚。"
+  },
+  {
+    "url": "learning/timing.html",
+    "id": "zh-优先级",
+    "lang": "zh",
+    "page": "时间限制",
+    "heading": "🧮 优先级",
+    "text": "🧮 优先级 1️⃣ 设置页数值（大于 0 时）。 2️⃣ rsi.json 的 stageTimeLimitSeconds 。 3️⃣ 出厂默认 DEFAULT_STAGE_TIME_LIMITS 。 4️⃣ 阶段绝对最小值，限制不会变成 0 。 5️⃣ 速度因子，然后钳制。"
+  },
+  {
+    "url": "learning/timing.html",
+    "id": "zh-2026-11-运行说明了什么",
+    "lang": "zh",
+    "page": "时间限制",
+    "heading": "🕵️ 2026-11 运行说明了什么",
+    "text": "🕵️ 2026-11 运行说明了什么 会话 停机 TimeVAE runtime_setup 1079.1 / 1079 、 reproduction_report 103 / 103 、 innovation_code 30 / 30 Tree-Decomposed GNN runtime_setup 1079.1 / 1079 、 reproduction_report 93.1 / 93 、 innovation_report 201.2 / 189 Latent Spectral Models 1 runtime_setup 863.1 / 863 、 reproduction_report 202.1 / 202 Latent Spectral Models 2 reproduction_code 220 / 220 、 innovation_code 185 / 185 Ba"
+  },
+  {
+    "url": "learning/runtime.html",
+    "id": "",
+    "lang": "en",
+    "page": "Shared Runtime",
+    "heading": "",
+    "text": "🐍 One environment per paper workspace. Four code trees share it, and one pass pays for the download at most once. 🗂️ Layout &lt;pws&gt;/ ├── runtime/ │ ├── pyproject.toml ← the dependency manifest │ ├── uv.lock ← the resolved versions │ ├── .venv/ ← the one environment │ └── runtime.json ← the plugin record ├── original/code/activate_runtime_venv.{ps1,sh,cmd} ├── reproduction/code/activate_runti"
+  },
+  {
+    "url": "learning/runtime.html",
+    "id": "layout",
+    "lang": "en",
+    "page": "Shared Runtime",
+    "heading": "🗂️ Layout",
+    "text": "🗂️ Layout &lt;pws&gt;/ ├── runtime/ │ ├── pyproject.toml ← the dependency manifest │ ├── uv.lock ← the resolved versions │ ├── .venv/ ← the one environment │ └── runtime.json ← the plugin record ├── original/code/activate_runtime_venv.{ps1,sh,cmd} ├── reproduction/code/activate_runtime_venv.{ps1,sh,cmd} ├── exploration/code/activate_runtime_venv.{ps1,sh,cmd} └── innovation/code/activate_runtime_v"
+  },
+  {
+    "url": "learning/runtime.html",
+    "id": "the-initial-manifest",
+    "lang": "en",
+    "page": "Shared Runtime",
+    "heading": "🧩 The initial manifest",
+    "text": "🧩 The initial manifest [project] name = \"paperloop-runtime\" version = \"0.0.0\" requires-python = \"&gt;=3.11\" dependencies = [] 🖊️ Written once — the plugin writes the manifest only when it is absent, so a later pass never discards the work of a subagent. ➕ Add a dependency — uv add --project &lt;pws&gt;/runtime &lt;package&gt; . 🔁 Install — uv sync --project &lt;pws&gt;/runtime . 🏃 Run — uv run"
+  },
+  {
+    "url": "learning/runtime.html",
+    "id": "activation-scripts",
+    "lang": "en",
+    "page": "Shared Runtime",
+    "heading": "🔌 Activation scripts",
+    "text": "🔌 Activation scripts File Shell What it sets activate_runtime_venv.ps1 PowerShell $env:VIRTUAL_ENV , $env:UV_PROJECT_ENVIRONMENT , $env:UV_PROJECT , $env:PATH activate_runtime_venv.sh POSIX shell The same four values with export activate_runtime_venv.cmd Command Prompt The same four values with set \"…\" 🧭 Resolution — each script resolves ../../runtime/.venv from its own directory, so a code tree"
+  },
+  {
+    "url": "learning/runtime.html",
+    "id": "environment-variables",
+    "lang": "en",
+    "page": "Shared Runtime",
+    "heading": "🌍 Environment variables",
+    "text": "🌍 Environment variables 🏠 Environment — UV_PROJECT_ENVIRONMENT → &lt;pws&gt;/runtime/.venv . 📦 Download cache — UV_CACHE_DIR , PIP_CACHE_DIR , UV_TOOL_DIR → &lt;appData&gt;/cache/… . 🧠 Model cache — HF_HOME , TORCH_HOME , KERAS_HOME → the same cache root. ⚙️ Build cache — TRITON_CACHE_DIR , CUDA_CACHE_PATH , MPLCONFIGDIR , NUMBA_CACHE_DIR → the same cache root. ♻️ Reuse — the cache root lives "
+  },
+  {
+    "url": "learning/runtime.html",
+    "id": "the-plugin-record",
+    "lang": "en",
+    "page": "Shared Runtime",
+    "heading": "🧾 The plugin record",
+    "text": "🧾 The plugin record Field Meaning schemaVersion Record format. initialManifest The manifest text that the plugin wrote first. requiresPython The declared Python floor, default &gt;=3.11 . environment The absolute path of .venv . manifest The absolute path of pyproject.toml . activationScripts[] One entry per script and code directory. createdAt , updatedAt Timestamps of the record."
+  },
+  {
+    "url": "learning/runtime.html",
+    "id": "hygiene",
+    "lang": "en",
+    "page": "Shared Runtime",
+    "heading": "🛡️ Hygiene",
+    "text": "🛡️ Hygiene 🚫 Not temporary — runtime/.venv/ is a dot directory, but the plugin protects it, so the leftover scan never deletes it. 🧹 Still deleted — any other **/.venv/ , a venv/ , __pycache__/ , node_modules/ , and .pyc files are still temporary. 🔍 Audit — the checks shared_runtime_manifest and shared_runtime_scripts fail when a file is missing. 📏 Long path — a runtime environment path above"
+  },
+  {
+    "url": "learning/runtime.html",
+    "id": "order-of-work",
+    "lang": "en",
+    "page": "Shared Runtime",
+    "heading": "⏱️ Order of work",
+    "text": "⏱️ Order of work 📂 The plugin creates the session workspace. 🐍 The plugin writes runtime/pyproject.toml , the twelve activation scripts, and runtime.json . 🕐 The pass clock starts after that preparation. 📥 Stage one, runtime_setup , declares the paper dependencies and installs them; the seconds are reported in setup_seconds . ♻️ Every later pass on the same workspace reuses the same .venv ."
+  },
+  {
+    "url": "learning/runtime.html",
+    "id": "",
+    "lang": "zh",
+    "page": "共享运行时",
+    "heading": "",
+    "text": "🐍 每个论文工作区一个环境。四个代码树共享它，一次运行最多付一次下载。 🗂️ 目录结构 &lt;pws&gt;/ ├── runtime/ │ ├── pyproject.toml ← 依赖清单 │ ├── uv.lock ← 已解析版本 │ ├── .venv/ ← 唯一环境 │ └── runtime.json ← 插件记录 ├── original/code/activate_runtime_venv.{ps1,sh,cmd} ├── reproduction/code/activate_runtime_venv.{ps1,sh,cmd} ├── exploration/code/activate_runtime_venv.{ps1,sh,cmd} └── innovation/code/activate_runtime_venv.{ps1,sh,cmd} 🚫 无任务级环境 —"
+  },
+  {
+    "url": "learning/runtime.html",
+    "id": "zh-目录结构",
+    "lang": "zh",
+    "page": "共享运行时",
+    "heading": "🗂️ 目录结构",
+    "text": "🗂️ 目录结构 &lt;pws&gt;/ ├── runtime/ │ ├── pyproject.toml ← 依赖清单 │ ├── uv.lock ← 已解析版本 │ ├── .venv/ ← 唯一环境 │ └── runtime.json ← 插件记录 ├── original/code/activate_runtime_venv.{ps1,sh,cmd} ├── reproduction/code/activate_runtime_venv.{ps1,sh,cmd} ├── exploration/code/activate_runtime_venv.{ps1,sh,cmd} └── innovation/code/activate_runtime_venv.{ps1,sh,cmd} 🚫 无任务级环境 —— &lt;pws&gt;/*/code/.venv 与 …/code/p"
+  },
+  {
+    "url": "learning/runtime.html",
+    "id": "zh-初始清单",
+    "lang": "zh",
+    "page": "共享运行时",
+    "heading": "🧩 初始清单",
+    "text": "🧩 初始清单 [project] name = \"paperloop-runtime\" version = \"0.0.0\" requires-python = \"&gt;=3.11\" dependencies = [] 🖊️ 只写一次 —— 仅在清单缺失时写入，之后的运行不会丢弃子智能体的工作。 ➕ 加依赖 —— uv add --project &lt;pws&gt;/runtime &lt;package&gt; 。 🔁 安装 —— uv sync --project &lt;pws&gt;/runtime 。 🏃 运行 —— uv run --project &lt;pws&gt;/runtime python main.py --minimal-scale 。"
+  },
+  {
+    "url": "learning/runtime.html",
+    "id": "zh-激活脚本",
+    "lang": "zh",
+    "page": "共享运行时",
+    "heading": "🔌 激活脚本",
+    "text": "🔌 激活脚本 文件 Shell 设置什么 activate_runtime_venv.ps1 PowerShell $env:VIRTUAL_ENV 、 $env:UV_PROJECT_ENVIRONMENT 、 $env:UV_PROJECT 、 $env:PATH activate_runtime_venv.sh POSIX shell 同样的四个值，用 export activate_runtime_venv.cmd 命令提示符 同样的四个值，用 set \"…\" 🧭 路径解析 —— 脚本从自身目录解析 ../../runtime/.venv ，代码树随工作区移动。 🖥️ 编码 —— .ps1 用 CRLF，Windows PowerShell 解析不报错。 ▶️ 用法 —— . .\\activate_runtime_venv.ps1 ，或 source ./activate_r"
+  },
+  {
+    "url": "learning/runtime.html",
+    "id": "zh-环境变量",
+    "lang": "zh",
+    "page": "共享运行时",
+    "heading": "🌍 环境变量",
+    "text": "🌍 环境变量 🏠 环境 —— UV_PROJECT_ENVIRONMENT → &lt;pws&gt;/runtime/.venv 。 📦 下载缓存 —— UV_CACHE_DIR 、 PIP_CACHE_DIR 、 UV_TOOL_DIR → &lt;appData&gt;/cache/… 。 🧠 模型缓存 —— HF_HOME 、 TORCH_HOME 、 KERAS_HOME → 同一缓存根。 ⚙️ 构建缓存 —— TRITON_CACHE_DIR 、 CUDA_CACHE_PATH 、 MPLCONFIGDIR 、 NUMBA_CACHE_DIR → 同一缓存根。 ♻️ 复用 —— 缓存根在应用数据中，新论文复用旧论文下载的 wheel。 🔒 写入边界。 子智能体绝不把这些变量指向四个根之外：DSH 工作区、论文子工作区、应用数据、系统临时目录。"
+  },
+  {
+    "url": "learning/runtime.html",
+    "id": "zh-插件记录",
+    "lang": "zh",
+    "page": "共享运行时",
+    "heading": "🧾 插件记录",
+    "text": "🧾 插件记录 字段 含义 schemaVersion 记录格式。 initialManifest 插件最先写入的清单文本。 requiresPython 声明的 Python 下限，默认 &gt;=3.11 。 environment .venv 的绝对路径。 manifest pyproject.toml 的绝对路径。 activationScripts[] 每个脚本与代码目录一条。 createdAt 、 updatedAt 记录时间戳。"
+  },
+  {
+    "url": "learning/runtime.html",
+    "id": "zh-卫生",
+    "lang": "zh",
+    "page": "共享运行时",
+    "heading": "🛡️ 卫生",
+    "text": "🛡️ 卫生 🚫 不是临时 —— runtime/.venv/ 是点目录，但插件保护它，残留扫描不会删除。 🧹 仍会删除 —— 其他 **/.venv/ 、 venv/ 、 __pycache__/ 、 node_modules/ 与 .pyc 仍属临时。 🔍 审计 —— 检查项 shared_runtime_manifest 与 shared_runtime_scripts 在文件缺失时失败。 📏 长路径 —— 运行时环境路径超过 120 字符会记一条提示，Windows 工具在长路径上会失败。"
+  },
+  {
+    "url": "learning/runtime.html",
+    "id": "zh-工作顺序",
+    "lang": "zh",
+    "page": "共享运行时",
+    "heading": "⏱️ 工作顺序",
+    "text": "⏱️ 工作顺序 📂 插件创建会话工作区。 🐍 插件写入 runtime/pyproject.toml 、十二个激活脚本与 runtime.json 。 🕐 整轮计时在该准备 之后 开始。 📥 第一阶段 runtime_setup 声明并安装论文依赖；秒数在 setup_seconds 中报告。 ♻️ 同一工作区的后续运行复用同一个 .venv 。"
+  },
+  {
+    "url": "contract/workspace.html",
+    "id": "",
+    "lang": "en",
+    "page": "Workspace",
+    "heading": "",
+    "text": "🗂️ One pass, one folder. Everything a pass reads or writes lives under four roots, and no subagent invents a fifth. 📁 The folder of one pass &lt;workspace&gt;/&lt;timestamp&gt;_&lt;paper_stem&gt;_&lt;rerun_count&gt;/ ├── original/ │ ├── paper/ ← the source PDF and its copy │ └── code/ ← the original code, if the paper links one ├── runtime/ ← the shared environment (see Shared Runtime) ├── repro"
+  },
+  {
+    "url": "contract/workspace.html",
+    "id": "the-folder-of-one-pass",
+    "lang": "en",
+    "page": "Workspace",
+    "heading": "📁 The folder of one pass",
+    "text": "📁 The folder of one pass &lt;workspace&gt;/&lt;timestamp&gt;_&lt;paper_stem&gt;_&lt;rerun_count&gt;/ ├── original/ │ ├── paper/ ← the source PDF and its copy │ └── code/ ← the original code, if the paper links one ├── runtime/ ← the shared environment (see Shared Runtime) ├── reproduction/ │ ├── code/ │ │ ├── source/ ← the library │ │ ├── docs/ ← the generated documentation site │ │ ├── inputs/ ←"
+  },
+  {
+    "url": "contract/workspace.html",
+    "id": "the-four-roots",
+    "lang": "en",
+    "page": "Workspace",
+    "heading": "🔒 The four roots",
+    "text": "🔒 The four roots Root Holder Lifetime 1 · DSH workspace The user Permanent 2 · Paper sub-workspace One pass Permanent 3 · App data The plugin Permanent 4 · System temporary directory The plugin Deleted at the end of the pass ✅ Allowed — a relative path inside a root, and an absolute path inside a root. 🚫 Refused — .. , a ~ home path, a %VAR% or $VAR expansion, and an absolute path outside every "
+  },
+  {
+    "url": "contract/workspace.html",
+    "id": "hygiene",
+    "lang": "en",
+    "page": "Workspace",
+    "heading": "🧹 Hygiene",
+    "text": "🧹 Hygiene 🔤 Temporary entry — any file or directory whose name starts with a dot. 🗑️ Deleted after each stage — each temporary entry of the session workspace. 🛡️ Kept — .git , .tmp , and runtime/.venv/ . 🧾 Always temporary — __pycache__/ , node_modules/ , target/ , venv/ , a **/.venv/ outside runtime/ , .pyc , .pyo , .tmp , .DS_Store , Thumbs.db . 📋 Report — the audit lists the leftover path"
+  },
+  {
+    "url": "contract/workspace.html",
+    "id": "inputs-and-outputs",
+    "lang": "en",
+    "page": "Workspace",
+    "heading": "📥 Inputs and outputs",
+    "text": "📥 Inputs and outputs 🔒 inputs/ — read-only. A stage copies a dataset here and never edits it in place. ✍️ outputs/ — read-write. A run writes its result here with the seed and the tool versions. 🧾 Manifest — run.json records the command, the seed, the scale, and the versions. ⏱️ Scale — --minimal-scale is the default; --reduced-scale and --full-scale exist for a longer run."
+  },
+  {
+    "url": "contract/workspace.html",
+    "id": "the-report-page",
+    "lang": "en",
+    "page": "Workspace",
+    "heading": "🖼️ The report page",
+    "text": "🖼️ The report page 🌐 Entry — report/report.html . It opens from the local file system without a server. 📦 Assets — report/assets/assets.json lists every figure and its type. 🔗 Links — a link ends with a file name and a suffix, never with a directory name. 🎨 Fonts — the report follows the font regulation ."
+  },
+  {
+    "url": "contract/workspace.html",
+    "id": "what-the-2026-11-runs-showed",
+    "lang": "en",
+    "page": "Workspace",
+    "heading": "🕵️ What the 2026-11 runs showed",
+    "text": "🕵️ What the 2026-11 runs showed 🧹 Leftovers — no .venv survived in a code directory, so the cleanup rule held. 🐍 Repeated setup — each stage still prepared its own environment, which is the cost that version 0.18.0 removes. 🔗 Broken links — a documentation link that ended with a directory name opened a listing instead of a page."
+  },
+  {
+    "url": "contract/workspace.html",
+    "id": "",
+    "lang": "zh",
+    "page": "工作区",
+    "heading": "",
+    "text": "🗂️ 一次运行一个文件夹。一次运行读写的东西都在四个根内，没有子智能体自造第五个。 📁 一次运行的文件夹 &lt;workspace&gt;/&lt;timestamp&gt;_&lt;paper_stem&gt;_&lt;rerun_count&gt;/ ├── original/ │ ├── paper/ ← 源 PDF 及其副本 │ └── code/ ← 论文链接的原始代码（若有） ├── runtime/ ← 共享环境（见“共享运行时”） ├── reproduction/ │ ├── code/ │ │ ├── source/ ← 库 │ │ ├── docs/ ← 生成的文档站点 │ │ ├── inputs/ ← 只读输入数据 │ │ ├── outputs/ ← 可读写输出数据 │ │ └── activate_runtime_venv.{ps1,sh,cmd} │ "
+  },
+  {
+    "url": "contract/workspace.html",
+    "id": "zh-一次运行的文件夹",
+    "lang": "zh",
+    "page": "工作区",
+    "heading": "📁 一次运行的文件夹",
+    "text": "📁 一次运行的文件夹 &lt;workspace&gt;/&lt;timestamp&gt;_&lt;paper_stem&gt;_&lt;rerun_count&gt;/ ├── original/ │ ├── paper/ ← 源 PDF 及其副本 │ └── code/ ← 论文链接的原始代码（若有） ├── runtime/ ← 共享环境（见“共享运行时”） ├── reproduction/ │ ├── code/ │ │ ├── source/ ← 库 │ │ ├── docs/ ← 生成的文档站点 │ │ ├── inputs/ ← 只读输入数据 │ │ ├── outputs/ ← 可读写输出数据 │ │ └── activate_runtime_venv.{ps1,sh,cmd} │ └── report/ │ ├── report.html │ └── assets/"
+  },
+  {
+    "url": "contract/workspace.html",
+    "id": "zh-四个根",
+    "lang": "zh",
+    "page": "工作区",
+    "heading": "🔒 四个根",
+    "text": "🔒 四个根 根 持有者 生命周期 1 · DSH 工作区 用户 永久 2 · 论文子工作区 一次运行 永久 3 · 应用数据 插件 永久 4 · 系统临时目录 插件 运行结束时删除 ✅ 允许 —— 根内的相对路径，以及根内的绝对路径。 🚫 拒绝 —— .. 、 ~ 家目录路径、 %VAR% 或 $VAR 展开、以及任何根外的绝对路径。 🌍 环境变量 —— UV_PROJECT_ENVIRONMENT 、 UV_CACHE_DIR 、 PIP_CACHE_DIR 、 VIRTUAL_ENV 必须指向根内。"
+  },
+  {
+    "url": "contract/workspace.html",
+    "id": "zh-卫生",
+    "lang": "zh",
+    "page": "工作区",
+    "heading": "🧹 卫生",
+    "text": "🧹 卫生 🔤 临时条目 —— 任何以点开头的文件或目录。 🗑️ 每阶段后删除 —— 会话工作区中的每个临时条目。 🛡️ 保留 —— .git 、 .tmp 、 runtime/.venv/ 。 🧾 始终临时的 —— __pycache__/ 、 node_modules/ 、 target/ 、 venv/ 、 runtime/ 之外的 **/.venv/ 、 .pyc 、 .pyo 、 .tmp 、 .DS_Store 、 Thumbs.db 。 📋 报告 —— 审计列出残留路径，最多 20 条。 💡 为何用点规则。 一条规则覆盖所有工具：缓存、草稿、构建树都是临时的，名字本身说明了这一点。"
+  },
+  {
+    "url": "contract/workspace.html",
+    "id": "zh-输入与输出",
+    "lang": "zh",
+    "page": "工作区",
+    "heading": "📥 输入与输出",
+    "text": "📥 输入与输出 🔒 inputs/ —— 只读。阶段把数据集复制进来，绝不原地修改。 ✍️ outputs/ —— 可读写。运行把结果、种子与工具版本写在这里。 🧾 清单 —— run.json 记录命令、种子、规模与版本。 ⏱️ 规模 —— 默认 --minimal-scale ；更长的运行用 --reduced-scale 与 --full-scale 。"
+  },
+  {
+    "url": "contract/workspace.html",
+    "id": "zh-报告页面",
+    "lang": "zh",
+    "page": "工作区",
+    "heading": "🖼️ 报告页面",
+    "text": "🖼️ 报告页面 🌐 入口 —— report/report.html ，无需服务器即可从本地文件系统打开。 📦 资源 —— report/assets/assets.json 列出每张图及其类型。 🔗 链接 —— 链接以文件名加后缀结尾，绝不以目录名结尾。 🎨 字体 —— 报告遵循 字体规范 。"
+  },
+  {
+    "url": "contract/workspace.html",
+    "id": "zh-2026-11-运行说明了什么",
+    "lang": "zh",
+    "page": "工作区",
+    "heading": "🕵️ 2026-11 运行说明了什么",
+    "text": "🕵️ 2026-11 运行说明了什么 🧹 残留 —— 代码目录里没有 .venv 存活，清理规则生效。 🐍 重复准备 —— 每个阶段仍自建环境，这正是 0.18.0 消除的开销。 🔗 坏链接 —— 以目录名结尾的文档链接打开了目录列表而非页面。"
+  },
+  {
+    "url": "contract/stages.html",
+    "id": "",
+    "lang": "en",
+    "page": "Stages",
+    "heading": "",
+    "text": "🪜 Eight stages run in order. A stage reports ok , retry , or blocked , and the plugin decides what happens next. 📋 The stage table # Stage Owner Gate before the next stage 1 runtime_setup 🐍 runtime runtime/pyproject.toml and the three activation scripts exist. 2 reproduction_code ⌨️ coder code/source/ , code/docs/index.html , and a minimal-scale run record exist. 3 reproduction_report 🔬 resear"
+  },
+  {
+    "url": "contract/stages.html",
+    "id": "the-stage-table",
+    "lang": "en",
+    "page": "Stages",
+    "heading": "📋 The stage table",
+    "text": "📋 The stage table # Stage Owner Gate before the next stage 1 runtime_setup 🐍 runtime runtime/pyproject.toml and the three activation scripts exist. 2 reproduction_code ⌨️ coder code/source/ , code/docs/index.html , and a minimal-scale run record exist. 3 reproduction_report 🔬 researcher report/report.html and report/assets/assets.json exist. 4 exploration_code ⌨️ coder exploration/code/ holds a"
+  },
+  {
+    "url": "contract/stages.html",
+    "id": "what-retry-does",
+    "lang": "en",
+    "page": "Stages",
+    "heading": "🔁 What retry does",
+    "text": "🔁 What retry does 2️⃣ At most two retries — the plugin re-runs the same stage with a fresh attempt. 1️⃣ One repair pass — a stage that returns ok but leaves a broken artifact gets one repair pass. 🧾 Recorded — the state counts attempts, retries, repairs, and resumes per stage. 🚫 No silent loop — a third failure ends the stage; it does not restart the pass."
+  },
+  {
+    "url": "contract/stages.html",
+    "id": "what-blocked-does",
+    "lang": "en",
+    "page": "Stages",
+    "heading": "⛔ What blocked does",
+    "text": "⛔ What blocked does 🛑 Stops the session — later stages do not start. 🤝 One intervention — the plugin records one human intervention with a weight. 📝 Reason kept — the result summary and the notes stay in the state file. 🔄 Resume — a human fixes the cause and resumes from that stage; the ok stages stay."
+  },
+  {
+    "url": "contract/stages.html",
+    "id": "what-the-clock-counts",
+    "lang": "en",
+    "page": "Stages",
+    "heading": "⏱️ What the clock counts",
+    "text": "⏱️ What the clock counts 🕐 Charged time — elapsed − min(setup_seconds, setupCreditSeconds, elapsed) . 🧾 Kept overrun — a stage that finishes after the soft limit still keeps its result, and the plugin records one time-limit event with outcome kept . 🛑 Hard stop — the plugin stops the attempt and records outcome stopped . One fresh attempt follows. 🌐 Scaled — every soft limit and every pass clo"
+  },
+  {
+    "url": "contract/stages.html",
+    "id": "resume",
+    "lang": "en",
+    "page": "Stages",
+    "heading": "🔄 Resume",
+    "text": "🔄 Resume ✅ Kept — every stage that already holds the status ok . 🔁 Re-run — the stage that stopped, with a resume prompt. 🤷 No intervention — a manual interrupt records none. ⚠️ One intervention — an automatic failure records one."
+  },
+  {
+    "url": "contract/stages.html",
+    "id": "exploration-rounds",
+    "lang": "en",
+    "page": "Stages",
+    "heading": "🔬 Exploration rounds",
+    "text": "🔬 Exploration rounds 3️⃣ At most three — one round runs the exploration code, then the researcher again. 💰 One budget — the rounds draw from one shared budget of 240 seconds by default. 🧭 Output — exploration/directions/decision.json and directions.md . 📜 Instructions — exploration/instructions/ holds the code instructions for the next coder stage."
+  },
+  {
+    "url": "contract/stages.html",
+    "id": "what-one-stage-writes-to-the-state",
+    "lang": "en",
+    "page": "Stages",
+    "heading": "🧾 What one stage writes to the state",
+    "text": "🧾 What one stage writes to the state Field Meaning status pending , running , ok , retry , blocked , or failed . attempts How many attempts ran. retries , repairs , resumes How many of each kind of rerun happened. durationSeconds The measured wall-clock seconds of the attempt. measuredSeconds The charged seconds after the setup credit. setupSeconds The seconds that the stage declared as setup. ch"
+  },
+  {
+    "url": "contract/stages.html",
+    "id": "what-the-2026-11-runs-showed",
+    "lang": "en",
+    "page": "Stages",
+    "heading": "🕵️ What the 2026-11 runs showed",
+    "text": "🕵️ What the 2026-11 runs showed ⏱️ The clock was the main stop reason — nine stops across six sessions, and no stage stopped for a wrong result. 🐍 Stage 1 cost the most — 863 to 1079 seconds, spent on dependency preparation. 📄 The two report stages came second — 93 to 202 seconds, spent on a page that already held the content. 🤝 Interventions were cheap and mislabelled — almost all read missin"
+  },
+  {
+    "url": "contract/stages.html",
+    "id": "",
+    "lang": "zh",
+    "page": "阶段",
+    "heading": "",
+    "text": "🪜 八个阶段按序运行。阶段报 ok 、 retry 或 blocked ，由插件决定下一步。 📋 阶段表 # 阶段 负责人 进入下一阶段的门槛 1 runtime_setup 🐍 runtime runtime/pyproject.toml 与三个激活脚本存在。 2 reproduction_code ⌨️ coder code/source/ 、 code/docs/index.html 、以及一条最小规模运行记录存在。 3 reproduction_report 🔬 researcher report/report.html 与 report/assets/assets.json 存在。 4 exploration_code ⌨️ coder exploration/code/ 中有一条最小规模运行。 5 innovation_code ⌨️ coder innovation/"
+  },
+  {
+    "url": "contract/stages.html",
+    "id": "zh-阶段表",
+    "lang": "zh",
+    "page": "阶段",
+    "heading": "📋 阶段表",
+    "text": "📋 阶段表 # 阶段 负责人 进入下一阶段的门槛 1 runtime_setup 🐍 runtime runtime/pyproject.toml 与三个激活脚本存在。 2 reproduction_code ⌨️ coder code/source/ 、 code/docs/index.html 、以及一条最小规模运行记录存在。 3 reproduction_report 🔬 researcher report/report.html 与 report/assets/assets.json 存在。 4 exploration_code ⌨️ coder exploration/code/ 中有一条最小规模运行。 5 innovation_code ⌨️ coder innovation/code/source/ 与其文档站点存在。 6 innovation_report 🔬 re"
+  },
+  {
+    "url": "contract/stages.html",
+    "id": "zh-retry-做什么",
+    "lang": "zh",
+    "page": "阶段",
+    "heading": "🔁 retry 做什么",
+    "text": "🔁 retry 做什么 2️⃣ 最多两次 —— 插件用新的尝试重跑同一阶段。 1️⃣ 一次修补 —— 返回 ok 但产物损坏的阶段得到一次修补运行。 🧾 记录 —— 状态按阶段统计尝试、重试、修补与恢复次数。 🚫 不静默循环 —— 第三次失败结束该阶段，不会重启整次运行。"
+  },
+  {
+    "url": "contract/stages.html",
+    "id": "zh-blocked-做什么",
+    "lang": "zh",
+    "page": "阶段",
+    "heading": "⛔ blocked 做什么",
+    "text": "⛔ blocked 做什么 🛑 停止会话 —— 后续阶段不再启动。 🤝 一次干预 —— 插件按权重记录一次人工干预。 📝 保留原因 —— 结果摘要与备注留在状态文件中。 🔄 恢复 —— 人修好原因后从该阶段恢复， ok 的阶段保留。"
+  },
+  {
+    "url": "contract/stages.html",
+    "id": "zh-时钟计什么",
+    "lang": "zh",
+    "page": "阶段",
+    "heading": "⏱️ 时钟计什么",
+    "text": "⏱️ 时钟计什么 🕐 计时量 —— elapsed − min(setup_seconds, setupCreditSeconds, elapsed) 。 🧾 超时但保留 —— 软限制后完成的阶段仍保留结果，插件记一条 kept 事件。 🛑 硬性停止 —— 插件停止尝试并记 stopped ，随后有一次新尝试。 🌐 按速度缩放 —— 每个软限制与每段运行时钟都随机速缩放。见 时间限制 。"
+  },
+  {
+    "url": "contract/stages.html",
+    "id": "zh-恢复",
+    "lang": "zh",
+    "page": "阶段",
+    "heading": "🔄 恢复",
+    "text": "🔄 恢复 ✅ 保留 —— 已是 ok 的每个阶段。 🔁 重跑 —— 停下的那个阶段，用恢复提示词。 🤷 不记干预 —— 手动中断不记录。 ⚠️ 记一次干预 —— 自动失败记录一次。"
+  },
+  {
+    "url": "contract/stages.html",
+    "id": "zh-探索轮次",
+    "lang": "zh",
+    "page": "阶段",
+    "heading": "🔬 探索轮次",
+    "text": "🔬 探索轮次 3️⃣ 最多三轮 —— 一轮先跑探索代码，再由 researcher 运行一次。 💰 一个预算 —— 各轮共享一个预算，默认 240 秒。 🧭 产物 —— exploration/directions/decision.json 与 directions.md 。 📜 指令 —— exploration/instructions/ 存放下一次 coder 阶段的代码指令。"
+  },
+  {
+    "url": "contract/stages.html",
+    "id": "zh-一个阶段写入状态的字段",
+    "lang": "zh",
+    "page": "阶段",
+    "heading": "🧾 一个阶段写入状态的字段",
+    "text": "🧾 一个阶段写入状态的字段 字段 含义 status pending 、 running 、 ok 、 retry 、 blocked 或 failed 。 attempts 运行了几次尝试。 retries 、 repairs 、 resumes 各类重跑的次数。 durationSeconds 尝试的实测墙钟秒数。 measuredSeconds 扣除准备时间后的计时秒数。 setupSeconds 阶段声明的准备秒数。 childId 运行该阶段的子智能体标识。 tokenUsage 宿主报告的 token 计数。"
+  },
+  {
+    "url": "contract/stages.html",
+    "id": "zh-2026-11-运行说明了什么",
+    "lang": "zh",
+    "page": "阶段",
+    "heading": "🕵️ 2026-11 运行说明了什么",
+    "text": "🕵️ 2026-11 运行说明了什么 ⏱️ 时钟是主要停止原因 —— 六个会话中九次停止，没有一次因结果错误而停。 🐍 阶段 1 最贵 —— 863 到 1079 秒，花在依赖准备上。 📄 两个报告阶段其次 —— 93 到 202 秒，花在内容已齐的页面上。 🤝 干预便宜且标错 —— 几乎都是权重 0.5 的 missing_link ，包括并非缺链接的失败。"
+  },
+  {
+    "url": "contract/results.html",
+    "id": "",
+    "lang": "en",
+    "page": "Results",
+    "heading": "",
+    "text": "📤 A stage states one result. The plugin checks the files, not the words, and a score needs a reason and an evidence file that exists. 🧾 The result block of a stage Field Type Rule status string One of ok , retry , blocked . summary string One sentence. It states the outcome, not the plan. artifacts string[] Paths relative to the session folder. Each path must exist. notes string[] What a human m"
+  },
+  {
+    "url": "contract/results.html",
+    "id": "the-result-block-of-a-stage",
+    "lang": "en",
+    "page": "Results",
+    "heading": "🧾 The result block of a stage",
+    "text": "🧾 The result block of a stage Field Type Rule status string One of ok , retry , blocked . summary string One sentence. It states the outcome, not the plan. artifacts string[] Paths relative to the session folder. Each path must exist. notes string[] What a human must know: a limit, a skipped step, a warning. retry_reason string Required when status is retry . Empty otherwise. setup_seconds number"
+  },
+  {
+    "url": "contract/results.html",
+    "id": "ok",
+    "lang": "en",
+    "page": "Results",
+    "heading": "✅ ok",
+    "text": "✅ ok 📁 Artifacts — each path in artifacts exists under the session folder. 🔗 Links — a link in the report ends with a file name and a suffix. 🖊️ Final evidence — the scored file is the file that the stage leaves behind. ⚖️ Consistency — two aspects that differ by more than one point need a reason in the notes."
+  },
+  {
+    "url": "contract/results.html",
+    "id": "retry",
+    "lang": "en",
+    "page": "Results",
+    "heading": "🔁 retry",
+    "text": "🔁 retry ❓ Cause — retry_reason names one cause, not a list of wishes. 2️⃣ Limit — the plugin retries at most two times, then the stage fails. 🚫 No partial claim — a retried stage claims no artifact that it did not write."
+  },
+  {
+    "url": "contract/results.html",
+    "id": "blocked",
+    "lang": "en",
+    "page": "Results",
+    "heading": "⛔ blocked",
+    "text": "⛔ blocked 🙋 Human decision — a missing credential, a missing dataset, or an ambiguity that the paper does not settle. 📝 Ask one thing — the summary states the one input that is absent. 🤝 Intervention — the plugin records one human intervention with a weight."
+  },
+  {
+    "url": "contract/results.html",
+    "id": "the-evaluation-record",
+    "lang": "en",
+    "page": "Results",
+    "heading": "📉 The evaluation record",
+    "text": "📉 The evaluation record { \"schemaVersion\": 3, \"sessionId\": \"20261121T054601_1_2021_Desai-Etal_TimeVAE_0\", \"tasks\": [ { \"task\": 1, \"aspects\": { \"completion\": 4, \"correctness\": 4, \"depth\": 4, \"presentation\": 4, \"reproducibility\": 4 }, \"reason\": \"The runtime holds every declared dependency and one minimal run passed.\", \"evidence\": [\"runtime/pyproject.toml\", \"reproduction/code/outputs/run.json\"] } ],"
+  },
+  {
+    "url": "contract/results.html",
+    "id": "the-score",
+    "lang": "en",
+    "page": "Results",
+    "heading": "🧮 The score",
+    "text": "🧮 The score ⚖️ Weighted mean — score = (1 − weakest) · Σ weight i · aspect i + weakest · min(aspect) . 🐌 Weakest term — the minimum aspect pulls the score down, so one broken aspect cannot hide. 📉 Task loss — 1 − score / 5 . 📊 Session loss — the mean over the five tasks. An unscored task counts as 1.0 , the worst value."
+  },
+  {
+    "url": "contract/results.html",
+    "id": "the-gradient",
+    "lang": "en",
+    "page": "Results",
+    "heading": "📈 The gradient",
+    "text": "📈 The gradient { \"schemaVersion\": 3, \"diagnosis\": \"The report stages lose depth because the minimal run has no baseline.\", \"changes\": [ { \"subagent\": \"researcher\", \"field\": \"prompt\", \"action\": \"append\", \"text\": \"State one baseline number before the claim.\", \"reason\": \"Depth scored 3.5 in both report tasks.\" } ] } 🧬 Owner — the evaluator writes the gradient; the evolver turns it into a plan. 1️⃣ "
+  },
+  {
+    "url": "contract/results.html",
+    "id": "what-the-plugin-checks",
+    "lang": "en",
+    "page": "Results",
+    "heading": "🔍 What the plugin checks",
+    "text": "🔍 What the plugin checks Check Failure evals.json parses and validates The stage does not reach ok . evals.md agrees with evals.json The stage does not reach ok . Every evidence path exists The task counts as unsupported. The report renders with its assets The report render rate drops. The output parity holds The parity target misses, and the loss states it."
+  },
+  {
+    "url": "contract/results.html",
+    "id": "interruption-and-failure-are-different",
+    "lang": "en",
+    "page": "Results",
+    "heading": "🕵️ Interruption and failure are different",
+    "text": "🕵️ Interruption and failure are different ✋ Interruption — a human stops the chat. The state keeps running until the plugin reconciles it, and no intervention is recorded. ❌ Failure — a stage returns blocked or exhausts its retries. One intervention is recorded. 🧾 Why it matters — the human intervention burden counts failures, not interruptions."
+  },
+  {
+    "url": "contract/results.html",
+    "id": "what-the-2026-11-runs-showed",
+    "lang": "en",
+    "page": "Results",
+    "heading": "🕵️ What the 2026-11 runs showed",
+    "text": "🕵️ What the 2026-11 runs showed 🔢 Two papers, one number — a TimeVAE pass and a tree-GNN pass both reported the same loss of 0.36. 📏 Flat scales — most tasks scored 4.0, so the record could not separate a good pass from a better one. 🏷️ Mislabelled causes — a report-format failure was recorded as missing_link . 🖊️ Stale score — one pilot scored a report, then changed the report, and kept the "
+  },
+  {
+    "url": "contract/results.html",
+    "id": "",
+    "lang": "zh",
+    "page": "结果契约",
+    "heading": "",
+    "text": "📤 一个阶段报一个结果。插件检查文件而不是措辞，分数需要理由和存在的证据文件。 🧾 阶段的结果块 字段 类型 规则 status string ok 、 retry 、 blocked 之一。 summary string 一句话，陈述结果而非计划。 artifacts string[] 相对于会话文件夹的路径，每个路径必须存在。 notes string[] 人必须知道的：限制、跳过的步骤、警告。 retry_reason string retry 时必填，其余情形留空。 setup_seconds number 用于下载或安装的秒数，不计入限制。 ✅ ok 📁 产物 —— artifacts 中每个路径在会话文件夹下存在。 🔗 链接 —— 报告中的链接以文件名加后缀结尾。 🖊️ 最终证据 —— 被打分的文件就是阶段留下的文件。 ⚖️ 一致性 —— 两个方面差超过一分时，备注里"
+  },
+  {
+    "url": "contract/results.html",
+    "id": "zh-阶段的结果块",
+    "lang": "zh",
+    "page": "结果契约",
+    "heading": "🧾 阶段的结果块",
+    "text": "🧾 阶段的结果块 字段 类型 规则 status string ok 、 retry 、 blocked 之一。 summary string 一句话，陈述结果而非计划。 artifacts string[] 相对于会话文件夹的路径，每个路径必须存在。 notes string[] 人必须知道的：限制、跳过的步骤、警告。 retry_reason string retry 时必填，其余情形留空。 setup_seconds number 用于下载或安装的秒数，不计入限制。"
+  },
+  {
+    "url": "contract/results.html",
+    "id": "zh-ok",
+    "lang": "zh",
+    "page": "结果契约",
+    "heading": "✅ ok",
+    "text": "✅ ok 📁 产物 —— artifacts 中每个路径在会话文件夹下存在。 🔗 链接 —— 报告中的链接以文件名加后缀结尾。 🖊️ 最终证据 —— 被打分的文件就是阶段留下的文件。 ⚖️ 一致性 —— 两个方面差超过一分时，备注里要有理由。"
+  },
+  {
+    "url": "contract/results.html",
+    "id": "zh-retry",
+    "lang": "zh",
+    "page": "结果契约",
+    "heading": "🔁 retry",
+    "text": "🔁 retry ❓ 原因 —— retry_reason 指明一个原因，不是一串愿望。 2️⃣ 上限 —— 插件最多重试两次，之后该阶段失败。 🚫 不虚假声称 —— 重试的阶段不声称自己没写过的产物。"
+  },
+  {
+    "url": "contract/results.html",
+    "id": "zh-blocked",
+    "lang": "zh",
+    "page": "结果契约",
+    "heading": "⛔ blocked",
+    "text": "⛔ blocked 🙋 由人决定 —— 缺凭证、缺数据集，或论文未解决的歧义。 📝 只要一件 —— 摘要说明缺少的那一个输入。 🤝 干预 —— 插件按权重记录一次人工干预。"
+  },
+  {
+    "url": "contract/results.html",
+    "id": "zh-评估记录",
+    "lang": "zh",
+    "page": "结果契约",
+    "heading": "📉 评估记录",
+    "text": "📉 评估记录 { \"schemaVersion\": 3, \"sessionId\": \"20261121T054601_1_2021_Desai-Etal_TimeVAE_0\", \"tasks\": [ { \"task\": 1, \"aspects\": { \"completion\": 4, \"correctness\": 4, \"depth\": 4, \"presentation\": 4, \"reproducibility\": 4 }, \"reason\": \"The runtime holds every declared dependency and one minimal run passed.\", \"evidence\": [\"runtime/pyproject.toml\", \"reproduction/code/outputs/run.json\"] } ], \"totals\": { \"tas"
+  },
+  {
+    "url": "contract/results.html",
+    "id": "zh-分数",
+    "lang": "zh",
+    "page": "结果契约",
+    "heading": "🧮 分数",
+    "text": "🧮 分数 ⚖️ 加权均值 —— score = (1 − weakest) · Σ weight i · aspect i + weakest · min(aspect) 。 🐌 最弱项 —— 最低方面把分数拉下来，一个坏方面无法隐藏。 📉 任务损失 —— 1 − score / 5 。 📊 会话损失 —— 五个任务的均值。未打分的任务按 1.0 计入，即最差值。"
+  },
+  {
+    "url": "contract/results.html",
+    "id": "zh-梯度",
+    "lang": "zh",
+    "page": "结果契约",
+    "heading": "📈 梯度",
+    "text": "📈 梯度 { \"schemaVersion\": 3, \"diagnosis\": \"The report stages lose depth because the minimal run has no baseline.\", \"changes\": [ { \"subagent\": \"researcher\", \"field\": \"prompt\", \"action\": \"append\", \"text\": \"State one baseline number before the claim.\", \"reason\": \"Depth scored 3.5 in both report tasks.\" } ] } 🧬 归属 —— 评估器写梯度，进化器把它变成计划。 1️⃣ 一步一改 —— 计划每次只改变一个权重步长。 🚫 冻结字段 —— 改动绝不涉及阶段时限、回滚阈值、评估目标或完整性规则。"
+  },
+  {
+    "url": "contract/results.html",
+    "id": "zh-插件检查什么",
+    "lang": "zh",
+    "page": "结果契约",
+    "heading": "🔍 插件检查什么",
+    "text": "🔍 插件检查什么 检查 失败结果 evals.json 可解析且通过校验 该阶段不能进入 ok 。 evals.md 与 evals.json 一致 该阶段不能进入 ok 。 每个证据路径存在 该任务计为无证据支持。 报告与其资源可渲染 报告渲染率下降。 输出一致性成立 未达一致性目标，损失记录此事。"
+  },
+  {
+    "url": "contract/results.html",
+    "id": "zh-中断与失败不同",
+    "lang": "zh",
+    "page": "结果契约",
+    "heading": "🕵️ 中断与失败不同",
+    "text": "🕵️ 中断与失败不同 ✋ 中断 —— 人停止对话。状态在插件对账前保持 running ，且不记录干预。 ❌ 失败 —— 阶段返回 blocked 或用尽重试。记录一次干预。 🧾 为何重要 —— 人工干预负担统计失败，不统计中断。"
+  },
+  {
+    "url": "contract/results.html",
+    "id": "zh-2026-11-运行说明了什么",
+    "lang": "zh",
+    "page": "结果契约",
+    "heading": "🕵️ 2026-11 运行说明了什么",
+    "text": "🕵️ 2026-11 运行说明了什么 🔢 两篇论文一个数 —— 一次 TimeVAE 运行与一次树 GNN 运行都报出损失 0.36。 📏 量表发平 —— 多数任务 4.0 分，记录无法区分一次运行与一次更好的运行。 🏷️ 原因标错 —— 一次报告格式失败被记为 missing_link 。 🖊️ 过期分数 —— 一次先导运行给报告打分后又改了报告，仍保留旧分。"
+  },
+  {
+    "url": "contract/data.html",
+    "id": "",
+    "lang": "en",
+    "page": "App Data",
+    "heading": "",
+    "text": "💾 The app data holds the parameters, the readings, and the plans. Three writers, three kinds of file, and no writer touches another writer's file. 🗂️ The tree ~/.dsh-aiaa5032-paperloop/ ├── configs_ro/ │ └── v0/ │ ├── paperloop.json ← plugin defaults │ └── rsi.json ← policy: evaluation, time limits, scales ├── configs_rw/ │ ├── v0/ ← the seed parameters │ │ ├── CHECKPOINT.json │ │ ├── runtime/{c"
+  },
+  {
+    "url": "contract/data.html",
+    "id": "the-tree",
+    "lang": "en",
+    "page": "App Data",
+    "heading": "🗂️ The tree",
+    "text": "🗂️ The tree ~/.dsh-aiaa5032-paperloop/ ├── configs_ro/ │ └── v0/ │ ├── paperloop.json ← plugin defaults │ └── rsi.json ← policy: evaluation, time limits, scales ├── configs_rw/ │ ├── v0/ ← the seed parameters │ │ ├── CHECKPOINT.json │ │ ├── runtime/{config.json,prompt.md} │ │ ├── coder/, researcher/, evaluator/, evolver/ │ ├── v1/ ← one applied gradient │ └── v2/ ├── evals/ │ ├── pending/&lt;sess"
+  },
+  {
+    "url": "contract/data.html",
+    "id": "who-writes-what",
+    "lang": "en",
+    "page": "App Data",
+    "heading": "🅰️ Who writes what",
+    "text": "🅰️ Who writes what File Writer Content evals.json , evals.md 📉 evaluator The five task scores, the reasons, and the evidence. gradient.json 📉 evaluator The diagnosis and the proposed parameter changes. loss.json 🔧 plugin The scalar loss and the learning record. CHECKPOINT.json 🔧 plugin The state of one parameters version. scores.json , scores.md 🔧 plugin The recomputed audit scores. plan.jso"
+  },
+  {
+    "url": "contract/data.html",
+    "id": "the-three-splits",
+    "lang": "en",
+    "page": "App Data",
+    "heading": "🔀 The three splits",
+    "text": "🔀 The three splits Split Folder Effect Train evals/pending Writes a gradient and a plan. Validation evals/validated No plan. The plugin keeps or rolls back the parameters. Test evals/tested No plan, no rollback. Reports whether the loss improved. 🕐 Validation clock — 80 % of the pass clock, because no gradient is written. 🕐 Test clock — also 80 %. 🚫 No tuning on the test split — a test reading"
+  },
+  {
+    "url": "contract/data.html",
+    "id": "rollback",
+    "lang": "en",
+    "page": "App Data",
+    "heading": "↩️ Rollback",
+    "text": "↩️ Rollback 📉 Trigger — the validation loss grows worse for three consecutive passes. 🔢 Setting — validationRollbackStreak ; 0 keeps the read-only value. 📌 Record — the plugin records one rollback intervention with weight 5.0. ✅ Kept — a version that holds its loss stays."
+  },
+  {
+    "url": "contract/data.html",
+    "id": "human-feedback",
+    "lang": "en",
+    "page": "App Data",
+    "heading": "💬 Human feedback",
+    "text": "💬 Human feedback ✍️ Appended — the text goes to evals/pending/&lt;session&gt;/feedback.json . 🔁 Re-scored — the evaluator runs again, and the plugin rewrites loss.json . 📝 Re-planned — the plan in evolutions/pending/&lt;session&gt;/ is replaced. 🚫 No version — feedback changes no parameter and applies nothing."
+  },
+  {
+    "url": "contract/data.html",
+    "id": "the-evolution-folders",
+    "lang": "en",
+    "page": "App Data",
+    "heading": "🧬 The evolution folders",
+    "text": "🧬 The evolution folders 📥 evolutions/pending/ — a gradient and a plan that wait for a backward pass. 📤 evolutions/applied/ — a plan whose version already exists. 🗃️ Moved together — a backward pass moves the plan and the reading from pending to applied ."
+  },
+  {
+    "url": "contract/data.html",
+    "id": "what-the-2026-11-app-data-showed",
+    "lang": "en",
+    "page": "App Data",
+    "heading": "🕵️ What the 2026-11 app data showed",
+    "text": "🕵️ What the 2026-11 app data showed 🔗 Broken parent — both version 1 and version 2 named parent 1, so the chain did not start at 0. 📉 Thin records — the stored readings held the scalar loss only, with no per-task scores, so a later reading could not be compared under current weights. 🐍 Stray environment — one virtual environment survived in the app data, outside every declared root. 📊 Equal r"
+  },
+  {
+    "url": "contract/data.html",
+    "id": "",
+    "lang": "zh",
+    "page": "应用数据",
+    "heading": "",
+    "text": "💾 应用数据保存参数、读数与计划。三种写者、三类文件，谁也不动别人的文件。 🗂️ 目录树 ~/.dsh-aiaa5032-paperloop/ ├── configs_ro/ │ └── v0/ │ ├── paperloop.json ← 插件默认值 │ └── rsi.json ← 策略：评估、时限、规模 ├── configs_rw/ │ ├── v0/ ← 种子参数 │ │ ├── CHECKPOINT.json │ │ ├── runtime/{config.json,prompt.md} │ │ ├── coder/, researcher/, evaluator/, evolver/ │ ├── v1/ ← 一次已应用的梯度 │ └── v2/ ├── evals/ │ ├── pending/&lt;session&gt;/ ← 训练集 │ ├── applied/&l"
+  },
+  {
+    "url": "contract/data.html",
+    "id": "zh-目录树",
+    "lang": "zh",
+    "page": "应用数据",
+    "heading": "🗂️ 目录树",
+    "text": "🗂️ 目录树 ~/.dsh-aiaa5032-paperloop/ ├── configs_ro/ │ └── v0/ │ ├── paperloop.json ← 插件默认值 │ └── rsi.json ← 策略：评估、时限、规模 ├── configs_rw/ │ ├── v0/ ← 种子参数 │ │ ├── CHECKPOINT.json │ │ ├── runtime/{config.json,prompt.md} │ │ ├── coder/, researcher/, evaluator/, evolver/ │ ├── v1/ ← 一次已应用的梯度 │ └── v2/ ├── evals/ │ ├── pending/&lt;session&gt;/ ← 训练集 │ ├── applied/&lt;session&gt;/ ← 训练集，后向运行之后 │ ├── valid"
+  },
+  {
+    "url": "contract/data.html",
+    "id": "zh-谁写什么",
+    "lang": "zh",
+    "page": "应用数据",
+    "heading": "🅰️ 谁写什么",
+    "text": "🅰️ 谁写什么 文件 写者 内容 evals.json 、 evals.md 📉 评估器 五个任务分数、理由与证据。 gradient.json 📉 评估器 诊断与建议的参数改动。 loss.json 🔧 插件 标量损失与学习记录。 CHECKPOINT.json 🔧 插件 一个参数版本的状态。 scores.json 、 scores.md 🔧 插件 重算的审计分数。 plan.json 🧬 进化器 一个版本步的有序参数改动。 config.json 、 prompt.md 🧬 进化器 下一版本的参数。 ⛔ 绝不越线写入。 子智能体不写 loss.json 、 CHECKPOINT.json 或新的 configs_rw 版本； 插件不写 evals.json 或 gradient.json 。"
+  },
+  {
+    "url": "contract/data.html",
+    "id": "zh-三个划分",
+    "lang": "zh",
+    "page": "应用数据",
+    "heading": "🔀 三个划分",
+    "text": "🔀 三个划分 划分 文件夹 作用 训练 evals/pending 产出梯度与计划。 验证 evals/validated 不产出计划；插件保留或回滚参数。 测试 evals/tested 不产出计划，不回滚；报告损失是否改善。 🕐 验证时钟 —— 运行时钟的 80%，因为不写梯度。 🕐 测试时钟 —— 同样是 80%。 🚫 不在测试集上调参 —— 测试读数绝不改变参数。"
+  },
+  {
+    "url": "contract/data.html",
+    "id": "zh-回滚",
+    "lang": "zh",
+    "page": "应用数据",
+    "heading": "↩️ 回滚",
+    "text": "↩️ 回滚 📉 触发 —— 验证损失连续三次变差。 🔢 设置 —— validationRollbackStreak ； 0 表示沿用只读值。 📌 记录 —— 插件记一次权重 5.0 的 rollback 干预。 ✅ 保留 —— 损失持平的版本保留。"
+  },
+  {
+    "url": "contract/data.html",
+    "id": "zh-人工反馈",
+    "lang": "zh",
+    "page": "应用数据",
+    "heading": "💬 人工反馈",
+    "text": "💬 人工反馈 ✍️ 追加 —— 文本写入 evals/pending/&lt;session&gt;/feedback.json 。 🔁 重新打分 —— 评估器再跑一次，插件重写 loss.json 。 📝 重新计划 —— evolutions/pending/&lt;session&gt;/ 中的计划被替换。 🚫 不产生版本 —— 反馈不改变参数，也不应用任何东西。"
+  },
+  {
+    "url": "contract/data.html",
+    "id": "zh-进化文件夹",
+    "lang": "zh",
+    "page": "应用数据",
+    "heading": "🧬 进化文件夹",
+    "text": "🧬 进化文件夹 📥 evolutions/pending/ —— 等待后向运行的梯度与计划。 📤 evolutions/applied/ —— 版本已存在的计划。 🗃️ 一起移动 —— 后向运行把计划与读数从 pending 移到 applied 。"
+  },
+  {
+    "url": "contract/data.html",
+    "id": "zh-2026-11-应用数据说明了什么",
+    "lang": "zh",
+    "page": "应用数据",
+    "heading": "🕵️ 2026-11 应用数据说明了什么",
+    "text": "🕵️ 2026-11 应用数据说明了什么 🔗 父链断开 —— 版本 1 与版本 2 都写着父版本 1，链条没有从 0 开始。 📉 记录很薄 —— 存下的读数只有标量损失，没有分任务分数，后来的读数无法按当前权重比较。 🐍 漂移的环境 —— 一个虚拟环境残留在应用数据中，位于所有声明的根之外。 📊 读数相同 —— 两篇论文得到同一读数，记录无法排序。"
+  },
+  {
+    "url": "regulations/natural-language.html",
+    "id": "",
+    "lang": "en",
+    "page": "Natural Language",
+    "heading": "",
+    "text": "Natural Language Styles English: ASD-STE100 non-strict mode with academic US English fallback. Chinese: Simplified Technical Chinese non-strict mode."
+  },
+  {
+    "url": "regulations/natural-language.html",
+    "id": "",
+    "lang": "zh",
+    "page": "自然语言",
+    "heading": "",
+    "text": "自然语言风格 英文：ASD-STE100 非严格模式，以学术美式英语为后备。 中文：简明技术中文非严格模式。"
+  },
+  {
+    "url": "regulations/code.html",
+    "id": "",
+    "lang": "en",
+    "page": "Code Styles",
+    "heading": "",
+    "text": "Code Styles Readability is the first priority. General Rules Use ASD-STE100 non-strict mode with academic US English fallback. Use meaningful full words for every name. No exceptions. Do not use an abbreviation. Write a documentation string for every function, type, module, and constant. No exceptions. In documentation, put one complete sentence on one or more complete lines. This rule applies to "
+  },
+  {
+    "url": "regulations/code.html",
+    "id": "general-rules",
+    "lang": "en",
+    "page": "Code Styles",
+    "heading": "General Rules",
+    "text": "General Rules Use ASD-STE100 non-strict mode with academic US English fallback. Use meaningful full words for every name. No exceptions. Do not use an abbreviation. Write a documentation string for every function, type, module, and constant. No exceptions. In documentation, put one complete sentence on one or more complete lines. This rule applies to README.md and every other document. Follow natu"
+  },
+  {
+    "url": "regulations/code.html",
+    "id": "python",
+    "lang": "en",
+    "page": "Code Styles",
+    "heading": "Python",
+    "text": "Python Use the Google Python Style Guide. Use 4-space indentation. Use snake_case for a function and a variable. Use type hints on public functions. Use a Google-style docstring. Use ruff for formatting and imports. Use pytest with pytest.approx for a numeric test."
+  },
+  {
+    "url": "regulations/code.html",
+    "id": "c-and-c",
+    "lang": "en",
+    "page": "Code Styles",
+    "heading": "C and C++",
+    "text": "C and C++ Use the Google C++ Style Guide for C++. Use the SEI CERT C Coding Standard for C. Use 2-space indentation. Use C17 for C and C++20 for C++. Use snake_case for a function and a variable. Use CamelCase for a type. Compile with warnings as errors. Do not invoke undefined behavior. Use fixed-width integer types. Use a Doxygen comment for every function, type, and constant. C Use typedef stru"
+  },
+  {
+    "url": "regulations/code.html",
+    "id": "r",
+    "lang": "en",
+    "page": "Code Styles",
+    "heading": "R",
+    "text": "R Use the tidyverse style guide. Use 2-space indentation. Use snake_case for a function and a variable. Use &lt;- for assignment. Use TRUE and FALSE . Vectorize when a clear vector form exists. Use a roxygen2 comment. Use testthat . Call set.seed() before a random number."
+  },
+  {
+    "url": "regulations/code.html",
+    "id": "matlab",
+    "lang": "en",
+    "page": "Code Styles",
+    "heading": "MATLAB",
+    "text": "MATLAB Use MATLAB Style Guidelines 2.0. Use 4-space indentation. Use lowerCamelCase for a function and a variable. Use UpperCamelCase for a class. Use an arguments block for every public function. Preallocate an array before a loop. Use a help header. Use matlab.unittest . Call rng(seed, &quot;twister&quot;) before a random number."
+  },
+  {
+    "url": "regulations/code.html",
+    "id": "fortran",
+    "lang": "en",
+    "page": "Code Styles",
+    "heading": "Fortran",
+    "text": "Fortran Use the Fortran-lang best practices. Use 2-space indentation. Use snake_case for a name. Use implicit none in every program unit. Use intent on every dummy argument. Use allocatable instead of pointer . Use error stop for a fatal error. Use a Doxygen or FORD comment. Use test-drive with fpm ."
+  },
+  {
+    "url": "regulations/code.html",
+    "id": "typescript",
+    "lang": "en",
+    "page": "Code Styles",
+    "heading": "TypeScript",
+    "text": "TypeScript Use the Google TypeScript Style Guide. Use 2-space indentation. Use camelCase for a function and a variable. Use PascalCase for a type. Use const by default. Do not use any . Use explicit return types on exported functions. Use a JSDoc comment. Use node:test ."
+  },
+  {
+    "url": "regulations/code.html",
+    "id": "javascript",
+    "lang": "en",
+    "page": "Code Styles",
+    "heading": "JavaScript",
+    "text": "JavaScript Use the Google JavaScript Style Guide. Use 2-space indentation. Use camelCase for a function and a variable. Use PascalCase for a class. Use const by default. Use === and !== . Use ECMAScript modules. Use a JSDoc comment. Use node:test ."
+  },
+  {
+    "url": "regulations/code.html",
+    "id": "sql",
+    "lang": "en",
+    "page": "Code Styles",
+    "heading": "SQL",
+    "text": "SQL Use one SQL style for the project. Use uppercase keywords. Use snake_case for a table and a column. Use explicit JOIN clauses. Do not use SELECT * in a production query. Use parameterized queries. Use a comment for every table, view, and function. Test a query against a temporary database."
+  },
+  {
+    "url": "regulations/code.html",
+    "id": "fallback",
+    "lang": "en",
+    "page": "Code Styles",
+    "heading": "Fallback",
+    "text": "Fallback Use the General Rules. Use the nearest language section for a related language. Use the CLRS pseudocode conventions for pseudocode. State the input, output, index base, and complexity. Use &lt;- for assignment and = for equality. Use require and ensure for a contract."
+  },
+  {
+    "url": "regulations/code.html",
+    "id": "",
+    "lang": "zh",
+    "page": "代码风格",
+    "heading": "",
+    "text": "代码风格 可读性第一。 通用规则 使用 ASD-STE100 非严格模式，以学术美式英语为后备。 每个名称使用有意义的完整单词。 无例外。 不使用缩写。 为每个函数、类型、模块和常量写文档字符串。 无例外。 在文档中，每个完整句子占一行或多行完整行。 此规则适用于 README.md 和所有其他文档。 每段自然语言文本遵循 natural-language-styles.md 。 对 LaTeX、Typst、Markdown 等标记语言，在源文件中，每个完整自然语言句子以一次换行结束。 长句内部可用换行改善可读性。 每个完整自然语言段落以两次换行结束。 对编程语言中的文档字符串，每个完整自然语言句子以一次换行结束。 长句内部可用换行改善可读性。 每个完整自然语言段落以两次换行结束。 行长上限为 119 个字符。 用换行改善可读性并满足行长限制。 写人类可理解、最小、必要的测试。 复现基线："
+  },
+  {
+    "url": "regulations/code.html",
+    "id": "zh-通用规则",
+    "lang": "zh",
+    "page": "代码风格",
+    "heading": "通用规则",
+    "text": "通用规则 使用 ASD-STE100 非严格模式，以学术美式英语为后备。 每个名称使用有意义的完整单词。 无例外。 不使用缩写。 为每个函数、类型、模块和常量写文档字符串。 无例外。 在文档中，每个完整句子占一行或多行完整行。 此规则适用于 README.md 和所有其他文档。 每段自然语言文本遵循 natural-language-styles.md 。 对 LaTeX、Typst、Markdown 等标记语言，在源文件中，每个完整自然语言句子以一次换行结束。 长句内部可用换行改善可读性。 每个完整自然语言段落以两次换行结束。 对编程语言中的文档字符串，每个完整自然语言句子以一次换行结束。 长句内部可用换行改善可读性。 每个完整自然语言段落以两次换行结束。 行长上限为 119 个字符。 用换行改善可读性并满足行长限制。 写人类可理解、最小、必要的测试。 复现基线： 把所有输入数据放入只读"
+  },
+  {
+    "url": "regulations/code.html",
+    "id": "zh-python",
+    "lang": "zh",
+    "page": "代码风格",
+    "heading": "Python",
+    "text": "Python 使用 Google Python 风格指南。 使用 4 空格缩进。 函数和变量使用 snake_case 。 公开函数使用类型标注。 使用 Google 风格文档字符串。 使用 ruff 格式化并整理导入。 数值测试使用 pytest 和 pytest.approx 。"
+  },
+  {
+    "url": "regulations/code.html",
+    "id": "zh-c-与-c",
+    "lang": "zh",
+    "page": "代码风格",
+    "heading": "C 与 C++",
+    "text": "C 与 C++ C++ 使用 Google C++ 风格指南。 C 使用 SEI CERT C 编码标准。 使用 2 空格缩进。 C 使用 C17，C++ 使用 C++20。 函数和变量使用 snake_case 。 类型使用 CamelCase 。 以警告为错误进行编译。 不触发未定义行为。 使用定宽整数类型。 为每个函数、类型和常量写 Doxygen 注释。 C 公开结构体类型使用 typedef struct 。 让 malloc() 与 free() 配对。 使用 snprintf() 而不使用 sprintf() 。 大小使用 size_t 。 测试使用 Unity 或 CMocka。 C++ 使用 RAII。 使用 std::unique_ptr 、 std::vector 和 std::string 。 不使用裸 new 或 delete 。 使用 enum class 。 "
+  },
+  {
+    "url": "regulations/code.html",
+    "id": "zh-r",
+    "lang": "zh",
+    "page": "代码风格",
+    "heading": "R",
+    "text": "R 使用 tidyverse 风格指南。 使用 2 空格缩进。 函数和变量使用 snake_case 。 使用 &lt;- 赋值。 使用 TRUE 和 FALSE 。 存在清晰的向量形式时使用向量化。 使用 roxygen2 注释。 使用 testthat 。 生成随机数前调用 set.seed() 。"
+  },
+  {
+    "url": "regulations/code.html",
+    "id": "zh-matlab",
+    "lang": "zh",
+    "page": "代码风格",
+    "heading": "MATLAB",
+    "text": "MATLAB 使用 MATLAB Style Guidelines 2.0。 使用 4 空格缩进。 函数和变量使用 lowerCamelCase 。 类使用 UpperCamelCase 。 每个公开函数使用 arguments 块。 循环前预分配数组。 使用帮助头。 使用 matlab.unittest 。 生成随机数前调用 rng(seed, &quot;twister&quot;) 。"
+  },
+  {
+    "url": "regulations/code.html",
+    "id": "zh-fortran",
+    "lang": "zh",
+    "page": "代码风格",
+    "heading": "Fortran",
+    "text": "Fortran 使用 Fortran-lang 最佳实践。 使用 2 空格缩进。 名称使用 snake_case 。 每个程序单元使用 implicit none 。 每个哑元参数使用 intent 。 使用 allocatable 而不使用 pointer 。 致命错误使用 error stop 。 使用 Doxygen 或 FORD 注释。 使用 test-drive 与 fpm 。"
+  },
+  {
+    "url": "regulations/code.html",
+    "id": "zh-typescript",
+    "lang": "zh",
+    "page": "代码风格",
+    "heading": "TypeScript",
+    "text": "TypeScript 使用 Google TypeScript 风格指南。 使用 2 空格缩进。 函数和变量使用 camelCase 。 类型使用 PascalCase 。 默认使用 const 。 不使用 any 。 导出函数使用显式返回类型。 使用 JSDoc 注释。 使用 node:test 。"
+  },
+  {
+    "url": "regulations/code.html",
+    "id": "zh-javascript",
+    "lang": "zh",
+    "page": "代码风格",
+    "heading": "JavaScript",
+    "text": "JavaScript 使用 Google JavaScript 风格指南。 使用 2 空格缩进。 函数和变量使用 camelCase 。 类使用 PascalCase 。 默认使用 const 。 使用 === 和 !== 。 使用 ECMAScript 模块。 使用 JSDoc 注释。 使用 node:test 。"
+  },
+  {
+    "url": "regulations/code.html",
+    "id": "zh-sql",
+    "lang": "zh",
+    "page": "代码风格",
+    "heading": "SQL",
+    "text": "SQL 项目内使用同一种 SQL 风格。 关键字大写。 表和列使用 snake_case 。 使用显式 JOIN 子句。 生产查询不使用 SELECT * 。 使用参数化查询。 为每个表、视图和函数写注释。 在临时数据库上测试查询。"
+  },
+  {
+    "url": "regulations/code.html",
+    "id": "zh-后备规则",
+    "lang": "zh",
+    "page": "代码风格",
+    "heading": "后备规则",
+    "text": "后备规则 使用通用规则。 相关语言使用最接近的语言章节。 伪代码使用 CLRS 伪代码约定。 说明输入、输出、下标基和复杂度。 使用 &lt;- 赋值，使用 = 表示相等。 契约使用 require 和 ensure 。"
+  },
+  {
+    "url": "regulations/fonts.html",
+    "id": "",
+    "lang": "en",
+    "page": "Fonts",
+    "heading": "",
+    "text": "🔤 Three free families, six rules, and four checks that a machine can run. No page names a commercial font, and no page ships a font file. 1️⃣ The three families Role Family Stack Licence Sans Noto Sans \"Noto Sans\", system-ui, sans-serif SIL OFL 1.1 Serif Noto Serif \"Noto Serif\", serif SIL OFL 1.1 Monospace Cascadia Mono \"Cascadia Mono\", ui-monospace, monospace SIL OFL 1.1 🔓 Free to use — all thr"
+  },
+  {
+    "url": "regulations/fonts.html",
+    "id": "1-the-three-families",
+    "lang": "en",
+    "page": "Fonts",
+    "heading": "1️⃣ The three families",
+    "text": "1️⃣ The three families Role Family Stack Licence Sans Noto Sans \"Noto Sans\", system-ui, sans-serif SIL OFL 1.1 Serif Noto Serif \"Noto Serif\", serif SIL OFL 1.1 Monospace Cascadia Mono \"Cascadia Mono\", ui-monospace, monospace SIL OFL 1.1 🔓 Free to use — all three families permit redistribution and embedding under SIL OFL 1.1. 🖥️ Usually present — a modern system supplies at least one of them; the"
+  },
+  {
+    "url": "regulations/fonts.html",
+    "id": "the-six-rules",
+    "lang": "en",
+    "page": "Fonts",
+    "heading": "📜 The six rules",
+    "text": "📜 The six rules Rule Statement R1 Sans text uses \"Noto Sans\", system-ui, sans-serif . R2 Serif text uses \"Noto Serif\", serif . R3 Monospace text uses \"Cascadia Mono\", ui-monospace, monospace . R4 Never name a commercial font in a stylesheet, an SVG file, a script, or a document. A fallback entry counts. R5 Never bundle a font file. Do not add .ttf , .otf , .woff , or .woff2 to the repository. R6 "
+  },
+  {
+    "url": "regulations/fonts.html",
+    "id": "where-the-regulation-applies",
+    "lang": "en",
+    "page": "Fonts",
+    "heading": "📂 Where the regulation applies",
+    "text": "📂 Where the regulation applies File What it holds docs-src/docs.css The three custom properties: --paperloop-font-sans , --paperloop-font-serif , --paperloop-font-mono . docs-src/api-fonts.css The TypeDoc override. It loads after the TypeDoc theme. docs-src/*.svg Text in an asset carries font-family=\"'Noto Sans', system-ui, sans-serif\" . client/index.js No inline style names a family that the sty"
+  },
+  {
+    "url": "regulations/fonts.html",
+    "id": "the-three-custom-properties",
+    "lang": "en",
+    "page": "Fonts",
+    "heading": "🎨 The three custom properties",
+    "text": "🎨 The three custom properties :root { --paperloop-font-sans: \"Noto Sans\", system-ui, sans-serif; --paperloop-font-serif: \"Noto Serif\", serif; --paperloop-font-mono: \"Cascadia Mono\", ui-monospace, monospace; } 🎯 One place — a rule that needs a family uses a variable, never a literal stack. 🔁 One change — a family change touches the variable, and every page follows."
+  },
+  {
+    "url": "regulations/fonts.html",
+    "id": "the-three-exceptions",
+    "lang": "en",
+    "page": "Fonts",
+    "heading": "✅ The three exceptions",
+    "text": "✅ The three exceptions 🖼️ The logo wordmark — it is an outline, so it holds no font reference at all. 🧩 The TypeDoc theme — the theme keeps its own stacks, and api-fonts.css loads after it and overrides them. 🙈 A missing family — the reader's system falls back to the generic family. The page still reads."
+  },
+  {
+    "url": "regulations/fonts.html",
+    "id": "the-four-checks",
+    "lang": "en",
+    "page": "Fonts",
+    "heading": "🔍 The four checks",
+    "text": "🔍 The four checks 📐 Declared stacks — grep -rhoE 'font-family:[^;]+' docs-src client prints four lines. 🎨 Custom properties — grep -rhoE -- '--paperloop-font-[a-z]+' docs-src/docs.css prints three lines. 🚫 Commercial names — grep -rniE 'segoe|sfmono|consolas|menlo|roboto|helvetica|arial|georgia|ubuntu' docs-src client docs prints nothing. 🖼️ Logo files — grep -c font docs-src/logo.svg docs-sr"
+  },
+  {
+    "url": "regulations/fonts.html",
+    "id": "why-the-regulation-exists",
+    "lang": "en",
+    "page": "Fonts",
+    "heading": "🕵️ Why the regulation exists",
+    "text": "🕵️ Why the regulation exists ⚖️ Licence clarity — a reader can redistribute the site without a font question. 🌍 Coverage — the three families carry Latin text, and the generic family carries the rest. 🐌 No download — a page that bundles no font file loads on a slow link. 🤖 Checkable — four grep commands decide compliance; no human judgement is needed."
+  },
+  {
+    "url": "regulations/fonts.html",
+    "id": "",
+    "lang": "zh",
+    "page": "字体",
+    "heading": "",
+    "text": "🔤 三个免费字族、六条规则、四条机器可跑的检查。页面不出现商业字体名，也不打包字体文件。 1️⃣ 三个字族 用途 字族 字体栈 许可 无衬线 Noto Sans \"Noto Sans\", system-ui, sans-serif SIL OFL 1.1 衬线 Noto Serif \"Noto Serif\", serif SIL OFL 1.1 等宽 Cascadia Mono \"Cascadia Mono\", ui-monospace, monospace SIL OFL 1.1 🔓 可自由使用 —— 三个字族在 SIL OFL 1.1 下都允许再分发与嵌入。 🖥️ 通常已装 —— 现代系统至少提供其中一个，其余由通用字族兜底。 📜 六条规则 规则 内容 R1 无衬线文本用 \"Noto Sans\", system-ui, sans-serif 。 R2 衬线文本用 \"Noto S"
+  },
+  {
+    "url": "regulations/fonts.html",
+    "id": "zh-1-三个字族",
+    "lang": "zh",
+    "page": "字体",
+    "heading": "1️⃣ 三个字族",
+    "text": "1️⃣ 三个字族 用途 字族 字体栈 许可 无衬线 Noto Sans \"Noto Sans\", system-ui, sans-serif SIL OFL 1.1 衬线 Noto Serif \"Noto Serif\", serif SIL OFL 1.1 等宽 Cascadia Mono \"Cascadia Mono\", ui-monospace, monospace SIL OFL 1.1 🔓 可自由使用 —— 三个字族在 SIL OFL 1.1 下都允许再分发与嵌入。 🖥️ 通常已装 —— 现代系统至少提供其中一个，其余由通用字族兜底。"
+  },
+  {
+    "url": "regulations/fonts.html",
+    "id": "zh-六条规则",
+    "lang": "zh",
+    "page": "字体",
+    "heading": "📜 六条规则",
+    "text": "📜 六条规则 规则 内容 R1 无衬线文本用 \"Noto Sans\", system-ui, sans-serif 。 R2 衬线文本用 \"Noto Serif\", serif 。 R3 等宽文本用 \"Cascadia Mono\", ui-monospace, monospace 。 R4 样式表、SVG 文件、脚本、文档中绝不出现商业字体名。兜底项同样算。 R5 绝不打包字体文件。仓库中不加 .ttf 、 .otf 、 .woff 、 .woff2 。 R6 通用字族放在具名字族之后。一个栈只放一个具名字族。 💡 为何 R4 这么严。 兜底项也是文件里的一个名字。一个商业名混进一个栈，整份文件的许可声明就失真。"
+  },
+  {
+    "url": "regulations/fonts.html",
+    "id": "zh-规范适用处",
+    "lang": "zh",
+    "page": "字体",
+    "heading": "📂 规范适用处",
+    "text": "📂 规范适用处 文件 内容 docs-src/docs.css 三个自定义属性： --paperloop-font-sans 、 --paperloop-font-serif 、 --paperloop-font-mono 。 docs-src/api-fonts.css TypeDoc 覆盖样式，加载在 TypeDoc 主题之后。 docs-src/*.svg 资源中的文字带 font-family=\"'Noto Sans', system-ui, sans-serif\" 。 client/index.js 内联样式不写样式表未声明的字族。 docs/ 生成站点沿用同一份样式表。"
+  },
+  {
+    "url": "regulations/fonts.html",
+    "id": "zh-三个自定义属性",
+    "lang": "zh",
+    "page": "字体",
+    "heading": "🎨 三个自定义属性",
+    "text": "🎨 三个自定义属性 :root { --paperloop-font-sans: \"Noto Sans\", system-ui, sans-serif; --paperloop-font-serif: \"Noto Serif\", serif; --paperloop-font-mono: \"Cascadia Mono\", ui-monospace, monospace; } 🎯 一处定义 —— 需要字族的规则用变量，不写字面栈。 🔁 一处改动 —— 换字族只改变量，所有页面跟随。"
+  },
+  {
+    "url": "regulations/fonts.html",
+    "id": "zh-三个例外",
+    "lang": "zh",
+    "page": "字体",
+    "heading": "✅ 三个例外",
+    "text": "✅ 三个例外 🖼️ Logo 字标 —— 它是轮廓，完全不含字体引用。 🧩 TypeDoc 主题 —— 主题自带字体栈， api-fonts.css 在其后加载并覆盖。 🙈 缺字族 —— 读者系统回落到通用字族，页面仍可读。"
+  },
+  {
+    "url": "regulations/fonts.html",
+    "id": "zh-四条检查",
+    "lang": "zh",
+    "page": "字体",
+    "heading": "🔍 四条检查",
+    "text": "🔍 四条检查 📐 声明的栈 —— grep -rhoE 'font-family:[^;]+' docs-src client 输出四行。 🎨 自定义属性 —— grep -rhoE -- '--paperloop-font-[a-z]+' docs-src/docs.css 输出三行。 🚫 商业名 —— grep -rniE 'segoe|sfmono|consolas|menlo|roboto|helvetica|arial|georgia|ubuntu' docs-src client docs 无输出。 🖼️ Logo 文件 —— grep -c font docs-src/logo.svg docs-src/logo-lockup.svg 每个文件都以 :0 结尾。 检查 3 无输出、检查 4 给出 :0 ，就是通过条件。你现在读的这页满足全部四条。"
+  },
+  {
+    "url": "regulations/fonts.html",
+    "id": "zh-规范为何存在",
+    "lang": "zh",
+    "page": "字体",
+    "heading": "🕵️ 规范为何存在",
+    "text": "🕵️ 规范为何存在 ⚖️ 许可清晰 —— 读者可再分发站点，无需追问字体。 🌍 覆盖 —— 三个字族覆盖拉丁文本，其余由通用字族承担。 🐌 不下载 —— 不打包字体文件的页面在慢网下也能加载。 🤖 可检查 —— 四条 grep 决定合规，不需人工判断。"
+  }
+]

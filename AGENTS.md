@@ -18,12 +18,15 @@ points to this file.
 
 | Guide | Applies to | Page |
 | --- | --- | --- |
-| `natural_language_styles` | Documentation, README, prompts, configuration Markdown, commit messages, and code comments. | [docs/natural_language_styles.html](docs/natural_language_styles.html) |
-| `code_styles` | Every source file in this repository and every file that a PaperLoop subagent writes for a paper. | [docs/code_styles.html](docs/code_styles.html) |
+| `natural_language_styles` | Documentation, README, prompts, configuration Markdown, commit messages, and code comments. | [docs/regulations/natural-language.html](docs/regulations/natural-language.html) |
+| `code_styles` | Every source file in this repository and every file that a PaperLoop subagent writes for a paper. | [docs/regulations/code.html](docs/regulations/code.html) |
 
 A development checkout keeps the Markdown source of each guide in
 `.refs/<name>.md`. A clone does not contain the `.refs/` directory. Read the
 rendered page when the Markdown source is absent.
+
+The rendered site also holds the [font regulation](docs/regulations/fonts.html)
+and the [subagent contract](docs/contract.html).
 
 If a guide and an existing file disagree, follow the guide for new text and new
 code. Do not reformat an existing file in a focused change.

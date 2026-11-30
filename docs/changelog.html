@@ -1,11 +1,21 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>PaperLoop changelog</title>
+    <title>Changelogs | PaperLoop</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="docs.css" />
+    <script>
+      (() => {
+        try {
+          const saved = localStorage.getItem("paperloop-lang");
+          if (saved === "zh") document.documentElement.dataset.lang = "zh";
+        } catch (error) {
+          void error;
+        }
+      })();
+    </script>
   </head>
   <body>
     <header class="site-header">
@@ -13,2053 +23,247 @@
         <a class="site-title" href="index.html"
           ><img src="logo-lockup.svg" alt="PaperLoop documentation"
         /></a>
-        <nav class="site-nav" aria-label="Documentation pages">
-          <a href="index.html">API reference</a>
-          <a href="contract.html">Subagent contract</a>
-          <a href="changelog.html" aria-current="page">Changelog</a>
-          <a href="natural_language_styles.html">Natural language</a>
-          <a href="code_styles.html">Code styles</a>
-          <a href="fonts.html">Fonts</a>
-        </nav>
+        <nav class="toolbar" aria-label="Page navigation"><a class="toolbar__icon" href="index.html" title="Home page · 主页" aria-label="Home page"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 2 11h3v9h5v-6h4v6h5v-9h3z"/></svg><span class="toolbar__icon-text"><span lang="en">Home</span><span lang="zh">主页</span></span></a><a href="index.html">undefined <span lang="en">Overview</span><span lang="zh">概览</span></a><a href="changelog.html" aria-current="page">undefined <span lang="en">Changelogs</span><span lang="zh">更新日志</span></a><a href="learning.html">undefined <span lang="en">Learning Framework</span><span lang="zh">学习框架</span></a><a href="contract.html">undefined <span lang="en">Subagent Contract</span><span lang="zh">子智能体契约</span></a><a href="regulations.html">undefined <span lang="en">Regulations</span><span lang="zh">规范</span></a><a href="api.html">undefined <span lang="en">API Documentations</span><span lang="zh">API 文档</span></a><button class="toolbar__icon" type="button" data-search-open title="Search · 搜索 (Ctrl+K)" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/></svg></button><button class="lang-toggle" type="button" data-lang-toggle title="Language · 语言"><span lang="en">中文</span><span lang="zh">English</span></button></nav>
       </div>
     </header>
-
     <main class="page">
-      <p class="eyebrow">Release notes</p>
-      <h1>Changelog</h1>
-      <p class="lede">
-        This page records the user-visible change of each version. Release dates
-        follow the Git tags. The 0.18.0 entry is the current release. The plugin
-        version is also in <code>src/constants.ts</code> and
-        <code>package.json</code>.
-      </p>
-
-      <article class="release">
-        <h2 id="v0-18-0">0.18.0</h2>
-        <p class="release-date">29 November 2026</p>
-        <p>
-          This release answers two findings of the training runs of 21 and 22
-          November 2026. First, the loss was a mean rubric score, so it could not
-          show learning: two different papers both produced 0.36, and one paper
-          moved from 0.22 to 0.26 while the evaluator configuration stayed the
-          same. Second, the stage time limits charged dependency downloads to the
-          agent, so the dominant stop reason of the published sessions was a time
-          limit during runtime setup, not a wrong result.
-        </p>
-
-        <h3>A loss that states what changed</h3>
-        <ul>
-          <li>
-            Each <code>loss.json</code> record now carries a learning record. The
-            record holds the capability vector of the five quality aspects, the
-            capability distance from a perfect output, and a paired change
-            against the reference parameters version.
-          </li>
-          <li>
-            A pair compares one paper with the same paper at the reference
-            version, so the difficulty of the paper cancels. The reference
-            reading is rescored from its stored per-task aspects under the
-            current weights, so a weight change cannot create a change that the
-            output does not support.
-          </li>
-          <li>
-            The paired change is shrunk by
-            <code>pairs / (pairs + learningPriorItems)</code>, so one lucky paper
-            cannot claim an improvement. With the default of two prior items, one
-            pair keeps one third of its measured change.
-          </li>
-          <li>
-            The noise floor of one reading is measured from repeated readings of
-            the same paper at the same parameters version. A split without a
-            repeat uses the policy floor of 0.05, and the record states which
-            value applied.
-          </li>
-          <li>
-            The verdict is <code>provisional</code> below the policy minimum of
-            two pairs. Above it, the plugin divides the shrunk change by the
-            standard error of the change and compares the quotient with a normal
-            quantile: a quotient at or below the negative quantile is a
-            <code>stable-improvement</code>, one at or above it is a
-            <code>stable-regression</code>, and a quotient inside the quantile is
-            <code>no-change</code>.
-          </li>
-          <li>
-            The record states the digest of the score weights and the digest of
-            the rubric, so a reader can tell two comparable readings from two
-            readings that a scoring change separated. The
-            <code>scores.md</code> page of the audit prints the same lines.
-          </li>
-        </ul>
-
-        <h3>Time limits that describe the work</h3>
-        <ul>
-          <li>
-            Each soft time limit and each pass wall clock is multiplied by one
-            speed factor:
-            <code>1 + latencySensitivity × (latency / latencyAnchor − 1) +
-            tokensPerSecondSensitivity × (tokensPerSecondAnchor / tokensPerSecond
-            − 1)</code>. The anchor is 15 milliseconds and 200 tokens per second,
-            so an anchored machine reproduces the shipped limits unchanged.
-          </li>
-          <li>
-            The factor is clamped to the policy range of 0.5 to 4. One wrong
-            setting therefore cannot remove a limit or the pass deadline. The two
-            settings fields <code>latencyMilliseconds</code> and
-            <code>tokensPerSecond</code> describe the machine of one session, and
-            the session state records the resolved profile.
-          </li>
-          <li>
-            A stage result now carries <code>setup_seconds</code>, the seconds
-            that the stage spent on a dependency download or an install. The
-            plugin does not charge that time to the limit, and it raises the limit
-            of the next attempt of the same stage by the same amount, because the
-            download is now cached. The credit is capped by
-            <code>setupCreditSeconds</code>.
-          </li>
-        </ul>
-
-        <h3>One runtime for every code directory</h3>
-        <ul>
-          <li>
-            The paper sub-workspace now holds
-            <code>runtime/{pyproject.toml, uv.lock, .venv/, runtime.json}</code>.
-            The directory replaces the separate <code>.venv/</code> and
-            <code>pyproject.toml</code> of the four code directories, so one
-            install serves the original code, the reproduction code, the
-            exploration code, and the innovation code, and it serves every later
-            pass.
-          </li>
-          <li>
-            Each of the four code directories holds
-            <code>activate_runtime_venv.ps1</code>,
-            <code>activate_runtime_venv.sh</code>, and
-            <code>activate_runtime_venv.cmd</code>. Each script activates the
-            shared environment and sets <code>VIRTUAL_ENV</code>,
-            <code>UV_PROJECT_ENVIRONMENT</code>, and <code>UV_PROJECT</code>.
-          </li>
-          <li>
-            The plugin prepares the runtime before the pass clock starts, so the
-            preparation is charged to no stage. It writes the manifest only when
-            the manifest is absent, so a dependency that a subagent added stays.
-          </li>
-          <li>
-            The download caches move from the session temporary root to
-            <code>&lt;app data&gt;/cache/</code>, so a download survives the pass
-            that made it. The hygiene scan and the cleanup keep the runtime
-            directory and the cache root, and a stage gate reports a missing
-            activation script as a missing artifact.
-          </li>
-        </ul>
-
-        <h3>Compatibility</h3>
-        <ul>
-          <li>
-            The loss record schema is 4. An older record carries no learning
-            record and no paper key, and the audit still reads it.
-          </li>
-          <li>
-            The read-only configuration gains a <code>timeLimits</code> object and
-            four <code>evaluation</code> fields. A file without them uses the
-            packaged defaults and reports one note for each replaced value.
-          </li>
-          <li>
-            The settings page gains the two machine fields. A value of 0 selects
-            the anchor profile.
-          </li>
-        </ul>
-      </article>
-
-      <article class="release">
-        <h2 id="v0-17-2">0.17.2</h2>
-        <p class="release-date">22 November 2026</p>
-        <p>
-          This release covers the remaining caches of the paper pipeline. The
-          0.17.1 release moved the virtual environment, the uv cache, and the
-          Python byte-code cache into the session temporary root. A stage that
-          installed a uv tool, trained a Keras model, compiled a Triton kernel,
-          cached a CUDA kernel, ran a notebook, or installed a Yarn package still
-          wrote in the user profile.
-        </p>
-
-        <h3>Nineteen variables instead of eleven</h3>
-        <ul>
-          <li>
-            The session environment now also sets <code>UV_TOOL_DIR</code>,
-            <code>UV_TOOL_BIN_DIR</code>, <code>KERAS_HOME</code>,
-            <code>TRITON_CACHE_DIR</code>, <code>CUDA_CACHE_PATH</code>,
-            <code>JUPYTER_CONFIG_DIR</code>, <code>JUPYTER_DATA_DIR</code>, and
-            <code>YARN_CACHE_FOLDER</code>. Each value points inside the session
-            temporary root.
-          </li>
-          <li>
-            The stage gate and the audit check the same nineteen names, so a text
-            file that points one of them outside the four write roots fails the
-            stage.
-          </li>
-        </ul>
-      </article>
-
-      <article class="release">
-        <h2 id="v0-17-1">0.17.1</h2>
-        <p class="release-date">22 November 2026</p>
-        <p>
-          This release keeps every write inside the four roots of the plugin: the
-          current DSH workspace, the paper sub-workspace, the app data directory, and
-          the temporary directory of the system. Before the change, a Python
-          environment, a package cache, and a model cache could appear in the user
-          profile, and the plugin had no way to delete them after the pass.
-        </p>
-
-        <h3>One short temporary root holds the environment and each cache</h3>
-        <ul>
-          <li>
-            The path layout has a session temporary root at
-            <code>&lt;system temporary directory&gt;/paperloop-&lt;session id&gt;</code>.
-            The plugin creates it before the first stage and names three paths in it:
-            the virtual environment, the cache root, and the session state of the
-            environment.
-          </li>
-          <li>
-            The session exports eleven variables before the first <code>uv</code>
-            command, for example <code>UV_PROJECT_ENVIRONMENT</code>,
-            <code>UV_CACHE_DIR</code>, <code>PIP_CACHE_DIR</code>,
-            <code>PYTHONPYCACHEPREFIX</code>, <code>HF_HOME</code>,
-            <code>TORCH_HOME</code>, and <code>MPLCONFIGDIR</code>. Each value points
-            inside the session temporary root.
-          </li>
-          <li>
-            The root is short. A deep paper workspace path no longer breaks a Windows
-            device with the path-length limit, so a stage has no reason to move the
-            environment into the user profile.
-          </li>
-        </ul>
-
-        <h3>The pass deletes each temporary path when it ends</h3>
-        <ul>
-          <li>
-            The plugin deletes the session temporary root and each leftover temporary
-            path of the paper sub-workspace after the stage sequence of a pass. The
-            pass keeps its stage results when a deletion fails, and the session notes
-            record the failure.
-          </li>
-          <li>
-            A temporary directory whose name starts with a dot is the only permitted
-            scratch location inside the paper sub-workspace. The <code>venv</code>
-            directory name is now a temporary name, so a cleanup also removes an
-            environment that has no dot.
-          </li>
-          <li>
-            The hygiene scan covers the whole paper sub-workspace. It never reports
-            the app data directory and never deletes it, even when the app data
-            directory sits inside the scanned directory.
-          </li>
-        </ul>
-
-        <h3>The stage gate and the audit check the write boundary</h3>
-        <ul>
-          <li>
-            A new common requirement, <code>write_boundary</code>, states the four
-            roots and the rule of the session temporary root. The stage prompt holds
-            the rule and the shell commands that export the variables.
-          </li>
-          <li>
-            The stage gate and the artifact audit read each text file of the paper
-            sub-workspace. An assignment of a boundary variable that points outside
-            the four roots, an absolute value or an indirect value such as
-            <code>%LOCALAPPDATA%/uv</code>, fails the check and sends one repair
-            message.
-          </li>
-          <li>
-            The new <code>write_boundary</code> audit check reports the same defect in
-            the scorecard of the session.
-          </li>
-        </ul>
-      </article>
-
-      <article class="release">
-        <h2 id="v0-17-0">0.17.0</h2>
-        <p class="release-date">22 November 2026</p>
-        <p>
-          This release fixes the documentation website of the Coder. A link that
-          ended with a directory name worked on a web server and opened a directory
-          listing when a reader opened the website from the local file system.
-        </p>
-
-        <h3>The documentation link names the page file</h3>
-        <ul>
-          <li>
-            The Coder prompt now asks for a file name in every internal link. The
-            link <code>model.html</code> or <code>model/index.html</code> replaces
-            the link <code>model/</code> and the link <code>../model/</code>, so a
-            local reader opens the page instead of a directory listing.
-          </li>
-          <li>
-            For MkDocs, the build sets <code>use_directory_urls: false</code> in
-            <code>mkdocs.yml</code>. The build keeps the file name of each page.
-          </li>
-          <li>
-            The Coder checks every relative link before the stage returns. One
-            <code>grep</code> command lists each link that ends with a slash and each
-            link that is <code>.</code>, <code>./</code>, or an absolute path. The
-            Coder rewrites each match to the file name of its target, and the home
-            page link is <code>index.html</code>.
-          </li>
-        </ul>
-      </article>
-
-      <article class="release">
-        <h2 id="v0-15-0">0.15.0</h2>
-        <p class="release-date">22 November 2026</p>
-        <p>
-          This release gives the loop a report that a human can read in a browser,
-          a report animation, and a loss that a version can move. A comparison of
-          two versions used to be impossible, because a resumed pass wrote no loss
-          and the loss was dominated by process gates.
-        </p>
-
-        <h3>The report page replaces the PDF</h3>
-        <ul>
-          <li>
-            The Researcher writes one standalone <code>report.html</code> page for
-            the reproduction report and for the innovation report. The page carries
-            its figures and its animations as base64 data URIs, so it opens without
-            a second file and without a network.
-          </li>
-          <li>
-            The page uses Cambria for natural language text, Cascadia Mono for
-            code, and XITS for mathematics. KaTeX renders every formula from one
-            span element with the class <code>math</code> and one script block
-            inside the page. The page needs no <code>typst</code> binary.
-          </li>
-          <li>
-            The instruction page of an exploration round is now
-            <code>instructions/round_&lt;n&gt;.html</code> with the same typography
-            and the same KaTeX rule.
-          </li>
-          <li>
-            The directory <code>report/media/</code> becomes
-            <code>report/assets/</code>, and <code>media/media.json</code> becomes
-            <code>assets/assets.json</code>.
-          </li>
-          <li>
-            An animation is a GIF file of at most 1920 by 1080 pixels, at most 10
-            seconds, and at most 15 frames per second. A figure stays a PNG or a
-            JPEG file of at most 3840 by 2160 pixels. Python with matplotlib writes
-            both. Manim is one option for a generated animation, and no stage needs
-            it.
-          </li>
-          <li>
-            The metric <code>report_compile_rate</code> becomes
-            <code>report_render_rate</code>, and <code>media_validity_rate</code>
-            becomes <code>asset_validity_rate</code>. The command
-            <code>paperloop.json</code> replaces <code>audit.runTypst</code> with
-            <code>maxImageWidth</code>, <code>maxImageHeight</code>,
-            <code>maxAnimationWidth</code>, and <code>maxAnimationHeight</code>.
-          </li>
-        </ul>
-
-        <h3>The loss measures the work</h3>
-        <ul>
-          <li>
-            A pass that writes an evaluation always records one loss, including a
-            pass that needed a resume. The plugin rewrites the validation record
-            and the test record of that pass, so the rollback streak and the test
-            verdict read a real value.
-          </li>
-          <li>
-            The scale of the loss is fixed. The plugin reads the weights from
-            <code>evaluation.aspectWeights</code> of the read-only
-            <code>rsi.json</code>, and it no longer reads the mutable Evaluator
-            configuration, so two versions produce two comparable values.
-          </li>
-          <li>
-            One loss record now holds the loss of each task, the mean of each
-            aspect, and the spread between the best task and the worst task. A
-            human sees which stage and which aspect costs the most.
-          </li>
-          <li>
-            Each proposed change names one <code>target_metric</code>, one
-            <code>expected_direction</code>, and one
-            <code>expected_change</code>. The plugin writes
-            <code>applied.json</code> and <code>effects.json</code>, measures the
-            metric before and after the change, and states whether the change met
-            its target.
-          </li>
-          <li>
-            The Evaluator and the Evolver read a new section
-            <code>Learning evidence</code>: the loss of each task, the spread, the
-            weakest aspect, the recent effects, and the number of missed changes.
-            The self-evaluation reports a stalled loop when the misses reach
-            <code>evaluation.stallStreakLimit</code>.
-          </li>
-          <li>
-            A stage that stops at its hard time limit is no longer a human
-            intervention. It records one time limit event, and a pass that needs
-            more wall-clock time stops with the status <code>pending</code> before
-            a stage that has too little time left, so
-            <code>/paperloop_resume</code> continues without a penalty.
-          </li>
-        </ul>
-
-        <h3>The view follows the loop</h3>
-        <ul>
-          <li>
-            The <code>PaperLoop</code> tab refreshes itself every five seconds and
-            never waits longer than thirty seconds.
-          </li>
-          <li>
-            New panels show the live pass with one bar for the stage and one bar
-            for the wall-clock budget, the loss of each task, the backward passes
-            with the changes that each plan wrote, and the measured effect of each
-            change.
-          </li>
-        </ul>
-      </article>
-
-      <article class="release">
-        <h2 id="v0-14-2">0.14.2</h2>
-        <p class="release-date">21 November 2026</p>
-        <p>
-          This release removes the friction between a stage and a host command
-          policy such as CC Safety Net. A stage prompt now states the command forms
-          that the policy blocks, and the temporary-file rule names a cleanup
-          command that the policy reads without a doubt.
-        </p>
-
-        <h3>The host command policy in every prompt</h3>
-        <ul>
-          <li>
-            The new block <code>HOST_COMMAND_RULES</code> of
-            <code>src/constants.ts</code> states the policy in one place.
-          </li>
-          <li>
-            A stage prompt holds the section <code>## Host command policy</code>.
-            Each <code>prompt.md</code> of <code>configs_rw/v&lt;N&gt;/</code> holds
-            the same section, and so does the app-data <code>README.md</code>.
-          </li>
-          <li>
-            The rules name the blocked forms: <code>find -delete</code>,
-            <code>find -exec rm</code>, <code>git clean -f</code>,
-            <code>git reset --hard</code>, <code>git checkout --</code>,
-            <code>git restore</code>, <code>git stash drop</code>,
-            <code>git push --force</code>, <code>git tag -d</code>, and
-            <code>git branch -D</code>.
-          </li>
-          <li>
-            A stage reads no <code>.env</code> file, no SSH key, no cloud
-            credential file, and no configuration file of a coding CLI, and it
-            installs a tool from a package index instead of from a downloaded
-            script.
-          </li>
-          <li>
-            A stage reports a blocked command in the stage result and continues with
-            the other work. It does not retry the command and does not try a variant
-            of it, so one policy event does not cost a stage attempt.
-          </li>
-        </ul>
-
-        <h3>Cleanup that the policy reads</h3>
-        <ul>
-          <li>
-            <code>TEMPORARY_FILE_RULES</code> deletes one explicit path per command
-            with <code>rm PATH</code> or <code>rm -r PATH</code>.
-          </li>
-          <li>
-            A cleanup command names no <code>.</code>, no home directory, no root
-            directory, no path outside the paper workspace, no glob target, and no
-            variable target.
-          </li>
-          <li>
-            The <code>workspace_hygiene</code> rule states the same form, so the
-            requirement and the stage prompt agree.
-          </li>
-          <li>
-            The help page and the contract page state the policy, so a human reads
-            the same rule as a subagent.
-          </li>
-        </ul>
-
-        <h3>Verification</h3>
-        <ul>
-          <li>
-            A test renders every stage prompt and asserts the host command policy
-            and the blocked-command rule.
-          </li>
-          <li>
-            A test renders each <code>prompt.md</code> of the five subagents and
-            asserts the policy.
-          </li>
-          <li>
-            A test asserts that the cleanup rule names one explicit path per command
-            and never <code>rm -rf</code>.
-          </li>
-          <li>
-            <code>npm run typecheck</code> is clean, <code>npm test</code> passes 91
-            tests, and <code>npm run smoke</code> passes.
-          </li>
-        </ul>
-      </article>
-
-      <article class="release">
-        <h2 id="v0-14-1">0.14.1</h2>
-        <p class="release-date">21 November 2026</p>
-        <p>
-          This release allows more than one figure in a report, moves the score
-          weights of the Evaluator into the parameters, limits one weight change
-          to a fixed step, and states every time limit in seconds as a float. The
-          plugin now enforces 1080 seconds on each forward, validation, and test
-          pass and 180 seconds on each backward pass.
-        </p>
-
-        <h3>One or more figures in a report</h3>
-        <ul>
-          <li>
-            A report carries one or more PNG images. Each image stays at or below
-            3840 by 2160 pixels.
-          </li>
-          <li>
-            The media index gives every image one title, and the report names each
-            file and each title.
-          </li>
-          <li>
-            The report prompts, the validation requirements, the audit detail, and
-            the help page state the new rule.
-          </li>
-        </ul>
-
-        <h3>Score weights in the parameters</h3>
-        <ul>
-          <li>
-            The field <code>weights</code> of
-            <code>configs_rw/v&lt;N&gt;/evaluator/config.json</code> holds one weight
-            for each of the five quality aspects and the weight
-            <code>weakest</code>.
-          </li>
-          <li>
-            The score of one task is
-            <code>(1 - weakest) * sum(weight * aspect) + weakest * min(aspect)</code>.
-            The five aspect weights sum to 1, and <code>weakest</code> stays from 0
-            to 0.5.
-          </li>
-          <li>
-            <code>configs_ro/v&lt;N&gt;/rsi.json</code> holds
-            <code>evaluation.maxWeightStep</code>, which is 0.05 by default. The
-            Evolver changes one weight by at most that step in one version, and the
-            plugin rejects a larger change.
-          </li>
-          <li>
-            The loss uses the weights of the active parameters version, so a
-            gradient can lower the loss by moving a weight that the evidence
-            supports.
-          </li>
-        </ul>
-
-        <h3>Seconds as one unit and one float type</h3>
-        <ul>
-          <li>
-            Every stage time limit, scale limit, and exploration budget is a number
-            of seconds. A stored time length is a float with millisecond precision.
-          </li>
-          <li>
-            The attempt durations are <code>durationSeconds</code> instead of
-            <code>durationMilliseconds</code>.
-          </li>
-        </ul>
-
-        <h3>Enforced pass wall clock</h3>
-        <ul>
-          <li>
-            The plugin enforces 1080 seconds on each forward, validation, and test
-            pass, and 180 seconds on each backward pass.
-          </li>
-          <li>
-            <code>paperloop.json</code> no longer holds <code>maxRunMinutes</code>,
-            because the pass wall clock is a policy, not a parameter.
-          </li>
-        </ul>
-
-        <h3>Verification</h3>
-        <ul>
-          <li>
-            <code>npm run typecheck</code>, <code>npm test</code>, and
-            <code>npm run smoke</code> pass.
-          </li>
-        </ul>
-      </article>
-
-      <article class="release">
-        <h2 id="v0-14-0">0.14.0</h2>
-        <p class="release-date">21 November 2026</p>
-        <p>
-          This release removes the video requirement, scores the deliverable
-          quality on five aspects, shows the validation rules in every stage
-          prompt, and replaces a meaningless rerun with one repair pass. Each
-          stage now has a soft time limit and a hard time limit.
-        </p>
-
-        <h3>Report media</h3>
-        <ul>
-          <li>
-            A report carries at least one PNG image at or below 3840 by 2160
-            pixels. One figure is enough.
-          </li>
-          <li>
-            The plugin asks for no video and checks for no video. Video rendering
-            took longer than the stage time limit allowed, so it caused failed
-            validations without a reason.
-          </li>
-          <li>
-            The media index, the media title, the front page flag, and the report
-            reference rules stay unchanged.
-          </li>
-        </ul>
-
-        <h3>Loss over five quality aspects</h3>
-        <ul>
-          <li>
-            Each task record carries five aspect scores from 0 to 5: completion,
-            correctness, depth, presentation, and reproducibility. The evaluation
-            record has schema version 3.
-          </li>
-          <li>
-            The score of one task is
-            <code>0.6 * mean(aspects) + 0.4 * min(aspects)</code>. The weakest
-            aspect weighs 40 percent of the score, so one weak aspect is not hidden
-            by four strong aspects and the loss separates two different products.
-          </li>
-          <li>
-            The overall <code>qualityScore</code> must stay within 1.0 of the aspect
-            mean. The audit metrics and the help page state the new formula.
-          </li>
-        </ul>
-
-        <h3>Validation rules in the prompt, and one repair pass</h3>
-        <ul>
-          <li>
-            Every stage prompt holds a section that lists the rules that the
-            validator checks, with the identifier of each rule. A subagent reads the
-            same rules that the validator applies.
-          </li>
-          <li>
-            When a rule fails and the subagent returned OK, the plugin sends one
-            repair message into the same subagent session. The message names the
-            missing rules and asks for the missing items only, so the earlier work
-            stays.
-          </li>
-          <li>
-            A repair pass is not a retry. The plugin counts a retry only for a RETRY
-            result, an agent error, or a hard time limit.
-          </li>
-        </ul>
-
-        <h3>Soft time limit and hard time limit</h3>
-        <ul>
-          <li>
-            The time limit in the prompt is the soft limit. The hard limit is twice
-            the soft limit.
-          </li>
-          <li>
-            A stage may run past the soft limit. When it completes the task, the
-            plugin keeps the result and records one time limit event, which the
-            self-evaluation counts in the human intervention burden.
-          </li>
-          <li>
-            The plugin stops a stage at the hard limit and starts one fresh attempt.
-            That attempt counts as a retry. The audit reports
-            <code>soft_limit_overruns</code> and <code>hard_limit_stops</code>.
-          </li>
-        </ul>
-
-        <h3>Verification</h3>
-        <ul>
-          <li>
-            The test suite covers the two time limits, the requirement table, the
-            rules section of a stage prompt, the repair message, the five aspect
-            scores, and the aspect consistency rule.
-          </li>
-        </ul>
-      </article>
-
-      <article class="release">
-        <h2 id="v0-13-0">0.13.0</h2>
-        <p class="release-date">21 November 2026</p>
-        <p>
-          This release shortens the wall clock of every pass, keeps every experiment
-          at the minimal scale, adds a manual resume for a stopped stage, and makes
-          the PaperLoop tab scroll with the mouse wheel.
-        </p>
-
-        <h3>Pass wall clock</h3>
-        <ul>
-          <li>
-            A forward, validation, or test pass stops at 18 minutes. The plugin
-            checks the deadline before each retry, so a retry chain cannot exceed it.
-          </li>
-          <li>
-            A backward pass stops at 3 minutes. The stage limits of the eight stages
-            are now 120, 180, 90, 75, 150, 75, 90, and 60 seconds, and the shared
-            exploration budget is 240 seconds.
-          </li>
-          <li>
-            Every subagent runs experiment code at <code>--minimal-scale</code> only.
-            The plugin rejects a run manifest that records the reduced scale or the
-            full scale. The two other flags stay in the entry script for a human
-            reader.
-          </li>
-        </ul>
-
-        <h3>Manual resume</h3>
-        <ul>
-          <li>
-            Every stage record keeps the subagent session identifier, the provider,
-            the cause of the last stop, and the number of resumes.
-          </li>
-          <li>
-            <code>/paperloop_resume [&lt;index|session_id&gt;] [--stage &lt;id&gt;]</code>
-            continues the session at the stage where it stopped. The pass keeps every
-            stage that already has an ok status, and the prompt of the resumed stage
-            names the earlier subagent session.
-          </li>
-          <li>
-            A manual interrupt stops the stage as cancelled, and a network failure
-            stops it as a network stop. Neither one records a human intervention. An
-            agent failure, a program failure, and a time limit still record one.
-          </li>
-        </ul>
-
-        <h3>PaperLoop tab</h3>
-        <ul>
-          <li>
-            The tab root now declares
-            <code>data-conversation-composer-overlay</code> and owns the vertical
-            scroll. The host gives the view column a definite height, so the mouse
-            wheel scrolls the page instead of a hidden parent box. Dragging the
-            scrollbar is no longer the only way to move the page.
-          </li>
-        </ul>
-      </article>
-
-      <article class="release">
-        <h2 id="v0-12-1">0.12.1</h2>
-        <p class="release-date">18 November 2026</p>
-        <p>
-          This release makes the workspace hygiene rule a requirement that the
-          plugin checks. Before this release the prompt gave the rule to every
-          subagent, and no stage and no audit measured it.
-        </p>
-
-        <h3>Workspace hygiene</h3>
-        <ul>
-          <li>
-            The temporary-file rule now names each cache directory that a runtime
-            creates without a dot: <code>__pycache__/</code>,
-            <code>node_modules/</code>, <code>target/</code>,
-            <code>.pytest_cache/</code>, <code>.mypy_cache/</code>,
-            <code>.ruff_cache/</code>, and <code>.ipynb_checkpoints/</code>. It
-            also names each scratch file pattern: <code>*.pyc</code>,
-            <code>*.pyo</code>, <code>*.tmp</code>, <code>.DS_Store</code>,
-            <code>Thumbs.db</code>, and <code>Rplots.pdf</code>.
-          </li>
-          <li>
-            The rule states that a later run prepares the environment again with
-            <code>uv sync</code> or <code>uv run</code>, because the cleanup
-            deletes every <code>.venv/</code> directory.
-          </li>
-          <li>
-            A new module <code>src/hygiene.ts</code> scans the original code
-            tree, the three code task trees, and the two report trees. A dot
-            directory is temporary unless it is an ignored name such as
-            <code>.git/</code>, <code>.github/</code>, or <code>.vscode/</code>.
-            The scan reports at most 20 leftover paths.
-          </li>
-          <li>
-            The stage gate calls the scan after each stage. A leftover path adds
-            one missing artifact to the stage result, so the stage returns RETRY
-            and the message names the paths.
-          </li>
-          <li>
-            The audit gains the check <code>workspace_hygiene</code>. Its detail
-            names every leftover path, or states that no temporary path remains.
-          </li>
-        </ul>
-      </article>
-
-      <article class="release">
-        <h2 id="v0-12-0">0.12.0</h2>
-        <p class="release-date">18 November 2026</p>
-        <p>
-          This release changes the rollback policy of the validation pass. The
-          plugin now rolls the parameters back when the validation loss grows
-          worse for several passes in a row, and not when one pass is worse than
-          the best loss. The number of passes is a setting of the plugin page.
-        </p>
-
-        <h3>Validation rollback</h3>
-        <ul>
-          <li>
-            A pass is worse when its mean loss is worse than the mean loss of the
-            pass before it by more than the tolerance. A pass that improves or
-            holds the loss sets the worse streak to zero.
-          </li>
-          <li>
-            The plugin copies the best version to a new version number when the
-            worse streak reaches the rollback threshold. The default threshold
-            is three consecutive worse passes. A rollback sets the streak to
-            zero, so the next rollback needs a new streak of worse passes.
-          </li>
-          <li>
-            The threshold accepts a whole number from 1 through 10. The field
-            <code>validationRollbackStreak</code> on the plugin settings page
-            sets it, and a field value of 0 uses the value in
-            <code>paperloop.json</code>. The read-only default is
-            <code>validation.rollbackStreak</code>, which is 3.
-          </li>
-          <li>
-            The record in <code>evals/validated/decisions.json</code> gains the
-            fields <code>worseStreak</code> and <code>streakLimit</code>. The
-            settings page shows the default threshold and the effective
-            threshold.
-          </li>
-          <li>
-            The settings bridge gains the route
-            <code>/paperloop/settings/rollback</code>, and the settings page
-            gains the panel "Validation rollback".
-          </li>
-        </ul>
-      </article>
-
-      <article class="release">
-        <h2 id="v0-11-0">0.11.0</h2>
-        <p class="release-date">16 November 2026</p>
-        <p>
-          This release adds the exploration loop, the code layout of the
-          training prompt, and the runtime product. A forward pass now runs seven
-          stages: runtime setup, reproduction code, reproduction report with up
-          to three exploration rounds, innovation code, innovation report, and
-          self-evaluation. Self-evolution stays in the backward pass as stage 8.
-        </p>
-
-        <h3>Stages and exploration</h3>
-        <ul>
-          <li>
-            One stage joins the forward pass: <code>exploration_code</code>. The
-            Researcher writes the exploration analysis as the last part of
-            <code>reproduction_report</code>, so a round runs the Coder and then
-            the Researcher again.
-          </li>
-          <li>
-            The Researcher asks for code by writing one instruction file in
-            <code>exploration/instructions/</code>, named
-            <code>round_&lt;n&gt;.md</code>, and delegates the work to the Coder.
-            The Researcher writes no code.
-          </li>
-          <li>
-            The reproduction report writes
-            <code>exploration/directions/decision.json</code> with
-            <code>exploreMore</code>, <code>selectedDirection</code>, and
-            <code>reason</code>. The plugin stops the loop at the round limit
-            <code>maxExplorationRounds</code>, at the budget
-            <code>explorationBudgetSeconds</code>, at the session deadline, or
-            when a decision asks for no round.
-          </li>
-          <li>
-            The eight stage time limits are 300, 300, 240, 120, 200, 180, 120,
-            and 90 seconds. They add up to 25 minutes and 50 seconds, and the
-            exploration rounds use a budget of 12 minutes.
-          </li>
-        </ul>
-
-        <h3>Runtime</h3>
-        <ul>
-          <li>
-            The product of the Runtime stage is the debugged original code with
-            <code>pyproject.toml</code> and <code>main.py</code>. The subagent
-            keeps the modification of the original code as small as possible.
-          </li>
-          <li>
-            <code>main.py</code> accepts <code>--minimal-scale</code>,
-            <code>--reduced-scale</code>, and <code>--full-scale</code>. The
-            Runtime subagent runs the minimal scale once and finishes within 30
-            seconds. It never runs another scale.
-          </li>
-          <li>
-            <code>minimal_run.json</code> records the scale, the command, the
-            seconds, the exit code, the device, the device support, and the
-            <code>uv</code> command.
-          </li>
-        </ul>
-
-        <h3>Coder</h3>
-        <ul>
-          <li>
-            Every code stage writes one layout:
-            <code>{source,docs,inputs,outputs}</code>. The output directory is a
-            normal directory, so a later stage reads it read-only.
-          </li>
-          <li>
-            The Coder copies the components of an earlier stage and never
-            modifies an earlier codebase. The plugin stores a fingerprint of the
-            reproduction code and reports a change.
-          </li>
-          <li>
-            The reproduction and the innovation task run the code twice: the
-            minimal scale, then the reduced scale when the minimal run passed,
-            and the minimal scale again when it did not. The exploration task
-            runs the minimal scale once.
-          </li>
-          <li>
-            The reduced scale must finish within 120 seconds. The full scale is a
-            reference to the paper scale, not a strict limit, and no subagent runs
-            it.
-          </li>
-          <li>
-            The Runtime and the Coder manage Python and every dependency with
-            <code>uv</code>. Each code stage supports a CPU-only device and a CPU
-            with a GPU, and the manifest records both.
-          </li>
-        </ul>
-
-        <h3>Reports</h3>
-        <ul>
-          <li>
-            The reproduction report is concise and critical, is about the
-            computational results of the paper, names its limitations and its
-            future work, and ends with the one selected exploration direction.
-          </li>
-          <li>
-            The report cites a result of the paper instead of claiming that the
-            minimal run reproduced it.
-          </li>
-          <li>
-            Each report carries at least one PNG image of at most 3840 by 2160
-            pixels and at least one MP4 video of at most 30 seconds at 1920 by
-            1080 pixels.
-          </li>
-          <li>
-            Each media file has one entry in <code>media/media.json</code> with
-            a title and a frontpage flag. One entry is the frontpage, and the
-            report body contains the title and the file name of every media
-            file.
-          </li>
-          <li>
-            The innovation report clearly distinguishes the explored direction
-            from the directions of the original paper.
-          </li>
-          <li>
-            Every file under the paper workspace uses the non-strict mode of
-            ASD-STE100 with academic US English fallback. The optional
-            <code>--language &lt;language_and_style_specification&gt;</code>
-            argument of <code>/paperloop_forward</code>,
-            <code>/paperloop_validate</code>, and <code>/paperloop_test</code>
-            replaces that default for one pass. Every file under the app data
-            keeps the default without exception.
-          </li>
-        </ul>
-
-        <h3>Budget and help</h3>
-        <ul>
-          <li>
-            The stage limits of stages 1 to 7 add up to 1140 seconds and the
-            exploration rounds draw from a shared budget of 480 seconds, so a
-            complete forward pass stays inside the 30-minute budget.
-          </li>
-          <li>
-            A validation pass and a test pass keep a wall clock of 24 minutes,
-            because neither writes a gradient.
-          </li>
-          <li>
-            The plugin settings page sets the time limit of each stage, shows the
-            four budgets, and warns when the stage limits and the exploration
-            budget exceed the forward budget.
-          </li>
-          <li>
-            <code>/paperloop_help</code> prints one compact page. The optional
-            <code>--topics &lt;topics&gt;</code> argument asks a subagent for a
-            detailed page, which the plugin caches in
-            <code>&lt;app-data&gt;/help/</code>.
-          </li>
-        </ul>
-
-        <h3>Evaluation</h3>
-        <ul>
-          <li>
-            The Evaluator scores the five tasks, not the five forward stages.
-            <code>evals.json</code> has schema version 2 and holds
-            <code>tasks</code>, <code>totals</code>, and <code>metrics</code>.
-          </li>
-          <li>
-            A task entry has the product, a quality score from 0 to 5, one
-            critical evaluation, the human hours, the reason for the estimate,
-            and the evidence.
-          </li>
-          <li>
-            The plugin writes no rubric file. The loss is the mean of
-            <code>1 - qualityScore / 5</code> over the five tasks.
-          </li>
-          <li>
-            The scorecard reports task completion rate, human intervention
-            burden, delegation completion cost, output parity, report compile
-            rate, and media validity rate. The rubric agreement metric is
-            removed.
-          </li>
-        </ul>
-      </article>
-
-      <article class="release">
-        <h2 id="v0-10-0">0.10.0</h2>
-        <p class="release-date">16 November 2026</p>
-        <p>
-          This release makes the human interface usable in an ordinary chat
-          session. A PaperLoop line now runs from the composer, shows its result
-          in the transcript, names its session, and feeds one PaperLoop view.
-          The seven stages, the five subagents, the stage time limits, and the
-          read-only configuration policy are unchanged.
-        </p>
-
-        <h3>Chat interface</h3>
-        <ul>
-          <li>
-            The plugin registers its own <code>/</code> input source for the
-            eight PaperLoop names. A PaperLoop line therefore runs in every chat
-            session, including a new empty session, and it does not depend on
-            the Harness command catalogue.
-          </li>
-          <li>
-            The plugin removes one leading <code>@</code> from each argument. A
-            line that names <code>@D:\papers\attention.pdf</code> now opens that
-            file, and it no longer reports
-            <code>The paper file does not exist</code>.
-          </li>
-          <li>
-            <code>/paperloop</code>, <code>/paperloop_forward</code>,
-            <code>/paperloop_validate</code>, and <code>/paperloop_test</code>
-            accept a paper PDF that the user attaches to the command. The other
-            commands refuse an attachment with one sentence and keep the draft.
-          </li>
-          <li>
-            A PaperLoop line that arrives as ordinary chat text runs through the
-            matching tool. The system prompt states this route, so the model
-            does not ask the user to retype the command.
-          </li>
-          <li>
-            The help manual gains the topic <code>chat</code>. It describes the
-            two input styles and the two ways to give a paper.
-          </li>
-        </ul>
-
-        <h3>Command results</h3>
-        <ul>
-          <li>
-            A PaperLoop command shows one command row in the transcript. The row
-            carries the state, the elapsed time, the loss, one row for each
-            session with the session identifier and the workspace path, and the
-            app data path.
-          </li>
-          <li>
-            The first PaperLoop command of a session that has no turn starts the
-            first turn. The command row, the context line, and the sidebar entry
-            therefore appear at once, and the session becomes persistent.
-          </li>
-          <li>
-            A command in a session that already has a turn appends one notice of
-            at most 120 characters. The transcript keeps the full output in the
-            command row.
-          </li>
-          <li>
-            A failed command reports one line in the composer. A successful
-            command stays silent in the composer, because the transcript row
-            carries the result.
-          </li>
-        </ul>
-
-        <h3>Session identity</h3>
-        <ul>
-          <li>
-            The first PaperLoop command of a session writes the title
-            <code>PaperLoop: &lt;command&gt; &lt;paper stem&gt;</code> once.
-            Later commands keep the title.
-          </li>
-          <li>
-            The plugin writes the title through the
-            <code>sessionTitle</code> service. When that service is absent, the
-            plugin appends the <code>session/title</code> event itself.
-          </li>
-        </ul>
-
-        <h3>PaperLoop view</h3>
-        <ul>
-          <li>
-            The plugin adds one <code>PaperLoop</code> tab next to Chat,
-            Trajectory, and Git Graph. The tab shows the parameters version, the
-            loss of each split as a sparkline, the checkpoint table, the rubric
-            heatmap, and the sessions with the artifact paths.
-          </li>
-          <li>
-            The tab fills the conversation column and scrolls vertically. Its
-            horizontal padding matches the toolbar above it.
-          </li>
-          <li>
-            The panel is read-only. It names each file, and one button copies a
-            path to the clipboard, because a browser does not open a
-            <code>file:</code> address from the Harness page.
-          </li>
-        </ul>
-
-        <h3>Parameters state route</h3>
-        <ul>
-          <li>
-            The read-only route
-            <code>GET /api/dsh-aiaa5032-paperloop-settings/state</code> returns
-            the projection that feeds the view, the command row, and the
-            progress strip.
-          </li>
-          <li>
-            The projection reports only what the files on disk support. An
-            absent loss is <code>null</code>, and the route never reports an
-            unverified result.
-          </li>
-        </ul>
-
-        <h3>Tools</h3>
-        <ul>
-          <li>
-            The plugin adds the tools <code>paperloop_help</code> and
-            <code>paperloop_clear_appdata</code>. The plugin now registers ten
-            tools and eight commands.
-          </li>
-          <li>
-            <code>paperloop_clear_appdata</code> changes nothing unless the call
-            sets <code>confirm</code> to <code>true</code>. Without the
-            confirmation it returns the inventory of a reset.
-          </li>
-        </ul>
-
-        <h3>Fixes</h3>
-        <ul>
-          <li>
-            <code>paperloop_status</code> no longer fails with
-            <code>value is not lossless JSON</code>. The tool output no longer
-            carries a property with the value <code>undefined</code>.
-          </li>
-          <li>
-            The plugin writes a surface notice only when the session already
-            holds the protected first surface head. A notice written before that
-            head made the stored session corrupt, and the history failed to
-            load.
-          </li>
-          <li>
-            The composer result panel is removed. The command row and the
-            PaperLoop view replace it.
-          </li>
-        </ul>
-      </article>
-
-      <article class="release">
-        <h2 id="v0-9-2">0.9.2</h2>
-        <p class="release-date">15 November 2026</p>
-        <p>
-          This release keeps the workspace root clean. One pass writes one paper
-          sub-workspace and no other plugin directory. The seven stages, the
-          five subagents, the eight tools, the stage time limits, and the
-          read-only policy are unchanged.
-        </p>
-
-        <h3>Workspace root</h3>
-        <ul>
-          <li>
-            One paper pass writes one directory
-            <code>&lt;workspace&gt;/&lt;timestamp&gt;_&lt;paper_stem&gt;_&lt;rerun_count&gt;/</code>
-            in the workspace root, also when the pass names one paper.
-          </li>
-          <li>
-            The plugin no longer writes an empty <code>original/</code>,
-            <code>reproduction/</code>, or <code>innovation/</code> directory
-            into the workspace root. A paper workspace directory holds only the
-            stages of its own session.
-          </li>
-          <li>
-            The plugin removes an empty placeholder directory, and an empty
-            <code>_session</code> directory of the app data, that an earlier
-            version wrote. A directory that holds a file is never removed.
-          </li>
-          <li>
-            The app data directories hold the configuration and the record of a
-            session. One session writes one record in each app data directory.
-          </li>
-        </ul>
-      </article>
-
-      <article class="release">
-        <h2 id="v0-9-1">0.9.1</h2>
-        <p class="release-date">15 November 2026</p>
-        <p>
-          This release makes the workspace of one paper unique for every pass.
-          A repeated pass on the same paper now writes a separate
-          sub-workspace and a separate session. The seven stages, the five
-          subagents, the eight tools, the stage time limits, and the read-only
-          policy are unchanged.
-        </p>
-
-        <h3>Paper workspace and session identifier</h3>
-        <ul>
-          <li>
-            Each paper pass uses the sub-workspace
-            <code>&lt;workspace&gt;/&lt;timestamp&gt;_&lt;paper_stem&gt;_&lt;rerun_count&gt;/</code>.
-          </li>
-          <li>
-            The same string is the session identifier in
-            <code>sessions/</code>, <code>evals/&lt;split&gt;/</code>, and
-            <code>evolutions/pending/</code>. One string names one pass.
-          </li>
-          <li>
-            The rerun count starts at <code>0</code> and counts the earlier
-            passes on the same paper in the same workspace. A repeated pass
-            never reuses the workspace or the session of an earlier pass.
-          </li>
-          <li>
-            The paper stem keeps its letters. Only a character that a directory
-            name rejects becomes a hyphen. The former <code>-2</code> and
-            <code>-3</code> suffix is gone.
-          </li>
-        </ul>
-
-        <h3>Session selectors</h3>
-        <ul>
-          <li>
-            <code>/paperloop_backward</code> and
-            <code>/paperloop_feedback</code> accept a 1-based session index or a
-            session identifier. The index is the position of the session in
-            creation order.
-          </li>
-          <li>
-            The pending list prints the index in front of the identifier, so a
-            user can copy the index into the next command.
-          </li>
-          <li>
-            A selector that names no plan or more than one plan prints one
-            message and changes nothing.
-          </li>
-        </ul>
-      </article>
-
-      <article class="release">
-        <h2 id="v0-9-0">0.9.0</h2>
-        <p class="release-date">15 November 2026</p>
-        <p>
-          This release widens the Coder from Python to nine languages and makes
-          the refactored code a reusable library with a generated documentation
-          website. The seven stages, the five subagents, the eight tools, the
-          stage time limits, and the read-only policy are unchanged.
-        </p>
-
-        <h3>Language scope</h3>
-        <ul>
-          <li>
-            The Coder writes Python, C, C++, R, MATLAB, Fortran, TypeScript,
-            JavaScript, and SQL. The set covers more than 93 percent of the
-            academic papers that publish a code repository.
-          </li>
-          <li>
-            The Coder keeps the language of the original repository. It changes
-            the language only when the original code cannot run in this
-            environment, and it states the reason in
-            <code>run_manifest.json</code>.
-          </li>
-          <li>
-            The scale rules are language-neutral. The main entry script of the
-            refactored code accepts the three scale flags. When the language
-            cannot read a flag, <code>main.py</code> is a thin launcher that
-            passes the scale to the language entry point.
-          </li>
-          <li>
-            The Runtime subagent creates the environment with <code>uv</code> for
-            a Python project and with the native package manager of another
-            language.
-          </li>
-        </ul>
-
-        <h3>Reusable library</h3>
-        <ul>
-          <li>
-            The Coder treats each reusable part as a Plug and Play library at
-            <code>code/source/&lt;package_name&gt;/</code>. One module has one
-            responsibility and one public function or class for one task.
-          </li>
-          <li>
-            A public function takes its input as a parameter and stays pure when
-            the task allows it. The code has no global mutable state, no
-            hard-coded absolute path, and no side effect at import.
-          </li>
-          <li>
-            One module index file exports the public names:
-            <code>__init__.py</code> for Python, <code>index.ts</code> for
-            TypeScript, <code>index.js</code> for JavaScript,
-            <code>NAMESPACE</code> for R, and <code>+&lt;package_name&gt;/</code>
-            for MATLAB.
-          </li>
-          <li>
-            One dependency manifest declares the library dependencies:
-            <code>pyproject.toml</code>, <code>package.json</code>,
-            <code>DESCRIPTION</code>, <code>Project.toml</code>,
-            <code>fpm.toml</code>, or a <code>Makefile</code>. The tests are under
-            <code>source/tests/</code> and one usage example is under
-            <code>source/examples/</code>.
-          </li>
-          <li>
-            The entry script calls the library. It does not repeat the same logic.
-          </li>
-        </ul>
-
-        <h3>Documentation website</h3>
-        <ul>
-          <li>
-            The Coder generates a documentation website for the library. A
-            reproduction task writes to
-            <code>reproduction/code/docs/index.html</code>. An innovation task
-            writes to <code>innovation/code/docs/index.html</code>.
-          </li>
-          <li>
-            A documentation generator writes the pages: <code>pdoc</code> or
-            MkDocs with <code>mkdocstrings</code> for Python, Doxygen for C, C++,
-            MATLAB, and Fortran, <code>ford</code> for a Fortran project with FORD
-            comments, <code>pkgdown</code> for R, TypeDoc for TypeScript, JSDoc
-            for JavaScript, and SchemaSpy or <code>tbls</code> for SQL.
-          </li>
-          <li>
-            The Coder hand-writes a page only when the generator is absent or it
-            fails on the project. It then states the reason in
-            <code>run_manifest.json</code>.
-          </li>
-          <li>
-            The Coder checks that <code>docs/index.html</code> exists and that the
-            website lists each public module.
-          </li>
-          <li>
-            <code>run_manifest.json</code> gains the fields <code>language</code>,
-            <code>library</code>, and <code>documentation</code>. The last field
-            holds the generator name, the generator command, and the entry path.
-          </li>
-        </ul>
-
-        <h3>Artifact gate and audit</h3>
-        <ul>
-          <li>
-            The Coder artifact gate accepts any source file with a supported
-            extension instead of a <code>.py</code> file. It also requires
-            <code>docs/index.html</code> in the documentation directory.
-          </li>
-          <li>
-            The session layout gains <code>reproductionDocs</code> and
-            <code>innovationDocs</code>. The service creates both directories
-            with the other batch directories.
-          </li>
-          <li>
-            The audit adds the checks <code>reproduction_docs</code> and
-            <code>innovation_docs</code>. A check passes when the website has an
-            <code>index.html</code> entry. No metric and no
-            <code>rsi.json</code> field changes.
-          </li>
-          <li>
-            The Coder stage prompt and the Coder configuration Markdown name the
-            supported languages, the library rules, and the documentation rules.
-            The paths section and the required artifacts section of each Coder
-            stage name the library and the documentation website.
-          </li>
-        </ul>
-      </article>
-
-      <article class="release">
-        <h2 id="v0-8-0">0.8.0</h2>
-        <p class="release-date">15 November 2026</p>
-        <p>
-          This release adds the help manual and the factory reset. A new user can
-          ask the plugin how to start, and an experienced user can return the app
-          data to a clean state. The release also replaces the three style guides
-          with the current two guides: natural language, and code styles for every
-          language. The seven stages, the five subagents, the eight tools, and the
-          read-only policy are unchanged.
-        </p>
-
-        <h3>The help manual</h3>
-        <ul>
-          <li>
-            <code>/paperloop_help [&lt;question&gt; ... | &lt;topic_id&gt;]</code>
-            prints one answer. With no argument it prints the topic list and the
-            live state of this machine.
-          </li>
-          <li>
-            The manual has twelve topics: <code>start</code>, <code>forward</code>,
-            <code>backward</code>, <code>validate</code>, <code>test</code>,
-            <code>feedback</code>, <code>inspect</code>, <code>appdata</code>,
-            <code>reset</code>, <code>scale</code>, <code>metrics</code>, and
-            <code>troubleshoot</code>.
-          </li>
-          <li>
-            A keyword score selects the topic. An ASCII keyword matches a whole word
-            and a Chinese keyword matches a substring. A question that matches no
-            topic prints the topic list with a short note, so the user always
-            receives a way forward.
-          </li>
-          <li>
-            Each answer ends with a <code>Now</code> block: the app-data path, the
-            parameters version, the session count, the pending gradient count, the
-            effective stage time limits, the last session, and the next command.
-          </li>
-          <li>
-            The manual makes no model call. It is deterministic, so a test asserts
-            the text of each branch.
-          </li>
-        </ul>
-
-        <h3>Factory reset</h3>
-        <ul>
-          <li>
-            <code>/paperloop_clear_appdata [--yes]</code> deletes the app data and
-            copies the packaged <code>default_app_data</code> seed back into it.
-          </li>
-          <li>
-            Without <code>--yes</code> the command prints a preview: the path, the
-            session count, the evaluation records, the pending and applied
-            gradients, and the parameter versions. It changes no file.
-          </li>
-          <li>An unknown option is an error that prints the usage line.</li>
-          <li>
-            The reset deletes <code>sessions/</code>, <code>evals/</code>,
-            <code>evolutions/</code>, <code>history/</code>, and
-            <code>configs_rw/</code>. It restores <code>configs_ro/v0/</code> and
-            <code>configs_rw/v0/CHECKPOINT.json</code>. Papers and sub-workspaces
-            stay in place.
-          </li>
-          <li>
-            The reset rejects a path that is the packaged seed or a child of it. The
-            plugin settings page keeps its own reset route.
-          </li>
-        </ul>
-
-        <h3>Main command</h3>
-        <ul>
-          <li>
-            <code>/paperloop help [&lt;question&gt;]</code>,
-            <code>/paperloop h</code>, and <code>/paperloop ?</code> call the help
-            manual.
-          </li>
-          <li>
-            <code>/paperloop clear</code> and <code>/paperloop reset</code> call the
-            factory reset.
-          </li>
-          <li>
-            The plugin now has eight commands and eight tools. Help and factory reset
-            are commands only, because a tool call cannot show a preview and wait for
-            a confirmation.
-          </li>
-        </ul>
-
-        <h3>Style guides</h3>
-        <ul>
-          <li>
-            Two guides replace the three earlier guides:
-            <code>natural_language_styles</code> and <code>code_styles</code>. The
-            code guide covers the general rules, Python, C, C++, R, MATLAB, Fortran,
-            TypeScript, JavaScript, SQL, and the fallback.
-          </li>
-          <li>
-            The general rules put readability first. They require a documentation
-            string for each function, type, module, and constant, set the line length
-            to 119 characters, and define the reproduction baseline:
-            <code>inputs/</code> read-only, <code>.outputs/</code> read-write, the tool
-            versions, and the random seed.
-          </li>
-          <li>
-            The stage prompt section "Python and execution" is now "Code style and
-            execution". It carries the general rules, the Python rules, and the scale
-            rules. The configuration Markdown carries the same rules.
-          </li>
-          <li>
-            The Chinese rule appears in the stage prompt and the system prompt:
-            Simplified Technical Chinese non-strict mode.
-          </li>
-          <li>
-            The documentation site has two style pages,
-            <code>natural_language_styles.html</code> and
-            <code>code_styles.html</code>. The two older pages are removed.
-            <code>AGENTS.md</code>, <code>CLAUDE.md</code>, and the API front page
-            name the two current guides.
-          </li>
-        </ul>
-
-        <h3>Documentation</h3>
-        <ul>
-          <li>
-            The app-data <code>README.md</code> lists the help command and the factory
-            reset.
-          </li>
-          <li>
-            The README command list names <code>paperloop_status</code>,
-            <code>paperloop_audit</code>, and <code>paperloop_config</code> as tools.
-            The earlier list showed <code>/paperloop_status</code> as a command.
-          </li>
-        </ul>
-      </article>
-
-      <article class="release">
-        <h2 id="v0-7-0">0.7.0</h2>
-        <p class="release-date">14 November 2026</p>
-        <p>
-          This release turns the plugin into a training loop. The user trains,
-          validates, and tests the PaperLoop agentic system as one trains a
-          neural network. The release also adds the feedback pass, which lets a
-          human correction enter the loss and the gradient before the backward
-          pass, and two diagrams that show the loop and the stage roles. The seven
-          stages, the five subagents, and the read-only policy are unchanged.
-        </p>
-
-        <h3>The training-loop mapping</h3>
-        <ul>
-          <li>
-            The parameters are the files in <code>configs_rw/v&lt;N&gt;/</code>. One
-            version is one point in the parameter space.
-          </li>
-          <li>
-            The data items are the paper PDF files. A split selects the purpose
-            of a pass: training, validation, or test.
-          </li>
-          <li>
-            The loss function is the evaluator. The plugin reduces the five stage
-            scores to one scalar loss:
-            <code>loss = mean(1 - score / 5)</code>. An unscored stage counts as
-            1.0.
-          </li>
-          <li>
-            The gradient is the evolution plan. The backward pass applies it and
-            writes the next parameters version.
-          </li>
-          <li>
-            A checkpoint is <code>configs_rw/v&lt;N&gt;/CHECKPOINT.json</code>. It
-            records the parent version and the training loss and the validation
-            loss of that version.
-          </li>
-        </ul>
-
-        <h3>New commands and tools</h3>
-        <ul>
-          <li>
-            <code>/paperloop_validate</code> and the tool
-            <code>paperloop_validate</code> run the validation split. The pass
-            writes a loss to <code>evals/validated/</code> and one decision to
-            <code>evals/validated/decisions.json</code>. A loss that is worse
-            than the best validation loss by more than the tolerance copies the
-            best version to a new version number.
-          </li>
-          <li>
-            <code>/paperloop_test</code> and the tool <code>paperloop_test</code>
-            run the test split. The pass writes a loss to
-            <code>evals/tested/</code> and one report to
-            <code>evals/tested/reports.json</code>. It changes no parameter.
-          </li>
-          <li>
-            Each pass writes one <code>loss.json</code> in its evaluation
-            directory. A subagent does not write that file.
-          </li>
-          <li>
-            <code>/paperloop_status</code> reports the parameters version, the
-            best validation loss, and the latest loss of each split.
-          </li>
-          <li>
-            <code>/paperloop_feedback</code> and the tool
-            <code>paperloop_feedback</code> accept pairs of
-            <code>--session=&lt;id&gt;</code> and
-            <code>--feedback=&lt;text&gt;</code>. Each pair names one pending
-            session.
-          </li>
-          <li>
-            The plugin now has eight tools and six commands. The stage catalog
-            still has seven stages.
-          </li>
-        </ul>
-
-        <h3>Human feedback</h3>
-        <ul>
-          <li>
-            The plugin appends one record to
-            <code>evals/pending/&lt;session&gt;/feedback.json</code>. The
-            identifier is <code>fb001</code>, <code>fb002</code>, and so on.
-          </li>
-          <li>
-            The plugin runs stage 6 again with the feedback text in the prompt.
-            The Evaluator lowers a score only when the evidence supports the
-            feedback. It writes one entry in the <code>feedback</code> array of
-            <code>gradient.json</code> for each record.
-          </li>
-          <li>
-            The stage fails when one feedback identifier has no entry in the
-            gradient. A lost signal is not a valid pass.
-          </li>
-          <li>
-            The plugin recomputes <code>loss.json</code> and rewrites
-            <code>evolutions/pending/&lt;session&gt;/plan.json</code>. The pass
-            writes no parameters version and moves no applied record.
-          </li>
-        </ul>
-
-        <h3>Documentation</h3>
-        <ul>
-          <li>
-            The contract page has two figures. Figure 1 shows one epoch of the
-            loop. Figure 2 shows the subagent of each stage.
-          </li>
-          <li>
-            The contract page describes the feedback pass and the
-            <code>feedback</code> array of <code>gradient.json</code>.
-          </li>
-          <li>
-            The plugin icon and the documentation site share one mark. The mark
-            is a page, and the loop arrow is inside the page.
-          </li>
-          <li>
-            The web pages use free fonts only. Noto Sans is the sans-serif font,
-            Noto Serif is the serif font, and Cascadia Mono is the monospace
-            font. All three fonts carry the SIL Open Font License. No commercial
-            font is named in the stylesheet, the figures, or the icon. The
-            wordmark of the logo is a vector outline made from Noto Sans Bold,
-            so the logo renders the same without an installed font.
-          </li>
-        </ul>
-
-        <h3>Behaviour changes</h3>
-        <ul>
-          <li>
-            A session identifier no longer starts with an underscore. The form is
-            <code>&lt;YYYYMMDDTHHMMSS&gt;_&lt;short_topic&gt;</code>.
-          </li>
-          <li>
-            One <code>/paperloop_forward</code> accepts several paper files. Each
-            paper writes its own session under <code>evals/pending/</code> and
-            <code>evolutions/pending/</code>. One
-            <code>/paperloop_backward</code> accepts several session identifiers.
-          </li>
-          <li>
-            A feedback request without a pending evaluation record is an error.
-            The message names the training pass that the user must run first.
-          </li>
-          <li>
-            A feedback request without a session option or without a feedback
-            option is an error. The plugin changes nothing.
-          </li>
-          <li>
-            A validation pass and a test pass create no evolution directory. Only
-            a training pass writes a gradient.
-          </li>
-          <li>
-            The packaged seed contains
-            <code>configs_rw/v0/CHECKPOINT.json</code>. Run
-            <code>npm run seed</code> to regenerate the seed.
-          </li>
-        </ul>
-      </article>
-
-      <article class="release">
-        <h2 id="v0-6-1">0.6.1</h2>
-        <p class="release-date">13 November 2026</p>
-        <p>
-          This hot fix removes the obsolete <code>scripts/evaluator-v1/</code>
-          replay prototype. The plugin does not use that directory. The
-          evaluator evidence checks remain in <code>src/evaluation.ts</code>.
-        </p>
-
-        <h3>Compatibility and documentation</h3>
-        <ul>
-          <li>
-            The plugin version is 0.6.1. The configuration schema version and
-            the state schema version stay at 2.
-          </li>
-          <li>
-            The plugin still has seven stages, five tools, and five subagents.
-          </li>
-          <li>
-            The source tree no longer contains the replay prototype. The 0.6.0
-            evaluation record rules are unchanged.
-          </li>
-        </ul>
-      </article>
-
-      <article class="release">
-        <h2 id="v0-6-0">0.6.0</h2>
-        <p class="release-date">13 November 2026</p>
-        <p>
-          This release makes the self-evaluation evidence-checked. A score needs
-          a recorded reason and an existing evidence file. The seven-stage
-          architecture is unchanged.
-        </p>
-
-        <h3>Evaluation record</h3>
-        <ul>
-          <li>
-            The Evaluator scores the five forward stages. It writes one pair for
-            each stage and does not score <code>self_eval</code> or
-            <code>self_evolve</code>.
-          </li>
-          <li>
-            A pair has <code>agent</code>, <code>stage</code>,
-            <code>rubricId</code>, <code>criterion</code>,
-            <code>verdict</code>, <code>score</code>, <code>reason</code>,
-            <code>uncertainty</code>, and <code>evidence</code>.
-          </li>
-          <li>
-            A supported verdict scores 5. A contradicted verdict scores 1. An
-            insufficient verdict has a null score and the uncertainty flag.
-          </li>
-          <li>
-            Each evidence reference names an existing file in the paper
-            workspace or the app data. A reference can add a line and a
-            pointer.
-          </li>
-          <li>
-            <code>evals.json</code> has schema version 1, the session ID, a
-            one-sentence scope, <code>pairs</code>, <code>weakStages</code>,
-            <code>unassessedStages</code>, and
-            <code>tokenCostEfficiency</code>.
-          </li>
-          <li>
-            <code>rubrics.json</code> is append-only. Every earlier entry stays
-            unchanged. A new entry needs a new identifier.
-          </li>
-          <li>
-            The plugin recomputes the token cost efficiency from the recorded
-            attempts. The status is <code>available</code>,
-            <code>partial</code>, <code>unavailable</code>, or
-            <code>zero_denominator</code>.
-          </li>
-          <li>
-            The plugin checks that <code>evals.md</code> names each stage and
-            rubric ID and shows each numeric score as <code>N/5</code>. A
-            mismatch fails the stage attempt.
-          </li>
-        </ul>
-
-        <h3>Audit and prompts</h3>
-        <ul>
-          <li>
-            Rubric agreement now counts the five forward pairs that have a
-            rubric record. The earlier metric used six pairs.
-          </li>
-          <li>
-            The Evaluator configuration and prompt state the record fields and
-            the fixed scores. The self-evaluation guidance names the applied
-            evaluation directory.
-          </li>
-        </ul>
-
-        <h3>Compatibility and documentation</h3>
-        <ul>
-          <li>
-            The plugin version is 0.6.0. The configuration schema version and
-            the state schema version stay at 2.
-          </li>
-          <li>
-            The plugin still has seven stages, five tools, and five subagents.
-          </li>
-          <li>
-            A 0.5.0 evaluation record can lack the new fields. The new check
-            rejects such a record. Finish an in-flight session with 0.5.0, or
-            rerun its self-evaluation with 0.6.0.
-          </li>
-          <li>
-            The subagent contract page and the API reference describe the
-            evaluation record.
-          </li>
-        </ul>
-      </article>
-
-      <article class="release">
-        <h2 id="v0-5-0">0.5.0</h2>
-        <p class="release-date">13 November 2026</p>
-        <p>
-          This release cuts a full forward pass to 30 minutes. It also replaces
-          the setup/run interface with a forward pass and a backward pass.
-        </p>
-
-        <h3>Human interface</h3>
-        <ul>
-          <li>
-            The plugin now uses the current DeepSeek Harness session workspace
-            as the PaperLoop workspace. The separate workspace setting and the
-            <code>paperloop_setup</code> tool are removed.
-          </li>
-          <li>
-            <code>/paperloop</code> is the main command. It takes the
-            <code>forward</code> or <code>backward</code> action.
-          </li>
-          <li>
-            <code>/paperloop_forward</code> asks for one or more paper PDF
-            files. Each valid paper runs stages 1 to 6 in its own sub-workspace
-            <code>&lt;workspace&gt;/&lt;paper_stem&gt;/</code>.
-          </li>
-          <li>
-            <code>/paperloop_backward</code> lists the sessions with a pending
-            evolution plan. The user selects one or more sessions. Only this
-            action updates <code>configs_rw/</code>.
-          </li>
-          <li>
-            An empty selection exits with no file change. The plugin returns the
-            question as command text, because a command cannot prompt
-            interactively.
-          </li>
-          <li>
-            The tools are now <code>paperloop_forward</code>,
-            <code>paperloop_backward</code>, <code>paperloop_status</code>,
-            <code>paperloop_audit</code>, and <code>paperloop_config</code>.
-          </li>
-        </ul>
-
-        <h3>Time and scale</h3>
-        <ul>
-          <li>
-            The seven stage limits are 300, 300, 300, 240, 240, 180, and 120
-            seconds. The sum is 28 minutes.
-          </li>
-          <li>
-            Runtime and Coder no longer run a full-scale or a reduced-scale
-            experiment. They run one minimal setup that must finish in 30
-            seconds or less.
-          </li>
-          <li>
-            A main script accepts one scale flag:
-            <code>--minimal-scale</code> (default, 30 seconds or less),
-            <code>--reduced-scale</code> (5 minutes or less), or
-            <code>--full-scale</code> (no limit). A human user runs the last two
-            flags after the session ends.
-          </li>
-          <li>
-            Runtime and Coder do not produce or reproduce a computational
-            result. A minimal run proves that the code runs without a bug.
-          </li>
-          <li>
-            <code>rsi.json</code> replaces <code>codeTimeLimitSeconds</code>
-            with <code>minimalScaleSeconds</code>,
-            <code>reducedScaleSeconds</code>, and <code>fullScaleSeconds</code>.
-          </li>
-        </ul>
-
-        <h3>Stages</h3>
-        <ul>
-          <li>
-            The stage identifiers are now <code>runtime_setup</code>,
-            <code>reproduction_code</code>, <code>reproduction_report</code>,
-            <code>innovation_code</code>, <code>innovation_report</code>,
-            <code>self_eval</code>, and <code>self_evolve</code>.
-          </li>
-          <li>
-            The Researcher writes the innovation direction into
-            <code>reproduction/report/report.typ</code> and
-            <code>report.pdf</code>. The direction comes from the limitations
-            and the future work in the original paper.
-          </li>
-          <li>
-            The Coder reads the <strong>Innovation direction</strong> section of
-            that report. The innovation manifest records the direction and the
-            hypothesis.
-          </li>
-        </ul>
-
-        <h3>Evaluation and evolution</h3>
-        <ul>
-          <li>
-            A successful forward pass writes the self-evaluation to
-            <code>&lt;app-data&gt;/evals/pending/&lt;session&gt;/</code> and the
-            evolution plan to
-            <code>&lt;app-data&gt;/evolutions/pending/&lt;session&gt;/</code>.
-          </li>
-          <li>
-            The Evaluator writes <code>gradient.json</code> next to
-            <code>evals.json</code>, <code>evals.md</code>, and
-            <code>rubrics.json</code>. The plugin copies the gradient to
-            <code>plan.json</code> in the evolution directory.
-          </li>
-          <li>
-            A successful backward pass writes
-            <code>configs_rw/v(K+1)/</code> with five configuration files, five
-            prompts, and <code>EVOLUTION.md</code>. It then moves the plan and
-            the evaluation to their <code>applied/</code> directories.
-          </li>
-          <li>
-            The Evolver cannot change a stage time limit, a scale limit, an
-            evaluation target, an integrity rule, or an existing rubric entry.
-          </li>
-          <li>
-            The audit writes <code>scores.json</code> and
-            <code>scores.md</code> into the session evaluation directory. Output
-            parity is 100 percent by default, because a minimal run claims no
-            computational result.
-          </li>
-        </ul>
-
-        <h3>Compatibility and documentation</h3>
-        <ul>
-          <li>
-            The configuration schema version and the state schema version are
-            now 2. The plugin version is 0.5.0.
-          </li>
-          <li>
-            The settings page shows the seven renamed stage limits and the new
-            app-data fields. The copy now names a session instead of a run.
-          </li>
-          <li>
-            This changelog page is new. The subagent contract page describes the
-            forward pass, the backward pass, and the pending and applied
-            directories.
-          </li>
-          <li>
-            The TypeScript style guide now matches the Python style guide. The
-            maximum line length is 119 characters. A line break follows a
-            complete doc comment sentence. A hanging indent aligns
-            horizontally.
-          </li>
-        </ul>
-      </article>
-
-      <article class="release">
-        <h2 id="v0-4-0">0.4.0</h2>
-        <p class="release-date">7 November 2026</p>
-        <p>
-          This release adds binding instructions for AI agents that work in the
-          repository.
-        </p>
-        <ul>
-          <li>
-            <code>AGENTS.md</code> names the three mandatory style guides, the
-            natural language rules, the Python rules, the TypeScript rules, and
-            the repository conventions.
-          </li>
-          <li>
-            <code>CLAUDE.md</code> points to <code>AGENTS.md</code>, so a Claude
-            agent reads the same rules.
-          </li>
-          <li>
-            The README and the subagent contract page link the three style
-            guides and state that the PaperLoop Team does not recommend an
-            Anthropic model or Anthropic software for this repository.
-          </li>
-          <li>
-            The generated documentation includes the agent instructions and the
-            recommendation.
-          </li>
-        </ul>
-      </article>
-
-      <article class="release">
-        <h2 id="v0-3-0">0.3.0</h2>
-        <p class="release-date">7 November 2026</p>
-        <p>
-          This release improves the subagent prompts and adds token cost
-          accounting.
-        </p>
-        <ul>
-          <li>
-            The Evaluator reports token cost efficiency (TCE). TCE is the
-            number of completed agent-task pairs per one million billed tokens.
-          </li>
-          <li>
-            The plugin captures token usage from each child session. The usage
-            covers input, output, cache read, and cache write tokens.
-          </li>
-          <li>
-            A new temporary-file rule keeps scratch files in a dot directory.
-            The rule requires cleanup of every temporary file, temporary
-            directory, and <code>.venv</code> directory before a stage returns.
-          </li>
-          <li>
-            The stage prompts, subagent configuration files, app-data README,
-            contract page, and packaged seed carry the new rules.
-          </li>
-        </ul>
-      </article>
-
-      <article class="release">
-        <h2 id="v0-2-1">0.2.1</h2>
-        <p class="release-date">6 November 2026</p>
-        <ul>
-          <li>
-            The README was shortened from 398 lines to 77 lines. It now gives a
-            short introduction, the usage steps, the requirements, the team
-            list, and the copyright notice.
-          </li>
-          <li>
-            The two-line AGPL header was added to 24 TypeScript, JavaScript,
-            test, and script files.
-          </li>
-          <li>
-            The generated documentation was rebuilt from the shortened README.
-          </li>
-        </ul>
-      </article>
-
-      <article class="release">
-        <h2 id="v0-2-0">0.2.0</h2>
-        <p class="release-date">6 November 2026</p>
-        <p>
-          This is the first implementation of the PaperLoop plugin. It replaces
-          the template placeholder with the stage workflow.
-        </p>
-        <ul>
-          <li>
-            The plugin ran seven stages for one paper:
-            <code>runtime</code>, <code>reprod_code</code>,
-            <code>reprod_report</code>, <code>innov_code</code>,
-            <code>innov_report</code>, <code>self_eval</code>, and
-            <code>self_evolve</code>.
-          </li>
-          <li>
-            Five subagents ran the stages in isolated child sessions:
-            runtime, coder, researcher, evaluator, and evolver.
-          </li>
-          <li>
-            The tools were <code>paperloop_setup</code>,
-            <code>paperloop_run</code>, <code>paperloop_status</code>,
-            <code>paperloop_audit</code>, and <code>paperloop_config</code>.
-          </li>
-          <li>
-            <code>paperloop_setup</code> created the app-data tree and the
-            reproduction workspace. <code>paperloop_run</code> ran a stage or a
-            slice of stages.
-          </li>
-          <li>
-            The stage time limits were 600 seconds for the first five stages and
-            300 seconds for the last two stages. Each limit had a plugin setting.
-          </li>
-          <li>
-            The app data held read-only configuration
-            <code>configs_ro/v&lt;N&gt;/</code>, versioned write configuration
-            <code>configs_rw/v&lt;N&gt;/</code>, evaluations
-            <code>evals/v&lt;N&gt;/</code>, stage history, and run state.
-          </li>
-          <li>
-            The audit computed TCR, HIB, DCC, report compile rate, media
-            validity, and output parity. It wrote
-            <code>evals/v&lt;N&gt;/scores.json</code> and
-            <code>scores.md</code>.
-          </li>
-          <li>
-            The plugin included a settings page, a packaged default app data
-            seed, a TypeDoc site, the subagent contract page, and a smoke test.
-          </li>
-        </ul>
-      </article>
-
-      <article class="release">
-        <h2 id="v0-1-0">0.1.0</h2>
-        <p class="release-date">4 November 2026</p>
-        <ul>
-          <li>
-            This release is the DeepSeek Harness plugin template. It contains a
-            placeholder tool, the Cordis patch, the AGPL license, and the team
-            README.
-          </li>
-          <li>
-            The template does not contain the PaperLoop stages or the PaperLoop
-            tools.
-          </li>
-        </ul>
-      </article>
+      <p class="eyebrow"><span lang="en">PaperLoop</span><span lang="zh">PaperLoop</span></p>
+      <h1>🗓️ <span lang="en">Changelogs</span><span lang="zh">更新日志</span></h1>
+<section lang="en">
+  <p class="lede">
+    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.19.0</span>.
+  </p>
+
+  <h2 id="0-19-0-30-november-2026">0.19.0 · 30 November 2026</h2>
+  <p>
+    Rebuilds the documentation as a bilingual site with one page design, a global search, and a build that fails on a broken link.
+  </p>
+
+  <h3 id="page-design">🧭 Page design</h3>
+  <ul>
+    <li>🏠 <span class="term">Top toolbar</span> — the home icon, the six top-level pages, the search icon, and the language toggle. The home icon and the search icon carry no visible text.</li>
+    <li>↩️ <span class="term">Deeper toolbar</span> — the upper-level icon and the four neighbors of the same branch replace the home icon and the top-level links.</li>
+    <li>🧩 <span class="term">API exception</span> — a TypeDoc page keeps its own layout and receives one upper-level icon.</li>
+    <li>📚 <span class="term">Six top-level pages</span> — Overview, Changelogs, Learning Framework, Subagent Contract, Regulations, API Documentations.</li>
+    <li>🪜 <span class="term">Ten deeper pages</span> — three under the framework, four under the contract, three under the regulations.</li>
+  </ul>
+
+  <h3 id="two-languages-on-every-page">🈯 Two languages on every page</h3>
+  <ul>
+    <li>🌐 <span class="term">Both languages</span> — every page holds an English section and a Chinese section, written at the same time.</li>
+    <li>🔘 <span class="term">Toggle</span> — one button on the toolbar switches the whole page, and the choice survives a reload.</li>
+    <li>🈯 <span class="term">Style guides</span> — the two guides are translated, so a Chinese reader reads the same rule as an English reader.</li>
+  </ul>
+
+  <h3 id="global-search">🔍 Global search</h3>
+  <ul>
+    <li>🔎 <span class="term">Index</span> — one entry per page and one entry per heading, in both languages, at <code>docs/search-index.json</code>.</li>
+    <li>⌨️ <span class="term">Open</span> — the search icon or <kbd>Ctrl</kbd>+<kbd>K</kbd>. <kbd>Enter</kbd> opens the first result, and <kbd>Esc</kbd> closes the panel.</li>
+    <li>🌐 <span class="term">Language filter</span> — the panel lists only entries of the current language.</li>
+  </ul>
+
+  <h3 id="build">🛠️ Build</h3>
+  <ul>
+    <li>📁 <span class="term">API output</span> — TypeDoc writes <code>docs/api/</code>, so a generated page never overwrites a page of this site.</li>
+    <li>🧹 <span class="term">Clean root</span> — the renderer removes every root entry except <code>api/</code> before it writes the site.</li>
+    <li>🔗 <span class="term">Link check</span> — the renderer fails when a relative link or asset does not resolve to a file.</li>
+    <li>🔤 <span class="term">Type</span> — the three families and the six rules of the font regulation apply to every page.</li>
+  </ul>
+
+  <h2 id="0-18-0-29-november-2026">0.18.0 · 29 November 2026</h2>
+  <p>
+    Answers two findings of the 21 and 22 November 2026 runs: a loss that could not show learning, and stage limits that charged dependency downloads to the agent.
+  </p>
+
+  <h3 id="a-loss-that-states-what-changed">📐 A loss that states what changed</h3>
+  <ul>
+    <li>🧾 <span class="term">Capability vector</span> — the five quality aspects, each divided by <code>5</code>, plus one weight per aspect.</li>
+    <li>🔗 <span class="term">Pairing</span> — one paper against the same paper at the reference version, so paper difficulty cancels.</li>
+    <li>♻️ <span class="term">Rescoring</span> — the reference reading is rescored from its stored per-task aspects under the <em>current</em> weights, so a weight change cannot invent a change.</li>
+    <li>🪶 <span class="term">Shrinkage</span> — <code>pairs / (pairs + learningPriorItems)</code>. With the default of 2, one pair keeps one third of its measured change.</li>
+    <li>🌫️ <span class="term">Noise floor</span> — measured from repeated readings of one paper at one version; otherwise the policy floor <code>0.05</code>.</li>
+    <li>⚖️ <span class="term">Verdict</span> — <code>provisional</code> below 2 pairs; else compare <code>shrunkDelta / standardErrorOfDelta</code> with <code>±1.96</code>.</li>
+    <li>#️⃣ <span class="term">Digests</span> — <code>weightsHash</code> and <code>rubricHash</code> state whether two readings are comparable.</li>
+  </ul>
+
+  <h3 id="time-limits-that-describe-the-work">⏱️ Time limits that describe the work</h3>
+  <ul>
+    <li>📏 <span class="term">Speed factor</span> — <code>1 + latencySensitivity·(latency/anchor − 1) + tokensPerSecondSensitivity·(anchorSpeed/speed − 1)</code>, anchor <strong>15 ms</strong> / <strong>200 tokens/s</strong>.</li>
+    <li>🔒 <span class="term">Clamp</span> — <code>0.5 … 4</code>. One wrong setting cannot remove a limit or the pass clock.</li>
+    <li>🧾 <span class="term">Setup credit</span> — the stage result field <code>setup_seconds</code> is not charged, and the next attempt of the same stage gets the same time back.</li>
+    <li>🐍 <span class="term">One runtime</span> — <code>&lt;pws&gt;/runtime/</code> replaces all four per-task <code>.venv</code> directories.</li>
+  </ul>
+
+  <h3 id="documentation">📚 Documentation</h3>
+  <ul>
+    <li>🌐 <span class="term">Bilingual</span> — every page holds English and Chinese; the toggle is on the top toolbar.</li>
+    <li>🧭 <span class="term">Two toolbars</span> — a top-level page shows the home icon and all top-level pages; a deeper page shows the upper-level icon and its neighbors.</li>
+    <li>🔍 <span class="term">Global search</span> — an index over every heading, opened with the search icon or <kbd>Ctrl</kbd>+<kbd>K</kbd>.</li>
+  </ul>
+
+  <h2 id="earlier-releases">Earlier releases</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Version</th>
+        <th>Date</th>
+        <th>Change</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>0.17.2</td><td>22 Nov 2026</td><td>Moved the remaining caches — uv tool, Keras, Triton, CUDA, Jupyter — into the session root.</td></tr>
+      <tr><td>0.17.1</td><td>22 Nov 2026</td><td>Kept every write inside the four roots: workspace, sub-workspace, app data, temporary directory.</td></tr>
+      <tr><td>0.17.0</td><td>22 Nov 2026</td><td>Fixed the Coder documentation link that broke on the local file system.</td></tr>
+      <tr><td>0.15.0</td><td>22 Nov 2026</td><td>Added the browser report, the report animation, and a loss that a version can move.</td></tr>
+      <tr><td>0.14.2</td><td>21 Nov 2026</td><td>Removed the friction with a host command policy such as CC Safety Net.</td></tr>
+      <tr><td>0.14.1</td><td>21 Nov 2026</td><td>Allowed several figures, moved the score weights into the parameters, capped one weight step, stated every limit as a float.</td></tr>
+      <tr><td>0.14.0</td><td>21 Nov 2026</td><td>Dropped the video requirement, scored five quality aspects, added a soft limit and a hard limit per stage.</td></tr>
+      <tr><td>0.13.0</td><td>21 Nov 2026</td><td>Shortened the pass wall clock, kept every run at minimal scale, added a manual resume.</td></tr>
+      <tr><td>0.12.1</td><td>18 Nov 2026</td><td>Made the workspace hygiene rule a check instead of a prompt sentence.</td></tr>
+      <tr><td>0.12.0</td><td>18 Nov 2026</td><td>Rolled back after several worse validation passes instead of one.</td></tr>
+      <tr><td>0.11.0</td><td>16 Nov 2026</td><td>Added the exploration loop, the training prompt layout, and the runtime product.</td></tr>
+      <tr><td>0.10.0</td><td>16 Nov 2026</td><td>Made the human interface usable from an ordinary chat session.</td></tr>
+      <tr><td>0.9.2</td><td>15 Nov 2026</td><td>Kept the workspace root clean: one pass, one paper sub-workspace.</td></tr>
+      <tr><td>0.9.1</td><td>15 Nov 2026</td><td>Made the sub-workspace and the session unique per pass.</td></tr>
+      <tr><td>0.9.0</td><td>15 Nov 2026</td><td>Widened the Coder to nine languages and made the code a documented library.</td></tr>
+      <tr><td>0.8.0</td><td>15 Nov 2026</td><td>Added the help manual, the factory reset, and the two current style guides.</td></tr>
+      <tr><td>0.7.0</td><td>14 Nov 2026</td><td>Turned the plugin into a training loop and added the feedback pass.</td></tr>
+      <tr><td>0.6.1</td><td>13 Nov 2026</td><td>Removed the obsolete <code>scripts/evaluator-v1/</code> replay prototype.</td></tr>
+      <tr><td>0.6.0</td><td>13 Nov 2026</td><td>Required a reason and an evidence file for every score.</td></tr>
+      <tr><td>0.5.0</td><td>13 Nov 2026</td><td>Cut a forward pass to 30 minutes and introduced the forward and backward pass.</td></tr>
+      <tr><td>0.4.0</td><td>7 Nov 2026</td><td>Added binding instructions for AI agents in the repository.</td></tr>
+      <tr><td>0.3.0</td><td>7 Nov 2026</td><td>Improved the subagent prompts and added token cost accounting.</td></tr>
+      <tr><td>0.2.0</td><td>6 Nov 2026</td><td>First implementation: the stage workflow replaced the template placeholder.</td></tr>
+      <tr><td>0.1.0</td><td>4 Nov 2026</td><td>Initial repository.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section lang="zh">
+  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.19.0</span>。</p>
+
+  <h2 id="zh-0-19-0-2026-年-11-月-30-日">0.19.0 · 2026 年 11 月 30 日</h2>
+  <p>把文档重建为双语站点：一套页面设计、一个全局搜索，以及一条遇坏链接即失败的构建。</p>
+
+  <h3 id="zh-页面设计">🧭 页面设计</h3>
+  <ul>
+    <li>🏠 <span class="term">顶部工具栏</span> —— 主页图标、六个顶层页面、搜索图标、语言开关。主页图标与搜索图标不带可见文字。</li>
+    <li>↩️ <span class="term">更深层的工具栏</span> —— 上一级图标与同分支的四个邻居取代主页图标与顶层链接。</li>
+    <li>🧩 <span class="term">API 例外</span> —— TypeDoc 页面保留自身布局，只多一个上一级图标。</li>
+    <li>📚 <span class="term">六个顶层页</span> —— 概览、更新日志、学习框架、子智能体契约、规范、API 文档。</li>
+    <li>🪜 <span class="term">十个深层页面</span> —— 框架下三个，契约下四个，规范下三个。</li>
+  </ul>
+
+  <h3 id="zh-每页双语">🈯 每页双语</h3>
+  <ul>
+    <li>🌐 <span class="term">两种语言</span> —— 每页都有英文段与中文段，同时写作。</li>
+    <li>🔘 <span class="term">开关</span> —— 工具栏一个按钮切换整页，选择在刷新后保留。</li>
+    <li>🈯 <span class="term">风格指南</span> —— 两份指南均已翻译，中文读者与英文读者读到同一条规则。</li>
+  </ul>
+
+  <h3 id="zh-全局搜索">🔍 全局搜索</h3>
+  <ul>
+    <li>🔎 <span class="term">索引</span> —— 每页一条、每个标题一条，双语，位于 <code>docs/search-index.json</code>。</li>
+    <li>⌨️ <span class="term">打开</span> —— 搜索图标或 <kbd>Ctrl</kbd>+<kbd>K</kbd>。<kbd>Enter</kbd> 打开第一项，<kbd>Esc</kbd> 关闭面板。</li>
+    <li>🌐 <span class="term">语言过滤</span> —— 面板只列当前语言的条目。</li>
+  </ul>
+
+  <h3 id="zh-构建">🛠️ 构建</h3>
+  <ul>
+    <li>📁 <span class="term">API 输出</span> —— TypeDoc 写入 <code>docs/api/</code>，生成的页面不会覆盖本站页面。</li>
+    <li>🧹 <span class="term">干净的根</span> —— 渲染器在写站点前删除除 <code>api/</code> 之外的所有根条目。</li>
+    <li>🔗 <span class="term">链接检查</span> —— 相对链接或资源解析不到文件时，构建失败。</li>
+    <li>🔤 <span class="term">字体</span> —— 字体规范的三个字族与六条规则适用于每一页。</li>
+  </ul>
+
+  <h2 id="zh-0-18-0-2026-年-11-月-29-日">0.18.0 · 2026 年 11 月 29 日</h2>
+  <p>回应 2026 年 11 月 21 日至 22 日运行中的两个发现：无法展示学习的损失，以及把依赖下载计入智能体的阶段限制。</p>
+
+  <h3 id="zh-说明-什么变了-的损失">📐 说明“什么变了”的损失</h3>
+  <ul>
+    <li>🧾 <span class="term">能力向量</span> —— 五个质量方面，各自除以 <code>5</code>，并带每方面权重。</li>
+    <li>🔗 <span class="term">配对</span> —— 同一篇论文与参考版本下的同一篇论文比较，论文难度相互抵消。</li>
+    <li>♻️ <span class="term">重打分</span> —— 参考读数用<em>当前</em>权重从已存的任务方面重算，权重变化无法凭空造出变化。</li>
+    <li>🪶 <span class="term">收缩</span> —— <code>pairs / (pairs + learningPriorItems)</code>。默认先验为 2，一对只保留实测变化的三分之一。</li>
+    <li>🌫️ <span class="term">噪声底</span> —— 由同一论文在同一版本下的重复读数测得；否则用策略值 <code>0.05</code>。</li>
+    <li>⚖️ <span class="term">结论</span> —— 少于 2 对为 <code>provisional</code>；否则把 <code>shrunkDelta / standardErrorOfDelta</code> 与 <code>±1.96</code> 比较。</li>
+    <li>#️⃣ <span class="term">摘要</span> —— <code>weightsHash</code> 与 <code>rubricHash</code> 说明两个读数是否可比。</li>
+  </ul>
+
+  <h3 id="zh-描述工作量的时间限制">⏱️ 描述工作量的时间限制</h3>
+  <ul>
+    <li>📏 <span class="term">速度因子</span> —— <code>1 + latencySensitivity·(latency/anchor − 1) + tokensPerSecondSensitivity·(anchorSpeed/speed − 1)</code>，锚点 <strong>15 ms</strong> / <strong>200 tokens/s</strong>。</li>
+    <li>🔒 <span class="term">钳制</span> —— <code>0.5 … 4</code>。一个错误设置无法取消限制或整轮时限。</li>
+    <li>🧾 <span class="term">安装抵扣</span> —— 阶段结果字段 <code>setup_seconds</code> 不计入，同一阶段的下一次尝试得到同等时间补偿。</li>
+    <li>🐍 <span class="term">单一运行时</span> —— <code>&lt;pws&gt;/runtime/</code> 取代四个任务级 <code>.venv</code> 目录。</li>
+  </ul>
+
+  <h3 id="zh-文档">📚 文档</h3>
+  <ul>
+    <li>🌐 <span class="term">双语</span> —— 每页都有英文与中文；切换按钮在顶部工具栏。</li>
+    <li>🧭 <span class="term">两种工具栏</span> —— 顶层页显示主页图标与全部顶层页；更深页显示上一级图标与同级邻居。</li>
+    <li>🔍 <span class="term">全局搜索</span> —— 覆盖所有标题的索引，用搜索图标或 <kbd>Ctrl</kbd>+<kbd>K</kbd> 打开。</li>
+  </ul>
+
+  <h2 id="zh-更早版本">更早版本</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>版本</th>
+        <th>日期</th>
+        <th>变更</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>0.17.2</td><td>2026-11-22</td><td>把剩余缓存（uv 工具、Keras、Triton、CUDA、Jupyter）移入会话根目录。</td></tr>
+      <tr><td>0.17.1</td><td>2026-11-22</td><td>所有写入限制在四个根内：工作区、子工作区、应用数据、临时目录。</td></tr>
+      <tr><td>0.17.0</td><td>2026-11-22</td><td>修复 Coder 文档链接在本地文件系统上失效的问题。</td></tr>
+      <tr><td>0.15.0</td><td>2026-11-22</td><td>加入浏览器报告、报告动画，以及可随版本变化的损失。</td></tr>
+      <tr><td>0.14.2</td><td>2026-11-21</td><td>消除与 CC Safety Net 等宿主机命令策略的摩擦。</td></tr>
+      <tr><td>0.14.1</td><td>2026-11-21</td><td>允许多张图，评分权重移入参数，限制单次权重步长，时间限制用浮点秒。</td></tr>
+      <tr><td>0.14.0</td><td>2026-11-21</td><td>取消视频要求，按五个质量方面打分，每阶段增加软限制与硬限制。</td></tr>
+      <tr><td>0.13.0</td><td>2026-11-21</td><td>缩短每轮时限，所有运行固定最小规模，加入手动续跑。</td></tr>
+      <tr><td>0.12.1</td><td>2026-11-18</td><td>把工作区卫生规则变成检查项，而不是提示词里的一句话。</td></tr>
+      <tr><td>0.12.0</td><td>2026-11-18</td><td>验证损失连续多轮变差才回滚，而不是一轮。</td></tr>
+      <tr><td>0.11.0</td><td>2026-11-16</td><td>加入探索循环、训练提示词布局和运行时产物。</td></tr>
+      <tr><td>0.10.0</td><td>2026-11-16</td><td>人机界面可在普通聊天会话中使用。</td></tr>
+      <tr><td>0.9.2</td><td>2026-11-15</td><td>保持工作区根目录干净：一次运行一个论文子工作区。</td></tr>
+      <tr><td>0.9.1</td><td>2026-11-15</td><td>子工作区与会话按运行唯一。</td></tr>
+      <tr><td>0.9.0</td><td>2026-11-15</td><td>Coder 从 Python 扩展到九种语言，代码成为有文档的库。</td></tr>
+      <tr><td>0.8.0</td><td>2026-11-15</td><td>加入帮助手册、出厂重置，以及当前两份风格指南。</td></tr>
+      <tr><td>0.7.0</td><td>2026-11-14</td><td>把插件变成训练循环，并加入反馈轮。</td></tr>
+      <tr><td>0.6.1</td><td>2026-11-13</td><td>删除过时的 <code>scripts/evaluator-v1/</code> 重放原型。</td></tr>
+      <tr><td>0.6.0</td><td>2026-11-13</td><td>每个分数都要有理由和存在的证据文件。</td></tr>
+      <tr><td>0.5.0</td><td>2026-11-13</td><td>前向运行缩短到 30 分钟，引入前向与反向轮。</td></tr>
+      <tr><td>0.4.0</td><td>2026-11-07</td><td>为仓库内的 AI 智能体加入约束指令。</td></tr>
+      <tr><td>0.3.0</td><td>2026-11-07</td><td>改进子智能体提示词，加入 token 成本记账。</td></tr>
+      <tr><td>0.2.0</td><td>2026-11-06</td><td>首个实现：阶段工作流取代模板占位。</td></tr>
+      <tr><td>0.1.0</td><td>2026-11-04</td><td>初始仓库。</td></tr>
+    </tbody>
+  </table>
+</section>
     </main>
+    <footer class="site-footer">
+      <p>
+        <span lang="en">PaperLoop documentation · the reader toggles the language on the top toolbar.</span><span lang="zh">PaperLoop 文档 · 读者可在顶部工具栏切换语言。</span>
+      </p>
+    </footer>
+    <div class="search" data-search hidden>
+      <div class="search__panel" role="dialog" aria-modal="true" aria-label="Search">
+        <input
+          class="search__input"
+          type="search"
+          data-search-input
+          placeholder="Search · 搜索"
+          autocomplete="off"
+        />
+        <ul class="search__results" data-search-results></ul>
+        <p class="search__hint">
+          <span lang="en">Type to filter · Enter opens the first result · Esc closes</span><span lang="zh">输入以筛选 · Enter 打开第一项 · Esc 关闭</span>
+        </p>
+      </div>
+    </div>
+    <script src="search.js" defer></script>
+    <script src="lang.js" defer></script>
   </body>
 </html>

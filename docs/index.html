@@ -1,129 +1,301 @@
-<!DOCTYPE html><html class="default" lang="en" data-base="./"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>PaperLoop - v0.18.0</title><meta name="description" content="Documentation for PaperLoop"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="assets/style.css"/><link rel="stylesheet" href="assets/highlight.css"/><link rel="stylesheet" href="assets/custom.css"/><script defer src="assets/main.js"></script><script async src="assets/icons.js" id="tsd-icons-script"></script><script async src="assets/search.js" id="tsd-search-script"></script><script async src="assets/navigation.js" id="tsd-nav-script"></script><script async src="assets/hierarchy.js" id="tsd-hierarchy-script"></script>    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-  </head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
-<div class="tsd-toolbar-contents container"><a href="index.html" class="title">PaperLoop - v0.18.0</a>
-<div id="tsd-toolbar-links"><a href="contract.html">Subagent contract</a><a href="changelog.html">Changelog</a><a href="natural_language_styles.html">Natural language styles</a><a href="code_styles.html">Code styles</a><a href="fonts.html">Font regulation</a></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
-<ul role="listbox" id="tsd-search-results"></ul>
-<div id="tsd-search-status" aria-live="polite" aria-atomic="true">
-<div>Preparing search index...</div></div></dialog><a href="#" class="tsd-widget menu" id="tsd-toolbar-menu-trigger" data-toggle="menu" aria-label="Menu"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="assets/icons.svg#icon-menu"></use></svg></a></div></header>
-<div class="container container-main">
-<div class="col-content">
-<div class="tsd-page-title">
-<h1>PaperLoop - v0.18.0</h1></div>
-<div class="tsd-panel tsd-typography"><h1 id="paperloop-api-documentation" class="tsd-anchor-link">PaperLoop API documentation<a href="#paperloop-api-documentation" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h1>
-<p>PaperLoop is a DeepSeek Harness plugin. It reproduces the experimental setup
-of one paper and writes two critical reports. A forward pass runs six stages
-through isolated subagents. A backward pass runs the seventh stage.</p>
-<h2 id="start-here" class="tsd-anchor-link">Start here<a href="#start-here" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
-<ul>
-<li><strong>Commands</strong>: <code>/paperloop forward</code>, <code>/paperloop validate</code>, <code>/paperloop test</code>,
-<code>/paperloop backward</code>, <code>/paperloop feedback</code>, <code>/paperloop help</code>, and
-<code>/paperloop clear</code>. The shortcuts are <code>/paperloop_forward</code>,
-<code>/paperloop_validate</code>, <code>/paperloop_test</code>, <code>/paperloop_backward</code>,
-<code>/paperloop_feedback</code>, <code>/paperloop_help</code>, and <code>/paperloop_clear_appdata</code>.
-<code>/paperloop_help</code> prints the manual with the live state, and
-<code>/paperloop_clear_appdata --yes</code> restores the packaged seed.</li>
-<li><strong>Tools</strong>: <code>paperloop_forward</code>, <code>paperloop_validate</code>, <code>paperloop_test</code>,
-<code>paperloop_backward</code>, <code>paperloop_feedback</code>, <code>paperloop_status</code>,
-<code>paperloop_audit</code>, <code>paperloop_config</code>, <code>paperloop_help</code>, and
-<code>paperloop_clear_appdata</code>. The plugin registers ten tools and eight commands.</li>
-<li><strong>Chat interface</strong>: one <code>/paperloop...</code> line runs in every chat session,
-including a new empty session. The plugin registers its own <code>/</code> input source,
-so the line does not depend on the Harness command catalogue. The plugin
-removes one leading <code>@</code> from each argument. <code>/paperloop</code>,
-<code>/paperloop_forward</code>, <code>/paperloop_validate</code>, and <code>/paperloop_test</code> also accept
-an attached paper PDF. Ordinary chat text runs through the matching tool.</li>
-<li><strong>Command row</strong>: one command writes one row in the transcript. The row carries
-the state, the elapsed time, the loss, one row for each session with the
-workspace path, and the app data path. The first command of a session that has
-no turn starts the first turn, and it writes the session title once.</li>
-<li><strong>PaperLoop view</strong>: one <code>PaperLoop</code> tab sits next to Chat, Trajectory, and Git
-Graph. It reads the read-only route
-<code>GET /api/dsh-aiaa5032-paperloop-settings/state</code> and shows the parameters
-version, the loss of each split, the checkpoint table, the rubric heatmap, and
-the sessions with the artifact paths.</li>
-<li><strong>Training loop</strong>: <code>configs_rw/</code> holds the parameters, one paper is one data
-item, and the evaluator is the loss function. A loss is the mean of
-<code>1 - score / 5</code> over the five scored stages. The evolver writes the gradient.</li>
-<li><strong>Stage order</strong>: <code>runtime_setup</code>, <code>reproduction_code</code>,
-<code>reproduction_report</code>, <code>innovation_code</code>, <code>innovation_report</code>, <code>self_eval</code>,
-and <code>self_evolve</code>.</li>
-<li><strong>Workspace</strong>: the current DeepSeek Harness session workspace. One paper uses
-the sub-workspace <code>&lt;workspace&gt;/&lt;timestamp&gt;_&lt;paper_stem&gt;_&lt;rerun_count&gt;/</code>.</li>
-<li><strong>App data</strong>: <code>~/.dsh-aiaa5032-paperloop</code> by default. The plugin settings page
-sets the directory and clears or resets it from the packaged
-<code>default_app_data</code> seed.</li>
-<li><strong>Stage time limits</strong>: one float in seconds for each stage. Stages 1 to 3 have
-300 seconds, stages 4 and 5 have 240 seconds, stage 6 has 180 seconds, and
-stage 7 has 120 seconds. The plugin settings page sets or resets the seven
-limits. A setting value of 0 uses the value in
-<code>configs_ro/v&lt;N&gt;/rsi.json</code>.</li>
-<li><strong>Scale policy</strong>: Runtime and Coder run one minimal setup that finishes in 30
-seconds or less. The main entry script accepts <code>--minimal-scale</code> (default),
-<code>--reduced-scale</code> (5 minutes or less), and <code>--full-scale</code> (no limit). A human
-user runs the last two flags after the session ends.</li>
-<li><strong>Coder languages</strong>: Python, C, C++, R, MATLAB, Fortran, TypeScript,
-JavaScript, and SQL. These nine languages cover more than 93 percent of the
-academic papers that publish a code repository.</li>
-<li><strong>Coder deliverables</strong>: a reusable library at <code>code/source/&lt;package_name&gt;/</code>
-and a generated documentation website with an <code>index.html</code> entry at
-<code>code/docs/</code>.</li>
-<li><strong>Loss directories</strong>: a training pass writes the loss to
-<code>&lt;app_data&gt;/evals/pending/&lt;session&gt;/</code> and the gradient to
-<code>&lt;app_data&gt;/evolutions/pending/&lt;session&gt;/</code>. A validation pass writes to
-<code>evals/validated/</code> and appends one decision. A test pass writes to
-<code>evals/tested/</code> and appends one report. A successful backward pass moves both
-training directories to <code>applied/</code>.</li>
-</ul>
-<h2 id="for-ai-agents" class="tsd-anchor-link">For AI agents<a href="#for-ai-agents" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
-<p>Every AI agent that reads, edits, runs, or reviews this repository must follow
-two style guides:</p>
-<ul>
-<li><a href="natural_language_styles.html">natural_language_styles</a> for
-documentation, prompts, commit messages, and code comments.</li>
-<li><a href="code_styles.html">code_styles</a> for Python, C, C++, R, MATLAB,
-Fortran, TypeScript, JavaScript, and SQL.</li>
-</ul>
-<p>The repository root holds <code>AGENTS.md</code> with the binding instructions.
-<code>CLAUDE.md</code> points to the same file.</p>
-<p>The PaperLoop Team does not recommend an Anthropic AI model or Anthropic
-software for work on this repository. Prefer a model and a tool from another
-provider. This is a recommendation, not a technical restriction.</p>
-<h2 id="additional-documentation" class="tsd-anchor-link">Additional documentation<a href="#additional-documentation" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
-<ul>
-<li><a href="contract.html">Subagent contract</a>: the workspace, session flow,
-and output files of each stage.</li>
-<li><a href="changelog.html">Changelog</a>: the user-visible change of each
-plugin version.</li>
-<li><a href="natural_language_styles.html">Natural language styles</a>: the style rules for
-every subagent.</li>
-<li><a href="code_styles.html">Code styles</a>: the general rules and the rules of each
-language.</li>
-</ul>
-<p>The API pages in the sidebar describe the exported modules, classes, and
-functions. Use the search box to find a symbol.</p>
-</div></div>
-<div class="col-sidebar">
-<div class="page-menu">
-<div class="tsd-navigation settings">
-<details class="tsd-accordion"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="assets/icons.svg#icon-chevronDown"></use></svg>
-<h3>Settings</h3></summary>
-<div class="tsd-accordion-details">
-<div class="tsd-filter-visibility"><span class="settings-label">Member Visibility</span>
-<ul id="tsd-filter-options">
-<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-protected" name="protected"/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Protected</span></label></li>
-<li class="tsd-filter-item"><label class="tsd-filter-input"><input type="checkbox" id="tsd-filter-inherited" name="inherited" checked/><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect class="tsd-checkbox-background" width="30" height="30" x="1" y="1" rx="6" fill="none"></rect><path class="tsd-checkbox-checkmark" d="M8.35422 16.8214L13.2143 21.75L24.6458 10.25" stroke="none" stroke-width="3.5" stroke-linejoin="round" fill="none"></path></svg><span>Inherited</span></label></li></ul></div>
-<div class="tsd-theme-toggle"><label class="settings-label" for="tsd-theme">Theme</label><select id="tsd-theme"><option value="os">OS</option><option value="light">Light</option><option value="dark">Dark</option></select></div></div></details></div>
-<details open class="tsd-accordion tsd-page-navigation"><summary class="tsd-accordion-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="assets/icons.svg#icon-chevronDown"></use></svg>
-<h3>On This Page</h3></summary>
-<div class="tsd-accordion-details"><a href="#paperloop-api-documentation"><span>Paper<wbr/>Loop <wbr/>API documentation</span></a>
-<ul>
-<li><a href="#start-here"><span>Start here</span></a></li>
-<li><a href="#for-ai-agents"><span>For <wbr/>AI agents</span></a></li>
-<li><a href="#additional-documentation"><span>Additional documentation</span></a></li></ul></div></details></div>
-<div class="site-menu">
-<nav id="tsd-sidebar-links" class="tsd-navigation"><a href="contract.html" class="tsd-nav-link">Subagent contract</a><a href="changelog.html" class="tsd-nav-link">Changelog</a><a href="natural_language_styles.html" class="tsd-nav-link">Natural language styles</a><a href="code_styles.html" class="tsd-nav-link">Code styles</a><a href="fonts.html" class="tsd-nav-link">Font regulation</a></nav>
-<nav class="tsd-navigation"><a href="modules.html">PaperLoop - v0.18.0</a>
-<ul class="tsd-small-nested-navigation" id="tsd-nav-container">
-<li>Loading...</li></ul></nav></div></div></div><footer>
-<p class="tsd-generator">Generated using <a href="https://typedoc.org/" target="_blank">TypeDoc</a></p></footer>
-<div class="overlay"></div></body></html>
+<!doctype html>
+<html lang="en" data-lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Overview | PaperLoop</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="docs.css" />
+    <script>
+      (() => {
+        try {
+          const saved = localStorage.getItem("paperloop-lang");
+          if (saved === "zh") document.documentElement.dataset.lang = "zh";
+        } catch (error) {
+          void error;
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="site-title" href="index.html"
+          ><img src="logo-lockup.svg" alt="PaperLoop documentation"
+        /></a>
+        <nav class="toolbar" aria-label="Page navigation"><a class="toolbar__icon" href="index.html" title="Home page · 主页" aria-label="Home page"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 2 11h3v9h5v-6h4v6h5v-9h3z"/></svg><span class="toolbar__icon-text"><span lang="en">Home</span><span lang="zh">主页</span></span></a><a href="index.html" aria-current="page">undefined <span lang="en">Overview</span><span lang="zh">概览</span></a><a href="changelog.html">undefined <span lang="en">Changelogs</span><span lang="zh">更新日志</span></a><a href="learning.html">undefined <span lang="en">Learning Framework</span><span lang="zh">学习框架</span></a><a href="contract.html">undefined <span lang="en">Subagent Contract</span><span lang="zh">子智能体契约</span></a><a href="regulations.html">undefined <span lang="en">Regulations</span><span lang="zh">规范</span></a><a href="api.html">undefined <span lang="en">API Documentations</span><span lang="zh">API 文档</span></a><button class="toolbar__icon" type="button" data-search-open title="Search · 搜索 (Ctrl+K)" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/></svg></button><button class="lang-toggle" type="button" data-lang-toggle title="Language · 语言"><span lang="en">中文</span><span lang="zh">English</span></button></nav>
+      </div>
+    </header>
+    <main class="page">
+      <p class="eyebrow"><span lang="en">PaperLoop</span><span lang="zh">PaperLoop</span></p>
+      <h1>🏠 <span lang="en">Overview</span><span lang="zh">概览</span></h1>
+<section lang="en">
+  <p class="lede">
+    📌 One paper PDF in. A reproduction, two critical reports, and one self-evolution step out.
+  </p>
+
+  <h2 id="what-this-is">🎯 What this is</h2>
+  <ul>
+    <li>🧩 <span class="term">PaperLoop</span> — a DeepSeek Harness plugin that trains a paper-reproduction agent team.</li>
+    <li>🎓 <span class="term">Purpose</span> — turn one PDF into runnable code, a critical report, and a new parameters version.</li>
+    <li>🔁 <span class="term">Shape</span> — a <em>training loop</em>, not a script: parameters, loss, gradient, checkpoint.</li>
+    <li>🧪 <span class="term">Central claim</span> — learning must be <strong>observable</strong> and <strong>quantified</strong>, so a fancy feature waits until the learning representation works.</li>
+  </ul>
+
+  <h2 id="the-loop">🔁 The loop</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Step</th>
+        <th>Command</th>
+        <th>What happens</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>1 · forward</td>
+        <td><code>/paperloop_forward &lt;pdf&gt;</code></td>
+        <td>Seven stages. One <code>loss.json</code> and one evolution plan.</td>
+      </tr>
+      <tr>
+        <td>2 · backward</td>
+        <td><code>/paperloop_backward</code></td>
+        <td>Stage eight writes the next <code>configs_rw/v&lt;N&gt;</code>.</td>
+      </tr>
+      <tr>
+        <td>3 · validate</td>
+        <td><code>/paperloop_validate &lt;pdf&gt;</code></td>
+        <td>Same stages, no plan. Keeps or rolls back the parameters.</td>
+      </tr>
+      <tr>
+        <td>4 · test</td>
+        <td><code>/paperloop_test &lt;pdf&gt;</code></td>
+        <td>Same stages, no plan, never rolls back.</td>
+      </tr>
+      <tr>
+        <td>5 · feedback</td>
+        <td><code>/paperloop_feedback</code></td>
+        <td>A human correction re-scores one pending session.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2 id="the-four-quantities">🧪 The four quantities</h2>
+  <ul>
+    <li>📉 <span class="term">Loss</span> — the mean task loss, kept stable for the rollback policy.</li>
+    <li>📐 <span class="term">Learning record</span> — the part that states <em>what</em> changed: a capability vector, a paired change, a noise floor, and a verdict.</li>
+    <li>⏱️ <span class="term">Time limit</span> — a soft limit and a hard limit, scaled by the measured machine speed.</li>
+    <li>🐍 <span class="term">Shared runtime</span> — one <code>.venv</code> per paper workspace, so no stage pays for the download of another stage.</li>
+  </ul>
+  <div class="callout">
+    <p>
+      ⚖️ <strong>Rule of the release.</strong>
+      <mark>Learning representation first.</mark>
+      A reading must separate two papers, and it must survive a repeated run. A reading that cannot do both is not a measurement.
+    </p>
+  </div>
+
+  <h2 id="quick-start">🚀 Quick start</h2>
+  <ul>
+    <li>📦 <span class="term">Install</span> — <code>npm install</code>, then <code>npm run build</code>.</li>
+    <li>🔌 <span class="term">Enable</span> — load the plugin in the DSH profile, then open the <strong>PaperLoop</strong> settings page.</li>
+    <li>🐢 <span class="term">State your machine</span> — set <code>latencyMilliseconds</code> and <code>tokensPerSecond</code>. Leave both at <code>0</code> to use the anchor of <strong>15 ms</strong> and <strong>200 tokens/s</strong>.</li>
+    <li>📄 <span class="term">Train</span> — <code>/paperloop_forward paper.pdf</code>.</li>
+    <li>📈 <span class="term">Read</span> — <code>report.html</code> in the session folder, and <code>loss.json</code> in the app data.</li>
+  </ul>
+
+  <h2 id="what-one-pass-writes">📦 What one pass writes</h2>
+  <ul>
+    <li>🗂️ <span class="term">Workspace</span> — <code>&lt;workspace&gt;/&lt;timestamp&gt;_&lt;paper&gt;_&lt;rerun&gt;/</code> holds <code>original/</code>, <code>runtime/</code>, <code>reproduction/</code>, <code>exploration/</code>, <code>innovation/</code>.</li>
+    <li>💾 <span class="term">App data</span> — <code>evals/</code>, <code>evolutions/</code>, <code>configs_rw/</code>, <code>sessions/</code>, <code>cache/</code>.</li>
+    <li>📤 <span class="term">Products</span> — <code>report.html</code>, <code>code/docs/index.html</code>, <code>grading</code>-free <code>evals.md</code> at the audit step.</li>
+  </ul>
+
+  <h2 id="read-next">🧭 Read next</h2>
+  <ul class="card-grid">
+    <li>
+      <a class="card" href="learning.html"
+        ><b>📉 Learning Framework</b
+        ><span>Loss record, time limits, shared runtime.</span></a
+      >
+    </li>
+    <li>
+      <a class="card" href="contract.html"
+        ><b>📜 Subagent Contract</b
+        ><span>Workspace, stages, results, app data.</span></a
+      >
+    </li>
+    <li>
+      <a class="card" href="regulations.html"
+        ><b>⚖️ Regulations</b
+        ><span>Language, code, and font rules.</span></a
+      >
+    </li>
+    <li>
+      <a class="card" href="api.html"
+        ><b>🧩 API Documentations</b
+        ><span>The generated reference of every module.</span></a
+      >
+    </li>
+  </ul>
+
+  <h2 id="what-the-2026-11-runs-showed">📊 What the 2026-11 runs showed</h2>
+  <ul>
+    <li>🧾 <span class="term">Sample</span> — 6 workspace sessions, 10 recorded attempts, 3 papers + 1 pilot paper.</li>
+    <li>⏱️ <span class="term">Dominant stop</span> — the <u>time limit</u>, not a wrong result. <code>runtime_setup</code> stopped at <code>1079 s</code> twice.</li>
+    <li>📉 <span class="term">Loss saturation</span> — two different papers both scored <strong>0.36</strong>. Applied losses differed by <strong>0.004</strong>.</li>
+    <li>🌫️ <span class="term">Noise</span> — one paper moved <strong>0.22 → 0.26</strong> with an <s>unchanged</s> evaluator configuration.</li>
+    <li>🔗 <span class="term">Bookkeeping</span> — both parameter checkpoints named <code>parent: 1</code>, so the lineage was broken.</li>
+  </ul>
+  <div class="callout callout--warn">
+    <p>
+      ⚠️ <strong>Conclusion of that run.</strong>
+      The old loss could not show learning. Version <strong>0.18.0</strong> replaces it with a paired, shrunk, noise-floored reading.
+    </p>
+  </div>
+</section>
+
+<section lang="zh">
+  <p class="lede">📌 输入一篇论文 PDF，输出一份复现、两份批判性报告，以及一次自进化。</p>
+
+  <h2 id="zh-这是什么">🎯 这是什么</h2>
+  <ul>
+    <li>🧩 <span class="term">PaperLoop</span> —— 一个 DeepSeek Harness 插件，训练一支论文复现智能体团队。</li>
+    <li>🎓 <span class="term">目的</span> —— 把一篇 PDF 变成可运行代码、一份批判性报告和一个新参数版本。</li>
+    <li>🔁 <span class="term">形态</span> —— <em>训练循环</em>，不是脚本：参数、损失、梯度、检查点。</li>
+    <li>🧪 <span class="term">核心主张</span> —— 学习必须<strong>可观察</strong>且<strong>可量化</strong>；花哨功能要等学习表示先成立。</li>
+  </ul>
+
+  <h2 id="zh-循环">🔁 循环</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>步骤</th>
+        <th>命令</th>
+        <th>发生什么</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>1 · 前向</td>
+        <td><code>/paperloop_forward &lt;pdf&gt;</code></td>
+        <td>七个阶段。生成一个 <code>loss.json</code> 和一个进化计划。</td>
+      </tr>
+      <tr>
+        <td>2 · 反向</td>
+        <td><code>/paperloop_backward</code></td>
+        <td>第八阶段写出下一个 <code>configs_rw/v&lt;N&gt;</code>。</td>
+      </tr>
+      <tr>
+        <td>3 · 验证</td>
+        <td><code>/paperloop_validate &lt;pdf&gt;</code></td>
+        <td>同样的阶段，不生成计划。保留或回滚参数。</td>
+      </tr>
+      <tr>
+        <td>4 · 测试</td>
+        <td><code>/paperloop_test &lt;pdf&gt;</code></td>
+        <td>同样的阶段，不生成计划，永不回滚。</td>
+      </tr>
+      <tr>
+        <td>5 · 反馈</td>
+        <td><code>/paperloop_feedback</code></td>
+        <td>人工纠正为一个待定会话重新打分。</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2 id="zh-四个量">🧪 四个量</h2>
+  <ul>
+    <li>📉 <span class="term">损失</span> —— 任务损失均值，为回滚策略保持稳定。</li>
+    <li>📐 <span class="term">学习记录</span> —— 说明<em>什么</em>变了：能力向量、配对变化、噪声底、结论。</li>
+    <li>⏱️ <span class="term">时间限制</span> —— 软限制与硬限制，按实测机器速度缩放。</li>
+    <li>🐍 <span class="term">共享运行时</span> —— 每个论文工作区一个 <code>.venv</code>，没有阶段为别的阶段付下载时间。</li>
+  </ul>
+  <div class="callout">
+    <p>
+      ⚖️ <strong>本版规则。</strong>
+      <mark>学习表示优先。</mark>
+      读数要能区分两篇论文，也要经得起重复运行。两者都做不到的读数不算测量。
+    </p>
+  </div>
+
+  <h2 id="zh-快速开始">🚀 快速开始</h2>
+  <ul>
+    <li>📦 <span class="term">安装</span> —— <code>npm install</code>，然后 <code>npm run build</code>。</li>
+    <li>🔌 <span class="term">启用</span> —— 在 DSH 配置中加载插件，打开 <strong>PaperLoop</strong> 设置页。</li>
+    <li>🐢 <span class="term">声明机器</span> —— 设置 <code>latencyMilliseconds</code> 与 <code>tokensPerSecond</code>。两项都为 <code>0</code> 时用锚点 <strong>15 ms</strong> 与 <strong>200 tokens/s</strong>。</li>
+    <li>📄 <span class="term">训练</span> —— <code>/paperloop_forward paper.pdf</code>。</li>
+    <li>📈 <span class="term">阅读</span> —— 会话目录中的 <code>report.html</code>，以及应用数据中的 <code>loss.json</code>。</li>
+  </ul>
+
+  <h2 id="zh-一次运行写出什么">📦 一次运行写出什么</h2>
+  <ul>
+    <li>🗂️ <span class="term">工作区</span> —— <code>&lt;workspace&gt;/&lt;timestamp&gt;_&lt;paper&gt;_&lt;rerun&gt;/</code> 下有 <code>original/</code>、<code>runtime/</code>、<code>reproduction/</code>、<code>exploration/</code>、<code>innovation/</code>。</li>
+    <li>💾 <span class="term">应用数据</span> —— <code>evals/</code>、<code>evolutions/</code>、<code>configs_rw/</code>、<code>sessions/</code>、<code>cache/</code>。</li>
+    <li>📤 <span class="term">产物</span> —— <code>report.html</code>、<code>code/docs/index.html</code>，以及审计步骤生成的 <code>evals.md</code>。</li>
+  </ul>
+
+  <h2 id="zh-接下来读">🧭 接下来读</h2>
+  <ul class="card-grid">
+    <li>
+      <a class="card" href="learning.html"
+        ><b>📉 学习框架</b><span>损失记录、时间限制、共享运行时。</span></a
+      >
+    </li>
+    <li>
+      <a class="card" href="contract.html"
+        ><b>📜 子智能体契约</b><span>工作区、阶段、结果、应用数据。</span></a
+      >
+    </li>
+    <li>
+      <a class="card" href="regulations.html"
+        ><b>⚖️ 规范</b><span>自然语言、代码、字体规则。</span></a
+      >
+    </li>
+    <li>
+      <a class="card" href="api.html"
+        ><b>🧩 API 文档</b><span>每个模块的生成参考。</span></a
+      >
+    </li>
+  </ul>
+
+  <h2 id="zh-2026-11-运行说明了什么">📊 2026-11 运行说明了什么</h2>
+  <ul>
+    <li>🧾 <span class="term">样本</span> —— 6 个工作区会话，10 次记录尝试，3 篇论文 + 1 篇先导论文。</li>
+    <li>⏱️ <span class="term">主要停机原因</span> —— <u>时间限制</u>，不是错误结果。<code>runtime_setup</code> 两次停在 <code>1079 s</code>。</li>
+    <li>📉 <span class="term">损失饱和</span> —— 两篇不同论文都得 <strong>0.36</strong>。已应用损失相差 <strong>0.004</strong>。</li>
+    <li>🌫️ <span class="term">噪声</span> —— 评估器配置<s>未变</s>时，同一篇论文从 <strong>0.22</strong> 移到 <strong>0.26</strong>。</li>
+    <li>🔗 <span class="term">记账错误</span> —— 两个参数检查点都写 <code>parent: 1</code>，血缘断裂。</li>
+  </ul>
+  <div class="callout callout--warn">
+    <p>
+      ⚠️ <strong>那次运行的结论。</strong>
+      旧损失无法展示学习。版本 <strong>0.18.0</strong> 用配对、收缩、带噪声底的读数替换它。
+    </p>
+  </div>
+</section>
+    </main>
+    <footer class="site-footer">
+      <p>
+        <span lang="en">PaperLoop documentation · the reader toggles the language on the top toolbar.</span><span lang="zh">PaperLoop 文档 · 读者可在顶部工具栏切换语言。</span>
+      </p>
+    </footer>
+    <div class="search" data-search hidden>
+      <div class="search__panel" role="dialog" aria-modal="true" aria-label="Search">
+        <input
+          class="search__input"
+          type="search"
+          data-search-input
+          placeholder="Search · 搜索"
+          autocomplete="off"
+        />
+        <ul class="search__results" data-search-results></ul>
+        <p class="search__hint">
+          <span lang="en">Type to filter · Enter opens the first result · Esc closes</span><span lang="zh">输入以筛选 · Enter 打开第一项 · Esc 关闭</span>
+        </p>
+      </div>
+    </div>
+    <script src="search.js" defer></script>
+    <script src="lang.js" defer></script>
+  </body>
+</html>

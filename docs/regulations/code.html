@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Code Styles | PaperLoop</title>
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../docs.css" />
+    <script>
+      (() => {
+        try {
+          const saved = localStorage.getItem("paperloop-lang");
+          if (saved === "zh") document.documentElement.dataset.lang = "zh";
+        } catch (error) {
+          void error;
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="site-title" href="../index.html"
+          ><img src="../logo-lockup.svg" alt="PaperLoop documentation"
+        /></a>
+        <nav class="toolbar" aria-label="Page navigation"><a class="toolbar__icon" href="../regulations.html" title="Upper level · 上一级：规范" aria-label="Upper level"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5 4 13h4v6h8v-6h4z"/></svg><span class="toolbar__icon-text"><span lang="en">Up</span><span lang="zh">上一级</span></span></a><a href="../regulations/natural-language.html">🈯 <span lang="en">Natural Language</span><span lang="zh">自然语言</span></a><a href="../regulations/code.html" aria-current="page">⌨️ <span lang="en">Code Styles</span><span lang="zh">代码风格</span></a><a href="../regulations/fonts.html">🔤 <span lang="en">Fonts</span><span lang="zh">字体</span></a><button class="toolbar__icon" type="button" data-search-open title="Search · 搜索 (Ctrl+K)" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/></svg></button><button class="lang-toggle" type="button" data-lang-toggle title="Language · 语言"><span lang="en">中文</span><span lang="zh">English</span></button></nav>
+      </div>
+    </header>
+    <main class="page">
+      <p class="eyebrow"><a href="../regulations.html">⚖️ <span lang="en">Regulations</span><span lang="zh">规范</span></a></p>
+      <h1>⌨️ <span lang="en">Code Styles</span><span lang="zh">代码风格</span></h1>
+<section lang="en">
+<h1>Code Styles</h1>
+<p>Readability is the first priority.</p>
+<h2 id="general-rules">General Rules</h2>
+<ul>
+<li>Use ASD-STE100 non-strict mode with academic US English fallback.</li>
+<li>Use meaningful full words for every name.
+No exceptions.</li>
+<li>Do not use an abbreviation.</li>
+<li>Write a documentation string for every function, type, module, and constant.
+No exceptions.</li>
+<li>In documentation, put one complete sentence on one or more complete lines.
+This rule applies to <code>README.md</code> and every other document.</li>
+<li>Follow <code>natural-language-styles.md</code> for every natural language text.</li>
+<li>For a markup language such as LaTeX, Typst, or Markdown, in a source file,
+end each complete natural language sentence with one line break.
+Use a line break within a long sentence to improve readability.
+End each complete natural language paragraph with two line breaks.</li>
+<li>For a docstring in a programming language, end each complete natural language sentence with one line break.
+Use a line break within a long sentence to improve readability.
+End each complete natural language paragraph with two line breaks.</li>
+<li>Use a maximum line length of 119 characters.</li>
+<li>Use line breaks to improve readability and to satisfy the line length limit.</li>
+<li>Write human-understandable, minimal, necessary tests.</li>
+<li>Reproduction baseline:<ul>
+<li>Put all input data in the read-only <code>inputs/</code> directory.</li>
+<li>Put all output data in the read-write and temporary <code>.outputs/</code> directory.</li>
+<li>Record the tool versions and the random seed for a reported result.</li>
+</ul>
+</li>
+<li>Use UTF-8 and LF.</li>
+<li>End every file with a newline.</li>
+</ul>
+<h2 id="python">Python</h2>
+<ul>
+<li>Use the Google Python Style Guide.</li>
+<li>Use 4-space indentation.</li>
+<li>Use <code>snake_case</code> for a function and a variable.</li>
+<li>Use type hints on public functions.</li>
+<li>Use a Google-style docstring.</li>
+<li>Use <code>ruff</code> for formatting and imports.</li>
+<li>Use <code>pytest</code> with <code>pytest.approx</code> for a numeric test.</li>
+</ul>
+<h2 id="c-and-c">C and C++</h2>
+<ul>
+<li>Use the Google C++ Style Guide for C++.</li>
+<li>Use the SEI CERT C Coding Standard for C.</li>
+<li>Use 2-space indentation.</li>
+<li>Use C17 for C and C++20 for C++.</li>
+<li>Use <code>snake_case</code> for a function and a variable.</li>
+<li>Use <code>CamelCase</code> for a type.</li>
+<li>Compile with warnings as errors.</li>
+<li>Do not invoke undefined behavior.</li>
+<li>Use fixed-width integer types.</li>
+<li>Use a Doxygen comment for every function, type, and constant.</li>
+</ul>
+<h3 id="c">C</h3>
+<ul>
+<li>Use <code>typedef struct</code> for a public struct type.</li>
+<li>Pair <code>malloc()</code> with <code>free()</code>.</li>
+<li>Use <code>snprintf()</code> instead of <code>sprintf()</code>.</li>
+<li>Use <code>size_t</code> for a size.</li>
+<li>Use Unity or CMocka for a test.</li>
+</ul>
+<h3 id="c-2">C++</h3>
+<ul>
+<li>Use RAII.</li>
+<li>Use <code>std::unique_ptr</code>, <code>std::vector</code>, and <code>std::string</code>.</li>
+<li>Do not use a raw <code>new</code> or <code>delete</code>.</li>
+<li>Use <code>enum class</code>.</li>
+<li>Use GoogleTest, Catch2, or doctest for a test.</li>
+</ul>
+<h2 id="r">R</h2>
+<ul>
+<li>Use the tidyverse style guide.</li>
+<li>Use 2-space indentation.</li>
+<li>Use <code>snake_case</code> for a function and a variable.</li>
+<li>Use <code>&lt;-</code> for assignment.</li>
+<li>Use <code>TRUE</code> and <code>FALSE</code>.</li>
+<li>Vectorize when a clear vector form exists.</li>
+<li>Use a roxygen2 comment.</li>
+<li>Use <code>testthat</code>.</li>
+<li>Call <code>set.seed()</code> before a random number.</li>
+</ul>
+<h2 id="matlab">MATLAB</h2>
+<ul>
+<li>Use MATLAB Style Guidelines 2.0.</li>
+<li>Use 4-space indentation.</li>
+<li>Use <code>lowerCamelCase</code> for a function and a variable.</li>
+<li>Use <code>UpperCamelCase</code> for a class.</li>
+<li>Use an <code>arguments</code> block for every public function.</li>
+<li>Preallocate an array before a loop.</li>
+<li>Use a help header.</li>
+<li>Use <code>matlab.unittest</code>.</li>
+<li>Call <code>rng(seed, &quot;twister&quot;)</code> before a random number.</li>
+</ul>
+<h2 id="fortran">Fortran</h2>
+<ul>
+<li>Use the Fortran-lang best practices.</li>
+<li>Use 2-space indentation.</li>
+<li>Use <code>snake_case</code> for a name.</li>
+<li>Use <code>implicit none</code> in every program unit.</li>
+<li>Use <code>intent</code> on every dummy argument.</li>
+<li>Use <code>allocatable</code> instead of <code>pointer</code>.</li>
+<li>Use <code>error stop</code> for a fatal error.</li>
+<li>Use a Doxygen or FORD comment.</li>
+<li>Use <code>test-drive</code> with <code>fpm</code>.</li>
+</ul>
+<h2 id="typescript">TypeScript</h2>
+<ul>
+<li>Use the Google TypeScript Style Guide.</li>
+<li>Use 2-space indentation.</li>
+<li>Use <code>camelCase</code> for a function and a variable.</li>
+<li>Use <code>PascalCase</code> for a type.</li>
+<li>Use <code>const</code> by default.</li>
+<li>Do not use <code>any</code>.</li>
+<li>Use explicit return types on exported functions.</li>
+<li>Use a JSDoc comment.</li>
+<li>Use <code>node:test</code>.</li>
+</ul>
+<h2 id="javascript">JavaScript</h2>
+<ul>
+<li>Use the Google JavaScript Style Guide.</li>
+<li>Use 2-space indentation.</li>
+<li>Use <code>camelCase</code> for a function and a variable.</li>
+<li>Use <code>PascalCase</code> for a class.</li>
+<li>Use <code>const</code> by default.</li>
+<li>Use <code>===</code> and <code>!==</code>.</li>
+<li>Use ECMAScript modules.</li>
+<li>Use a JSDoc comment.</li>
+<li>Use <code>node:test</code>.</li>
+</ul>
+<h2 id="sql">SQL</h2>
+<ul>
+<li>Use one SQL style for the project.</li>
+<li>Use uppercase keywords.</li>
+<li>Use <code>snake_case</code> for a table and a column.</li>
+<li>Use explicit <code>JOIN</code> clauses.</li>
+<li>Do not use <code>SELECT *</code> in a production query.</li>
+<li>Use parameterized queries.</li>
+<li>Use a comment for every table, view, and function.</li>
+<li>Test a query against a temporary database.</li>
+</ul>
+<h2 id="fallback">Fallback</h2>
+<ul>
+<li>Use the General Rules.</li>
+<li>Use the nearest language section for a related language.</li>
+<li>Use the CLRS pseudocode conventions for pseudocode.</li>
+<li>State the input, output, index base, and complexity.</li>
+<li>Use <code>&lt;-</code> for assignment and <code>=</code> for equality.</li>
+<li>Use <code>require</code> and <code>ensure</code> for a contract.</li>
+</ul>
+</section>
+<section lang="zh">
+<h1>代码风格</h1>
+<p>可读性第一。</p>
+<h2 id="zh-通用规则">通用规则</h2>
+<ul>
+<li>使用 ASD-STE100 非严格模式，以学术美式英语为后备。</li>
+<li>每个名称使用有意义的完整单词。
+无例外。</li>
+<li>不使用缩写。</li>
+<li>为每个函数、类型、模块和常量写文档字符串。
+无例外。</li>
+<li>在文档中，每个完整句子占一行或多行完整行。
+此规则适用于 <code>README.md</code> 和所有其他文档。</li>
+<li>每段自然语言文本遵循 <code>natural-language-styles.md</code>。</li>
+<li>对 LaTeX、Typst、Markdown 等标记语言，在源文件中，每个完整自然语言句子以一次换行结束。
+长句内部可用换行改善可读性。
+每个完整自然语言段落以两次换行结束。</li>
+<li>对编程语言中的文档字符串，每个完整自然语言句子以一次换行结束。
+长句内部可用换行改善可读性。
+每个完整自然语言段落以两次换行结束。</li>
+<li>行长上限为 119 个字符。</li>
+<li>用换行改善可读性并满足行长限制。</li>
+<li>写人类可理解、最小、必要的测试。</li>
+<li>复现基线：<ul>
+<li>把所有输入数据放入只读的 <code>inputs/</code> 目录。</li>
+<li>把所有输出数据放入可读写且临时的 <code>.outputs/</code> 目录。</li>
+<li>记录所报告结果的工具版本和随机种子。</li>
+</ul>
+</li>
+<li>使用 UTF-8 和 LF。</li>
+<li>每个文件以换行结束。</li>
+</ul>
+<h2 id="zh-python">Python</h2>
+<ul>
+<li>使用 Google Python 风格指南。</li>
+<li>使用 4 空格缩进。</li>
+<li>函数和变量使用 <code>snake_case</code>。</li>
+<li>公开函数使用类型标注。</li>
+<li>使用 Google 风格文档字符串。</li>
+<li>使用 <code>ruff</code> 格式化并整理导入。</li>
+<li>数值测试使用 <code>pytest</code> 和 <code>pytest.approx</code>。</li>
+</ul>
+<h2 id="zh-c-与-c">C 与 C++</h2>
+<ul>
+<li>C++ 使用 Google C++ 风格指南。</li>
+<li>C 使用 SEI CERT C 编码标准。</li>
+<li>使用 2 空格缩进。</li>
+<li>C 使用 C17，C++ 使用 C++20。</li>
+<li>函数和变量使用 <code>snake_case</code>。</li>
+<li>类型使用 <code>CamelCase</code>。</li>
+<li>以警告为错误进行编译。</li>
+<li>不触发未定义行为。</li>
+<li>使用定宽整数类型。</li>
+<li>为每个函数、类型和常量写 Doxygen 注释。</li>
+</ul>
+<h3 id="zh-c">C</h3>
+<ul>
+<li>公开结构体类型使用 <code>typedef struct</code>。</li>
+<li>让 <code>malloc()</code> 与 <code>free()</code> 配对。</li>
+<li>使用 <code>snprintf()</code> 而不使用 <code>sprintf()</code>。</li>
+<li>大小使用 <code>size_t</code>。</li>
+<li>测试使用 Unity 或 CMocka。</li>
+</ul>
+<h3 id="zh-c-2">C++</h3>
+<ul>
+<li>使用 RAII。</li>
+<li>使用 <code>std::unique_ptr</code>、<code>std::vector</code> 和 <code>std::string</code>。</li>
+<li>不使用裸 <code>new</code> 或 <code>delete</code>。</li>
+<li>使用 <code>enum class</code>。</li>
+<li>测试使用 GoogleTest、Catch2 或 doctest。</li>
+</ul>
+<h2 id="zh-r">R</h2>
+<ul>
+<li>使用 tidyverse 风格指南。</li>
+<li>使用 2 空格缩进。</li>
+<li>函数和变量使用 <code>snake_case</code>。</li>
+<li>使用 <code>&lt;-</code> 赋值。</li>
+<li>使用 <code>TRUE</code> 和 <code>FALSE</code>。</li>
+<li>存在清晰的向量形式时使用向量化。</li>
+<li>使用 roxygen2 注释。</li>
+<li>使用 <code>testthat</code>。</li>
+<li>生成随机数前调用 <code>set.seed()</code>。</li>
+</ul>
+<h2 id="zh-matlab">MATLAB</h2>
+<ul>
+<li>使用 MATLAB Style Guidelines 2.0。</li>
+<li>使用 4 空格缩进。</li>
+<li>函数和变量使用 <code>lowerCamelCase</code>。</li>
+<li>类使用 <code>UpperCamelCase</code>。</li>
+<li>每个公开函数使用 <code>arguments</code> 块。</li>
+<li>循环前预分配数组。</li>
+<li>使用帮助头。</li>
+<li>使用 <code>matlab.unittest</code>。</li>
+<li>生成随机数前调用 <code>rng(seed, &quot;twister&quot;)</code>。</li>
+</ul>
+<h2 id="zh-fortran">Fortran</h2>
+<ul>
+<li>使用 Fortran-lang 最佳实践。</li>
+<li>使用 2 空格缩进。</li>
+<li>名称使用 <code>snake_case</code>。</li>
+<li>每个程序单元使用 <code>implicit none</code>。</li>
+<li>每个哑元参数使用 <code>intent</code>。</li>
+<li>使用 <code>allocatable</code> 而不使用 <code>pointer</code>。</li>
+<li>致命错误使用 <code>error stop</code>。</li>
+<li>使用 Doxygen 或 FORD 注释。</li>
+<li>使用 <code>test-drive</code> 与 <code>fpm</code>。</li>
+</ul>
+<h2 id="zh-typescript">TypeScript</h2>
+<ul>
+<li>使用 Google TypeScript 风格指南。</li>
+<li>使用 2 空格缩进。</li>
+<li>函数和变量使用 <code>camelCase</code>。</li>
+<li>类型使用 <code>PascalCase</code>。</li>
+<li>默认使用 <code>const</code>。</li>
+<li>不使用 <code>any</code>。</li>
+<li>导出函数使用显式返回类型。</li>
+<li>使用 JSDoc 注释。</li>
+<li>使用 <code>node:test</code>。</li>
+</ul>
+<h2 id="zh-javascript">JavaScript</h2>
+<ul>
+<li>使用 Google JavaScript 风格指南。</li>
+<li>使用 2 空格缩进。</li>
+<li>函数和变量使用 <code>camelCase</code>。</li>
+<li>类使用 <code>PascalCase</code>。</li>
+<li>默认使用 <code>const</code>。</li>
+<li>使用 <code>===</code> 和 <code>!==</code>。</li>
+<li>使用 ECMAScript 模块。</li>
+<li>使用 JSDoc 注释。</li>
+<li>使用 <code>node:test</code>。</li>
+</ul>
+<h2 id="zh-sql">SQL</h2>
+<ul>
+<li>项目内使用同一种 SQL 风格。</li>
+<li>关键字大写。</li>
+<li>表和列使用 <code>snake_case</code>。</li>
+<li>使用显式 <code>JOIN</code> 子句。</li>
+<li>生产查询不使用 <code>SELECT *</code>。</li>
+<li>使用参数化查询。</li>
+<li>为每个表、视图和函数写注释。</li>
+<li>在临时数据库上测试查询。</li>
+</ul>
+<h2 id="zh-后备规则">后备规则</h2>
+<ul>
+<li>使用通用规则。</li>
+<li>相关语言使用最接近的语言章节。</li>
+<li>伪代码使用 CLRS 伪代码约定。</li>
+<li>说明输入、输出、下标基和复杂度。</li>
+<li>使用 <code>&lt;-</code> 赋值，使用 <code>=</code> 表示相等。</li>
+<li>契约使用 <code>require</code> 和 <code>ensure</code>。</li>
+</ul>
+</section>
+    </main>
+    <footer class="site-footer">
+      <p>
+        <span lang="en">PaperLoop documentation · the reader toggles the language on the top toolbar.</span><span lang="zh">PaperLoop 文档 · 读者可在顶部工具栏切换语言。</span>
+      </p>
+    </footer>
+    <div class="search" data-search hidden>
+      <div class="search__panel" role="dialog" aria-modal="true" aria-label="Search">
+        <input
+          class="search__input"
+          type="search"
+          data-search-input
+          placeholder="Search · 搜索"
+          autocomplete="off"
+        />
+        <ul class="search__results" data-search-results></ul>
+        <p class="search__hint">
+          <span lang="en">Type to filter · Enter opens the first result · Esc closes</span><span lang="zh">输入以筛选 · Enter 打开第一项 · Esc 关闭</span>
+        </p>
+      </div>
+    </div>
+    <script src="../search.js" defer></script>
+    <script src="../lang.js" defer></script>
+  </body>
+</html>

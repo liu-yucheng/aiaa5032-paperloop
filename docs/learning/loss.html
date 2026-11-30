@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Loss Record | PaperLoop</title>
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../docs.css" />
+    <script>
+      (() => {
+        try {
+          const saved = localStorage.getItem("paperloop-lang");
+          if (saved === "zh") document.documentElement.dataset.lang = "zh";
+        } catch (error) {
+          void error;
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="site-title" href="../index.html"
+          ><img src="../logo-lockup.svg" alt="PaperLoop documentation"
+        /></a>
+        <nav class="toolbar" aria-label="Page navigation"><a class="toolbar__icon" href="../learning.html" title="Upper level · 上一级：学习框架" aria-label="Upper level"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5 4 13h4v6h8v-6h4z"/></svg><span class="toolbar__icon-text"><span lang="en">Up</span><span lang="zh">上一级</span></span></a><a href="../learning/loss.html" aria-current="page">📐 <span lang="en">Loss Record</span><span lang="zh">损失记录</span></a><a href="../learning/timing.html">⏱️ <span lang="en">Time Limits</span><span lang="zh">时间限制</span></a><a href="../learning/runtime.html">🐍 <span lang="en">Shared Runtime</span><span lang="zh">共享运行时</span></a><button class="toolbar__icon" type="button" data-search-open title="Search · 搜索 (Ctrl+K)" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/></svg></button><button class="lang-toggle" type="button" data-lang-toggle title="Language · 语言"><span lang="en">中文</span><span lang="zh">English</span></button></nav>
+      </div>
+    </header>
+    <main class="page">
+      <p class="eyebrow"><a href="../learning.html">📉 <span lang="en">Learning Framework</span><span lang="zh">学习框架</span></a></p>
+      <h1>📐 <span lang="en">Loss Record</span><span lang="zh">损失记录</span></h1>
+<section lang="en">
+  <p class="lede">
+    📐 One file states how far a pass is from the target, <em>what</em> moved, and whether the move is bigger than the noise.
+  </p>
+
+  <h2 id="the-score">🧮 The score</h2>
+  <ul>
+    <li>🎯 <span class="term">Aspect</span> — a score from <code>0</code> to <code>5</code> for one of five aspects:
+      <code>completion</code>, <code>correctness</code>, <code>depth</code>, <code>presentation</code>, <code>reproducibility</code>.</li>
+    <li>⚖️ <span class="term">Task score</span> — <code>(1 − w<sub>weakest</sub>) · Σ(w<sub>a</sub> · aspect<sub>a</sub>) + w<sub>weakest</sub> · min(aspects)</code>.</li>
+    <li>📉 <span class="term">Task loss</span> — <code>1 − score / 5</code>.</li>
+    <li>Σ <span class="term">Split loss</span> — the mean over the five tasks. An unscored task counts as <code>1.0</code>.</li>
+    <li>🔧 <span class="term">Defaults</span> — <code>w<sub>a</sub> = 0.2</code> for each aspect, <code>w<sub>weakest</sub> = 0.4</code>.</li>
+  </ul>
+  <div class="callout">
+    <p>
+      🔎 <strong>The <code>weakest</code> term.</strong>
+      Forty percent of a task score comes from its <mark>worst</mark> aspect.
+      A team cannot buy a good score with four strong aspects and one broken aspect.
+    </p>
+  </div>
+
+  <h2 id="what-a-record-holds">🧾 What a record holds</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Field</th>
+        <th>Meaning</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><code>schemaVersion</code></td><td><code>4</code> for the current record.</td></tr>
+      <tr><td><code>sessionId</code>, <code>split</code>, <code>configVersion</code></td><td>Which pass produced the reading.</td></tr>
+      <tr><td><code>paperKey</code></td><td>The paper identity, normalized from the file name. A pair needs the same key on both sides.</td></tr>
+      <tr><td><code>loss</code></td><td>The split loss. The rollback policy reads this value only.</td></tr>
+      <tr><td><code>tasks[]</code></td><td>Per-task <code>score</code>, <code>loss</code>, <code>unsupported</code>, and the five raw <code>aspects</code>.</td></tr>
+      <tr><td><code>aspectMeans</code>, <code>aspectWeights</code>, <code>spread</code></td><td>Means over the scored tasks, the weights in force, and <code>max − min</code> of the task losses.</td></tr>
+      <tr><td><code>learning.capability[]</code></td><td>The capability vector: one <code>score</code> in <code>0…1</code> and one <code>weight</code> per aspect, plus <code>delta</code> when a reference exists.</td></tr>
+      <tr><td><code>learning.capabilityDistance</code></td><td>The weighted mean of <code>1 − score</code>. One number for “how far from perfect”.</td></tr>
+      <tr><td><code>learning.paired</code></td><td><code>referenceVersion</code>, <code>pairs</code>, <code>rawDelta</code>, <code>shrunkDelta</code>, <code>priorItems</code>.</td></tr>
+      <tr><td><code>learning.noise</code></td><td><code>floor</code>, <code>source</code> (<code>measured</code> or <code>policy</code>), <code>repeats</code>.</td></tr>
+      <tr><td><code>learning.standardError</code>, <code>standardErrorOfDelta</code></td><td>The error of one reading, and of the paired change.</td></tr>
+      <tr><td><code>learning.confidence</code>, <code>verdict</code></td><td>The quantile in force, and one of the four verdicts.</td></tr>
+      <tr><td><code>learning.weightsHash</code>, <code>rubricHash</code></td><td>Digests of the scoring policy. Equal digests mean comparable readings.</td></tr>
+      <tr><td><code>learning.recalibrated</code></td><td><code>true</code> when the reference reading was rescored under the current weights.</td></tr>
+      <tr><td><code>learning.samples</code></td><td><code>papers</code> and <code>repeats</code> behind the reading.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="how-a-pair-is-formed">🔗 How a pair is formed</h2>
+  <ol>
+    <li>📥 Take the current reading with its <code>paperKey</code>.</li>
+    <li>🕰️ Find the newest reading of the <strong>same</strong> <code>paperKey</code> at a <strong>lower</strong> <code>configVersion</code>.</li>
+    <li>♻️ Rescore that reading from its stored <code>aspects</code> under the <em>current</em> weights, so the two sides share one policy.</li>
+    <li>➖ Subtract: <code>rawDelta = referenceLoss − currentLoss</code>. A positive value means the loss fell, so a positive value is good.</li>
+    <li>🪶 Shrink: <code>shrunkDelta = rawDelta · pairs / (pairs + priorItems)</code>.</li>
+  </ol>
+
+  <h2 id="the-noise-floor">🌫️ The noise floor</h2>
+  <ul>
+    <li>🔁 <span class="term">Measured</span> — the pooled standard deviation of repeated readings of one <code>paperKey</code> at one <code>configVersion</code>.</li>
+    <li>📏 <span class="term">Policy</span> — <code>0.05</code> when the split has no repeat. The record states <code>"source": "policy"</code>.</li>
+    <li>🧮 <span class="term">Errors</span> — <code>standardError = floor / √papers</code>, <code>standardErrorOfDelta = floor · √2 / √pairs</code>.</li>
+    <li>💡 <span class="term">Why 0.05</span> — the 2026-11 pilot moved one paper from <code>0.22</code> to <code>0.26</code> with an <s>unchanged</s> evaluator, which is a move of <code>0.04</code>.</li>
+  </ul>
+
+  <h2 id="the-verdict">⚖️ The verdict</h2>
+  <ul>
+    <li>⏸️ <span class="term">provisional</span> — <code>pairs &lt; learningMinimumPairs</code> (default <code>2</code>). The reading exists, the claim does not.</li>
+    <li>🧮 <span class="term">z</span> — <code>shrunkDelta / standardErrorOfDelta</code>.</li>
+    <li>✅ <span class="term">stable-improvement</span> — <code>z ≤ −1.96</code>.</li>
+    <li>⛔ <span class="term">stable-regression</span> — <code>z ≥ 1.96</code>.</li>
+    <li>➖ <span class="term">no-change</span> — otherwise. The honest answer for most small runs.</li>
+  </ul>
+
+  <h2 id="worked-example">🧪 Worked example</h2>
+  <p><span class="tag tag--warn">illustrative</span> The numbers below are an illustration of the arithmetic. They are not a measured result of a published session.</p>
+  <ul>
+    <li>📊 <span class="term">Reference</span> — aspect means <code>4.0, 4.0, 4.0, 3.7, 3.8</code> → score <code>3.82</code> → loss <code>0.236</code>.</li>
+    <li>📊 <span class="term">Current</span> — aspect means <code>4.0, 4.0, 3.5, 3.5, 3.5</code> → score <code>3.62</code> → loss <code>0.276</code>.</li>
+    <li>➖ <span class="term">rawDelta</span> — <code>0.236 − 0.276 = −0.040</code>. The loss <strong>rose</strong>.</li>
+    <li>🪶 <span class="term">shrunkDelta</span> — <code>−0.040 · 1 / (1 + 2) = −0.0133</code>.</li>
+    <li>🧮 <span class="term">z</span> — <code>−0.0133 / (0.05 · 1.414 / 1) = −0.19</code>.</li>
+    <li>⚖️ <span class="term">Verdict</span> — <code>no-change</code>. One pair cannot separate a real move from the noise.</li>
+  </ul>
+
+  <h2 id="example-record">📄 Example record</h2>
+  <pre><code>{
+  "schemaVersion": 4,
+  "sessionId": "20261121T054601_1_2021_Desai-Etal_TimeVAE_0",
+  "split": "train",
+  "configVersion": 2,
+  "paperKey": "1 2021 desai etal timevae",
+  "loss": 0.276,
+  "scoredTasks": 5,
+  "unsupportedTasks": 0,
+  "learning": {
+    "schemaVersion": 4,
+    "capability": [
+      { "axis": "completion", "score": 0.8, "weight": 0.2, "delta": 0.0 },
+      { "axis": "correctness", "score": 0.8, "weight": 0.2, "delta": 0.0 },
+      { "axis": "depth", "score": 0.7, "weight": 0.2, "delta": -0.1 },
+      { "axis": "presentation", "score": 0.7, "weight": 0.2, "delta": -0.04 },
+      { "axis": "reproducibility", "score": 0.7, "weight": 0.2, "delta": -0.06 }
+    ],
+    "capabilityDistance": 0.268,
+    "paired": {
+      "referenceVersion": 0,
+      "pairs": 1,
+      "rawDelta": -0.04,
+      "shrunkDelta": -0.0133,
+      "priorItems": 2
+    },
+    "noise": { "floor": 0.05, "source": "policy", "repeats": 0 },
+    "standardError": 0.05,
+    "standardErrorOfDelta": 0.0707,
+    "confidence": 1.96,
+    "verdict": "provisional",
+    "weightsHash": "9f2c…",
+    "rubricHash": "4b71…",
+    "recalibrated": true,
+    "samples": { "papers": 1, "repeats": 1 }
+  }
+}</code></pre>
+
+  <h2 id="what-the-record-does-not-claim">🚫 What the record does not claim</h2>
+  <ul>
+    <li>🙅 <span class="term">No causal proof</span> — a paired change states that two readings differ. It does not prove that one prompt caused the difference.</li>
+    <li>🙅 <span class="term">No cross-paper average</span> — a pair is one paper against itself. Two papers never share a pair.</li>
+    <li>🙅 <span class="term">No hidden weight change</span> — if <code>weightsHash</code> differs across the two sides, the reader sees <code>recalibrated</code> and can judge.</li>
+    <li>🙅 <span class="term">No test-set tuning</span> — a test reading reports a loss. Nothing in the loop may read a test loss to choose a parameter.</li>
+  </ul>
+</section>
+
+<section lang="zh">
+  <p class="lede">📐 一个文件说明一次运行离目标多远、<em>什么</em>动了，以及变化是否大于噪声。</p>
+
+  <h2 id="zh-分数">🧮 分数</h2>
+  <ul>
+    <li>🎯 <span class="term">方面</span> —— 五个方面之一的 <code>0</code> 到 <code>5</code> 分：
+      <code>completion</code>、<code>correctness</code>、<code>depth</code>、<code>presentation</code>、<code>reproducibility</code>。</li>
+    <li>⚖️ <span class="term">任务分</span> —— <code>(1 − w<sub>weakest</sub>) · Σ(w<sub>a</sub> · aspect<sub>a</sub>) + w<sub>weakest</sub> · min(aspects)</code>。</li>
+    <li>📉 <span class="term">任务损失</span> —— <code>1 − score / 5</code>。</li>
+    <li>Σ <span class="term">划分损失</span> —— 五个任务的均值。未评分任务按 <code>1.0</code> 计。</li>
+    <li>🔧 <span class="term">默认</span> —— 每方面 <code>w<sub>a</sub> = 0.2</code>，<code>w<sub>weakest</sub> = 0.4</code>。</li>
+  </ul>
+  <div class="callout">
+    <p>
+      🔎 <strong><code>weakest</code> 项。</strong>
+      任务分的四成来自<mark>最差</mark>方面。四项很强、一项崩掉，拿不到高分。
+    </p>
+  </div>
+
+  <h2 id="zh-记录包含什么">🧾 记录包含什么</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>字段</th>
+        <th>含义</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><code>schemaVersion</code></td><td>当前记录为 <code>4</code>。</td></tr>
+      <tr><td><code>sessionId</code>、<code>split</code>、<code>configVersion</code></td><td>哪个运行产生了该读数。</td></tr>
+      <tr><td><code>paperKey</code></td><td>由文件名归一化的论文标识。配对要求两侧同键。</td></tr>
+      <tr><td><code>loss</code></td><td>划分损失。回滚策略只读这个值。</td></tr>
+      <tr><td><code>tasks[]</code></td><td>每任务的 <code>score</code>、<code>loss</code>、<code>unsupported</code>，以及五个原始 <code>aspects</code>。</td></tr>
+      <tr><td><code>aspectMeans</code>、<code>aspectWeights</code>、<code>spread</code></td><td>已评分任务的方面均值、生效权重、任务损失的 <code>max − min</code>。</td></tr>
+      <tr><td><code>learning.capability[]</code></td><td>能力向量：每方面一个 <code>0…1</code> 的 <code>score</code> 与一个 <code>weight</code>，有参考时还有 <code>delta</code>。</td></tr>
+      <tr><td><code>learning.capabilityDistance</code></td><td><code>1 − score</code> 的加权均值。一个“离完美多远”的数。</td></tr>
+      <tr><td><code>learning.paired</code></td><td><code>referenceVersion</code>、<code>pairs</code>、<code>rawDelta</code>、<code>shrunkDelta</code>、<code>priorItems</code>。</td></tr>
+      <tr><td><code>learning.noise</code></td><td><code>floor</code>、<code>source</code>（<code>measured</code> 或 <code>policy</code>）、<code>repeats</code>。</td></tr>
+      <tr><td><code>learning.standardError</code>、<code>standardErrorOfDelta</code></td><td>单次读数的误差，以及配对变化的误差。</td></tr>
+      <tr><td><code>learning.confidence</code>、<code>verdict</code></td><td>生效分位数，以及四种结论之一。</td></tr>
+      <tr><td><code>learning.weightsHash</code>、<code>rubricHash</code></td><td>评分策略摘要。摘要相同才可比。</td></tr>
+      <tr><td><code>learning.recalibrated</code></td><td>参考读数按当前权重重算时为 <code>true</code>。</td></tr>
+      <tr><td><code>learning.samples</code></td><td>读数背后的 <code>papers</code> 与 <code>repeats</code>。</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="zh-如何配对">🔗 如何配对</h2>
+  <ol>
+    <li>📥 取当前读数及其 <code>paperKey</code>。</li>
+    <li>🕰️ 找到<strong>同一</strong> <code>paperKey</code>、<strong>更低</strong> <code>configVersion</code> 的最新读数。</li>
+    <li>♻️ 用<em>当前</em>权重从已存的 <code>aspects</code> 重算该读数，使两侧共用一套策略。</li>
+    <li>➖ 相减：<code>rawDelta = referenceLoss − currentLoss</code>。正数表示损失下降，正数是好。</li>
+    <li>🪶 收缩：<code>shrunkDelta = rawDelta · pairs / (pairs + priorItems)</code>。</li>
+  </ol>
+
+  <h2 id="zh-噪声底">🌫️ 噪声底</h2>
+  <ul>
+    <li>🔁 <span class="term">实测</span> —— 同一 <code>paperKey</code> 在同一 <code>configVersion</code> 下重复读数的合并标准差。</li>
+    <li>📏 <span class="term">策略</span> —— 划分无重复时用 <code>0.05</code>，记录写 <code>"source": "policy"</code>。</li>
+    <li>🧮 <span class="term">误差</span> —— <code>standardError = floor / √papers</code>，<code>standardErrorOfDelta = floor · √2 / √pairs</code>。</li>
+    <li>💡 <span class="term">为何 0.05</span> —— 2026-11 先导运行在评估器<s>未变</s>时把一篇论文从 <code>0.22</code> 移到 <code>0.26</code>，幅度 <code>0.04</code>。</li>
+  </ul>
+
+  <h2 id="zh-结论">⚖️ 结论</h2>
+  <ul>
+    <li>⏸️ <span class="term">provisional</span> —— <code>pairs &lt; learningMinimumPairs</code>（默认 <code>2</code>）。有读数，无结论。</li>
+    <li>🧮 <span class="term">z</span> —— <code>shrunkDelta / standardErrorOfDelta</code>。</li>
+    <li>✅ <span class="term">stable-improvement</span> —— <code>z ≤ −1.96</code>。</li>
+    <li>⛔ <span class="term">stable-regression</span> —— <code>z ≥ 1.96</code>。</li>
+    <li>➖ <span class="term">no-change</span> —— 其余情况。小样本运行的诚实答案。</li>
+  </ul>
+
+  <h2 id="zh-计算示例">🧪 计算示例</h2>
+  <p><span class="tag tag--warn">示例</span> 下列数字仅演示算式，不是已发布会话的实测结果。</p>
+  <ul>
+    <li>📊 <span class="term">参考</span> —— 方面均值 <code>4.0, 4.0, 4.0, 3.7, 3.8</code> → 分数 <code>3.82</code> → 损失 <code>0.236</code>。</li>
+    <li>📊 <span class="term">当前</span> —— 方面均值 <code>4.0, 4.0, 3.5, 3.5, 3.5</code> → 分数 <code>3.62</code> → 损失 <code>0.276</code>。</li>
+    <li>➖ <span class="term">rawDelta</span> —— <code>0.236 − 0.276 = −0.040</code>。损失<strong>上升</strong>。</li>
+    <li>🪶 <span class="term">shrunkDelta</span> —— <code>−0.040 · 1 / (1 + 2) = −0.0133</code>。</li>
+    <li>🧮 <span class="term">z</span> —— <code>−0.0133 / (0.05 · 1.414 / 1) = −0.19</code>。</li>
+    <li>⚖️ <span class="term">结论</span> —— <code>no-change</code>。一对分不开真实变化与噪声。</li>
+  </ul>
+
+  <h2 id="zh-记录示例">📄 记录示例</h2>
+  <pre><code>{
+  "schemaVersion": 4,
+  "sessionId": "20261121T054601_1_2021_Desai-Etal_TimeVAE_0",
+  "split": "train",
+  "configVersion": 2,
+  "paperKey": "1 2021 desai etal timevae",
+  "loss": 0.276,
+  "scoredTasks": 5,
+  "unsupportedTasks": 0,
+  "learning": {
+    "schemaVersion": 4,
+    "capability": [
+      { "axis": "completion", "score": 0.8, "weight": 0.2, "delta": 0.0 },
+      { "axis": "correctness", "score": 0.8, "weight": 0.2, "delta": 0.0 },
+      { "axis": "depth", "score": 0.7, "weight": 0.2, "delta": -0.1 },
+      { "axis": "presentation", "score": 0.7, "weight": 0.2, "delta": -0.04 },
+      { "axis": "reproducibility", "score": 0.7, "weight": 0.2, "delta": -0.06 }
+    ],
+    "capabilityDistance": 0.268,
+    "paired": {
+      "referenceVersion": 0,
+      "pairs": 1,
+      "rawDelta": -0.04,
+      "shrunkDelta": -0.0133,
+      "priorItems": 2
+    },
+    "noise": { "floor": 0.05, "source": "policy", "repeats": 0 },
+    "standardError": 0.05,
+    "standardErrorOfDelta": 0.0707,
+    "confidence": 1.96,
+    "verdict": "provisional",
+    "weightsHash": "9f2c…",
+    "rubricHash": "4b71…",
+    "recalibrated": true,
+    "samples": { "papers": 1, "repeats": 1 }
+  }
+}</code></pre>
+
+  <h2 id="zh-记录不主张什么">🚫 记录不主张什么</h2>
+  <ul>
+    <li>🙅 <span class="term">无因果证明</span> —— 配对变化只说明两个读数不同，不证明某条提示词造成了差异。</li>
+    <li>🙅 <span class="term">无跨论文均值</span> —— 一对是一篇论文与自身比较。两篇论文不共享一对。</li>
+    <li>🙅 <span class="term">无隐藏权重变化</span> —— 两侧 <code>weightsHash</code> 不同时，读者看到 <code>recalibrated</code> 并自行判断。</li>
+    <li>🙅 <span class="term">不调测试集</span> —— 测试读数只报告损失。循环中任何部分都不得读测试损失来选参数。</li>
+  </ul>
+</section>
+    </main>
+    <footer class="site-footer">
+      <p>
+        <span lang="en">PaperLoop documentation · the reader toggles the language on the top toolbar.</span><span lang="zh">PaperLoop 文档 · 读者可在顶部工具栏切换语言。</span>
+      </p>
+    </footer>
+    <div class="search" data-search hidden>
+      <div class="search__panel" role="dialog" aria-modal="true" aria-label="Search">
+        <input
+          class="search__input"
+          type="search"
+          data-search-input
+          placeholder="Search · 搜索"
+          autocomplete="off"
+        />
+        <ul class="search__results" data-search-results></ul>
+        <p class="search__hint">
+          <span lang="en">Type to filter · Enter opens the first result · Esc closes</span><span lang="zh">输入以筛选 · Enter 打开第一项 · Esc 关闭</span>
+        </p>
+      </div>
+    </div>
+    <script src="../search.js" defer></script>
+    <script src="../lang.js" defer></script>
+  </body>
+</html>

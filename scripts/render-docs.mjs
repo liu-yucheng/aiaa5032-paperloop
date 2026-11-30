@@ -2,10 +2,13 @@
 // GNU AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt.
 
 /**
- * Render the hand-written documentation pages into the TypeDoc output.
+ * Render the hand-written documentation pages into the documentation tree.
  *
- * The script copies the contract page and the stylesheet, then converts the
- * two reference style guides from Markdown to HTML. Run it after TypeDoc.
+ * The script reads one fragment for each page of the site registry.
+ * It adds the top toolbar, the heading identifiers, and the search index.
+ * It renders the two reference style guides from Markdown.
+ * It adds the upper-level icon to each TypeDoc page.
+ * Run it after TypeDoc.
  */
 
 import { copyFile, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
@@ -14,105 +17,99 @@ import { fileURLToPath } from "node:url";
 
 import { marked } from "marked";
 
+import {
+  allPages,
+  assemble,
+  assignHeadingIds,
+  searchEntries,
+} from "../docs-src/site.mjs";
+
+/** The repository root. */
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+/** The generated documentation tree. */
 const docsDirectory = path.join(root, "docs");
+
+/** The source directory of the documentation site. */
 const sourceDirectory = path.join(root, "docs-src");
+
+/** The directory that holds the page fragments. */
+const fragmentDirectory = path.join(sourceDirectory, "pages");
+
+/** The directory of the reference style guides. */
 const referenceDirectory = path.join(root, ".refs");
 
-/** One Markdown style guide and its output page. */
-const stylePages = [
-  {
-    source: "natural-language-styles.md",
-    output: "natural_language_styles.html",
-    title: "Natural language style",
-  },
-  {
-    source: "code-styles.md",
-    output: "code_styles.html",
-    title: "Code style",
-  },
+/** The TypeDoc output directory. */
+const apiDirectory = path.join(docsDirectory, "api");
+
+/** The stylesheet override of the TypeDoc theme. */
+const apiStylesheet = path.join(sourceDirectory, "api-fonts.css");
+
+/** The assets that the site copies without a change. */
+const assets = [
+  "docs.css",
+  "search.js",
+  "lang.js",
+  "logo.svg",
+  "logo-lockup.svg",
+  "favicon.svg",
+  "self-improvement-loop.svg",
+  "subagent-stage-map.svg",
 ];
 
-const navigation = `        <nav class="site-nav" aria-label="Documentation pages">
-          <a href="index.html">API reference</a>
-          <a href="contract.html">Subagent contract</a>
-          <a href="changelog.html">Changelog</a>
-          <a href="natural_language_styles.html">Natural language</a>
-          <a href="code_styles.html">Code styles</a>
-          <a href="fonts.html">Fonts</a>
-        </nav>`;
-
 /**
- * Wrap rendered Markdown in the shared page shell.
+ * Render one reference style guide from Markdown.
  *
- * @param {string} title Page title.
- * @param {string} source Source Markdown file name.
- * @param {string} body Rendered HTML body.
- * @returns {string} Complete HTML document.
- */
-function page(title, source, body) {
-  return `<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>${title} | PaperLoop</title>
-    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="docs.css" />
-  </head>
-  <body>
-    <header class="site-header">
-      <div class="site-header__inner">
-        <a class="site-title" href="index.html"
-          ><img src="logo-lockup.svg" alt="PaperLoop documentation"
-        /></a>
-${navigation}
-      </div>
-    </header>
-    <main class="page">
-      <p class="eyebrow">Style reference</p>
-      <h1>${title}</h1>
-      <p class="lede">
-        This page renders the reference file that all PaperLoop subagents follow.
-        The Markdown source is in <code>.refs/${source}</code>.
-      </p>
-      <article class="markdown-body">
-${body}
-      </article>
-    </main>
-  </body>
-</html>
-`;
-}
-
-/**
- * Copy one asset from the source directory into the docs directory.
+ * The English text comes from `.refs/`.
+ * The Chinese text comes from `docs-src/zh/`.
  *
- * @param {string} name File name.
- * @returns {Promise<void>} Resolves after the copy.
+ * @param {string} englishName Markdown file name under `.refs/`.
+ * @param {string} chineseName Markdown file name under `docs-src/zh/`.
+ * @returns {Promise<string>} The two language sections.
  */
-async function copyAsset(name) {
-  await copyFile(path.join(sourceDirectory, name), path.join(docsDirectory, name));
-}
-
-/**
- * Render one Markdown style guide.
- *
- * @param {{source: string, output: string, title: string}} entry Page entry.
- * @returns {Promise<void>} Resolves after the write.
- */
-async function renderStyle(entry) {
-  const markdown = await readFile(path.join(referenceDirectory, entry.source), "utf8");
-  const body = marked.parse(markdown, { gfm: true, async: false });
-  await writeFile(
-    path.join(docsDirectory, entry.output),
-    page(entry.title, entry.source, body),
-    "utf8",
+async function renderStyleGuide(englishName, chineseName) {
+  const englishMarkdown = await readFile(path.join(referenceDirectory, englishName), "utf8");
+  const chineseMarkdown = await readFile(path.join(sourceDirectory, "zh", chineseName), "utf8");
+  const options = { gfm: true, async: false };
+  return (
+    `<section lang="en">\n${marked.parse(englishMarkdown, options)}</section>\n` +
+    `<section lang="zh">\n${marked.parse(chineseMarkdown, options)}</section>`
   );
 }
 
 /**
- * Collect every HTML file under a directory.
+ * Read the body of one page.
+ *
+ * @param {object} page Page entry from the site registry.
+ * @returns {Promise<string>} The two language sections of the page.
+ */
+async function pageBody(page) {
+  if (page.id === "natural-language") {
+    return renderStyleGuide("natural-language-styles.md", "natural-language-styles.md");
+  }
+  if (page.id === "code") {
+    return renderStyleGuide("code-styles.md", "code-styles.md");
+  }
+  return readFile(path.join(fragmentDirectory, `${page.id}.html`), "utf8");
+}
+
+/**
+ * Write one page and return its search entries.
+ *
+ * @param {object} page Page entry from the site registry.
+ * @returns {Promise<Array<object>>} Search entries of the page.
+ */
+async function writePage(page) {
+  const raw = await pageBody(page);
+  const body = assignHeadingIds(raw.trimEnd());
+  const target = path.join(docsDirectory, page.file);
+  await mkdir(path.dirname(target), { recursive: true });
+  await writeFile(target, assemble(page, body), "utf8");
+  return searchEntries(page, body);
+}
+
+/**
+ * Collect every HTML file under one directory.
  *
  * @param {string} directory Directory to scan.
  * @returns {Promise<string[]>} Absolute file paths.
@@ -132,56 +129,96 @@ async function htmlFiles(directory) {
 }
 
 /**
- * Rewrite a navigation link so that it works from a nested API page.
+ * Insert the upper-level icon into each TypeDoc page.
  *
- * TypeDoc writes the configured navigation links verbatim. A nested page needs
- * one parent segment for each directory below the documentation root.
+ * A TypeDoc page is not part of the page design of this site.
+ * It holds only this one link, which returns to the API hub page.
  */
-async function rewriteNavigationLinks() {
-  const targets = stylePages.map((entry) => entry.output).concat(
-    "contract.html",
-    "changelog.html",
-    "fonts.html",
-  );
-  for (const file of await htmlFiles(docsDirectory)) {
-    const relative = path.relative(docsDirectory, file);
+async function addApiUpperLevelIcon() {
+  for (const file of await htmlFiles(apiDirectory)) {
+    const relative = path.relative(apiDirectory, file);
     const depth = relative.split(path.sep).length - 1;
-    const prefix = "../".repeat(depth);
+    const prefix = "../".repeat(depth + 1);
     let html = await readFile(file, "utf8");
-    if (!html.includes('rel="icon"')) {
-      html = html.replace(
-        "</head>",
-        `    <link rel="icon" href="${prefix}favicon.svg" type="image/svg+xml" />
-  </head>`,
-      );
-      await writeFile(file, html, "utf8");
-    }
-    if (depth === 0) {
+    if (html.includes('class="upper-level-float"')) {
       continue;
     }
-    for (const target of targets) {
-      html = html.split(`href="${target}"`).join(`href="${prefix}${target}"`);
-    }
+    const anchor =
+      `<a class="upper-level-float" href="${prefix}api.html" ` +
+      `title="Upper level · 上一级" aria-label="Upper level">` +
+      `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">` +
+      `<path d="M12 5 4 13h4v6h8v-6h4z"/></svg></a>`;
+    html = html.replace(/(<body[^>]*>)/u, `$1${anchor}`);
     await writeFile(file, html, "utf8");
   }
 }
 
-await mkdir(docsDirectory, { recursive: true });
-await copyAsset("contract.html");
-await copyAsset("changelog.html");
-await copyAsset("fonts.html");
-await copyAsset("docs.css");
-await copyAsset("logo.svg");
-await copyAsset("logo-lockup.svg");
-await copyAsset("favicon.svg");
-await copyAsset("self-improvement-loop.svg");
-await copyAsset("subagent-stage-map.svg");
-for (const entry of stylePages) {
-  await renderStyle(entry);
+/**
+ * Remove every entry of the documentation root except the TypeDoc tree.
+ *
+ * The site writes its own pages, its assets, and its search index at the root.
+ * A leftover page from an earlier layout would answer a link that the current site does not
+ * publish, and a leftover asset would hide a missing file.
+ */
+async function removeStaleEntries() {
+  for (const entry of await readdir(docsDirectory, { withFileTypes: true })) {
+    if (entry.name === "api") {
+      continue;
+    }
+    await rm(path.join(docsDirectory, entry.name), { recursive: true, force: true });
+  }
 }
-for (const stale of ["python_code_styles.html", "typescript_code_styles.html"]) {
-  await rm(path.join(docsDirectory, stale), { force: true });
-}
-await rewriteNavigationLinks();
 
-console.log(`Rendered documentation into ${docsDirectory}`);
+/**
+ * Check that every relative link and asset of the site resolves to a file.
+ *
+ * A broken link is a documentation defect, so the render fails instead of shipping it.
+ */
+async function checkLinks() {
+  const broken = [];
+  for (const file of await htmlFiles(docsDirectory)) {
+    const html = await readFile(file, "utf8");
+    for (const match of html.matchAll(/(?:href|src)="([^"]+)"/gu)) {
+      const target = match[1];
+      if (/^(?:https?:|mailto:|#|\/\/)/u.test(target) || target === "") {
+        continue;
+      }
+      const clean = decodeURIComponent(target.split("#")[0]);
+      if (clean === "") {
+        continue;
+      }
+      const resolved = path.resolve(path.dirname(file), clean);
+      try {
+        await readFile(resolved);
+      } catch {
+        broken.push(`${path.relative(docsDirectory, file)} → ${target}`);
+      }
+    }
+  }
+  if (broken.length > 0) {
+    throw new Error(`The site holds ${broken.length} broken links:\n${broken.join("\n")}`);
+  }
+}
+
+await mkdir(docsDirectory, { recursive: true });
+await removeStaleEntries();
+for (const asset of assets) {
+  await copyFile(path.join(sourceDirectory, asset), path.join(docsDirectory, asset));
+}
+if (await readFile(apiStylesheet, "utf8").then((text) => !text.includes("upper-level-float"))) {
+  throw new Error("docs-src/api-fonts.css does not style the upper-level icon.");
+}
+
+const index = [];
+for (const page of allPages()) {
+  index.push(...(await writePage(page)));
+}
+await writeFile(
+  path.join(docsDirectory, "search-index.json"),
+  `${JSON.stringify(index, null, 2)}\n`,
+  "utf8",
+);
+await addApiUpperLevelIcon();
+await checkLinks();
+
+console.log(`Rendered ${index.length} search entries into ${docsDirectory}`);
