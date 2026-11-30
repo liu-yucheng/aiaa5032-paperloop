@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 
 import { marked } from "marked";
 
+import { identifierNote, pageNote } from "../docs-src/api-chinese.mjs";
 import {
   allPages,
   assemble,
@@ -41,6 +42,9 @@ const referenceDirectory = path.join(root, ".refs");
 
 /** The TypeDoc output directory. */
 const apiDirectory = path.join(docsDirectory, "api");
+
+/** The directory of the Chinese TypeDoc tree. */
+const apiChineseDirectory = path.join(apiDirectory, "zh");
 
 /** The stylesheet override of the TypeDoc theme. */
 const apiStylesheet = path.join(sourceDirectory, "api-fonts.css");
@@ -137,29 +141,109 @@ async function htmlFiles(directory) {
 const TOOLBAR_MARKER = '<div class="tsd-toolbar-contents container">';
 
 /**
- * Insert the upper-level icon into each TypeDoc page.
+ * Put one link group into the toolbar of a TypeDoc page.
+ *
+ * The group holds the icon that returns to the API hub page and the link that switches the
+ * interface language. A page that already holds the group stays unchanged, so a second run adds
+ * nothing.
+ *
+ * @param {string} html The page source.
+ * @param {string} markup The markup of the link group.
+ * @param {string} marker The attribute that proves the group is present.
+ * @returns {string} The page source with the group.
+ */
+function insertToolbarGroup(html, markup, marker) {
+  if (html.includes(marker)) {
+    return html;
+  }
+  if (html.includes(TOOLBAR_MARKER)) {
+    return html.replace(TOOLBAR_MARKER, `${TOOLBAR_MARKER}${markup}`);
+  }
+  return html.replace(/(<body[^>]*>)/u, `$1${markup}`);
+}
+
+/**
+ * Build the markup of the toolbar link group of one TypeDoc page.
+ *
+ * @param {string} hubPrefix The relative prefix that reaches the API hub page.
+ * @param {string} languageTarget The relative path of the same page in the other language.
+ * @param {boolean} chinese Whether the page belongs to the Chinese tree.
+ * @returns {string} The markup of the icon and the language link.
+ */
+function toolbarGroup(hubPrefix, languageTarget, chinese) {
+  const icon =
+    `<a class="api-upper-level" href="${hubPrefix}api.html" ` +
+    `title="Upper level · 上一级" aria-label="Upper level">` +
+    `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">` +
+    `<path d="M12 5 4 13h4v6h8v-6h4z"/></svg></a>`;
+  const label = chinese ? "English" : "中文";
+  const language =
+    `<a class="api-lang" href="${languageTarget}" lang="${chinese ? "en" : "zh"}" ` +
+    `title="${label}" aria-label="${label}">${label}</a>`;
+  return `${icon}${language}`;
+}
+
+/**
+ * Insert the Chinese note of a page into the Chinese tree.
+ *
+ * The note states the kind of the page and one Chinese sentence about it.
+ * The identifiers, the signatures, and the English docstrings stay unchanged, because each one
+ * names code.
+ *
+ * @param {string} html The page source.
+ * @param {string} relative The page path relative to the Chinese tree root.
+ * @returns {string} The page source with the note.
+ */
+function insertChineseNote(html, relative) {
+  if (html.includes('class="api-zh-note"') || !html.includes("</h1>")) {
+    return html;
+  }
+  const { kind, note } = pageNote(relative);
+  const banner =
+    `<div class="api-zh-note" lang="zh">` +
+    `<p><strong>${kind}</strong> · ${note}</p>` +
+    `<p class="api-zh-note__hint">${identifierNote}</p>` +
+    `</div>`;
+  if (html.includes("</h1></div>")) {
+    return html.replace("</h1></div>", `</h1></div>${banner}`);
+  }
+  return html.replace("</h1>", `</h1>${banner}`);
+}
+
+/**
+ * Annotate one TypeDoc tree with the upper-level icon, the language link, and the Chinese note.
  *
  * A TypeDoc page is not part of the page design of this site.
- * It holds only this one link, which returns to the API hub page.
+ * It holds only these links, and the Chinese tree also holds one Chinese statement per page.
+ *
+ * @param {string} locale The locale of the tree, either `en` or `zh`.
  */
-async function addApiUpperLevelIcon() {
-  for (const file of await htmlFiles(apiDirectory)) {
-    const relative = path.relative(apiDirectory, file);
-    const depth = relative.split(path.sep).length - 1;
-    const prefix = "../".repeat(depth + 1);
+async function annotateApiTree(locale) {
+  const chinese = locale === "zh";
+  const treeRoot = chinese ? apiChineseDirectory : apiDirectory;
+  const allFiles = await htmlFiles(treeRoot);
+  const files = chinese
+    ? allFiles
+    : allFiles.filter((file) => {
+        const fromApi = path.relative(apiDirectory, file);
+        return !fromApi.startsWith(`zh${path.sep}`);
+      });
+  for (const file of files) {
+    const relative = path.relative(treeRoot, file).split(path.sep).join("/");
+    const depth = relative.split("/").length - 1;
+    const hubPrefix = "../".repeat(chinese ? depth + 2 : depth + 1);
+    const languagePrefix = "../".repeat(chinese ? depth + 1 : depth);
+    const languageTarget = chinese
+      ? `${languagePrefix}${relative}`
+      : `${languagePrefix}zh/${relative}`;
     let html = await readFile(file, "utf8");
-    if (html.includes('class="api-upper-level"')) {
-      continue;
-    }
-    const anchor =
-      `<a class="api-upper-level" href="${prefix}api.html" ` +
-      `title="Upper level · 上一级" aria-label="Upper level">` +
-      `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">` +
-      `<path d="M12 5 4 13h4v6h8v-6h4z"/></svg></a>`;
-    if (html.includes(TOOLBAR_MARKER)) {
-      html = html.replace(TOOLBAR_MARKER, `${TOOLBAR_MARKER}${anchor}`);
-    } else {
-      html = html.replace(/(<body[^>]*>)/u, `$1${anchor}`);
+    html = insertToolbarGroup(
+      html,
+      toolbarGroup(hubPrefix, languageTarget, chinese),
+      'class="api-upper-level"',
+    );
+    if (chinese) {
+      html = insertChineseNote(html, relative);
     }
     await writeFile(file, html, "utf8");
   }
@@ -230,7 +314,8 @@ await writeFile(
   `${JSON.stringify(index, null, 2)}\n`,
   "utf8",
 );
-await addApiUpperLevelIcon();
+await annotateApiTree("en");
+await annotateApiTree("zh");
 await checkLinks();
 
 console.log(`Rendered ${index.length} search entries into ${docsDirectory}`);

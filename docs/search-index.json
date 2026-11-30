@@ -133,7 +133,15 @@
     "lang": "en",
     "page": "Changelogs",
     "heading": "",
-    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.19.2 . 0.19.2 · 30 November 2026 Fixes three defects of the first page design: a missing toolbar icon, an icon that covered the project title, and a body that was too narrow. 🩹 Fixes 🏠 Toolbar icons — a top-level link read the emoji of a registry row that held none, so the toolbar printed undefined . It reads the "
+    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.19.3 . 0.19.3 · 30 November 2026 Uses the full width of the screen, states how each subagent learns, and adds a Chinese tree to the API documentation. 📐 Layout 📏 Line width — a paragraph and a list item were capped at 78 ch , so the text stopped at about half the screen. The cap is removed; the container width dec"
+  },
+  {
+    "url": "changelog.html",
+    "id": "0-19-3-30-november-2026",
+    "lang": "en",
+    "page": "Changelogs",
+    "heading": "0.19.3 · 30 November 2026",
+    "text": "0.19.3 · 30 November 2026 Uses the full width of the screen, states how each subagent learns, and adds a Chinese tree to the API documentation. 📐 Layout 📏 Line width — a paragraph and a list item were capped at 78 ch , so the text stopped at about half the screen. The cap is removed; the container width decides the line length. 🧑‍🏫 Learning Framework 🧭 New section — How each subagent learns s"
   },
   {
     "url": "changelog.html",
@@ -181,7 +189,15 @@
     "lang": "zh",
     "page": "更新日志",
     "heading": "",
-    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.19.2 。 0.19.2 · 2026 年 11 月 30 日 修复页面设计的三处缺陷：工具栏图标缺失、图标盖住项目标题、正文过窄。 🩹 修复 🏠 工具栏图标 —— 顶层链接读的是不含 emoji 的注册表行，工具栏因此打印 undefined 。现在改为读装饰后的页面列表。 ↩️ API 上一级图标 —— 图标固定在屏幕左上角，压住 PaperLoop - vX.Y.Z 标题链接。现在它是 TypeDoc 工具栏的第一项。 📐 正文宽度 —— 页面容器与页脚改为屏宽的 95% ，不再限制在固定的 1100 px 。 0.19.1 · 2026 年 11 月 30 日 删除没有任何已发布文件需要的测试负载，并堵住让这类负载再次入库的忽略规则。 🧹 清理 🗑️ 测试工作区 —— 开发检出中曾有 1.9 GB 的 ."
+    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.19.3 。 0.19.3 · 2026 年 11 月 30 日 用满屏幕宽度，说明每个子智能体如何学习，并为 API 文档增加中文树。 📐 版式 📏 行宽 —— 段落与列表项曾限制为 78 ch ，文字因此在屏宽一半处断行。该限制已删除，行宽由容器宽度决定。 🧑‍🏫 学习框架 🧭 新增小节 —— 《各子智能体如何学习》先给出一张「读取、写出、学到」的表，再给六个子小节：运行时、编码、研究、评估、进化，以及一次反向传递的效果。 🔒 评估子智能体 —— 该小节写明评估子智能体 不 学什么：它学评分标准，绝不学答案。 🈯 API 文档 🇨🇳 中文树 —— docs/api/zh/ 是第二棵 TypeDoc 树， lang 为 zh ：界面、导航与搜索均为中文。 🔤 标识符保持英文 —— 函数名、类型名、参数名"
+  },
+  {
+    "url": "changelog.html",
+    "id": "zh-0-19-3-2026-年-11-月-30-日",
+    "lang": "zh",
+    "page": "更新日志",
+    "heading": "0.19.3 · 2026 年 11 月 30 日",
+    "text": "0.19.3 · 2026 年 11 月 30 日 用满屏幕宽度，说明每个子智能体如何学习，并为 API 文档增加中文树。 📐 版式 📏 行宽 —— 段落与列表项曾限制为 78 ch ，文字因此在屏宽一半处断行。该限制已删除，行宽由容器宽度决定。 🧑‍🏫 学习框架 🧭 新增小节 —— 《各子智能体如何学习》先给出一张「读取、写出、学到」的表，再给六个子小节：运行时、编码、研究、评估、进化，以及一次反向传递的效果。 🔒 评估子智能体 —— 该小节写明评估子智能体 不 学什么：它学评分标准，绝不学答案。 🈯 API 文档 🇨🇳 中文树 —— docs/api/zh/ 是第二棵 TypeDoc 树， lang 为 zh ：界面、导航与搜索均为中文。 🔤 标识符保持英文 —— 函数名、类型名、参数名与文件名指代代码，因此不翻译。文档字符串同样保持英文，因为它与代码位于同一个源文"
   },
   {
     "url": "changelog.html",
@@ -241,6 +257,14 @@
   },
   {
     "url": "learning.html",
+    "id": "how-each-subagent-learns",
+    "lang": "en",
+    "page": "Learning Framework",
+    "heading": "🧑‍🏫 How each subagent learns",
+    "text": "🧑‍🏫 How each subagent learns Every subagent holds one prompt and one config. A backward pass changes a prompt or a config only when the loss and the gradient name one habit to change. The table states what each subagent reads, what it writes, what it can learn, and the file that proves the change reached the product. Subagent Reads Writes Learns 🐳 Runtime paper, original code, manifest runtime/"
+  },
+  {
+    "url": "learning.html",
     "id": "the-loss",
     "lang": "en",
     "page": "Learning Framework",
@@ -285,7 +309,7 @@
     "lang": "zh",
     "page": "学习框架",
     "heading": "",
-    "text": "📉 循环通过四个量学习： 损失 、 学习记录 、 时间预算 和 共享运行时 。 🧠 智能体能学到什么 📄 一篇论文 —— 一个 PDF 是一个数据项。每个划分持有自己的论文。 🔁 一次运行 —— 一次前向运行教一篇论文，并写出一个读数。 📈 少样本 —— 一个划分只有 1–6 篇，所以结论必须经得起 少 样本与 重复 运行。 🎯 可学目标 —— 团队在复现、报告和改进一篇论文上的水平， 而非 单条提示词的措辞。 层 产物 说明 参数 configs_rw/v&lt;N&gt;/ 一个检查点的子智能体配置。 数据项 一个 PDF 划分中的一篇论文。 前向运行 report.html 产物：复现加两份报告。 损失 evals.json → loss.json 产物与目标的距离。 梯度 gradient.json 下一个版本要改什么。 📐 损失 🎯 量纲 —— 0 最好， 1 最"
+    "text": "📉 循环通过四个量学习： 损失 、 学习记录 、 时间预算 和 共享运行时 。 🧠 智能体能学到什么 📄 一篇论文 —— 一个 PDF 是一个数据项。每个划分持有自己的论文。 🔁 一次运行 —— 一次前向运行教一篇论文，并写出一个读数。 📈 少样本 —— 一个划分只有 1–6 篇，所以结论必须经得起 少 样本与 重复 运行。 🎯 可学目标 —— 团队在复现、报告和改进一篇论文上的水平， 而非 单条提示词的措辞。 层 产物 说明 参数 configs_rw/v&lt;N&gt;/ 一个检查点的子智能体配置。 数据项 一个 PDF 划分中的一篇论文。 前向运行 report.html 产物：复现加两份报告。 损失 evals.json → loss.json 产物与目标的距离。 梯度 gradient.json 下一个版本要改什么。 🧑‍🏫 各子智能体如何学习 每个子智能体各有"
   },
   {
     "url": "learning.html",
@@ -294,6 +318,14 @@
     "page": "学习框架",
     "heading": "🧠 智能体能学到什么",
     "text": "🧠 智能体能学到什么 📄 一篇论文 —— 一个 PDF 是一个数据项。每个划分持有自己的论文。 🔁 一次运行 —— 一次前向运行教一篇论文，并写出一个读数。 📈 少样本 —— 一个划分只有 1–6 篇，所以结论必须经得起 少 样本与 重复 运行。 🎯 可学目标 —— 团队在复现、报告和改进一篇论文上的水平， 而非 单条提示词的措辞。 层 产物 说明 参数 configs_rw/v&lt;N&gt;/ 一个检查点的子智能体配置。 数据项 一个 PDF 划分中的一篇论文。 前向运行 report.html 产物：复现加两份报告。 损失 evals.json → loss.json 产物与目标的距离。 梯度 gradient.json 下一个版本要改什么。"
+  },
+  {
+    "url": "learning.html",
+    "id": "zh-各子智能体如何学习",
+    "lang": "zh",
+    "page": "学习框架",
+    "heading": "🧑‍🏫 各子智能体如何学习",
+    "text": "🧑‍🏫 各子智能体如何学习 每个子智能体各有一份提示词与一份配置。只有当 损失 与 梯度 共同指向某一个习惯时，反向传递才改动提示词或配置。 下表说明每个子智能体读什么、写什么、能学到什么，以及哪一个文件证明改动真的进入了产物。 子智能体 读取 写出 学到 🐳 运行时 论文、原始代码、依赖清单 runtime/ 复现一篇论文所需的依赖集合 ⌨️ 编码 论文、指令、运行时 code/source/ 、 code/docs/ 能在最小规模跑完的可复用库 🔎 研究 复现结果、此前方向 exploration/directions/ 、 instructions/ 哪个方向值得再走一轮 ⚖️ 评估 只读产物 evals.json 、 gradient.json 如何打分，绝不打应该拿的分 🧬 进化 损失、梯度、参数 configs_rw/v&lt;N+1&gt;/ 哪一处提示词或配置能降"
   },
   {
     "url": "learning.html",
@@ -581,7 +613,7 @@
     "lang": "en",
     "page": "API Documentations",
     "heading": "",
-    "text": "🧩 The API documentation is generated from the source with TypeDoc. This page is the map; every module page comes from a docstring in the source. 🔗 Start here 📚 Module index — every exported symbol, grouped by module. 🧱 Class hierarchy — the inheritance tree of the exported classes. 🔤 All modules — one page per source file. 🗺️ The modules by role Role Modules 🚪 Entry index , dsh , dsh-tools."
+    "text": "🧩 The API documentation is generated from the source with TypeDoc. This page is the map; every module page comes from a docstring in the source. 🔗 Start here 📚 Module index — every exported symbol, grouped by module. 🈯 中文版 — the same tree with a Chinese interface and one Chinese note per page. 🧱 Class hierarchy — the inheritance tree of the exported classes. 🔤 All modules — one page per sour"
   },
   {
     "url": "api.html",
@@ -589,7 +621,7 @@
     "lang": "en",
     "page": "API Documentations",
     "heading": "🔗 Start here",
-    "text": "🔗 Start here 📚 Module index — every exported symbol, grouped by module. 🧱 Class hierarchy — the inheritance tree of the exported classes. 🔤 All modules — one page per source file."
+    "text": "🔗 Start here 📚 Module index — every exported symbol, grouped by module. 🈯 中文版 — the same tree with a Chinese interface and one Chinese note per page. 🧱 Class hierarchy — the inheritance tree of the exported classes. 🔤 All modules — one page per source file."
   },
   {
     "url": "api.html",
@@ -637,7 +669,7 @@
     "lang": "zh",
     "page": "API 文档",
     "heading": "",
-    "text": "🧩 API 文档由 TypeDoc 从源码生成。本页是地图；每个模块页都来自源码中的文档串。 🔗 从这里开始 📚 模块索引 —— 全部导出符号，按模块分组。 🧱 类层级 —— 导出类的继承树。 🔤 全部模块 —— 每个源文件一页。 🗺️ 按角色分的模块 角色 模块 🚪 入口 index 、 dsh 、 dsh-tools.d ⚙️ 服务 service 、 runner 、 subagents 、 tools 、 effects 🗄️ 状态与布局 paths 、 types 、 config 、 constants 、 weights 、 requirements 、 settingsBridge 📉 学习回路 learning 、 optimizer 、 evaluation 、 audit 、 rollbackPolicy 🐍 执行环境 runtime 、 envi"
+    "text": "🧩 API 文档由 TypeDoc 从源码生成。本页是地图；每个模块页都来自源码中的文档串。 🔗 从这里开始 📚 模块索引 —— 全部导出符号，按模块分组。 🈯 中文版 —— 界面为中文，每页一句中文说明；标识符与文档字符串保持英文。 🧱 类层级 —— 导出类的继承树。 🔤 全部模块 —— 每个源文件一页。 🗺️ 按角色分的模块 角色 模块 🚪 入口 index 、 dsh 、 dsh-tools.d ⚙️ 服务 service 、 runner 、 subagents 、 tools 、 effects 🗄️ 状态与布局 paths 、 types 、 config 、 constants 、 weights 、 requirements 、 settingsBridge 📉 学习回路 learning 、 optimizer 、 evaluation 、 audit"
   },
   {
     "url": "api.html",
@@ -645,7 +677,7 @@
     "lang": "zh",
     "page": "API 文档",
     "heading": "🔗 从这里开始",
-    "text": "🔗 从这里开始 📚 模块索引 —— 全部导出符号，按模块分组。 🧱 类层级 —— 导出类的继承树。 🔤 全部模块 —— 每个源文件一页。"
+    "text": "🔗 从这里开始 📚 模块索引 —— 全部导出符号，按模块分组。 🈯 中文版 —— 界面为中文，每页一句中文说明；标识符与文档字符串保持英文。 🧱 类层级 —— 导出类的继承树。 🔤 全部模块 —— 每个源文件一页。"
   },
   {
     "url": "api.html",

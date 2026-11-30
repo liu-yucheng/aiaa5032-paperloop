@@ -58,3 +58,57 @@ samp,
   height: 1.05rem;
   fill: currentColor;
 }
+
+/*
+ * The language link of a TypeDoc page stands beside the upper-level icon.
+ * It switches the interface language of the same page.
+ */
+.api-lang {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  height: 1.9rem;
+  padding: 0 0.55rem;
+  margin-right: 0.6rem;
+  border: 1px solid #d9e2ec;
+  border-radius: 0.35rem;
+  background: #fbfdff;
+  color: #1f6f8b;
+  font-size: 0.78rem;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.api-lang:hover,
+.api-lang:focus-visible {
+  background: #e6f4f8;
+  text-decoration: none;
+}
+
+/*
+ * The Chinese note states the kind and the one Chinese sentence of a page.
+ * It sits under the page heading of the Chinese tree.
+ */
+.api-zh-note {
+  margin: 0.2rem 0 1rem;
+  padding: 0.65rem 0.85rem;
+  border-left: 3px solid #1f6f8b;
+  border-radius: 0.25rem;
+  background: #f2f8fb;
+  font-size: 0.9rem;
+}
+
+.api-zh-note p {
+  margin: 0;
+}
+
+.api-zh-note strong {
+  color: #1f6f8b;
+}
+
+.api-zh-note__hint {
+  margin-top: 0.35rem !important;
+  color: #4a5b68;
+  font-size: 0.84rem;
+}
