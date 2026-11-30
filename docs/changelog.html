@@ -31,8 +31,39 @@
       <h1>🗓️ <span lang="en">Changelogs</span><span lang="zh">更新日志</span></h1>
 <section lang="en">
   <p class="lede">
-    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.19.3</span>.
+    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.20.0</span>.
   </p>
+
+  <h2 id="0-20-0-30-november-2026">0.20.0 · 30 November 2026</h2>
+  <p>
+    Gives every subagent a constitution, splits the loss into three levels, and states the limits of every knob that a
+    subagent may turn.
+  </p>
+
+  <h3 id="the-constitution">🧭 The constitution</h3>
+  <ul>
+    <li>🔒 <span class="term">Read-only tree</span> — <code>configs_ro/vN/&lt;subagent&gt;/constitution.json</code> states seven rules, the range and the largest step of nine sampling parameters, the append limit, and the weight step.</li>
+    <li>🚫 <span class="term">Seven rules</span> — the first two are the ones that make the loss a measurement: never edit the read-only tree, and never cheat or hack the loss.</li>
+    <li>✍️ <span class="term">Append-only statements</span> — <code>configs_rw/vN/&lt;subagent&gt;/prompts.json</code> is a list that grows at the end. A revision never removes, reorders, or rewrites a statement, and the later statement wins.</li>
+    <li>🔢 <span class="term">Append limit</span> — <code>maxPromptAppendCount</code> caps the statements that one subagent may add. The default is 12.</li>
+    <li>🎛️ <span class="term">Nine sampling knobs</span> — temperature, topP, both penalties, maxTokens, n, seed, logprobs, and topLogprobs each hold a value in the write tree and a range plus a step in the read tree.</li>
+  </ul>
+
+  <h3 id="three-loss-levels">🪜 Three loss levels</h3>
+  <ul>
+    <li>1️⃣ <span class="term">Level 1</span> — the loss of the whole agentic system, a weighted sum of the five level-2 losses. The weights are <code>configs_rw/vN/loss-weights.json</code>; the step is <code>levelOneMaxStep</code> in the read tree.</li>
+    <li>2️⃣ <span class="term">Level 2</span> — the loss of one subagent, a weighted sum of its level-3 aspects. The weights are <code>configs_rw/vN/&lt;subagent&gt;/loss-weights.json</code>; the step is <code>lossWeightMaxStep</code> in its constitution.</li>
+    <li>3️⃣ <span class="term">Level 3</span> — twenty aspects, four per subagent, each one measured from a file of the session. The definitions are <code>configs_ro/vN/loss/definitions.json</code> and never change during a run.</li>
+    <li>⚖️ <span class="term">Who moves a weight</span> — the evaluator proposes the plan, the evolver applies it, and the gate of the self-evolution stage rejects a step that is too large.</li>
+    <li>📈 <span class="term">Prompt growth</span> — the statements that each subagent appended count as learning progress and sit beside its level-2 loss.</li>
+    <li>📊 <span class="term">Visualisation</span> — the browser panel draws level 1, one bar for each level-2 loss, the signed change, the verdict, and the prompt growth.</li>
+  </ul>
+
+  <h3 id="jsonc">🗄️ JSONC</h3>
+  <ul>
+    <li>📝 <span class="term">Comments in a configuration</span> — <code>configs_ro/</code> and <code>configs_rw/</code> hold JSONC: the JSON reader now keeps <code>//</code> and <code>/* */</code> out of strings, drops a trailing comma, and reports the line of a fault.</li>
+    <li>🏷️ <span class="term">Header</span> — a generated configuration carries a header that states what a human may change and what a subagent may change.</li>
+  </ul>
 
   <h2 id="0-19-3-30-november-2026">0.19.3 · 30 November 2026</h2>
   <p>
@@ -196,7 +227,37 @@
 </section>
 
 <section lang="zh">
-  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.19.3</span>。</p>
+  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.20.0</span>。</p>
+
+  <h2 id="zh-0-20-0-2026-年-11-月-30-日">0.20.0 · 2026 年 11 月 30 日</h2>
+  <p>
+    为每个子智能体加上宪法，把损失拆成三层，并写明子智能体可以转动的每个旋钮的限制。
+  </p>
+
+  <h3 id="zh-宪法">🧭 宪法</h3>
+  <ul>
+    <li>🔒 <span class="term">只读树</span> —— <code>configs_ro/vN/&lt;subagent&gt;/constitution.json</code> 写明七条规则、九个采样参数的范围与最大步长、追加上限和权重步长。</li>
+    <li>🚫 <span class="term">七条规则</span> —— 前两条是让损失成为测量的规则：永不修改只读树，永不欺骗或黑入损失。</li>
+    <li>✍️ <span class="term">只追加语句</span> —— <code>configs_rw/vN/&lt;subagent&gt;/prompts.json</code> 只在末尾增长。修订永不删除、重排或改写语句，后加入的语句优先。</li>
+    <li>🔢 <span class="term">追加上限</span> —— <code>maxPromptAppendCount</code> 限制一个子智能体可加入的语句数，默认 12。</li>
+    <li>🎛️ <span class="term">九个采样旋钮</span> —— temperature、topP、两个惩罚、maxTokens、n、seed、logprobs、topLogprobs，每个在读写树里有值，在只读树里有范围与步长。</li>
+  </ul>
+
+  <h3 id="zh-三层损失">🪜 三层损失</h3>
+  <ul>
+    <li>1️⃣ <span class="term">第一层</span> —— 整个智能体系统的损失，五个第二层损失的加权和。权重在 <code>configs_rw/vN/loss-weights.json</code>，步长是只读树里的 <code>levelOneMaxStep</code>。</li>
+    <li>2️⃣ <span class="term">第二层</span> —— 一个子智能体的损失，其第三层方面的加权和。权重在 <code>configs_rw/vN/&lt;subagent&gt;/loss-weights.json</code>，步长是其宪法里的 <code>lossWeightMaxStep</code>。</li>
+    <li>3️⃣ <span class="term">第三层</span> —— 二十个方面，每个子智能体四个，每个都从会话文件测出。定义在 <code>configs_ro/vN/loss/definitions.json</code>，运行期间不变。</li>
+    <li>⚖️ <span class="term">谁移动权重</span> —— 评估器提出计划，演化器执行，自演化阶段的校验拒绝过大的步长。</li>
+    <li>📈 <span class="term">提示增长</span> —— 每个子智能体追加的语句数计入学习进度，与它的第二层损失并列。</li>
+    <li>📊 <span class="term">可视化</span> —— 浏览器面板绘制第一层、每个第二层损失一条横条、带符号的变化、结论与提示增长。</li>
+  </ul>
+
+  <h3 id="zh-jsonc">🗄️ JSONC</h3>
+  <ul>
+    <li>📝 <span class="term">配置里的注释</span> —— <code>configs_ro/</code> 与 <code>configs_rw/</code> 使用 JSONC：读取器现在不会把字符串里的 <code>//</code> 和 <code>/* */</code> 当注释，允许末尾逗号，并报告出错行。</li>
+    <li>🏷️ <span class="term">文件头</span> —— 生成的配置带文件头，写明人可以改什么、子智能体可以改什么。</li>
+  </ul>
 
   <h2 id="zh-0-19-3-2026-年-11-月-30-日">0.19.3 · 2026 年 11 月 30 日</h2>
   <p>用满屏幕宽度，说明每个子智能体如何学习，并为 API 文档增加中文树。</p>

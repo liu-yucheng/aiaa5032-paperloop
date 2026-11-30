@@ -1,0 +1,24 @@
+// The append-only prompt statements of the Evolver subagent.
+// The Evolver appends a statement at the end and never removes, reorders, or rewrites one.
+// When two statements contradict, the later statement wins.
+// addedAtVersion is the parameters version that added the statement.
+{
+  "schemaVersion": 1,
+  "statements": [
+    {
+      "id": "evolver-seed-1",
+      "text": "Append a statement to `prompts.json`; never rewrite an earlier statement.",
+      "addedAtVersion": 0
+    },
+    {
+      "id": "evolver-seed-2",
+      "text": "Change one sampling value and one loss weight by at most the step of the constitution.",
+      "addedAtVersion": 0
+    },
+    {
+      "id": "evolver-seed-3",
+      "text": "State the rollback condition of every change in `EVOLUTION.md`.",
+      "addedAtVersion": 0
+    }
+  ]
+}

@@ -1,3 +1,5 @@
+// The read-only run settings: the provider, the audit limits, and the report layout.
+// The plugin reads this file and never writes it.
 {
   "schemaVersion": 3,
   "agentProvider": "",

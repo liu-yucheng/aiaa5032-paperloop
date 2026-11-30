@@ -106,6 +106,17 @@ import {
   paperKey,
   referenceReadings,
 } from "./learning.js";
+import {
+  buildLevelsRecord,
+  formatLevelLines,
+  levelsPath,
+  readLevelWeights,
+  readPromptGrowth,
+} from "./lossLevels.js";
+import {
+  defaultLevelOneWeights,
+  readLossDefinitions,
+} from "./constitution.js";
 import { QUALITY_ASPECT_STATEMENTS } from "./evaluation.js";
 import type { EvaluationDocument } from "./evaluation.js";
 import { renderAppReadme, renderSubagentConfigMarkdown } from "./prompts.js";
@@ -1334,6 +1345,28 @@ ${renderHelpState(snapshot)}
       policy: rsi.evaluation,
       rubricHash: hashRubric(QUALITY_ASPECT_STATEMENTS),
     });
+    const definitions = (await readLossDefinitions(layout, layout.configsReadOnlyVersion)).value;
+    const levelWeights = await readLevelWeights(
+      layout,
+      state.configVersion,
+      definitions.levelThree,
+      defaultLevelOneWeights(),
+    );
+    const promptGrowth = await readPromptGrowth(layout, state.configVersion);
+    const levels = await buildLevelsRecord({
+      layout,
+      state,
+      definitions: definitions.levelThree,
+      levelOneWeights: levelWeights.levelOne,
+      levelTwoWeights: levelWeights.levelTwo,
+      promptGrowth,
+      policy: rsi.evaluation,
+      history,
+      paperKey: key,
+      configVersion: state.configVersion,
+      papers: Math.max(1, new Set(history.map((entry) => entry.paperKey ?? entry.sessionId)).size),
+      at: new Date().toISOString(),
+    });
     const record: LossRecord = {
       schemaVersion: LOSS_RECORD_SCHEMA_VERSION,
       sessionId: layout.sessionId,
@@ -1348,11 +1381,16 @@ ${renderHelpState(snapshot)}
       aspectWeights: weights,
       spread: computation.spread,
       learning,
+      levels,
       at: new Date().toISOString(),
     };
     await writeLossRecord(layout.evaluationDirectory, record);
+    await writeJsonFile(levelsPath(layout.evaluationDirectory), levels);
     for (const line of formatLearningLines(learning)) {
       state.notes.push(line.replace(/^- /u, ""));
+    }
+    for (const line of formatLevelLines(levels)) {
+      state.notes.push(line);
     }
     await saveRunState(layout, state);
     if (computation.unsupportedTasks.length > 0) {

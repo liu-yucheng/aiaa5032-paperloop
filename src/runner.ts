@@ -19,6 +19,7 @@ import {
   ASSET_IMAGE_MAX_HEIGHT,
   ASSET_IMAGE_MAX_WIDTH,
   MAX_REPAIR_PASSES,
+  PROMPTS_FILE_NAME,
   REPORT_HTML_FILE_NAME,
   REPORT_MINIMUM_BYTES,
   REPRODUCTION_FINGERPRINT_FILE_NAME,
@@ -61,6 +62,19 @@ import type { PaperLoopLayout } from "./paths.js";
 import { toPromptPath } from "./paths.js";
 import { learningEvidence } from "./effects.js";
 import { renderStagePrompt } from "./prompts.js";
+import {
+  appendOnlyProblems,
+  appendedStatementCount,
+  defaultLevelOneWeights,
+  levelWeightProblems,
+  normalizePromptStatements,
+  readConstitution,
+  readLossDefinitions,
+  samplingProblems,
+  statementIdentityProblems,
+} from "./constitution.js";
+import { readLevelWeights } from "./lossLevels.js";
+import { parseJsonc } from "./jsonc.js";
 import { runtimeRequiredFiles } from "./runtime.js";
 import {
   chargedSeconds,
@@ -94,6 +108,8 @@ import type {
   StageDefinition,
   StageExecutionResult,
   StageId,
+  PromptStatement,
+  SubagentName,
   StageInterruption,
   StageRecord,
   StageStatus,
@@ -602,6 +618,14 @@ export class PaperLoopRunner {
       }
       const loaded = await loadSubagentConfig(this.options.layout, stage.subagent);
       const config = loaded.value ?? defaultSubagentConfig(stage.subagent);
+      const constitution = (
+        await readConstitution(
+          this.options.layout,
+          this.options.layout.configsReadOnlyVersion,
+          stage.subagent,
+          config.title,
+        )
+      ).value;
       const budget = this.stageBudget(stage.id);
       const resumed = attemptNumber === 1 && resumePoint !== undefined;
       let repairPass = 0;
@@ -619,6 +643,7 @@ export class PaperLoopRunner {
         const prompt = renderStagePrompt({
           stage,
           config,
+          constitution,
           rsi,
           paperloop: this.options.paperloop,
           layout: this.options.layout,
@@ -846,6 +871,112 @@ export class PaperLoopRunner {
    * `configs_ro/v<N>/rsi.json`. The plugin stops an evolution that exceeds the step, because
    * the step keeps one version inside a range that a human set.
    */
+  /**
+   * Report each way in which one new parameters version leaves its constitution.
+   *
+   * The check covers the three quantities that the Evolver may move: the prompt statements, the
+   * sampling values, and the loss weights. The prompt list is append-only. A sampling value stays
+   * inside its range and moves by at most its step. A loss weight moves by at most its step and
+   * the weights of one level sum to one.
+   *
+   * @param version The new parameters version.
+   * @returns One problem for each violation.
+   */
+  private async revisionProblems(version: number): Promise<string[]> {
+    const layout = this.options.layout;
+    const definitions = (
+      await readLossDefinitions(layout, layout.configsReadOnlyVersion)
+    ).value;
+    const problems: string[] = [...(await this.weightStepProblems(version))];
+    const previousWeights = await readLevelWeights(
+      layout,
+      this.initialConfigVersion,
+      definitions.levelThree,
+      defaultLevelOneWeights(),
+    );
+    const nextWeights = await readLevelWeights(
+      layout,
+      version,
+      definitions.levelThree,
+      defaultLevelOneWeights(),
+    );
+    problems.push(
+      ...levelWeightProblems(
+        previousWeights.levelOne,
+        nextWeights.levelOne,
+        definitions.levelOneMaxStep,
+        "the level-1 weights",
+      ),
+    );
+    for (const name of SUBAGENT_NAMES) {
+      const constitution = (
+        await readConstitution(layout, layout.configsReadOnlyVersion, name, name)
+      ).value;
+      const nextConfig = await readSubagentConfigAtVersion(layout, name, version);
+      const previousConfig = await readSubagentConfigAtVersion(
+        layout,
+        name,
+        this.initialConfigVersion,
+      );
+      if (nextConfig === undefined) {
+        problems.push(`the ${name} configuration is absent in v${version}`);
+        continue;
+      }
+      if (previousConfig !== undefined) {
+        problems.push(
+          ...samplingProblems(previousConfig.sampling, nextConfig.sampling, constitution.samplingLimits),
+        );
+      }
+      problems.push(
+        ...levelWeightProblems(
+          previousWeights.levelTwo[name],
+          nextWeights.levelTwo[name],
+          constitution.lossWeightMaxStep,
+          `the level-2 weights of ${name}`,
+        ),
+      );
+      const nextStatements = await this.readStatements(version, name);
+      const previousStatements = await this.readStatements(this.initialConfigVersion, name);
+      problems.push(...appendOnlyProblems(previousStatements, nextStatements));
+      problems.push(...statementIdentityProblems(nextStatements));
+      const appended = appendedStatementCount(previousStatements, nextStatements);
+      if (appended > constitution.maxPromptAppendCount) {
+        problems.push(
+          `the ${name} prompt list appended ${appended} statements and the constitution allows ${constitution.maxPromptAppendCount}`,
+        );
+      }
+    }
+    return problems;
+  }
+
+  /**
+   * Read the prompt statements of one subagent at one parameters version.
+   *
+   * @param version The parameters version.
+   * @param name The subagent name.
+   * @returns The statements, in file order.
+   */
+  private async readStatements(
+    version: number,
+    name: SubagentName,
+  ): Promise<readonly PromptStatement[]> {
+    const file = path.join(
+      this.options.layout.configsReadWrite,
+      `v${version}`,
+      name,
+      PROMPTS_FILE_NAME,
+    );
+    const text = await readTextFile(file).catch(() => "");
+    if (text.trim() === "") {
+      return [];
+    }
+    const parsed = parseJsonc(text, file);
+    if (parsed.problems.length > 0 || parsed.value === null || typeof parsed.value !== "object") {
+      return [];
+    }
+    return normalizePromptStatements((parsed.value as Record<string, unknown>)["statements"]);
+  }
+
   private async weightStepProblems(version: number): Promise<string[]> {
     const next = await readSubagentConfigAtVersion(this.options.layout, "evaluator", version);
     const previous = await readSubagentConfigAtVersion(
@@ -1157,14 +1288,14 @@ export class PaperLoopRunner {
           missing.push("EVOLUTION.md in the new configuration revision");
         }
         for (const name of SUBAGENT_NAMES) {
-          for (const file of ["config.json", "prompt.md"]) {
+          for (const file of ["config.json", "prompt.md", PROMPTS_FILE_NAME]) {
             const candidate = path.join(revision, name, file);
             if (!(await pathExists(candidate))) {
               missing.push(`${name}/${file} in the new configuration revision`);
             }
           }
         }
-        missing.push(...(await this.weightStepProblems(latest)));
+        missing.push(...(await this.revisionProblems(latest)));
         break;
       }
       default:

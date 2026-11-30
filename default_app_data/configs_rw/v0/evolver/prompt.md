@@ -127,8 +127,11 @@ A stage has a soft time limit and a hard time limit. The soft time limit is the 
 
 - `self_evolve` `self_evolution_revision`: A configuration revision later than the current version exists under `configs_rw/`.
 - `self_evolve` `self_evolution_notes`: The new revision holds `EVOLUTION.md` with the reason of each change.
-- `self_evolve` `self_evolution_subagents`: The new revision holds `config.json` and `prompt.md` for each of the five subagents.
+- `self_evolve` `self_evolution_subagents`: The new revision holds `config.json`, `prompts.json`, and `prompt.md` for each of the five subagents.
 - `self_evolve` `self_evolution_weights`: Each score weight of the Evaluator changes by at most `evaluation.maxWeightStep` of `rsi.json`, the five aspect weights sum to 1, and the weight `weakest` stays from 0 to 0.5.
+- `self_evolve` `self_evolution_prompts`: Each `prompts.json` list starts with the statements of the current revision and only appends, no identifier repeats inside one list, and the appended count stays within `maxPromptAppendCount` of the constitution.
+- `self_evolve` `self_evolution_level_weights`: The level-1 weights in `loss-weights.json` and the level-2 weights of each subagent move by at most the step size of the definitions and of the constitution, and the weights of one level sum to 1.
+- `self_evolve` `self_evolution_sampling`: Each sampling value stays inside the range of the constitution and moves from the current revision by at most its `maxStep`.
 - `self_evolve` `workspace_hygiene`: The session workspace holds no temporary file and no temporary directory. Delete every cache, virtual environment, and scratch file before you return. Delete one explicit path per command with `rm PATH` or `rm -r PATH` inside the paper workspace, because the host command policy blocks a broader deletion.
 - `self_evolve` `write_boundary`: No text file of the paper workspace sets `UV_PROJECT_ENVIRONMENT`, `UV_CACHE_DIR`, `PIP_CACHE_DIR`, or `VIRTUAL_ENV` to a path outside the four write roots: the DSH workspace, the paper sub-workspace, the app data directory, and the temporary directory of the system. A virtual environment and a tool cache live in the session temporary root, because the plugin deletes that root after the stage sequence.
 

@@ -1,0 +1,24 @@
+// The append-only prompt statements of the Researcher subagent.
+// The Evolver appends a statement at the end and never removes, reorders, or rewrites one.
+// When two statements contradict, the later statement wins.
+// addedAtVersion is the parameters version that added the statement.
+{
+  "schemaVersion": 1,
+  "statements": [
+    {
+      "id": "researcher-seed-1",
+      "text": "Name at least two candidate directions before you choose one.",
+      "addedAtVersion": 0
+    },
+    {
+      "id": "researcher-seed-2",
+      "text": "State one measured weakness of the reproduced artifact as the reason of a direction.",
+      "addedAtVersion": 0
+    },
+    {
+      "id": "researcher-seed-3",
+      "text": "Write the code instruction of the next round so that the Coder can run it without a question.",
+      "addedAtVersion": 0
+    }
+  ]
+}

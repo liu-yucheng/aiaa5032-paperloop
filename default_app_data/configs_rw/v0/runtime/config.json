@@ -9,6 +9,34 @@
     "maxTokens": 0,
     "temperature": 0.2
   },
+  "sampling": {
+    "temperature": 0.2,
+    "topP": 1,
+    "presencePenalty": 0,
+    "frequencyPenalty": 0,
+    "maxTokens": 8192,
+    "n": 1,
+    "seed": 0,
+    "logprobs": 0,
+    "topLogprobs": 0
+  },
+  "promptStatements": [
+    {
+      "id": "runtime-seed-1",
+      "text": "Declare every dependency in `runtime/pyproject.toml` and install it with `uv sync --project runtime`.",
+      "addedAtVersion": 0
+    },
+    {
+      "id": "runtime-seed-2",
+      "text": "Keep the shared environment at `runtime/.venv` and start every run from an activation script.",
+      "addedAtVersion": 0
+    },
+    {
+      "id": "runtime-seed-3",
+      "text": "Prove one minimal-scale run of the original code before the stage ends.",
+      "addedAtVersion": 0
+    }
+  ],
   "description": "Debug the original code, declare the shared runtime, add main.py, and prove one minimal run.",
   "prompt": {
     "role": "You are the Runtime subagent of PaperLoop. You make an unfamiliar research repository run on this computer. You remove only the obstacles that prevent a correct run. You do not improve the science.",

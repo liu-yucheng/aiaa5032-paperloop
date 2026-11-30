@@ -57,6 +57,7 @@ import type {
   StageInterruption,
   StageRecord,
   SubagentConfig,
+  SubagentConstitution,
   SubagentName,
   TimeLimitEvent,
 } from "./types.js";
@@ -77,6 +78,8 @@ export interface StageResumeInfo {
 export interface StagePromptInput {
   readonly stage: StageDefinition;
   readonly config: SubagentConfig;
+  /** The read-only constitution of the subagent that runs the stage. */
+  readonly constitution?: SubagentConstitution;
   readonly rsi: RsiConfig;
   readonly paperloop: PaperLoopConfig;
   readonly layout: PaperLoopLayout;
@@ -133,6 +136,38 @@ export function renderStagePrompt(input: StagePromptInput): string {
     `You are the ${config.title} subagent. ${config.prompt.role}`,
     "",
   ];
+
+  const constitution = input.constitution;
+  if (constitution !== undefined) {
+    parts.push(
+      section(
+        "Constitutional rules (read-only)",
+        [
+          `These rules are read-only. You never change a file under \`configs_ro/\`, and you never`,
+          `change a level, a limit, a target, an integrity rule, or a definition of the loss.`,
+          `Your constitution allows at most ${constitution.maxPromptAppendCount} appended prompt`,
+          `statements over your whole life.`,
+          "",
+          ...constitution.statements.map((statement) => `- ${statement.text} (\`${statement.id}\`)`),
+        ],
+      ),
+    );
+    const statements = config.promptStatements;
+    parts.push(
+      section(
+        "Evolved statements",
+        [
+          `The list is append-only, and it is the rule set that this pass follows. When two`,
+          `statements contradict, the later statement wins. The number after each identifier is the`,
+          `parameters version that added the statement.`,
+          "",
+          ...statements.map(
+            (statement) => `- [${statement.id}, v${statement.addedAtVersion}] ${statement.text}`,
+          ),
+        ],
+      ),
+    );
+  }
 
   parts.push(
     section("Task", [
@@ -901,25 +936,36 @@ function stageGuidance(stage: StageDefinition, input: StagePromptInput): string 
     case "self_evolve":
       return [
         "This stage is a configuration stage. Do not rerun a stage or an evaluation.",
-        `1. Read the pending plan in \`${toPromptPath(layout.evolutionDirectory)}\` and ` +
-          "the five current subagent configurations.",
-        "2. Name the one measured weakness that the evidence supports.",
-        "3. Apply the proposed configuration changes. State the reason and the expected",
-        "   effect for each change.",
-        `4. Write the next configuration revision to ` +
-          `\`${toPromptPath(layout.configsReadWrite)}/v${input.nextConfigVersion}\`. ` +
-          "Each subagent has a directory with `config.json` and `prompt.md`. Write all",
-        "   five before optional polishing.",
-        "5. Do not change a stage time limit, a scale limit, an exploration round limit,",
-        "   an evaluation target, or an integrity rule. A proposal that only improves how",
-        "   a metric looks is invalid.",
-        `5a. The evaluator config.json carries the field weights: one weight for each of the`,
-        `    five quality aspects and the weight "weakest". You may adjust those weights.`,
-        `    Change each weight by at most ${rsi.evaluation.maxWeightStep}, the value of`,
-        `    evaluation.maxWeightStep in rsi.json. The five aspect weights must sum to 1, and`,
-        `    the weight "weakest" must stay from 0 to 0.5. A larger step fails validation.`,
-        "6. Write `EVOLUTION.md` in the new revision. It must name the plan, the change,",
-        "   the reason, the expected effect, and the rollback condition.",
+        `1. Read the pending plan in \`${toPromptPath(layout.evolutionDirectory)}\` and the ` +
+          "five current subagent configurations of this revision.",
+        "2. Name the one measured weakness that the evidence supports. Read the level-2 loss of",
+        "   the subagent and the level-3 aspect that carries the largest loss.",
+        `3. Write the next revision to \`${toPromptPath(layout.configsReadWrite)}/v${input.nextConfigVersion}\`.` +
+          " Copy the five subagent directories of the current revision first, then change them.",
+        "3a. Append prompt statements to `<subagent>/prompts.json`. The field `statements` is an",
+        "    append-only list. Add an entry at the end with a new `id`, the text, and",
+        `    \`"addedAtVersion": ${input.nextConfigVersion}\`. Never remove, reorder, or rewrite an earlier`,
+        "    entry, and never reuse an identifier. When two statements contradict, the later one",
+        "    wins. Read `configs_ro/v<N>/<subagent>/constitution.json` for",
+        "    `maxPromptAppendCount`, the largest number of statements that one subagent may append",
+        "    over its whole life.",
+        "3b. Change one sampling value in `<subagent>/config.json` under the field `sampling` by at",
+        "    most the `maxStep` of that parameter in the constitution. Every value must stay inside",
+        "    the range `minimum` to `maximum` of the constitution.",
+        "3c. Change a level-2 loss weight in `<subagent>/loss-weights.json` and a level-1 loss",
+        "    weight in `v<N>/loss-weights.json`. One weight moves by at most the `maxStep` of its",
+        "    level, and the weights of one level sum to 1. Read `configs_ro/v<N>/loss/definitions.json`",
+        "    for the aspects of level 3 and for `levelOneMaxStep`.",
+        "3d. Write `<subagent>/config.json` and `<subagent>/prompt.md` for all five subagents.",
+        "    `prompt.md` is the rendered copy of the statements; the statements are the source.",
+        "4. Do not change a stage time limit, a scale limit, an exploration round limit, an",
+        "   evaluation target, a loss definition, an aspect definition, or an integrity rule. A",
+        "   proposal that only improves how a metric looks is invalid.",
+        "5. Never change a file under `configs_ro/`. Never edit a loss record, an evaluation record,",
+        "   a gradient, a checkpoint, or a state file.",
+        "6. Write `EVOLUTION.md` in the new revision. It must name the plan, the appended",
+        "   statement, the weight change, the sampling change, the reason, the expected effect on a",
+        "   level-3 aspect, and the rollback condition.",
         "7. Keep or revert is a valid decision. State it.",
         "8. Keep the stage within 20 tool calls.",
       ].join("\n");

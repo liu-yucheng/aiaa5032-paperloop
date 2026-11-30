@@ -1,7 +1,7 @@
 /** Aggregate of identifiers, defaults, and prompt fragments. */
-import type { InterventionKind, ScaleMode, Split, PaperLoopConfig, RsiConfig, StageDefinition, StageId, SubagentConfig, SubagentName, TaskDefinition } from "./types.js";
+import type { InterventionKind, ScaleMode, Split, PaperLoopConfig, PromptStatement, RsiConfig, SamplingLimits, SamplingParameters, StageDefinition, StageId, SubagentConfig, SubagentName, TaskDefinition } from "./types.js";
 export declare const PLUGIN_NAME = "dsh-aiaa5032-paperloop";
-export declare const PLUGIN_VERSION = "0.19.3";
+export declare const PLUGIN_VERSION = "0.20.0";
 export declare const CONFIG_SCHEMA_VERSION = 3;
 export declare const STATE_SCHEMA_VERSION = 3;
 /** The schema version of one loss record. */
@@ -105,6 +105,36 @@ export declare const RUNTIME_NOTES_FILE_NAME = "RUNTIME_NOTES.md";
 export declare const EVALS_FILE_NAME = "evals.json";
 /** The human-readable record of the self-evaluation. */
 export declare const EVALS_MARKDOWN_FILE_NAME = "evals.md";
+/** The file that states the evolution of one parameters version. */
+export declare const EVOLUTION_NOTES_FILE_NAME = "EVOLUTION.md";
+/** The file that holds the read-only constitution of one subagent. */
+export declare const CONSTITUTION_FILE_NAME = "constitution.json";
+/** The directory of the read-only loss definition. */
+export declare const LOSS_DEFINITION_DIRECTORY_NAME = "loss";
+/** The file that holds the level-1 and level-3 loss definitions. */
+export declare const LOSS_DEFINITION_FILE_NAME = "definitions.json";
+/** The file that holds the configuration of one subagent. */
+export declare const SUBAGENT_CONFIG_FILE_NAME = "config.json";
+/** The file that holds the append-only prompt statements of one subagent. */
+export declare const PROMPTS_FILE_NAME = "prompts.json";
+/** The file that holds the loss weights of one level. */
+export declare const LOSS_WEIGHT_FILE_NAME = "loss-weights.json";
+/** The file that holds the measured three levels of one reading. */
+export declare const LEVELS_FILE_NAME = "levels.json";
+/** The identifier of every OpenAI sampling parameter, in report order. */
+/** The default value of every OpenAI sampling parameter. */
+export declare const DEFAULT_SAMPLING_PARAMETERS: SamplingParameters;
+/** The default accepted range and step of every OpenAI sampling parameter. */
+export declare const DEFAULT_SAMPLING_LIMITS: SamplingLimits;
+/** The largest number of statements that one subagent may append over its whole life. */
+export declare const DEFAULT_MAX_PROMPT_APPEND_COUNT = 12;
+/** The largest accepted change of one level-2 loss weight in one parameters version. */
+export declare const DEFAULT_LOSS_WEIGHT_MAX_STEP = 0.1;
+/** The largest accepted change of one level-1 loss weight in one parameters version. */
+export declare const DEFAULT_LEVEL_ONE_MAX_STEP = 0.05;
+/** The seed prompt statements of one subagent. */
+export declare function defaultPromptStatements(name: SubagentName): PromptStatement[];
+export declare const SAMPLING_PARAMETER_IDS: readonly ["temperature", "topP", "presencePenalty", "frequencyPenalty", "maxTokens", "n", "seed", "logprobs", "topLogprobs"];
 /** The gradient of one forward pass. */
 export declare const GRADIENT_FILE_NAME = "gradient.json";
 /** The standalone HTML page of one report. */

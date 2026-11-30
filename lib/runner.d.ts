@@ -117,6 +117,26 @@ export declare class PaperLoopRunner {
      * `configs_ro/v<N>/rsi.json`. The plugin stops an evolution that exceeds the step, because
      * the step keeps one version inside a range that a human set.
      */
+    /**
+     * Report each way in which one new parameters version leaves its constitution.
+     *
+     * The check covers the three quantities that the Evolver may move: the prompt statements, the
+     * sampling values, and the loss weights. The prompt list is append-only. A sampling value stays
+     * inside its range and moves by at most its step. A loss weight moves by at most its step and
+     * the weights of one level sum to one.
+     *
+     * @param version The new parameters version.
+     * @returns One problem for each violation.
+     */
+    private revisionProblems;
+    /**
+     * Read the prompt statements of one subagent at one parameters version.
+     *
+     * @param version The parameters version.
+     * @param name The subagent name.
+     * @returns The statements, in file order.
+     */
+    private readStatements;
     private weightStepProblems;
     /** Return the seconds that one attempt took, rounded to one decimal place. */
     private elapsedSeconds;

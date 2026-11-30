@@ -137,6 +137,14 @@ const registry = [
     en: "Fonts",
     zh: "字体",
   },
+  {
+    id: "constitution",
+    file: "contract/constitution.html",
+    level: 1,
+    parent: "contract",
+    en: "Constitution",
+    zh: "宪法",
+  },
 ];
 
 /** The emoji of each page in the toolbar and the page list. */
@@ -157,6 +165,7 @@ const pageEmoji = {
   "natural-language": "🈯",
   code: "⌨️",
   fonts: "🔤",
+  constitution: "🧭",
 };
 
 /**

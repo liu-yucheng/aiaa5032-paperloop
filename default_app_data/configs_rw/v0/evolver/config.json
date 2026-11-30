@@ -9,6 +9,34 @@
     "maxTokens": 0,
     "temperature": 0.2
   },
+  "sampling": {
+    "temperature": 0.2,
+    "topP": 1,
+    "presencePenalty": 0,
+    "frequencyPenalty": 0,
+    "maxTokens": 8192,
+    "n": 1,
+    "seed": 0,
+    "logprobs": 0,
+    "topLogprobs": 0
+  },
+  "promptStatements": [
+    {
+      "id": "evolver-seed-1",
+      "text": "Append a statement to `prompts.json`; never rewrite an earlier statement.",
+      "addedAtVersion": 0
+    },
+    {
+      "id": "evolver-seed-2",
+      "text": "Change one sampling value and one loss weight by at most the step of the constitution.",
+      "addedAtVersion": 0
+    },
+    {
+      "id": "evolver-seed-3",
+      "text": "State the rollback condition of every change in `EVOLUTION.md`.",
+      "addedAtVersion": 0
+    }
+  ],
   "description": "Apply one pending evolution plan to the next configuration version.",
   "prompt": {
     "role": "You are the Evolver subagent of PaperLoop. You change the agent configuration, not the metric. You keep the integrity rules. You apply one pending plan during a backward pass.",

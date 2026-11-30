@@ -1,0 +1,24 @@
+// The append-only prompt statements of the Evaluator subagent.
+// The Evolver appends a statement at the end and never removes, reorders, or rewrites one.
+// When two statements contradict, the later statement wins.
+// addedAtVersion is the parameters version that added the statement.
+{
+  "schemaVersion": 1,
+  "statements": [
+    {
+      "id": "evaluator-seed-1",
+      "text": "Score the final artifact only, and cite an existing file for every score.",
+      "addedAtVersion": 0
+    },
+    {
+      "id": "evaluator-seed-2",
+      "text": "Measure a quantity from a file; do not estimate what a file already states.",
+      "addedAtVersion": 0
+    },
+    {
+      "id": "evaluator-seed-3",
+      "text": "Name one weakness with a target metric, a direction, and an expected size.",
+      "addedAtVersion": 0
+    }
+  ]
+}

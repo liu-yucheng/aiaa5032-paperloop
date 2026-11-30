@@ -19,6 +19,14 @@ backward pass runs the eighth stage.
   evaluator is the loss function. The evolver writes the gradient.
 - **Stages**: `runtime_setup`, `reproduction_code`, `reproduction_report`, `exploration_code`,
   `innovation_code`, `innovation_report`, `self_eval`, and `self_evolve`.
+- **Three loss levels**: level 1 is the loss of the whole loop, a weighted sum of the five level-2
+  losses. Level 2 is the loss of one subagent, a weighted sum of its level-3 aspects. Level 3 is
+  one measured aspect, twenty in all, four for each subagent. The evaluator proposes a weight
+  plan; the evolver applies it inside the step of the read-only tree.
+- **Constitution**: `configs_ro/v<N>/<subagent>/constitution.json` is read-only. It states seven
+  rules, the range and the largest step of nine sampling parameters, the prompt append limit, and
+  the weight step. `configs_rw/v<N>/<subagent>/prompts.json` is an append-only statement list, and
+  the later statement wins. Prompt growth counts as learning progress.
 - **Learning record**: each reading pairs with the same paper at the reference version, shrinks a
   small sample, and compares the change with the measured noise floor. The record states one of
   four verdicts: `provisional`, `no-change`, `stable-improvement`, or `stable-regression`.
@@ -55,7 +63,8 @@ technical restriction.
 
 - <a href="../index.html">Overview</a>: the loop, the four quantities, and the quick start.
 - <a href="../changelog.html">Changelogs</a>: the user-visible change of each plugin version.
-- <a href="../learning.html">Learning framework</a>: the loss, the time limits, and the runtime.
+- <a href="../learning.html">Learning framework</a>: the three loss levels, the time limits, and the runtime.
+- <a href="../contract/constitution.html">Constitution</a>: the read-only limits and the append-only statements.
 - <a href="../contract.html">Subagent contract</a>: the workspace, the stages, and the output
   files of each stage.
 - <a href="../regulations.html">Regulations</a>: the two style guides and the font regulation.

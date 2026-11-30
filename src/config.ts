@@ -13,6 +13,7 @@ import {
   STAGE_IDS,
   SUBAGENT_NAMES,
   defaultSubagentConfig,
+  PROMPTS_FILE_NAME,
 } from "./constants.js";
 import { PaperLoopError, isRecord } from "./errors.js";
 import { ensureDir, parseJsonWithComments, pathExists, readTextFile, writeJsonFile } from "./files.js";
@@ -40,6 +41,7 @@ import {
   normalizeEvaluatorWeights,
   validateEvaluatorWeights,
 } from "./weights.js";
+import { normalizePromptStatements, normalizeSamplingParameters } from "./constitution.js";
 
 export interface ConfigLoadResult<T> {
   readonly value: T;
@@ -483,6 +485,11 @@ export function normalizeSubagentConfig(
       skills: stringArray(value["skills"], fallback.skills),
       tools: stringArray(value["tools"], fallback.tools),
       memories: stringArray(value["memories"], fallback.memories),
+      sampling: normalizeSamplingParameters(value["sampling"]),
+      promptStatements:
+        normalizePromptStatements(value["promptStatements"]).length === 0
+          ? fallback.promptStatements
+          : normalizePromptStatements(value["promptStatements"]),
       ...(name === "evaluator"
         ? {
             weights: normalizeEvaluatorWeights(
@@ -534,7 +541,11 @@ export async function loadSubagentConfig(
     for (const candidate of candidates) {
       const raw = await readJsonc(candidate);
       if (raw !== undefined) {
-        return normalizeSubagentConfig(name, raw);
+        const loaded = normalizeSubagentConfig(name, raw);
+        return {
+          value: await withRevisionStatements(layout, name, version, loaded.value),
+          warnings: loaded.warnings,
+        };
       }
     }
   }
@@ -568,10 +579,39 @@ export async function readSubagentConfigAtVersion(
   for (const candidate of candidates) {
     const raw = await readJsonc(candidate);
     if (raw !== undefined) {
-      return normalizeSubagentConfig(name, raw).value;
+      const config = normalizeSubagentConfig(name, raw).value;
+      return withRevisionStatements(layout, name, version, config);
     }
   }
   return undefined;
+}
+
+/**
+ * Merge the append-only prompt statements of one revision into one configuration.
+ *
+ * `prompts.json` is the source of the statement list. `config.json` keeps the role, the task, and
+ * the fixed job description. A revision that holds no `prompts.json` keeps the statements of its
+ * `config.json`, so an older revision still loads.
+ *
+ * @param layout The app-data layout.
+ * @param name The subagent name.
+ * @param version The parameters version.
+ * @param config The configuration of the same revision.
+ * @returns The configuration with the statements of the revision.
+ */
+async function withRevisionStatements(
+  layout: PaperLoopLayout,
+  name: SubagentName,
+  version: number,
+  config: SubagentConfig,
+): Promise<SubagentConfig> {
+  const file = path.join(layout.configsReadWrite, `v${version}`, name, PROMPTS_FILE_NAME);
+  const raw = await readJsonc(file);
+  if (raw === undefined || !isRecord(raw)) {
+    return config;
+  }
+  const statements = normalizePromptStatements(raw["statements"]);
+  return statements.length === 0 ? config : { ...config, promptStatements: statements };
 }
 
 /** Load all five subagent configurations. */
