@@ -31,8 +31,28 @@
       <h1>🗓️ <span lang="en">Changelogs</span><span lang="zh">更新日志</span></h1>
 <section lang="en">
   <p class="lede">
-    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.19.0</span>.
+    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.19.1</span>.
   </p>
+
+  <h2 id="0-19-1-30-november-2026">0.19.1 · 30 November 2026</h2>
+  <p>
+    Removes a test payload that no published file needs, and stops the ignore rules from admitting one again.
+  </p>
+
+  <h3 id="cleanup">🧹 Cleanup</h3>
+  <ul>
+    <li>🗑️ <span class="term">Test workspace</span> — a development checkout held a 1.9 GB <code>.workspace/</code> tree: one TensorFlow environment, one clang library, and ten numbered archive parts. The tree is deleted.</li>
+    <li>🐍 <span class="term">Application data</span> — the leftover run environments under <code>.venvs/</code> are 772 MB and are deleted. The plugin prepares a shared runtime at <code>&lt;pws&gt;/runtime/</code> instead.</li>
+    <li>🧾 <span class="term">Temporary roots</span> — the <code>paperloop-*</code> directories of earlier passes are 60 MB and are deleted.</li>
+    <li>📦 <span class="term">Repository size</span> — the largest blob of the history stays at <code>145 KB</code>. The deleted tree was never tracked and never pushed.</li>
+  </ul>
+
+  <h3 id="ignore-rules">🛡️ Ignore rules</h3>
+  <ul>
+    <li>🐍 <span class="term">Environments</span> — <code>**/.venv/</code>, <code>**/venv/</code>, and <code>**/__pycache__/</code> stay out of the index, even when a directory name does not start with a dot.</li>
+    <li>🧱 <span class="term">Heavy files</span> — <code>*.pyd</code> and <code>*.7z.001</code> … <code>*.7z.999</code> stay out of the index.</li>
+    <li>📌 <span class="term">Reason</span> — one paper environment holds files of several hundred megabytes, and the large-file tool replaces each one with numbered archive parts.</li>
+  </ul>
 
   <h2 id="0-19-0-30-november-2026">0.19.0 · 30 November 2026</h2>
   <p>
@@ -140,7 +160,25 @@
 </section>
 
 <section lang="zh">
-  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.19.0</span>。</p>
+  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.19.1</span>。</p>
+
+  <h2 id="zh-0-19-1-2026-年-11-月-30-日">0.19.1 · 2026 年 11 月 30 日</h2>
+  <p>删除没有任何已发布文件需要的测试负载，并堵住让这类负载再次入库的忽略规则。</p>
+
+  <h3 id="zh-清理">🧹 清理</h3>
+  <ul>
+    <li>🗑️ <span class="term">测试工作区</span> —— 开发检出中曾有 1.9 GB 的 <code>.workspace/</code> 目录：一个 TensorFlow 环境、一个 clang 库、十个编号归档分卷。该目录已删除。</li>
+    <li>🐍 <span class="term">应用数据</span> —— <code>.venvs/</code> 下遗留的运行环境共 772 MB，已删除。插件改为在 <code>&lt;pws&gt;/runtime/</code> 准备共享运行时。</li>
+    <li>🧾 <span class="term">临时根</span> —— 早期运行的 <code>paperloop-*</code> 目录共 60 MB，已删除。</li>
+    <li>📦 <span class="term">仓库体积</span> —— 历史中最大的 blob 仍为 <code>145 KB</code>。被删目录从未被跟踪，也从未推送。</li>
+  </ul>
+
+  <h3 id="zh-忽略规则">🛡️ 忽略规则</h3>
+  <ul>
+    <li>🐍 <span class="term">环境</span> —— <code>**/.venv/</code>、<code>**/venv/</code>、<code>**/__pycache__/</code> 不再入库，即使目录名不以点开头。</li>
+    <li>🧱 <span class="term">大文件</span> —— <code>*.pyd</code> 与 <code>*.7z.001</code> … <code>*.7z.999</code> 不再入库。</li>
+    <li>📌 <span class="term">原因</span> —— 一个论文环境会有数百 MB 的文件，大文件工具会把每个文件换成编号分卷。</li>
+  </ul>
 
   <h2 id="zh-0-19-0-2026-年-11-月-30-日">0.19.0 · 2026 年 11 月 30 日</h2>
   <p>把文档重建为双语站点：一套页面设计、一个全局搜索，以及一条遇坏链接即失败的构建。</p>

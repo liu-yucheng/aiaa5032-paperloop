@@ -133,7 +133,15 @@
     "lang": "en",
     "page": "Changelogs",
     "heading": "",
-    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.19.0 . 0.19.0 · 30 November 2026 Rebuilds the documentation as a bilingual site with one page design, a global search, and a build that fails on a broken link. 🧭 Page design 🏠 Top toolbar — the home icon, the six top-level pages, the search icon, and the language toggle. The home icon and the search icon carry no "
+    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.19.1 . 0.19.1 · 30 November 2026 Removes a test payload that no published file needs, and stops the ignore rules from admitting one again. 🧹 Cleanup 🗑️ Test workspace — a development checkout held a 1.9 GB .workspace/ tree: one TensorFlow environment, one clang library, and ten numbered archive parts. The tree is "
+  },
+  {
+    "url": "changelog.html",
+    "id": "0-19-1-30-november-2026",
+    "lang": "en",
+    "page": "Changelogs",
+    "heading": "0.19.1 · 30 November 2026",
+    "text": "0.19.1 · 30 November 2026 Removes a test payload that no published file needs, and stops the ignore rules from admitting one again. 🧹 Cleanup 🗑️ Test workspace — a development checkout held a 1.9 GB .workspace/ tree: one TensorFlow environment, one clang library, and ten numbered archive parts. The tree is deleted. 🐍 Application data — the leftover run environments under .venvs/ are 772 MB and "
   },
   {
     "url": "changelog.html",
@@ -165,7 +173,15 @@
     "lang": "zh",
     "page": "更新日志",
     "heading": "",
-    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.19.0 。 0.19.0 · 2026 年 11 月 30 日 把文档重建为双语站点：一套页面设计、一个全局搜索，以及一条遇坏链接即失败的构建。 🧭 页面设计 🏠 顶部工具栏 —— 主页图标、六个顶层页面、搜索图标、语言开关。主页图标与搜索图标不带可见文字。 ↩️ 更深层的工具栏 —— 上一级图标与同分支的四个邻居取代主页图标与顶层链接。 🧩 API 例外 —— TypeDoc 页面保留自身布局，只多一个上一级图标。 📚 六个顶层页 —— 概览、更新日志、学习框架、子智能体契约、规范、API 文档。 🪜 十个深层页面 —— 框架下三个，契约下四个，规范下三个。 🈯 每页双语 🌐 两种语言 —— 每页都有英文段与中文段，同时写作。 🔘 开关 —— 工具栏一个按钮切换整页，选择在刷新后保留。 🈯 风格指南 —"
+    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.19.1 。 0.19.1 · 2026 年 11 月 30 日 删除没有任何已发布文件需要的测试负载，并堵住让这类负载再次入库的忽略规则。 🧹 清理 🗑️ 测试工作区 —— 开发检出中曾有 1.9 GB 的 .workspace/ 目录：一个 TensorFlow 环境、一个 clang 库、十个编号归档分卷。该目录已删除。 🐍 应用数据 —— .venvs/ 下遗留的运行环境共 772 MB，已删除。插件改为在 &lt;pws&gt;/runtime/ 准备共享运行时。 🧾 临时根 —— 早期运行的 paperloop-* 目录共 60 MB，已删除。 📦 仓库体积 —— 历史中最大的 blob 仍为 145 KB 。被删目录从未被跟踪，也从未推送。 🛡️ 忽略规则 🐍 环境 —— **/.venv/ 、 "
+  },
+  {
+    "url": "changelog.html",
+    "id": "zh-0-19-1-2026-年-11-月-30-日",
+    "lang": "zh",
+    "page": "更新日志",
+    "heading": "0.19.1 · 2026 年 11 月 30 日",
+    "text": "0.19.1 · 2026 年 11 月 30 日 删除没有任何已发布文件需要的测试负载，并堵住让这类负载再次入库的忽略规则。 🧹 清理 🗑️ 测试工作区 —— 开发检出中曾有 1.9 GB 的 .workspace/ 目录：一个 TensorFlow 环境、一个 clang 库、十个编号归档分卷。该目录已删除。 🐍 应用数据 —— .venvs/ 下遗留的运行环境共 772 MB，已删除。插件改为在 &lt;pws&gt;/runtime/ 准备共享运行时。 🧾 临时根 —— 早期运行的 paperloop-* 目录共 60 MB，已删除。 📦 仓库体积 —— 历史中最大的 blob 仍为 145 KB 。被删目录从未被跟踪，也从未推送。 🛡️ 忽略规则 🐍 环境 —— **/.venv/ 、 **/venv/ 、 **/__pycache__/ 不再入库，即使目录名不以点"
   },
   {
     "url": "changelog.html",
