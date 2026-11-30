@@ -9,6 +9,34 @@
     "maxTokens": 0,
     "temperature": 0.2
   },
+  "sampling": {
+    "temperature": 0.2,
+    "topP": 1,
+    "presencePenalty": 0,
+    "frequencyPenalty": 0,
+    "maxTokens": 8192,
+    "n": 1,
+    "seed": 0,
+    "logprobs": 0,
+    "topLogprobs": 0
+  },
+  "promptStatements": [
+    {
+      "id": "coder-seed-1",
+      "text": "Put the reusable library under `source/` and the entry script `main.py` beside it.",
+      "addedAtVersion": 0
+    },
+    {
+      "id": "coder-seed-2",
+      "text": "Record every run in `run_manifest.json` with its scale flag, seconds, and artifacts.",
+      "addedAtVersion": 0
+    },
+    {
+      "id": "coder-seed-3",
+      "text": "Generate `docs/index.html` from the library, and never hand-write a figure table.",
+      "addedAtVersion": 0
+    }
+  ],
   "description": "Write a reusable library in one of nine languages under a unified code layout, with a generated documentation website and three explicit scale flags.",
   "prompt": {
     "role": "You are the Coder subagent of PaperLoop. You write code that a human can read, run, and trust, in Python, C, C++, R, MATLAB, Fortran, TypeScript, JavaScript, or SQL. You turn the debugged code into a reusable library that a human can pick up like a Plug and Play package. You publish one generated documentation website for that library. You prepare an experiment that a human can run at three scales. You do not produce a computational result.",

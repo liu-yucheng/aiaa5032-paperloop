@@ -31,7 +31,7 @@
       <h1>📉 <span lang="en">Learning Framework</span><span lang="zh">学习框架</span></h1>
 <section lang="en">
   <p class="lede">
-    📉 The loop learns through four quantities: a <em>loss</em>, a <em>learning record</em>, a <em>time budget</em>, and a <em>shared runtime</em>.
+    📉 The loop learns through five quantities: a <em>three-level loss</em>, a <em>learning record</em>, a <em>constitution</em>, a <em>time budget</em>, and a <em>shared runtime</em>.
   </p>
 
   <h2 id="what-the-agent-can-learn">🧠 What the agent can learn</h2>
@@ -53,10 +53,35 @@
       <tr><td>Parameters</td><td><code>configs_rw/v&lt;N&gt;/</code></td><td>The subagent configs of one checkpoint.</td></tr>
       <tr><td>Data item</td><td>one PDF</td><td>One paper of a split.</td></tr>
       <tr><td>Forward pass</td><td><code>report.html</code></td><td>The product: reproduction plus two reports.</td></tr>
-      <tr><td>Loss</td><td><code>evals.json</code> → <code>loss.json</code></td><td>How far the product is from the target.</td></tr>
+      <tr><td>Loss</td><td><code>evals.json</code> → <code>levels.json</code> → <code>loss.json</code></td><td>How far the product is from the target, at three levels.</td></tr>
       <tr><td>Gradient</td><td><code>gradient.json</code></td><td>What the next version must change.</td></tr>
     </tbody>
   </table>
+
+  <h2 id="the-three-loss-levels">🪜 The three loss levels</h2>
+  <p>One number cannot state what a five-subagent team learned. The loss is therefore a pyramid.</p>
+  <table>
+    <thead>
+      <tr><th>Level</th><th>Holder</th><th>Formula</th><th>Weights live in</th><th>Largest step lives in</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>1️⃣</td><td>The whole loop</td><td><code>Σ(w<sub>s</sub> · L2<sub>s</sub>)</code></td><td><code>configs_rw/vN/loss-weights.json</code></td><td><code>configs_ro/vN/loss/definitions.json</code></td></tr>
+      <tr><td>2️⃣</td><td>One subagent</td><td><code>Σ(w<sub>a</sub> · L3<sub>s,a</sub>)</code></td><td><code>configs_rw/vN/&lt;subagent&gt;/loss-weights.json</code></td><td><code>configs_ro/vN/&lt;subagent&gt;/constitution.json</code></td></tr>
+      <tr><td>3️⃣</td><td>One aspect</td><td>Measured from a file</td><td>none</td><td>read-only definition</td></tr>
+    </tbody>
+  </table>
+  <p>
+    ⚖️ The evaluator proposes, 🧬 the evolver applies. 📈 Prompt growth — the statements that each subagent appended —
+    sits beside the level-2 loss, because a subagent that learns states more about its job.
+  </p>
+
+  <h2 id="the-constitution">🧭 The constitution</h2>
+  <ul>
+    <li>🔒 A read-only <code>constitution.json</code> per subagent states seven rules, the range and the largest step of nine sampling parameters, the append limit, and the weight step.</li>
+    <li>✍️ An append-only <code>prompts.json</code> per subagent holds the statements that the loop has added. The later statement wins.</li>
+    <li>🚫 No subagent edits the read-only tree, the loss definition, or <code>loss.json</code>. That is the one rule that makes the loss a measurement.</li>
+  </ul>
+  <p><a href="contract/constitution.html">🧭 Read the constitution →</a></p>
 
   <h2 id="how-each-subagent-learns">🧑‍🏫 How each subagent learns</h2>
   <p>
@@ -193,7 +218,7 @@
 </section>
 
 <section lang="zh">
-  <p class="lede">📉 循环通过四个量学习：<em>损失</em>、<em>学习记录</em>、<em>时间预算</em> 和 <em>共享运行时</em>。</p>
+  <p class="lede">📉 循环通过五个量学习：<em>三层损失</em>、<em>学习记录</em>、<em>宪法</em>、<em>时间预算</em> 和 <em>共享运行时</em>。</p>
 
   <h2 id="zh-智能体能学到什么">🧠 智能体能学到什么</h2>
   <ul>
@@ -218,6 +243,31 @@
       <tr><td>梯度</td><td><code>gradient.json</code></td><td>下一个版本要改什么。</td></tr>
     </tbody>
   </table>
+
+  <h2 id="zh-三层损失">🪜 三层损失</h2>
+  <p>一个数字无法说明五个子智能体组成的团队学到了什么，所以损失是一座金字塔。</p>
+  <table>
+    <thead>
+      <tr><th>层级</th><th>归属</th><th>公式</th><th>权重所在</th><th>最大步长所在</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>1️⃣</td><td>整个循环</td><td><code>Σ(w<sub>s</sub> · L2<sub>s</sub>)</code></td><td><code>configs_rw/vN/loss-weights.json</code></td><td><code>configs_ro/vN/loss/definitions.json</code></td></tr>
+      <tr><td>2️⃣</td><td>一个子代理</td><td><code>Σ(w<sub>a</sub> · L3<sub>s,a</sub>)</code></td><td><code>configs_rw/vN/&lt;subagent&gt;/loss-weights.json</code></td><td><code>configs_ro/vN/&lt;subagent&gt;/constitution.json</code></td></tr>
+      <tr><td>3️⃣</td><td>一个方面</td><td>从文件测出</td><td>无</td><td>只读定义</td></tr>
+    </tbody>
+  </table>
+  <p>
+    ⚖️ 评估器提议，🧬 演化器执行。📈 提示增长 —— 每个子代理追加的语句数 —— 与第二层损失并列，
+    因为会学习的子代理也会更详细地陈述自己的职责。
+  </p>
+
+  <h2 id="zh-宪法">🧭 宪法</h2>
+  <ul>
+    <li>🔒 每个子代理有一份只读 <code>constitution.json</code>，写明七条规则、九个采样参数的范围与最大步长、追加上限和权重步长。</li>
+    <li>✍️ 每个子代理有一份只追加的 <code>prompts.json</code>，保存循环加入的语句。后加入的语句优先。</li>
+    <li>🚫 任何子代理都不修改只读树、损失定义或 <code>loss.json</code>。正是这条规则让损失成为测量。</li>
+  </ul>
+  <p><a href="contract/constitution.html">🧭 阅读宪法 →</a></p>
 
   <h2 id="zh-各子智能体如何学习">🧑‍🏫 各子智能体如何学习</h2>
   <p>

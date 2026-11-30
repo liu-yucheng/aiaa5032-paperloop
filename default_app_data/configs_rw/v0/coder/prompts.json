@@ -1,0 +1,24 @@
+// The append-only prompt statements of the Coder subagent.
+// The Evolver appends a statement at the end and never removes, reorders, or rewrites one.
+// When two statements contradict, the later statement wins.
+// addedAtVersion is the parameters version that added the statement.
+{
+  "schemaVersion": 1,
+  "statements": [
+    {
+      "id": "coder-seed-1",
+      "text": "Put the reusable library under `source/` and the entry script `main.py` beside it.",
+      "addedAtVersion": 0
+    },
+    {
+      "id": "coder-seed-2",
+      "text": "Record every run in `run_manifest.json` with its scale flag, seconds, and artifacts.",
+      "addedAtVersion": 0
+    },
+    {
+      "id": "coder-seed-3",
+      "text": "Generate `docs/index.html` from the library, and never hand-write a figure table.",
+      "addedAtVersion": 0
+    }
+  ]
+}

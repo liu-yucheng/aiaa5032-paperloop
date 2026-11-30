@@ -51,6 +51,59 @@
     </p>
   </div>
 
+  <h2 id="three-levels">🪜 Three levels</h2>
+  <p>The loss is a pyramid. The level-3 losses are measured. The level-2 and level-1 losses are their weighted sums.</p>
+  <ul>
+    <li>1️⃣ <span class="term">Level 1 — the whole loop</span> — <code>L1 = Σ(w<sub>s</sub> · L2<sub>s</sub>)</code> over the five subagents.
+      Weights live in <code>configs_rw/vN/loss-weights.json</code>; the largest step is <code>levelOneMaxStep</code>
+      in <code>configs_ro/vN/loss/definitions.json</code>.</li>
+    <li>2️⃣ <span class="term">Level 2 — one subagent</span> — <code>L2<sub>s</sub> = Σ(w<sub>a</sub> · L3<sub>s,a</sub>)</code> over the aspects of that subagent.
+      Weights live in <code>configs_rw/vN/&lt;subagent&gt;/loss-weights.json</code>; the largest step is
+      <code>lossWeightMaxStep</code> in that subagent's constitution.</li>
+    <li>3️⃣ <span class="term">Level 3 — one aspect</span> — a number in <code>[0, 1]</code> that the plugin measures from a file of the session.
+      The definitions live in <code>configs_ro/vN/loss/definitions.json</code> and never change during a run.</li>
+  </ul>
+
+  <table>
+    <thead>
+      <tr><th>Subagent</th><th>Level-3 aspects</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>🐳 Runtime</td><td><code>runtime_manifest</code>, <code>runtime_environment</code>, <code>runtime_scripts</code>, <code>runtime_minimal_run</code></td></tr>
+      <tr><td>⌨️ Coder</td><td><code>code_runs</code>, <code>code_library</code>, <code>code_docs</code>, <code>code_figures</code></td></tr>
+      <tr><td>🔎 Researcher</td><td><code>research_decision</code>, <code>research_directions</code>, <code>research_instructions</code>, <code>research_probes</code></td></tr>
+      <tr><td>⚖️ Evaluator</td><td><code>evaluation_evidence</code>, <code>evaluation_parity</code>, <code>evaluation_gradient</code>, <code>evaluation_consistency</code></td></tr>
+      <tr><td>🧬 Evolver</td><td><code>evolution_revision</code>, <code>evolution_prompt_appends</code>, <code>evolution_weight_steps</code>, <code>evolution_depth</code></td></tr>
+    </tbody>
+  </table>
+
+  <p>
+    📈 <span class="term">Prompt growth</span> — the number of statements that each subagent appended over its whole life.
+    It sits beside the level-2 loss, because a subagent that learns also states more about its job.
+  </p>
+
+  <p>The level record lands in <code>levels.json</code> beside <code>evals.json</code>, and on the loss record as <code>levels</code>.</p>
+
+  <h2 id="the-three-levels-in-one-record">📉 The three levels in one record</h2>
+  <pre><code>{
+  "schemaVersion": 1,
+  "levelOne": {
+    "loss": 0.281,
+    "weights": { "runtime": 0.15, "coder": 0.3, "researcher": 0.15, "evaluator": 0.25, "evolver": 0.15 },
+    "referenceVersion": 0,
+    "delta": -0.034,
+    "shrunkDelta": -0.0227,
+    "standardError": 0.05,
+    "verdict": "no-change"
+  },
+  "levelTwo": [
+    { "subagent": "runtime", "loss": 0.1, "weights": { "runtime_manifest": 0.25 }, "aspects": [], "delta": 0, "verdict": "no-change" },
+    { "subagent": "coder", "loss": 0.42, "weights": { "code_runs": 0.25 }, "aspects": [], "delta": -0.08, "verdict": "stable-improvement" }
+  ],
+  "promptGrowth": { "runtime": 0, "coder": 2, "researcher": 0, "evaluator": 1, "evolver": 0 },
+  "at": "2026-11-30T09:00:00.000Z"
+}</code></pre>
+
   <h2 id="what-a-record-holds">🧾 What a record holds</h2>
   <table>
     <thead>
@@ -181,6 +234,39 @@
       任务分的四成来自<mark>最差</mark>方面。四项很强、一项崩掉，拿不到高分。
     </p>
   </div>
+
+  <h2 id="zh-三个层级">🪜 三个层级</h2>
+  <p>损失是一座金字塔。第三层是测量值，第二层和第一层是它们的加权和。</p>
+  <ul>
+    <li>1️⃣ <span class="term">第一层 —— 整个循环</span> —— 五个子代理上的 <code>L1 = Σ(w<sub>s</sub> · L2<sub>s</sub>)</code>。
+      权重在 <code>configs_rw/vN/loss-weights.json</code>；最大步长是
+      <code>configs_ro/vN/loss/definitions.json</code> 里的 <code>levelOneMaxStep</code>。</li>
+    <li>2️⃣ <span class="term">第二层 —— 一个子代理</span> —— 该子代理各方面上的 <code>L2<sub>s</sub> = Σ(w<sub>a</sub> · L3<sub>s,a</sub>)</code>。
+      权重在 <code>configs_rw/vN/&lt;subagent&gt;/loss-weights.json</code>；最大步长是该子代理宪法里的
+      <code>lossWeightMaxStep</code>。</li>
+    <li>3️⃣ <span class="term">第三层 —— 一个方面</span> —— 插件从会话文件测出的 <code>[0, 1]</code> 数值。
+      定义在 <code>configs_ro/vN/loss/definitions.json</code>，运行期间不变。</li>
+  </ul>
+
+  <table>
+    <thead>
+      <tr><th>子代理</th><th>第三层方面</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>🐳 运行环境</td><td><code>runtime_manifest</code>、<code>runtime_environment</code>、<code>runtime_scripts</code>、<code>runtime_minimal_run</code></td></tr>
+      <tr><td>⌨️ 编码器</td><td><code>code_runs</code>、<code>code_library</code>、<code>code_docs</code>、<code>code_figures</code></td></tr>
+      <tr><td>🔎 研究员</td><td><code>research_decision</code>、<code>research_directions</code>、<code>research_instructions</code>、<code>research_probes</code></td></tr>
+      <tr><td>⚖️ 评估器</td><td><code>evaluation_evidence</code>、<code>evaluation_parity</code>、<code>evaluation_gradient</code>、<code>evaluation_consistency</code></td></tr>
+      <tr><td>🧬 演化器</td><td><code>evolution_revision</code>、<code>evolution_prompt_appends</code>、<code>evolution_weight_steps</code>、<code>evolution_depth</code></td></tr>
+    </tbody>
+  </table>
+
+  <p>
+    📈 <span class="term">提示增长</span> —— 每个子代理在整个生命周期里追加的语句数。
+    它与第二层损失并列，因为会学习的子代理也会更详细地陈述自己的职责。
+  </p>
+
+  <p>层记录写入 <code>evals.json</code> 旁边的 <code>levels.json</code>，并以 <code>levels</code> 字段进入损失记录。</p>
 
   <h2 id="zh-记录包含什么">🧾 记录包含什么</h2>
   <table>

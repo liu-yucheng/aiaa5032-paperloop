@@ -116,14 +116,24 @@
   <ul>
     <li>📉 <span class="term">Evaluator</span> — writes <code>evals.json</code> and <code>gradient.json</code>.</li>
     <li>🔧 <span class="term">Plugin</span> — writes <code>loss.json</code> and <code>CHECKPOINT.json</code>.</li>
-    <li>🧬 <span class="term">Evolver</span> — writes <code>plan.json</code> and the next <code>configs_rw/v&lt;N&gt;</code>.</li>
+    <li>🧬 <span class="term">Evolver</span> — writes <code>plan.json</code>, the next <code>configs_rw/v&lt;N&gt;</code>, the appended <code>prompts.json</code>, and the moved loss weights.</li>
+    <li>📜 <span class="term">Append-only</span> — a revision appends a statement to <code>prompts.json</code>. It never removes, reorders, or rewrites one.</li>
   </ul>
   <p><a href="contract/data.html">💾 Read the app data contract →</a></p>
+
+  <h2 id="what-a-subagent-may-change">🧭 What a subagent may change</h2>
+  <ul>
+    <li>🔒 <span class="term">Never</span> — <code>configs_ro/</code>, the loss definitions, <code>loss.json</code>, and <code>CHECKPOINT.json</code>.</li>
+    <li>✍️ <span class="term">Append only</span> — the statements of <code>configs_rw/v&lt;N&gt;/&lt;subagent&gt;/prompts.json</code>, up to <code>maxPromptAppendCount</code>.</li>
+    <li>🎛️ <span class="term">Inside a step</span> — one sampling value, one level-2 weight, one level-1 weight, each by no more than its step in the read tree.</li>
+  </ul>
+  <p><a href="contract/constitution.html">🧭 Read the constitution →</a></p>
 
   <h2 id="integrity-rules">🛡️ Integrity rules</h2>
   <ul>
     <li>🚫 <span class="term">Frozen policy</span> — <code>configs_ro/</code> is read-only. A stage never edits it.</li>
     <li>✅ <span class="term">Evidence only</span> — a score needs a reason and an existing evidence file.</li>
+    <li>🛡️ <span class="term">No cheating</span> — the constitution forbids faking an evidence file, editing <code>evals.json</code>, or writing <code>loss.json</code>. The audit reads the record after the run.</li>
     <li>🖊️ <span class="term">Final evidence only</span> — a stage scores the file that it leaves behind, not an earlier draft.</li>
     <li>❓ <span class="term">One missing input</span> — ask for it. Never invent a credential, a dataset, or a result.</li>
     <li>🤝 <span class="term">Human intervention</span> — the plugin records it with a weight, and the weight enters the human intervention burden.</li>
@@ -215,9 +225,18 @@
   <ul>
     <li>📉 <span class="term">评估器</span> —— 写 <code>evals.json</code> 与 <code>gradient.json</code>。</li>
     <li>🔧 <span class="term">插件</span> —— 写 <code>loss.json</code> 与 <code>CHECKPOINT.json</code>。</li>
-    <li>🧬 <span class="term">进化器</span> —— 写 <code>plan.json</code> 与下一个 <code>configs_rw/v&lt;N&gt;</code>。</li>
+    <li>🧬 <span class="term">进化器</span> —— 写 <code>plan.json</code>、下一个 <code>configs_rw/v&lt;N&gt;</code>、追加的 <code>prompts.json</code> 与移动后的损失权重。</li>
+    <li>📜 <span class="term">只追加</span> —— 修订只往 <code>prompts.json</code> 追加语句，永不删除、重排或改写。</li>
   </ul>
   <p><a href="contract/data.html">💾 阅读应用数据契约 →</a></p>
+
+  <h2 id="zh-子智能体可以改什么">🧭 子智能体可以改什么</h2>
+  <ul>
+    <li>🔒 <span class="term">永不可改</span> —— <code>configs_ro/</code>、损失定义、<code>loss.json</code>、<code>CHECKPOINT.json</code>。</li>
+    <li>✍️ <span class="term">只可追加</span> —— <code>configs_rw/v&lt;N&gt;/&lt;subagent&gt;/prompts.json</code> 的语句，上限 <code>maxPromptAppendCount</code>。</li>
+    <li>🎛️ <span class="term">步长之内</span> —— 一个采样值、一个第二层权重、一个第一层权重，均不超过只读树里的步长。</li>
+  </ul>
+  <p><a href="contract/constitution.html">🧭 阅读宪法 →</a></p>
 
   <h2 id="zh-完整性规则">🛡️ 完整性规则</h2>
   <ul>

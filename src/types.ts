@@ -115,6 +115,21 @@ export interface SubagentConfig {
   readonly memories: readonly string[];
   /** The score weights of the Evaluator. Absent for every other subagent. */
   readonly weights?: EvaluatorWeights;
+  /**
+   * The configured value of every OpenAI sampling parameter.
+   *
+   * The Evolver moves one value by at most the step size that the constitution of the subagent
+   * states. A value outside the limits that the constitution states fails validation.
+   */
+  readonly sampling: SamplingParameters;
+  /**
+   * The append-only prompt statements of this subagent.
+   *
+   * The list starts with the statements of the current read-write configuration. The Evolver
+   * appends statements and never removes or rewrites one. When two statements contradict, the
+   * later statement wins.
+   */
+  readonly promptStatements: readonly PromptStatement[];
 }
 
 /** The evaluation targets and sample counts. */
@@ -493,6 +508,8 @@ export interface LossRecord {
   readonly spread: number;
   /** The learning representation of the same reading. */
   readonly learning?: LearningRecord;
+  /** The three levels of the loss of the same reading. */
+  readonly levels?: LossLevelsRecord;
   readonly at: string;
 }
 
@@ -1007,4 +1024,151 @@ export interface AppDataInventory {
   readonly appliedEvolutions: number;
   readonly parameterVersions: number;
   readonly lastSessionId: string;
+}
+
+/** The identifier of one OpenAI sampling parameter. */
+export type SamplingParameterId =
+  | "temperature"
+  | "topP"
+  | "presencePenalty"
+  | "frequencyPenalty"
+  | "maxTokens"
+  | "n"
+  | "seed"
+  | "logprobs"
+  | "topLogprobs";
+
+/** The configured value of every OpenAI sampling parameter. */
+export interface SamplingParameters {
+  readonly temperature: number;
+  readonly topP: number;
+  readonly presencePenalty: number;
+  readonly frequencyPenalty: number;
+  readonly maxTokens: number;
+  readonly n: number;
+  readonly seed: number;
+  readonly logprobs: number;
+  readonly topLogprobs: number;
+}
+
+/** The accepted range and the largest accepted move of one sampling parameter. */
+export interface SamplingLimit {
+  readonly minimum: number;
+  readonly maximum: number;
+  /** The largest accepted change of the value in one parameters version. */
+  readonly maxStep: number;
+  /** True when the value must be a whole number. */
+  readonly integer: boolean;
+}
+
+/** The accepted range and step size of every sampling parameter. */
+export type SamplingLimits = Readonly<Record<SamplingParameterId, SamplingLimit>>;
+
+/** One statement of one prompt list. */
+export interface PromptStatement {
+  /** The stable identifier of the statement. A later statement must not reuse it. */
+  readonly id: string;
+  /** The statement text. */
+  readonly text: string;
+  /** The parameters version that added the statement. Version 0 is the seed. */
+  readonly addedAtVersion: number;
+}
+
+/**
+ * The constitution of one subagent.
+ *
+ * The constitution is read-only. It states the limits that the Evolver must obey and the
+ * statements that no evolution may remove. The plugin loads it before it spawns a subagent, so a
+ * read-write configuration that leaves its limits fails validation instead of reaching a model.
+ */
+export interface SubagentConstitution {
+  readonly schemaVersion: number;
+  readonly name: SubagentName;
+  /** The title of the subagent in a report. */
+  readonly title: string;
+  readonly samplingLimits: SamplingLimits;
+  /** The largest number of statements that one subagent may append over its whole life. */
+  readonly maxPromptAppendCount: number;
+  /** The largest accepted change of one level-2 loss weight in one parameters version. */
+  readonly lossWeightMaxStep: number;
+  /** The statements that every prompt of the subagent carries. */
+  readonly statements: readonly PromptStatement[];
+}
+
+/** One measured aspect of the level-3 loss of one subagent. */
+export interface LevelThreeAspectDefinition {
+  /** The aspect identifier. It is the key of the weight inside the level-2 loss. */
+  readonly id: string;
+  /** The statement that a reader reads to know what the aspect measures. */
+  readonly statement: string;
+  /** The identifier of the measurement that the plugin runs. */
+  readonly measurement: string;
+}
+
+/** The level-3 aspect definitions of every subagent. */
+export type LevelThreeDefinitions = Readonly<Record<SubagentName, readonly LevelThreeAspectDefinition[]>>;
+
+/**
+ * The definition of the three loss levels.
+ *
+ * The level-1 weights, the level-2 weights, and the level-3 aspect list are configuration. The
+ * read-only definition names the aspects and the largest accepted move of one level-1 weight. A
+ * level-1 weight itself lives in the read-write tree, because the Evolver moves it.
+ */
+export interface LossDefinitionDocument {
+  readonly schemaVersion: number;
+  /** The largest accepted change of one level-1 weight in one parameters version. */
+  readonly levelOneMaxStep: number;
+  /** The level-3 aspects of every subagent. */
+  readonly levelThree: LevelThreeDefinitions;
+}
+
+/** The weights of one level of the loss. */
+export type LossWeightMap = Readonly<Record<string, number>>;
+
+/** One measured level-3 aspect. */
+export interface LevelThreeReading {
+  readonly aspect: string;
+  /** The measured quality, from zero to one. A larger value is better. */
+  readonly quality: number;
+  /** The aspect loss, from zero to one. A smaller value is better. */
+  readonly loss: number;
+  /** True when the plugin measured the aspect from a file of the session. */
+  readonly measured: boolean;
+  /** One sentence that states what the plugin found. */
+  readonly detail: string;
+}
+
+/** The level-2 loss of one subagent and the level-3 readings that produced it. */
+export interface LevelTwoReading {
+  readonly subagent: SubagentName;
+  readonly loss: number;
+  readonly weights: LossWeightMap;
+  readonly aspects: readonly LevelThreeReading[];
+  /** The change from the reference version. Absent when no reference exists. */
+  readonly delta?: number;
+  readonly shrunkDelta?: number;
+  readonly verdict?: LearningVerdict;
+}
+
+/** The level-1 loss of the whole agentic system. */
+export interface LevelOneReading {
+  readonly loss: number;
+  readonly weights: LossWeightMap;
+  /** The parameters version that the comparison uses, or -1 when no reference exists. */
+  readonly referenceVersion: number;
+  readonly delta?: number;
+  readonly shrunkDelta?: number;
+  readonly standardError?: number;
+  readonly verdict?: LearningVerdict;
+}
+
+/** The three levels of one loss reading. */
+export interface LossLevelsRecord {
+  readonly schemaVersion: number;
+  readonly levelOne: LevelOneReading;
+  readonly levelTwo: readonly LevelTwoReading[];
+  /** The number of statements that each subagent appended over its whole life. */
+  readonly promptGrowth: Readonly<Record<SubagentName, number>>;
+  readonly at: string;
 }

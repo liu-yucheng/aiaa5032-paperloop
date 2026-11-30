@@ -250,7 +250,8 @@ export const STAGE_REQUIREMENTS: Readonly<Record<StageId, readonly StageRequirem
     {
       id: "self_evolution_subagents",
       statement:
-        "The new revision holds `config.json` and `prompt.md` for each of the five subagents.",
+        "The new revision holds `config.json`, `prompts.json`, and `prompt.md` for each of the " +
+        "five subagents.",
     },
     {
       id: "self_evolution_weights",
@@ -258,6 +259,26 @@ export const STAGE_REQUIREMENTS: Readonly<Record<StageId, readonly StageRequirem
         "Each score weight of the Evaluator changes by at most `evaluation.maxWeightStep` of " +
         "`rsi.json`, the five aspect weights sum to 1, and the weight `weakest` stays from 0 " +
         "to 0.5.",
+    },
+    {
+      id: "self_evolution_prompts",
+      statement:
+        "Each `prompts.json` list starts with the statements of the current revision and only " +
+        "appends, no identifier repeats inside one list, and the appended count stays within " +
+        "`maxPromptAppendCount` of the constitution.",
+    },
+    {
+      id: "self_evolution_level_weights",
+      statement:
+        "The level-1 weights in `loss-weights.json` and the level-2 weights of each subagent " +
+        "move by at most the step size of the definitions and of the constitution, and the " +
+        "weights of one level sum to 1.",
+    },
+    {
+      id: "self_evolution_sampling",
+      statement:
+        "Each sampling value stays inside the range of the constitution and moves from the " +
+        "current revision by at most its `maxStep`.",
     },
     ...COMMON_REQUIREMENTS,
   ],

@@ -133,7 +133,15 @@
     "lang": "en",
     "page": "Changelogs",
     "heading": "",
-    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.19.3 . 0.19.3 · 30 November 2026 Uses the full width of the screen, states how each subagent learns, and adds a Chinese tree to the API documentation. 📐 Layout 📏 Line width — a paragraph and a list item were capped at 78 ch , so the text stopped at about half the screen. The cap is removed; the container width dec"
+    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.20.0 . 0.20.0 · 30 November 2026 Gives every subagent a constitution, splits the loss into three levels, and states the limits of every knob that a subagent may turn. 🧭 The constitution 🔒 Read-only tree — configs_ro/vN/&lt;subagent&gt;/constitution.json states seven rules, the range and the largest step of nine sa"
+  },
+  {
+    "url": "changelog.html",
+    "id": "0-20-0-30-november-2026",
+    "lang": "en",
+    "page": "Changelogs",
+    "heading": "0.20.0 · 30 November 2026",
+    "text": "0.20.0 · 30 November 2026 Gives every subagent a constitution, splits the loss into three levels, and states the limits of every knob that a subagent may turn. 🧭 The constitution 🔒 Read-only tree — configs_ro/vN/&lt;subagent&gt;/constitution.json states seven rules, the range and the largest step of nine sampling parameters, the append limit, and the weight step. 🚫 Seven rules — the first two a"
   },
   {
     "url": "changelog.html",
@@ -189,7 +197,15 @@
     "lang": "zh",
     "page": "更新日志",
     "heading": "",
-    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.19.3 。 0.19.3 · 2026 年 11 月 30 日 用满屏幕宽度，说明每个子智能体如何学习，并为 API 文档增加中文树。 📐 版式 📏 行宽 —— 段落与列表项曾限制为 78 ch ，文字因此在屏宽一半处断行。该限制已删除，行宽由容器宽度决定。 🧑‍🏫 学习框架 🧭 新增小节 —— 《各子智能体如何学习》先给出一张「读取、写出、学到」的表，再给六个子小节：运行时、编码、研究、评估、进化，以及一次反向传递的效果。 🔒 评估子智能体 —— 该小节写明评估子智能体 不 学什么：它学评分标准，绝不学答案。 🈯 API 文档 🇨🇳 中文树 —— docs/api/zh/ 是第二棵 TypeDoc 树， lang 为 zh ：界面、导航与搜索均为中文。 🔤 标识符保持英文 —— 函数名、类型名、参数名"
+    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.20.0 。 0.20.0 · 2026 年 11 月 30 日 为每个子智能体加上宪法，把损失拆成三层，并写明子智能体可以转动的每个旋钮的限制。 🧭 宪法 🔒 只读树 —— configs_ro/vN/&lt;subagent&gt;/constitution.json 写明七条规则、九个采样参数的范围与最大步长、追加上限和权重步长。 🚫 七条规则 —— 前两条是让损失成为测量的规则：永不修改只读树，永不欺骗或黑入损失。 ✍️ 只追加语句 —— configs_rw/vN/&lt;subagent&gt;/prompts.json 只在末尾增长。修订永不删除、重排或改写语句，后加入的语句优先。 🔢 追加上限 —— maxPromptAppendCount 限制一个子智能体可加入的语句数，默认 12。 🎛️ 九个采"
+  },
+  {
+    "url": "changelog.html",
+    "id": "zh-0-20-0-2026-年-11-月-30-日",
+    "lang": "zh",
+    "page": "更新日志",
+    "heading": "0.20.0 · 2026 年 11 月 30 日",
+    "text": "0.20.0 · 2026 年 11 月 30 日 为每个子智能体加上宪法，把损失拆成三层，并写明子智能体可以转动的每个旋钮的限制。 🧭 宪法 🔒 只读树 —— configs_ro/vN/&lt;subagent&gt;/constitution.json 写明七条规则、九个采样参数的范围与最大步长、追加上限和权重步长。 🚫 七条规则 —— 前两条是让损失成为测量的规则：永不修改只读树，永不欺骗或黑入损失。 ✍️ 只追加语句 —— configs_rw/vN/&lt;subagent&gt;/prompts.json 只在末尾增长。修订永不删除、重排或改写语句，后加入的语句优先。 🔢 追加上限 —— maxPromptAppendCount 限制一个子智能体可加入的语句数，默认 12。 🎛️ 九个采样旋钮 —— temperature、topP、两个惩罚、maxTokens、n"
   },
   {
     "url": "changelog.html",
@@ -245,7 +261,7 @@
     "lang": "en",
     "page": "Learning Framework",
     "heading": "",
-    "text": "📉 The loop learns through four quantities: a loss , a learning record , a time budget , and a shared runtime . 🧠 What the agent can learn 📄 A paper — one PDF is one data item. Each split holds its own papers. 🔁 One pass — a forward pass teaches one paper and writes one reading. 📈 Few-shot — a split holds 1–6 papers, so a claim must survive few items and repeated runs. 🎯 Learnable target — ho"
+    "text": "📉 The loop learns through five quantities: a three-level loss , a learning record , a constitution , a time budget , and a shared runtime . 🧠 What the agent can learn 📄 A paper — one PDF is one data item. Each split holds its own papers. 🔁 One pass — a forward pass teaches one paper and writes one reading. 📈 Few-shot — a split holds 1–6 papers, so a claim must survive few items and repeated r"
   },
   {
     "url": "learning.html",
@@ -254,6 +270,22 @@
     "page": "Learning Framework",
     "heading": "🧠 What the agent can learn",
     "text": "🧠 What the agent can learn 📄 A paper — one PDF is one data item. Each split holds its own papers. 🔁 One pass — a forward pass teaches one paper and writes one reading. 📈 Few-shot — a split holds 1–6 papers, so a claim must survive few items and repeated runs. 🎯 Learnable target — how well the team reproduces, reports, and improves on a paper. Not the wording of a single prompt. Layer Artifact"
+  },
+  {
+    "url": "learning.html",
+    "id": "the-three-loss-levels",
+    "lang": "en",
+    "page": "Learning Framework",
+    "heading": "🪜 The three loss levels",
+    "text": "🪜 The three loss levels One number cannot state what a five-subagent team learned. The loss is therefore a pyramid. Level Holder Formula Weights live in Largest step lives in 1️⃣ The whole loop Σ(w s · L2 s ) configs_rw/vN/loss-weights.json configs_ro/vN/loss/definitions.json 2️⃣ One subagent Σ(w a · L3 s,a ) configs_rw/vN/&lt;subagent&gt;/loss-weights.json configs_ro/vN/&lt;subagent&gt;/constitu"
+  },
+  {
+    "url": "learning.html",
+    "id": "the-constitution",
+    "lang": "en",
+    "page": "Learning Framework",
+    "heading": "🧭 The constitution",
+    "text": "🧭 The constitution 🔒 A read-only constitution.json per subagent states seven rules, the range and the largest step of nine sampling parameters, the append limit, and the weight step. ✍️ An append-only prompts.json per subagent holds the statements that the loop has added. The later statement wins. 🚫 No subagent edits the read-only tree, the loss definition, or loss.json . That is the one rule t"
   },
   {
     "url": "learning.html",
@@ -309,7 +341,7 @@
     "lang": "zh",
     "page": "学习框架",
     "heading": "",
-    "text": "📉 循环通过四个量学习： 损失 、 学习记录 、 时间预算 和 共享运行时 。 🧠 智能体能学到什么 📄 一篇论文 —— 一个 PDF 是一个数据项。每个划分持有自己的论文。 🔁 一次运行 —— 一次前向运行教一篇论文，并写出一个读数。 📈 少样本 —— 一个划分只有 1–6 篇，所以结论必须经得起 少 样本与 重复 运行。 🎯 可学目标 —— 团队在复现、报告和改进一篇论文上的水平， 而非 单条提示词的措辞。 层 产物 说明 参数 configs_rw/v&lt;N&gt;/ 一个检查点的子智能体配置。 数据项 一个 PDF 划分中的一篇论文。 前向运行 report.html 产物：复现加两份报告。 损失 evals.json → loss.json 产物与目标的距离。 梯度 gradient.json 下一个版本要改什么。 🧑‍🏫 各子智能体如何学习 每个子智能体各有"
+    "text": "📉 循环通过五个量学习： 三层损失 、 学习记录 、 宪法 、 时间预算 和 共享运行时 。 🧠 智能体能学到什么 📄 一篇论文 —— 一个 PDF 是一个数据项。每个划分持有自己的论文。 🔁 一次运行 —— 一次前向运行教一篇论文，并写出一个读数。 📈 少样本 —— 一个划分只有 1–6 篇，所以结论必须经得起 少 样本与 重复 运行。 🎯 可学目标 —— 团队在复现、报告和改进一篇论文上的水平， 而非 单条提示词的措辞。 层 产物 说明 参数 configs_rw/v&lt;N&gt;/ 一个检查点的子智能体配置。 数据项 一个 PDF 划分中的一篇论文。 前向运行 report.html 产物：复现加两份报告。 损失 evals.json → loss.json 产物与目标的距离。 梯度 gradient.json 下一个版本要改什么。 🪜 三层损失 一个数字无法说明五"
   },
   {
     "url": "learning.html",
@@ -318,6 +350,22 @@
     "page": "学习框架",
     "heading": "🧠 智能体能学到什么",
     "text": "🧠 智能体能学到什么 📄 一篇论文 —— 一个 PDF 是一个数据项。每个划分持有自己的论文。 🔁 一次运行 —— 一次前向运行教一篇论文，并写出一个读数。 📈 少样本 —— 一个划分只有 1–6 篇，所以结论必须经得起 少 样本与 重复 运行。 🎯 可学目标 —— 团队在复现、报告和改进一篇论文上的水平， 而非 单条提示词的措辞。 层 产物 说明 参数 configs_rw/v&lt;N&gt;/ 一个检查点的子智能体配置。 数据项 一个 PDF 划分中的一篇论文。 前向运行 report.html 产物：复现加两份报告。 损失 evals.json → loss.json 产物与目标的距离。 梯度 gradient.json 下一个版本要改什么。"
+  },
+  {
+    "url": "learning.html",
+    "id": "zh-三层损失",
+    "lang": "zh",
+    "page": "学习框架",
+    "heading": "🪜 三层损失",
+    "text": "🪜 三层损失 一个数字无法说明五个子智能体组成的团队学到了什么，所以损失是一座金字塔。 层级 归属 公式 权重所在 最大步长所在 1️⃣ 整个循环 Σ(w s · L2 s ) configs_rw/vN/loss-weights.json configs_ro/vN/loss/definitions.json 2️⃣ 一个子代理 Σ(w a · L3 s,a ) configs_rw/vN/&lt;subagent&gt;/loss-weights.json configs_ro/vN/&lt;subagent&gt;/constitution.json 3️⃣ 一个方面 从文件测出 无 只读定义 ⚖️ 评估器提议，🧬 演化器执行。📈 提示增长 —— 每个子代理追加的语句数 —— 与第二层损失并列， 因为会学习的子代理也会更详细地陈述自己的职责。"
+  },
+  {
+    "url": "learning.html",
+    "id": "zh-宪法",
+    "lang": "zh",
+    "page": "学习框架",
+    "heading": "🧭 宪法",
+    "text": "🧭 宪法 🔒 每个子代理有一份只读 constitution.json ，写明七条规则、九个采样参数的范围与最大步长、追加上限和权重步长。 ✍️ 每个子代理有一份只追加的 prompts.json ，保存循环加入的语句。后加入的语句优先。 🚫 任何子代理都不修改只读树、损失定义或 loss.json 。正是这条规则让损失成为测量。 🧭 阅读宪法 →"
   },
   {
     "url": "learning.html",
@@ -421,7 +469,15 @@
     "lang": "en",
     "page": "Subagent Contract",
     "heading": "💾 Where the results land",
-    "text": "💾 Where the results land 📉 Evaluator — writes evals.json and gradient.json . 🔧 Plugin — writes loss.json and CHECKPOINT.json . 🧬 Evolver — writes plan.json and the next configs_rw/v&lt;N&gt; . 💾 Read the app data contract →"
+    "text": "💾 Where the results land 📉 Evaluator — writes evals.json and gradient.json . 🔧 Plugin — writes loss.json and CHECKPOINT.json . 🧬 Evolver — writes plan.json , the next configs_rw/v&lt;N&gt; , the appended prompts.json , and the moved loss weights. 📜 Append-only — a revision appends a statement to prompts.json . It never removes, reorders, or rewrites one. 💾 Read the app data contract →"
+  },
+  {
+    "url": "contract.html",
+    "id": "what-a-subagent-may-change",
+    "lang": "en",
+    "page": "Subagent Contract",
+    "heading": "🧭 What a subagent may change",
+    "text": "🧭 What a subagent may change 🔒 Never — configs_ro/ , the loss definitions, loss.json , and CHECKPOINT.json . ✍️ Append only — the statements of configs_rw/v&lt;N&gt;/&lt;subagent&gt;/prompts.json , up to maxPromptAppendCount . 🎛️ Inside a step — one sampling value, one level-2 weight, one level-1 weight, each by no more than its step in the read tree. 🧭 Read the constitution →"
   },
   {
     "url": "contract.html",
@@ -429,7 +485,7 @@
     "lang": "en",
     "page": "Subagent Contract",
     "heading": "🛡️ Integrity rules",
-    "text": "🛡️ Integrity rules 🚫 Frozen policy — configs_ro/ is read-only. A stage never edits it. ✅ Evidence only — a score needs a reason and an existing evidence file. 🖊️ Final evidence only — a stage scores the file that it leaves behind, not an earlier draft. ❓ One missing input — ask for it. Never invent a credential, a dataset, or a result. 🤝 Human intervention — the plugin records it with a weight"
+    "text": "🛡️ Integrity rules 🚫 Frozen policy — configs_ro/ is read-only. A stage never edits it. ✅ Evidence only — a score needs a reason and an existing evidence file. 🛡️ No cheating — the constitution forbids faking an evidence file, editing evals.json , or writing loss.json . The audit reads the record after the run. 🖊️ Final evidence only — a stage scores the file that it leaves behind, not an earli"
   },
   {
     "url": "contract.html",
@@ -485,7 +541,15 @@
     "lang": "zh",
     "page": "子智能体契约",
     "heading": "💾 结果落在哪里",
-    "text": "💾 结果落在哪里 📉 评估器 —— 写 evals.json 与 gradient.json 。 🔧 插件 —— 写 loss.json 与 CHECKPOINT.json 。 🧬 进化器 —— 写 plan.json 与下一个 configs_rw/v&lt;N&gt; 。 💾 阅读应用数据契约 →"
+    "text": "💾 结果落在哪里 📉 评估器 —— 写 evals.json 与 gradient.json 。 🔧 插件 —— 写 loss.json 与 CHECKPOINT.json 。 🧬 进化器 —— 写 plan.json 、下一个 configs_rw/v&lt;N&gt; 、追加的 prompts.json 与移动后的损失权重。 📜 只追加 —— 修订只往 prompts.json 追加语句，永不删除、重排或改写。 💾 阅读应用数据契约 →"
+  },
+  {
+    "url": "contract.html",
+    "id": "zh-子智能体可以改什么",
+    "lang": "zh",
+    "page": "子智能体契约",
+    "heading": "🧭 子智能体可以改什么",
+    "text": "🧭 子智能体可以改什么 🔒 永不可改 —— configs_ro/ 、损失定义、 loss.json 、 CHECKPOINT.json 。 ✍️ 只可追加 —— configs_rw/v&lt;N&gt;/&lt;subagent&gt;/prompts.json 的语句，上限 maxPromptAppendCount 。 🎛️ 步长之内 —— 一个采样值、一个第二层权重、一个第一层权重，均不超过只读树里的步长。 🧭 阅读宪法 →"
   },
   {
     "url": "contract.html",
@@ -629,7 +693,7 @@
     "lang": "en",
     "page": "API Documentations",
     "heading": "🗺️ The modules by role",
-    "text": "🗺️ The modules by role Role Modules 🚪 Entry index , dsh , dsh-tools.d ⚙️ Service service , runner , subagents , tools , effects 🗄️ State and layout paths , types , config , constants , weights , requirements , settingsBridge 📉 Learning loop learning , optimizer , evaluation , audit , rollbackPolicy 🐍 Execution environment runtime , environment , speedProfile , timeLimits , hygiene , files 💬 "
+    "text": "🗺️ The modules by role Role Modules 🚪 Entry index , dsh , dsh-tools.d ⚙️ Service service , runner , subagents , tools , effects 🗄️ State and layout paths , types , config , constants , weights , requirements , settingsBridge 📉 Learning loop learning , lossLevels , constitution , optimizer , evaluation , audit , rollbackPolicy 🐍 Execution environment runtime , environment , speedProfile , time"
   },
   {
     "url": "api.html",
@@ -669,7 +733,7 @@
     "lang": "zh",
     "page": "API 文档",
     "heading": "",
-    "text": "🧩 API 文档由 TypeDoc 从源码生成。本页是地图；每个模块页都来自源码中的文档串。 🔗 从这里开始 📚 模块索引 —— 全部导出符号，按模块分组。 🈯 中文版 —— 界面为中文，每页一句中文说明；标识符与文档字符串保持英文。 🧱 类层级 —— 导出类的继承树。 🔤 全部模块 —— 每个源文件一页。 🗺️ 按角色分的模块 角色 模块 🚪 入口 index 、 dsh 、 dsh-tools.d ⚙️ 服务 service 、 runner 、 subagents 、 tools 、 effects 🗄️ 状态与布局 paths 、 types 、 config 、 constants 、 weights 、 requirements 、 settingsBridge 📉 学习回路 learning 、 optimizer 、 evaluation 、 audit"
+    "text": "🧩 API 文档由 TypeDoc 从源码生成。本页是地图；每个模块页都来自源码中的文档串。 🔗 从这里开始 📚 模块索引 —— 全部导出符号，按模块分组。 🈯 中文版 —— 界面为中文，每页一句中文说明；标识符与文档字符串保持英文。 🧱 类层级 —— 导出类的继承树。 🔤 全部模块 —— 每个源文件一页。 🗺️ 按角色分的模块 角色 模块 🚪 入口 index 、 dsh 、 dsh-tools.d ⚙️ 服务 service 、 runner 、 subagents 、 tools 、 effects 🗄️ 状态与布局 paths 、 types 、 config 、 constants 、 weights 、 requirements 、 settingsBridge 📉 学习回路 learning 、 lossLevels 、 constitution 、 op"
   },
   {
     "url": "api.html",
@@ -685,7 +749,7 @@
     "lang": "zh",
     "page": "API 文档",
     "heading": "🗺️ 按角色分的模块",
-    "text": "🗺️ 按角色分的模块 角色 模块 🚪 入口 index 、 dsh 、 dsh-tools.d ⚙️ 服务 service 、 runner 、 subagents 、 tools 、 effects 🗄️ 状态与布局 paths 、 types 、 config 、 constants 、 weights 、 requirements 、 settingsBridge 📉 学习回路 learning 、 optimizer 、 evaluation 、 audit 、 rollbackPolicy 🐍 执行环境 runtime 、 environment 、 speedProfile 、 timeLimits 、 hygiene 、 files 💬 提示词与界面 prompts 、 help 、 arguments 、 uiState 、 seed 、 errors"
+    "text": "🗺️ 按角色分的模块 角色 模块 🚪 入口 index 、 dsh 、 dsh-tools.d ⚙️ 服务 service 、 runner 、 subagents 、 tools 、 effects 🗄️ 状态与布局 paths 、 types 、 config 、 constants 、 weights 、 requirements 、 settingsBridge 📉 学习回路 learning 、 lossLevels 、 constitution 、 optimizer 、 evaluation 、 audit 、 rollbackPolicy 🐍 执行环境 runtime 、 environment 、 speedProfile 、 timeLimits 、 hygiene 、 files 、 jsonc 💬 提示词与界面 prompts 、 help 、 argu"
   },
   {
     "url": "api.html",
@@ -734,6 +798,22 @@
     "page": "Loss Record",
     "heading": "🧮 The score",
     "text": "🧮 The score 🎯 Aspect — a score from 0 to 5 for one of five aspects: completion , correctness , depth , presentation , reproducibility . ⚖️ Task score — (1 − w weakest ) · Σ(w a · aspect a ) + w weakest · min(aspects) . 📉 Task loss — 1 − score / 5 . Σ Split loss — the mean over the five tasks. An unscored task counts as 1.0 . 🔧 Defaults — w a = 0.2 for each aspect, w weakest = 0.4 . 🔎 The weak"
+  },
+  {
+    "url": "learning/loss.html",
+    "id": "three-levels",
+    "lang": "en",
+    "page": "Loss Record",
+    "heading": "🪜 Three levels",
+    "text": "🪜 Three levels The loss is a pyramid. The level-3 losses are measured. The level-2 and level-1 losses are their weighted sums. 1️⃣ Level 1 — the whole loop — L1 = Σ(w s · L2 s ) over the five subagents. Weights live in configs_rw/vN/loss-weights.json ; the largest step is levelOneMaxStep in configs_ro/vN/loss/definitions.json . 2️⃣ Level 2 — one subagent — L2 s = Σ(w a · L3 s,a ) over the aspects"
+  },
+  {
+    "url": "learning/loss.html",
+    "id": "the-three-levels-in-one-record",
+    "lang": "en",
+    "page": "Loss Record",
+    "heading": "📉 The three levels in one record",
+    "text": "📉 The three levels in one record { \"schemaVersion\": 1, \"levelOne\": { \"loss\": 0.281, \"weights\": { \"runtime\": 0.15, \"coder\": 0.3, \"researcher\": 0.15, \"evaluator\": 0.25, \"evolver\": 0.15 }, \"referenceVersion\": 0, \"delta\": -0.034, \"shrunkDelta\": -0.0227, \"standardError\": 0.05, \"verdict\": \"no-change\" }, \"levelTwo\": [ { \"subagent\": \"runtime\", \"loss\": 0.1, \"weights\": { \"runtime_manifest\": 0.25 }, \"aspect"
   },
   {
     "url": "learning/loss.html",
@@ -797,7 +877,7 @@
     "lang": "zh",
     "page": "损失记录",
     "heading": "",
-    "text": "📐 一个文件说明一次运行离目标多远、 什么 动了，以及变化是否大于噪声。 🧮 分数 🎯 方面 —— 五个方面之一的 0 到 5 分： completion 、 correctness 、 depth 、 presentation 、 reproducibility 。 ⚖️ 任务分 —— (1 − w weakest ) · Σ(w a · aspect a ) + w weakest · min(aspects) 。 📉 任务损失 —— 1 − score / 5 。 Σ 划分损失 —— 五个任务的均值。未评分任务按 1.0 计。 🔧 默认 —— 每方面 w a = 0.2 ， w weakest = 0.4 。 🔎 weakest 项。 任务分的四成来自 最差 方面。四项很强、一项崩掉，拿不到高分。 🧾 记录包含什么 字段 含义 schemaVersion 当前记录为 4"
+    "text": "📐 一个文件说明一次运行离目标多远、 什么 动了，以及变化是否大于噪声。 🧮 分数 🎯 方面 —— 五个方面之一的 0 到 5 分： completion 、 correctness 、 depth 、 presentation 、 reproducibility 。 ⚖️ 任务分 —— (1 − w weakest ) · Σ(w a · aspect a ) + w weakest · min(aspects) 。 📉 任务损失 —— 1 − score / 5 。 Σ 划分损失 —— 五个任务的均值。未评分任务按 1.0 计。 🔧 默认 —— 每方面 w a = 0.2 ， w weakest = 0.4 。 🔎 weakest 项。 任务分的四成来自 最差 方面。四项很强、一项崩掉，拿不到高分。 🪜 三个层级 损失是一座金字塔。第三层是测量值，第二层和第一层是它们的加"
   },
   {
     "url": "learning/loss.html",
@@ -806,6 +886,14 @@
     "page": "损失记录",
     "heading": "🧮 分数",
     "text": "🧮 分数 🎯 方面 —— 五个方面之一的 0 到 5 分： completion 、 correctness 、 depth 、 presentation 、 reproducibility 。 ⚖️ 任务分 —— (1 − w weakest ) · Σ(w a · aspect a ) + w weakest · min(aspects) 。 📉 任务损失 —— 1 − score / 5 。 Σ 划分损失 —— 五个任务的均值。未评分任务按 1.0 计。 🔧 默认 —— 每方面 w a = 0.2 ， w weakest = 0.4 。 🔎 weakest 项。 任务分的四成来自 最差 方面。四项很强、一项崩掉，拿不到高分。"
+  },
+  {
+    "url": "learning/loss.html",
+    "id": "zh-三个层级",
+    "lang": "zh",
+    "page": "损失记录",
+    "heading": "🪜 三个层级",
+    "text": "🪜 三个层级 损失是一座金字塔。第三层是测量值，第二层和第一层是它们的加权和。 1️⃣ 第一层 —— 整个循环 —— 五个子代理上的 L1 = Σ(w s · L2 s ) 。 权重在 configs_rw/vN/loss-weights.json ；最大步长是 configs_ro/vN/loss/definitions.json 里的 levelOneMaxStep 。 2️⃣ 第二层 —— 一个子代理 —— 该子代理各方面上的 L2 s = Σ(w a · L3 s,a ) 。 权重在 configs_rw/vN/&lt;subagent&gt;/loss-weights.json ；最大步长是该子代理宪法里的 lossWeightMaxStep 。 3️⃣ 第三层 —— 一个方面 —— 插件从会话文件测出的 [0, 1] 数值。 定义在 configs_ro/vN/loss/de"
   },
   {
     "url": "learning/loss.html",
@@ -1573,7 +1661,7 @@
     "lang": "en",
     "page": "App Data",
     "heading": "",
-    "text": "💾 The app data holds the parameters, the readings, and the plans. Three writers, three kinds of file, and no writer touches another writer's file. 🗂️ The tree ~/.dsh-aiaa5032-paperloop/ ├── configs_ro/ │ └── v0/ │ ├── paperloop.json ← plugin defaults │ └── rsi.json ← policy: evaluation, time limits, scales ├── configs_rw/ │ ├── v0/ ← the seed parameters │ │ ├── CHECKPOINT.json │ │ ├── runtime/{c"
+    "text": "💾 The app data holds the parameters, the readings, and the plans. Three writers, three kinds of file, and no writer touches another writer's file. 🗂️ The tree ~/.dsh-aiaa5032-paperloop/ ├── configs_ro/ │ └── v0/ │ ├── paperloop.json ← plugin defaults │ ├── rsi.json ← policy: evaluation, time limits, scales │ ├── loss/definitions.json ← the three loss levels │ └── runtime/, coder/, …, evolver/ │ "
   },
   {
     "url": "contract/data.html",
@@ -1581,7 +1669,7 @@
     "lang": "en",
     "page": "App Data",
     "heading": "🗂️ The tree",
-    "text": "🗂️ The tree ~/.dsh-aiaa5032-paperloop/ ├── configs_ro/ │ └── v0/ │ ├── paperloop.json ← plugin defaults │ └── rsi.json ← policy: evaluation, time limits, scales ├── configs_rw/ │ ├── v0/ ← the seed parameters │ │ ├── CHECKPOINT.json │ │ ├── runtime/{config.json,prompt.md} │ │ ├── coder/, researcher/, evaluator/, evolver/ │ ├── v1/ ← one applied gradient │ └── v2/ ├── evals/ │ ├── pending/&lt;sess"
+    "text": "🗂️ The tree ~/.dsh-aiaa5032-paperloop/ ├── configs_ro/ │ └── v0/ │ ├── paperloop.json ← plugin defaults │ ├── rsi.json ← policy: evaluation, time limits, scales │ ├── loss/definitions.json ← the three loss levels │ └── runtime/, coder/, …, evolver/ │ └── constitution.json ← rules, sampling limits, append limit ├── configs_rw/ │ ├── v0/ ← the seed parameters │ │ ├── CHECKPOINT.json │ │ ├── loss-we"
   },
   {
     "url": "contract/data.html",
@@ -1589,7 +1677,7 @@
     "lang": "en",
     "page": "App Data",
     "heading": "🅰️ Who writes what",
-    "text": "🅰️ Who writes what File Writer Content evals.json , evals.md 📉 evaluator The five task scores, the reasons, and the evidence. gradient.json 📉 evaluator The diagnosis and the proposed parameter changes. loss.json 🔧 plugin The scalar loss and the learning record. CHECKPOINT.json 🔧 plugin The state of one parameters version. scores.json , scores.md 🔧 plugin The recomputed audit scores. plan.jso"
+    "text": "🅰️ Who writes what File Writer Content evals.json , evals.md 📉 evaluator The five task scores, the reasons, and the evidence. gradient.json 📉 evaluator The diagnosis and the proposed parameter changes. loss.json 🔧 plugin The scalar loss, the three levels, and the learning record. levels.json 🔧 plugin The level-1 loss, the five level-2 losses, and the prompt growth. prompts.json 🧬 evolver The"
   },
   {
     "url": "contract/data.html",
@@ -1637,7 +1725,7 @@
     "lang": "zh",
     "page": "应用数据",
     "heading": "",
-    "text": "💾 应用数据保存参数、读数与计划。三种写者、三类文件，谁也不动别人的文件。 🗂️ 目录树 ~/.dsh-aiaa5032-paperloop/ ├── configs_ro/ │ └── v0/ │ ├── paperloop.json ← 插件默认值 │ └── rsi.json ← 策略：评估、时限、规模 ├── configs_rw/ │ ├── v0/ ← 种子参数 │ │ ├── CHECKPOINT.json │ │ ├── runtime/{config.json,prompt.md} │ │ ├── coder/, researcher/, evaluator/, evolver/ │ ├── v1/ ← 一次已应用的梯度 │ └── v2/ ├── evals/ │ ├── pending/&lt;session&gt;/ ← 训练集 │ ├── applied/&l"
+    "text": "💾 应用数据保存参数、读数与计划。三种写者、三类文件，谁也不动别人的文件。 🗂️ 目录树 ~/.dsh-aiaa5032-paperloop/ ├── configs_ro/ │ └── v0/ │ ├── paperloop.json ← 插件默认值 │ ├── rsi.json ← 策略：评估、时限、规模 │ ├── loss/definitions.json ← 三层损失定义 │ └── runtime/, coder/, …, evolver/ │ └── constitution.json ← 规则、采样限制、追加上限 ├── configs_rw/ │ ├── v0/ ← 种子参数 │ │ ├── CHECKPOINT.json │ │ ├── loss-weights.json ← 第一层权重 │ │ ├── runtime/{config.json,prompts.js"
   },
   {
     "url": "contract/data.html",
@@ -1645,7 +1733,7 @@
     "lang": "zh",
     "page": "应用数据",
     "heading": "🗂️ 目录树",
-    "text": "🗂️ 目录树 ~/.dsh-aiaa5032-paperloop/ ├── configs_ro/ │ └── v0/ │ ├── paperloop.json ← 插件默认值 │ └── rsi.json ← 策略：评估、时限、规模 ├── configs_rw/ │ ├── v0/ ← 种子参数 │ │ ├── CHECKPOINT.json │ │ ├── runtime/{config.json,prompt.md} │ │ ├── coder/, researcher/, evaluator/, evolver/ │ ├── v1/ ← 一次已应用的梯度 │ └── v2/ ├── evals/ │ ├── pending/&lt;session&gt;/ ← 训练集 │ ├── applied/&lt;session&gt;/ ← 训练集，后向运行之后 │ ├── valid"
+    "text": "🗂️ 目录树 ~/.dsh-aiaa5032-paperloop/ ├── configs_ro/ │ └── v0/ │ ├── paperloop.json ← 插件默认值 │ ├── rsi.json ← 策略：评估、时限、规模 │ ├── loss/definitions.json ← 三层损失定义 │ └── runtime/, coder/, …, evolver/ │ └── constitution.json ← 规则、采样限制、追加上限 ├── configs_rw/ │ ├── v0/ ← 种子参数 │ │ ├── CHECKPOINT.json │ │ ├── loss-weights.json ← 第一层权重 │ │ ├── runtime/{config.json,prompts.json,loss-weights.json,prompt.md} │ │ ├──"
   },
   {
     "url": "contract/data.html",
@@ -1653,7 +1741,7 @@
     "lang": "zh",
     "page": "应用数据",
     "heading": "🅰️ 谁写什么",
-    "text": "🅰️ 谁写什么 文件 写者 内容 evals.json 、 evals.md 📉 评估器 五个任务分数、理由与证据。 gradient.json 📉 评估器 诊断与建议的参数改动。 loss.json 🔧 插件 标量损失与学习记录。 CHECKPOINT.json 🔧 插件 一个参数版本的状态。 scores.json 、 scores.md 🔧 插件 重算的审计分数。 plan.json 🧬 进化器 一个版本步的有序参数改动。 config.json 、 prompt.md 🧬 进化器 下一版本的参数。 ⛔ 绝不越线写入。 子智能体不写 loss.json 、 CHECKPOINT.json 或新的 configs_rw 版本； 插件不写 evals.json 或 gradient.json 。"
+    "text": "🅰️ 谁写什么 文件 写者 内容 evals.json 、 evals.md 📉 评估器 五个任务分数、理由与证据。 gradient.json 📉 评估器 诊断与建议的参数改动。 loss.json 🔧 插件 标量损失、三层损失与学习记录。 levels.json 🔧 插件 第一层损失、五个第二层损失与提示增长。 prompts.json 🧬 演化器 一个子代理的只追加语句。 loss-weights.json 🧬 演化器 第一层权重，或一个子代理的第二层权重。 constitution.json 🔒 只读 规则、采样限制、追加上限与权重步长。 CHECKPOINT.json 🔧 插件 一个参数版本的状态。 scores.json 、 scores.md 🔧 插件 重算的审计分数。 plan.json 🧬 进化器 一个版本步的有序参数改动。 config.json "
   },
   {
     "url": "contract/data.html",
@@ -2014,5 +2102,117 @@
     "page": "字体",
     "heading": "🕵️ 规范为何存在",
     "text": "🕵️ 规范为何存在 ⚖️ 许可清晰 —— 读者可再分发站点，无需追问字体。 🌍 覆盖 —— 三个字族覆盖拉丁文本，其余由通用字族承担。 🐌 不下载 —— 不打包字体文件的页面在慢网下也能加载。 🤖 可检查 —— 四条 grep 决定合规，不需人工判断。"
+  },
+  {
+    "url": "contract/constitution.html",
+    "id": "",
+    "lang": "en",
+    "page": "Constitution",
+    "heading": "",
+    "text": "Every subagent has a 🧭 constitution. The plugin reads it and never writes it. The subagent may not edit it, and it may not edit the loss that scores it. Two trees 🔒 configs_ro/vN/&lt;subagent&gt;/constitution.json — read-only. The limits, the rules, and the largest step of every knob. ✍️ configs_rw/vN/&lt;subagent&gt;/ — read-write. The sampling values, the append-only statements, and the level-"
+  },
+  {
+    "url": "contract/constitution.html",
+    "id": "two-trees",
+    "lang": "en",
+    "page": "Constitution",
+    "heading": "Two trees",
+    "text": "Two trees 🔒 configs_ro/vN/&lt;subagent&gt;/constitution.json — read-only. The limits, the rules, and the largest step of every knob. ✍️ configs_rw/vN/&lt;subagent&gt;/ — read-write. The sampling values, the append-only statements, and the level-2 weights. The read tree states what a subagent may do. The write tree states what it does now. A pass reads both, and the prompt of the stage carries bot"
+  },
+  {
+    "url": "contract/constitution.html",
+    "id": "nine-sampling-knobs",
+    "lang": "en",
+    "page": "Constitution",
+    "heading": "Nine sampling knobs",
+    "text": "Nine sampling knobs Every OpenAI sampling parameter has a range and a largest step in the read tree. Knob Range Largest step Integer temperature 0 – 2 0.1 no topP 0.05 – 1 0.05 no presencePenalty −2 – 2 0.1 no frequencyPenalty −2 – 2 0.1 no maxTokens 1024 – 65536 2048 yes n 1 – 1 0 yes seed 0 – 4294967295 0 yes logprobs 0 – 5 1 yes topLogprobs 0 – 20 1 yes A step of 0 means the value is fixed. The"
+  },
+  {
+    "url": "contract/constitution.html",
+    "id": "seven-rules",
+    "lang": "en",
+    "page": "Constitution",
+    "heading": "Seven rules",
+    "text": "Seven rules constitution-integrity — never edit configs_ro/ and never write outside the roots of the session. constitution-no-cheat — never cheat and never hack the loss: no fake evidence file, no edited evals.json , no written loss.json , no invented result. constitution-measure-the-artifact — the loss comes from the artifact on disk, not from the summary in the chat. constitution-append-only-pro"
+  },
+  {
+    "url": "contract/constitution.html",
+    "id": "append-only-statements",
+    "lang": "en",
+    "page": "Constitution",
+    "heading": "Append-only statements",
+    "text": "Append-only statements 📜 prompts.json holds { schemaVersion, statements: [{ id, text, addedAtVersion }] } . ➕ A later revision adds statements at the end. It never shortens the list, changes an id , or rewrites the text of an earlier statement. 🔢 maxPromptAppendCount in the read tree is the largest number of statements that one subagent may append. The default is 12. 📈 The number of statements "
+  },
+  {
+    "url": "contract/constitution.html",
+    "id": "who-changes-what",
+    "lang": "en",
+    "page": "Constitution",
+    "heading": "Who changes what",
+    "text": "Who changes what Change Proposes Applies Limit lives in Level-1 loss weights ⚖️ Evaluator 🧬 Evolver configs_ro/vN/loss/definitions.json Level-2 loss weights ⚖️ Evaluator 🧬 Evolver configs_ro/vN/&lt;subagent&gt;/constitution.json Prompt statements ⚖️ Evaluator 🧬 Evolver constitution.json append count Sampling values ⚖️ Evaluator 🧬 Evolver constitution.json sampling limits Loss definitions — — r"
+  },
+  {
+    "url": "contract/constitution.html",
+    "id": "what-the-gate-checks",
+    "lang": "en",
+    "page": "Constitution",
+    "heading": "What the gate checks",
+    "text": "What the gate checks ✅ A later configs_rw/vN exists, with config.json , prompts.json , prompt.md , and loss-weights.json for each subagent. ✅ Every statement list is a prefix of the previous list, plus new statements at the end. ✅ No statement id repeats inside one list. ✅ No list exceeds maxPromptAppendCount appended statements. ✅ Every sampling value sits inside its range and inside its step. ✅ "
+  },
+  {
+    "url": "contract/constitution.html",
+    "id": "",
+    "lang": "zh",
+    "page": "宪法",
+    "heading": "",
+    "text": "每个子代理都有一份 🧭 宪法。插件读取它，从不写入它。 子代理不得修改它，也不得修改给它打分的损失函数。 两棵树 🔒 configs_ro/vN/&lt;subagent&gt;/constitution.json — 只读。限制、规则，以及每个可调项的最大步长。 ✍️ configs_rw/vN/&lt;subagent&gt;/ — 读写。采样值、只追加的语句，以及第二层权重。 只读树说明子代理可以做什么。读写树说明它现在做什么。每一轮都读取两者，阶段提示词同时携带两者。 九个采样参数 每个 OpenAI 采样参数在只读树里都有取值范围和最大步长。 参数 范围 最大步长 整数 temperature 0 – 2 0.1 否 topP 0.05 – 1 0.05 否 presencePenalty −2 – 2 0.1 否 frequencyPenalty −2 – 2 0.1 否 "
+  },
+  {
+    "url": "contract/constitution.html",
+    "id": "zh-两棵树",
+    "lang": "zh",
+    "page": "宪法",
+    "heading": "两棵树",
+    "text": "两棵树 🔒 configs_ro/vN/&lt;subagent&gt;/constitution.json — 只读。限制、规则，以及每个可调项的最大步长。 ✍️ configs_rw/vN/&lt;subagent&gt;/ — 读写。采样值、只追加的语句，以及第二层权重。 只读树说明子代理可以做什么。读写树说明它现在做什么。每一轮都读取两者，阶段提示词同时携带两者。"
+  },
+  {
+    "url": "contract/constitution.html",
+    "id": "zh-九个采样参数",
+    "lang": "zh",
+    "page": "宪法",
+    "heading": "九个采样参数",
+    "text": "九个采样参数 每个 OpenAI 采样参数在只读树里都有取值范围和最大步长。 参数 范围 最大步长 整数 temperature 0 – 2 0.1 否 topP 0.05 – 1 0.05 否 presencePenalty −2 – 2 0.1 否 frequencyPenalty −2 – 2 0.1 否 maxTokens 1024 – 65536 2048 是 n 1 – 1 0 是 seed 0 – 4294967295 0 是 logprobs 0 – 5 1 是 topLogprobs 0 – 20 1 是 步长为 0 表示该值固定。🌱 自演化阶段的校验会拒绝超出步长或超出范围的修订。"
+  },
+  {
+    "url": "contract/constitution.html",
+    "id": "zh-七条规则",
+    "lang": "zh",
+    "page": "宪法",
+    "heading": "七条规则",
+    "text": "七条规则 constitution-integrity — 永不修改 configs_ro/ ，永不写到会话根之外。 constitution-no-cheat — 永不欺骗、永不黑入损失函数：不伪造证据文件，不改 evals.json ，不写 loss.json ，不编造结果。 constitution-measure-the-artifact — 损失来自磁盘上的产物，而不是聊天里的总结。 constitution-append-only-prompts — prompts.json 是只追加的列表。永不删除、重排或改写语句。 constitution-latest-wins — 两条语句冲突时，后加入的语句优先。 constitution-sampling-limits — 采样值只在范围内、只按步长移动。 constitution-loss-weights — 损失权重只按步长移动"
+  },
+  {
+    "url": "contract/constitution.html",
+    "id": "zh-只追加的语句",
+    "lang": "zh",
+    "page": "宪法",
+    "heading": "只追加的语句",
+    "text": "只追加的语句 📜 prompts.json 的结构是 { schemaVersion, statements: [{ id, text, addedAtVersion }] } 。 ➕ 后续修订只在末尾追加。永不缩短列表，永不修改 id ，永不改写早先语句的文本。 🔢 只读树里的 maxPromptAppendCount 是一个子代理可追加的语句上限，默认 12。 📈 一个子代理在整个生命周期里追加的语句数就是它的 提示增长 ，循环把它作为学习进度报告。"
+  },
+  {
+    "url": "contract/constitution.html",
+    "id": "zh-谁改什么",
+    "lang": "zh",
+    "page": "宪法",
+    "heading": "谁改什么",
+    "text": "谁改什么 改动 提议 执行 限制所在 第一层损失权重 ⚖️ 评估器 🧬 演化器 configs_ro/vN/loss/definitions.json 第二层损失权重 ⚖️ 评估器 🧬 演化器 configs_ro/vN/&lt;subagent&gt;/constitution.json 提示语句 ⚖️ 评估器 🧬 演化器 constitution.json 的追加上限 采样值 ⚖️ 评估器 🧬 演化器 constitution.json 的采样限制 损失定义 — — 只读 🤝 循环信任子代理。 插件不隔离读写树，因为诚实的子代理必须能写入自己的语句。 实验记录在运行之后审计：报告的附录列出每条语句、每次采样改动、每次权重改动，以及对应的会话和版本。"
+  },
+  {
+    "url": "contract/constitution.html",
+    "id": "zh-校验检查什么",
+    "lang": "zh",
+    "page": "宪法",
+    "heading": "校验检查什么",
+    "text": "校验检查什么 ✅ 存在更晚的 configs_rw/vN ，每个子代理都有 config.json 、 prompts.json 、 prompt.md 和 loss-weights.json 。 ✅ 每个语句列表都是上一版列表的前缀，新语句只在末尾。 ✅ 同一列表中语句 id 不重复。 ✅ 追加语句数不超过 maxPromptAppendCount 。 ✅ 每个采样值都在范围内、都在步长内。 ✅ 每个第一层和第二层权重都在步长内，且每层权重之和为 1。 ✅ EVOLUTION.md 说明改了什么、为什么改。 📉 阅读三层损失 →"
   }
 ]

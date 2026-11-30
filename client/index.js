@@ -1746,6 +1746,15 @@ window.__ModuleLoader__.load({
       return text.length <= 12 ? text : text.slice(0, 12);
     }
 
+    /** Format a loss change with its sign, so a fall is visible at a glance. */
+    function formatSignedLoss(value) {
+      const number = Number(value);
+      if (!Number.isFinite(number)) {
+        return "—";
+      }
+      return (number > 0 ? "+" : "") + number.toFixed(4);
+    }
+
     /** Read the loss points of one split from the host state. */
     function splitPoints(state, split) {
       const losses = (state && state.losses) || [];
@@ -2114,6 +2123,74 @@ window.__ModuleLoader__.load({
       );
     }
 
+    /**
+     * Draw the three loss levels of the latest pass.
+     *
+     * Level 1 is the loss of the whole agentic system. Level 2 is the loss of one subagent. The
+     * prompt growth column states how many statements each subagent appended over its whole life,
+     * because a subagent that learns also states more about its job.
+     *
+     * @param props the level reading of the latest pass.
+     * @returns the level panel.
+     */
+    function LevelsPanel(props) {
+      const level = props.level;
+      if (level === undefined || level === null) {
+        return h(
+          "p",
+          { className: "dshpl-empty" },
+          "No three-level loss record exists yet. The levels appear after the next pass that scores a session.",
+        );
+      }
+      const rows = level.levelTwo || [];
+      const growth = level.promptGrowth || {};
+      return h(
+        "div",
+        { className: "dshpl-splits" },
+        h(
+          "div",
+          { className: "dshpl-bar-row" },
+          h("span", { className: "dshpl-bar-label" }, "level 1"),
+          h("span", { className: "dshpl-metric" }, formatLossValue(level.levelOne)),
+          h(
+            "span",
+            { className: "dshpl-metric" },
+            level.delta === undefined
+              ? "no reference"
+              : "change " + formatSignedLoss(level.delta),
+          ),
+          h("span", { className: "dshpl-metric" }, level.verdict || "provisional"),
+          h("span", { className: "dshpl-metric" }, "v" + level.configVersion + " " + level.split),
+        ),
+        rows.map((row) =>
+          h(
+            "div",
+            { className: "dshpl-split-row", key: row.subagent },
+            h("span", { className: "dshpl-bar-label" }, row.subagent),
+            h(
+              "span",
+              { className: "dshpl-bar" },
+              h("span", {
+                className: "dshpl-bar-fill",
+                style: { width: Math.round(progressOf(row.loss, 1) * 100) + "%" },
+              }),
+            ),
+            h("span", { className: "dshpl-metric" }, formatLossValue(row.loss)),
+            h(
+              "span",
+              { className: "dshpl-metric" },
+              row.delta === undefined ? "—" : formatSignedLoss(row.delta),
+            ),
+            h(
+              "span",
+              { className: "dshpl-metric" },
+              "+" + String(growth[row.subagent] || 0) + " statements",
+            ),
+          ),
+        ),
+      );
+    }
+
     /** Draw the backward passes: each version that a gradient produced and what it changed. */
     function BackwardPanel(props) {
       const passes = (props.passes || []).slice(-6).reverse();
@@ -2267,6 +2344,8 @@ window.__ModuleLoader__.load({
       const age = stateAgeSeconds(state);
       const breakdowns = state.breakdowns || [];
       const latestBreakdown = breakdowns.length === 0 ? undefined : breakdowns[breakdowns.length - 1];
+      const levelReadings = state.levels || [];
+      const latestLevel = levelReadings.length === 0 ? undefined : levelReadings[levelReadings.length - 1];
       return h(
         "div",
         { className: "dshpl-dash dshpl-dash-page" },
@@ -2329,6 +2408,9 @@ window.__ModuleLoader__.load({
         h(LivePanel, { live: state.live, ageSeconds: age }),
         h("h4", { className: "dshpl-dash-title" }, "Loss"),
         h(LossRows, { state }),
+        h("h4", { className: "dshpl-dash-title" }, "Loss levels"),
+        h(LevelsPanel, { level: latestLevel }),
+        h("h4", { className: "dshpl-dash-title" }, "Task loss"),
         h(BreakdownPanel, { breakdown: latestBreakdown }),
         h("h4", { className: "dshpl-dash-title" }, "Backward passes"),
         h(BackwardPanel, { passes: state.backwardPasses }),

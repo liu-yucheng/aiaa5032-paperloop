@@ -1,6 +1,6 @@
 import type { PaperLoopLayout } from "./paths.js";
 import type { EvaluatorWeights } from "./weights.js";
-import type { FeedbackRecord, Intervention, PaperLoopConfig, RsiConfig, StageDefinition, Split, StageId, StageInterruption, StageRecord, SubagentConfig, SubagentName, TimeLimitEvent } from "./types.js";
+import type { FeedbackRecord, Intervention, PaperLoopConfig, RsiConfig, StageDefinition, Split, StageId, StageInterruption, StageRecord, SubagentConfig, SubagentConstitution, SubagentName, TimeLimitEvent } from "./types.js";
 /** The point where a manual resume continues a session. */
 export interface StageResumeInfo {
     readonly stage: StageId;
@@ -16,6 +16,8 @@ export interface StageResumeInfo {
 export interface StagePromptInput {
     readonly stage: StageDefinition;
     readonly config: SubagentConfig;
+    /** The read-only constitution of the subagent that runs the stage. */
+    readonly constitution?: SubagentConstitution;
     readonly rsi: RsiConfig;
     readonly paperloop: PaperLoopConfig;
     readonly layout: PaperLoopLayout;

@@ -40,6 +40,29 @@ export interface UiLossBreakdown {
     readonly aspectMeans: Readonly<Record<string, number>>;
     readonly at: string;
 }
+/** One level-2 loss of one subagent inside one reading. */
+export interface UiLevelTwo {
+    readonly subagent: string;
+    readonly loss: number;
+    /** The change from the reference version. Absent when no reference exists. */
+    readonly delta?: number;
+    readonly verdict?: string;
+}
+/** The three loss levels of one pass. */
+export interface UiLevelLoss {
+    readonly sessionId: string;
+    readonly split: Split;
+    readonly configVersion: number;
+    /** The level-1 loss: the loss of the whole agentic system. */
+    readonly levelOne: number;
+    /** The change of the level-1 loss from the reference version. */
+    readonly delta?: number;
+    readonly verdict?: string;
+    readonly levelTwo: readonly UiLevelTwo[];
+    /** The number of statements that each subagent appended over its whole life. */
+    readonly promptGrowth: Readonly<Record<string, number>>;
+    readonly at: string;
+}
 /** One parameters version. */
 export interface UiCheckpoint {
     readonly version: number;
@@ -154,6 +177,8 @@ export interface UiState {
     readonly lastLoss: Readonly<Record<Split, number | null>>;
     readonly losses: readonly UiLossPoint[];
     readonly breakdowns: readonly UiLossBreakdown[];
+    /** The three loss levels of each pass, oldest first. */
+    readonly levels: readonly UiLevelLoss[];
     readonly checkpoints: readonly UiCheckpoint[];
     readonly backwardPasses: readonly UiBackwardPass[];
     readonly effects: readonly UiEffect[];

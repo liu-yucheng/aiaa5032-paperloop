@@ -1,0 +1,13 @@
+// The level-2 loss weights of the Runtime subagent: one weight for each
+// level-3 aspect of this subagent. The weights sum to 1.
+// The Evolver moves one weight by at most lossWeightMaxStep of
+// configs_ro/v0/runtime/constitution.json.
+{
+  "schemaVersion": 1,
+  "weights": {
+    "runtime_manifest": 0.25,
+    "runtime_environment": 0.25,
+    "runtime_scripts": 0.25,
+    "runtime_minimal_run": 0.25
+  }
+}

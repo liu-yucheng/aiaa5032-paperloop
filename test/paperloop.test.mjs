@@ -3493,3 +3493,275 @@ test("the shared runtime writes one manifest and three scripts for each code dir
   }
 });
 
+
+/**
+ * The tests of the three-level loss and the constitutional configuration.
+ *
+ * These tests read the same built files as the rest of the suite. They check the JSONC reader,
+ * the sampling limits, the append-only statement rule, the two loss levels, and the prompt text.
+ */
+
+import {
+  CONSTITUTION_STATEMENTS,
+  appendOnlyProblems,
+  appendedStatementCount,
+  defaultConstitution,
+  defaultLevelOneWeights,
+  defaultLossDefinitions,
+  defaultLevelTwoWeights,
+  levelWeightProblems,
+  normalizePromptStatements,
+  normalizeSamplingParameters,
+  samplingProblems,
+  statementIdentityProblems,
+} from "../lib/constitution.js";
+import { parseJsonc, renderJsonc, stripJsonComments } from "../lib/jsonc.js";
+import {
+  buildLevelsRecord,
+  levelOneLoss,
+  levelTwoLoss,
+  measureSubagent,
+  readLevelWeights,
+} from "../lib/lossLevels.js";
+
+const constitution = defaultConstitution("coder", "Coder");
+
+test("the JSONC reader keeps a comment out of a string and drops a trailing comma", () => {
+  const text = [
+    "// the header",
+    "{",
+    '  "url": "http://example.test/a//b", // a trailing comment',
+    "  /* a block comment */",
+    '  "list": [1, 2, 3,],',
+    '  "nested": { "a": 1, },',
+    "}",
+  ].join("\n");
+  const parsed = parseJsonc(text, "the fixture");
+  assert.deepEqual(parsed.problems, []);
+  assert.equal(parsed.value.url, "http://example.test/a//b");
+  assert.deepEqual(parsed.value.list, [1, 2, 3]);
+  assert.equal(stripJsonComments('{"a": "/* not a comment */"}').includes("/* not a comment */"), true);
+  assert.equal(parseJsonc("{", "broken").problems.length, 1);
+});
+
+test("a generated JSONC file states what a human may change", () => {
+  const text = renderJsonc({ a: 1 }, ["the first line", "", "the third line"]);
+  assert.ok(text.startsWith("// the first line\n//\n// the third line\n{"));
+  assert.equal(parseJsonc(text, "generated").value.a, 1);
+});
+
+test("the constitution holds a step size for every sampling parameter", () => {
+  const limits = constitution.samplingLimits;
+  for (const id of ["temperature", "topP", "presencePenalty", "frequencyPenalty", "maxTokens", "n", "seed", "logprobs", "topLogprobs"]) {
+    assert.equal(typeof limits[id].maxStep, "number", id);
+    assert.equal(typeof limits[id].minimum, "number", id);
+    assert.equal(typeof limits[id].maximum, "number", id);
+  }
+  assert.equal(constitution.maxPromptAppendCount > 0, true);
+  assert.equal(constitution.statements.length, CONSTITUTION_STATEMENTS.length);
+});
+
+test("a sampling value that leaves its range or its step fails validation", () => {
+  const previous = normalizeSamplingParameters({});
+  const inside = normalizeSamplingParameters({ temperature: 0.3 });
+  assert.deepEqual(samplingProblems(previous, inside, constitution.samplingLimits), []);
+  const tooFar = normalizeSamplingParameters({ temperature: 1.9 });
+  const problems = samplingProblems(previous, tooFar, constitution.samplingLimits);
+  assert.equal(problems.length, 1);
+  assert.ok(problems[0].includes("temperature"));
+  const clamped = normalizeSamplingParameters({ temperature: 9 }, constitution.samplingLimits);
+  assert.equal(clamped.temperature, 2);
+  const integer = normalizeSamplingParameters({ maxTokens: 1500.4 }, constitution.samplingLimits);
+  assert.equal(Number.isInteger(integer.maxTokens), true);
+});
+
+test("the prompt statement list is append-only and counts its growth", () => {
+  const seed = normalizePromptStatements([
+    { id: "a", text: "the first rule", addedAtVersion: 0 },
+    { id: "b", text: "the second rule", addedAtVersion: 0 },
+  ]);
+  const appended = [
+    ...seed,
+    { id: "c", text: "the third rule", addedAtVersion: 1 },
+  ];
+  assert.deepEqual(appendOnlyProblems(seed, appended), []);
+  assert.equal(appendedStatementCount(seed, appended), 1);
+  assert.equal(appendOnlyProblems(seed, seed.slice(0, 1)).length, 1);
+  const rewritten = [{ ...seed[0], text: "a different rule" }, seed[1]];
+  assert.equal(appendOnlyProblems(seed, rewritten).length, 1);
+  const removed = [seed[1], seed[0]];
+  assert.equal(appendOnlyProblems(seed, removed).length, 1);
+  assert.equal(statementIdentityProblems([seed[0], seed[0]]).length, 1);
+});
+
+test("a loss weight moves by at most its step and the weights of one level sum to one", () => {
+  const previous = { a: 0.5, b: 0.5 };
+  const fine = { a: 0.45, b: 0.55 };
+  assert.deepEqual(levelWeightProblems(previous, fine, 0.1, "the level-1 weights"), []);
+  const tooFar = { a: 0.2, b: 0.8 };
+  assert.equal(levelWeightProblems(previous, tooFar, 0.1, "the level-1 weights").length >= 1, true);
+  const notSummed = { a: 0.4, b: 0.4 };
+  assert.equal(levelWeightProblems(previous, notSummed, 0.1, "the level-1 weights").some((p) => p.includes("sum")), true);
+});
+
+test("the level losses weight the aspects of one subagent and of the whole system", () => {
+  const readings = [
+    { aspect: "x", quality: 1, loss: 0, measured: true, detail: "" },
+    { aspect: "y", quality: 0, loss: 1, measured: true, detail: "" },
+  ];
+  assert.equal(levelTwoLoss(readings, { x: 0.5, y: 0.5 }), 0.5);
+  assert.equal(levelTwoLoss(readings, { x: 0.75, y: 0.25 }), 0.25);
+  const two = [
+    { subagent: "runtime", loss: 0.2, weights: {}, aspects: [] },
+    { subagent: "coder", loss: 0.6, weights: {}, aspects: [] },
+  ];
+  assert.equal(levelOneLoss(two, { runtime: 0.5, coder: 0.5 }), 0.4);
+  assert.equal(levelOneLoss(two, { runtime: 1, coder: 0 }), 0.2);
+});
+
+test("a better artifact lowers the level-3 loss of the subagent that wrote it", async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "paperloop-levels-"));
+  try {
+    const workspace = path.join(root, "workspace");
+    const layout = buildLayout(path.join(root, "app-data"), workspace, 0, "session_1");
+    const definitions = defaultLossDefinitions().levelThree;
+    const state = { sessionId: "session_1", configVersion: 0, paper: "p.pdf", paperFileName: "p.pdf" };
+    const before = await measureSubagent(layout, state, "coder", definitions);
+    const beforeLoss = levelTwoLoss(before, defaultLevelTwoWeights(before.map((entry) => entry.aspect)));
+
+    for (const [code, task] of [
+      [layout.reproductionCode, 2],
+      [layout.explorationCode, 1],
+      [layout.innovationCode, 2],
+    ]) {
+      await fs.mkdir(path.join(code, "source"), { recursive: true });
+      await fs.mkdir(path.join(code, "docs"), { recursive: true });
+      await fs.writeFile(path.join(code, "main.py"), "print(1)\n", "utf8");
+      for (let index = 0; index < 4; index += 1) {
+        await fs.writeFile(path.join(code, "source", `module_${index}.py`), "x = 1\n", "utf8");
+      }
+      await fs.writeFile(path.join(code, "docs", "index.html"), "x".repeat(600), "utf8");
+      await fs.writeFile(
+        path.join(code, "run_manifest.json"),
+        JSON.stringify({ runs: Array.from({ length: task }, () => ({ scale: "minimal" })) }),
+        "utf8",
+      );
+    }
+    await fs.mkdir(layout.reproductionAssets, { recursive: true });
+    await fs.writeFile(path.join(layout.reproductionAssets, "figure-1.png"), "png", "utf8");
+    await fs.writeFile(layout.reproductionAssetIndex, '{"assets": [{"frontpage": true}]}', "utf8");
+
+    const after = await measureSubagent(layout, state, "coder", definitions);
+    const afterLoss = levelTwoLoss(after, defaultLevelTwoWeights(after.map((entry) => entry.aspect)));
+    assert.ok(afterLoss < beforeLoss, `expected ${afterLoss} below ${beforeLoss}`);
+    assert.equal(after.find((entry) => entry.aspect === "code_docs")?.quality, 1);
+  } finally {
+    await fs.rm(root, { recursive: true, force: true });
+  }
+});
+
+test("the level record compares one paper with its own reference version", async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "paperloop-levels-record-"));
+  try {
+    const workspace = path.join(root, "workspace");
+    const appData = path.join(root, "app-data");
+    const layout = buildLayout(appData, workspace, 0, "session_2");
+    const definitions = defaultLossDefinitions().levelThree;
+    const levelOneWeights = defaultLevelOneWeights();
+    const levelTwoWeights = Object.fromEntries(
+      ["runtime", "coder", "researcher", "evaluator", "evolver"].map((name) => [
+        name,
+        defaultLevelTwoWeights(definitions[name].map((aspect) => aspect.id)),
+      ]),
+    );
+    const policy = { ...DEFAULT_RSI_CONFIG.evaluation };
+    const state = { sessionId: "session_2", configVersion: 1, paper: "p.pdf", paperFileName: "p.pdf" };
+    const history = [
+      {
+        schemaVersion: 4,
+        sessionId: "session_1",
+        split: "validation",
+        configVersion: 0,
+        paperKey: "p.pdf",
+        loss: 0.5,
+        scoredTasks: 5,
+        unsupportedTasks: [],
+        tasks: [],
+        aspectMeans: {},
+        aspectWeights: DEFAULT_RSI_CONFIG.evaluation.aspectWeights,
+        spread: 0,
+        levels: {
+          schemaVersion: 1,
+          levelOne: { loss: 0.9, weights: { ...levelOneWeights }, referenceVersion: -1 },
+          levelTwo: [],
+          promptGrowth: {},
+          at: "2026-01-01T00:00:00.000Z",
+        },
+        at: "2026-01-01T00:00:00.000Z",
+      },
+    ];
+    const record = await buildLevelsRecord({
+      layout,
+      state,
+      definitions,
+      levelOneWeights,
+      levelTwoWeights,
+      promptGrowth: { runtime: 0, coder: 1, researcher: 0, evaluator: 0, evolver: 0 },
+      policy,
+      history,
+      paperKey: "p.pdf",
+      configVersion: 1,
+      papers: 1,
+      at: "2026-01-02T00:00:00.000Z",
+    });
+    assert.equal(record.levelOne.referenceVersion, 0);
+    assert.equal(record.levelTwo.length, 5);
+    assert.equal(typeof record.levelOne.delta, "number");
+    assert.ok(
+      record.levelOne.delta > 0,
+      "an empty workspace scores worse than the reference version that held artifacts",
+    );
+    assert.equal(record.promptGrowth.coder, 1);
+    const weights = await readLevelWeights(layout, 1, definitions, levelOneWeights);
+    assert.equal(Object.keys(weights.levelOne).length, 5);
+  } finally {
+    await fs.rm(root, { recursive: true, force: true });
+  }
+});
+
+test("the stage prompt carries the constitution and the evolved statements", () => {
+  const config = {
+    ...defaultSubagentConfig("coder"),
+    promptStatements: [
+      { id: "coder-seed-1", text: "Put the library under source/.", addedAtVersion: 0 },
+      { id: "coder-append-1", text: "Name every figure in the report.", addedAtVersion: 3 },
+    ],
+  };
+  const layout = buildLayout(path.join(os.tmpdir(), "app-data"), path.join(os.tmpdir(), "ws"), 0, "s");
+  const prompt = renderStagePrompt({
+    stage: STAGE_BY_ID["reproduction_code"],
+    config,
+    constitution,
+    rsi: DEFAULT_RSI_CONFIG,
+    paperloop: DEFAULT_PAPERLOOP_CONFIG,
+    layout,
+    sessionId: "session_1",
+    configVersion: 3,
+    nextConfigVersion: 4,
+    attempt: 1,
+    maxAttempts: 2,
+    timeLimitSeconds: 180,
+    paper: "p.pdf",
+    split: "train",
+    feedback: [],
+    repository: "",
+    previousStages: [],
+    interventions: [],
+    extraNotes: [],
+    language: "ASD-STE100",
+  });
+  assert.ok(prompt.includes("Constitutional rules (read-only)"));
+  assert.ok(prompt.includes("Never cheat and never hack the loss"));
+  assert.ok(prompt.includes("the later statement wins"));
+  assert.ok(prompt.includes("[coder-append-1, v3] Name every figure in the report."));
+});

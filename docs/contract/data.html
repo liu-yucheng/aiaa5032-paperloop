@@ -23,7 +23,7 @@
         <a class="site-title" href="../index.html"
           ><img src="../logo-lockup.svg" alt="PaperLoop documentation"
         /></a>
-        <nav class="toolbar" aria-label="Page navigation"><a class="toolbar__icon" href="../contract.html" title="Upper level · 上一级：子智能体契约" aria-label="Upper level"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5 4 13h4v6h8v-6h4z"/></svg><span class="toolbar__icon-text"><span lang="en">Up</span><span lang="zh">上一级</span></span></a><a href="../contract/workspace.html">🗂️ <span lang="en">Workspace</span><span lang="zh">工作区</span></a><a href="../contract/stages.html">🪜 <span lang="en">Stages</span><span lang="zh">阶段</span></a><a href="../contract/results.html">📤 <span lang="en">Results</span><span lang="zh">结果契约</span></a><a href="../contract/data.html" aria-current="page">💾 <span lang="en">App Data</span><span lang="zh">应用数据</span></a><button class="toolbar__icon" type="button" data-search-open title="Search · 搜索 (Ctrl+K)" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/></svg></button><button class="lang-toggle" type="button" data-lang-toggle title="Language · 语言"><span lang="en">中文</span><span lang="zh">English</span></button></nav>
+        <nav class="toolbar" aria-label="Page navigation"><a class="toolbar__icon" href="../contract.html" title="Upper level · 上一级：子智能体契约" aria-label="Upper level"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5 4 13h4v6h8v-6h4z"/></svg><span class="toolbar__icon-text"><span lang="en">Up</span><span lang="zh">上一级</span></span></a><a href="../contract/workspace.html">🗂️ <span lang="en">Workspace</span><span lang="zh">工作区</span></a><a href="../contract/stages.html">🪜 <span lang="en">Stages</span><span lang="zh">阶段</span></a><a href="../contract/results.html">📤 <span lang="en">Results</span><span lang="zh">结果契约</span></a><a href="../contract/data.html" aria-current="page">💾 <span lang="en">App Data</span><span lang="zh">应用数据</span></a><a href="../contract/constitution.html">🧭 <span lang="en">Constitution</span><span lang="zh">宪法</span></a><button class="toolbar__icon" type="button" data-search-open title="Search · 搜索 (Ctrl+K)" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/></svg></button><button class="lang-toggle" type="button" data-lang-toggle title="Language · 语言"><span lang="en">中文</span><span lang="zh">English</span></button></nav>
       </div>
     </header>
     <main class="page">
@@ -39,11 +39,15 @@
 ├── configs_ro/
 │   └── v0/
 │       ├── paperloop.json    ← plugin defaults
-│       └── rsi.json          ← policy: evaluation, time limits, scales
+│       ├── rsi.json          ← policy: evaluation, time limits, scales
+│       ├── loss/definitions.json          ← the three loss levels
+│       └── runtime/, coder/, …, evolver/
+│           └── constitution.json          ← rules, sampling limits, append limit
 ├── configs_rw/
 │   ├── v0/                   ← the seed parameters
 │   │   ├── CHECKPOINT.json
-│   │   ├── runtime/{config.json,prompt.md}
+│   │   ├── loss-weights.json              ← level-1 weights
+│   │   ├── runtime/{config.json,prompts.json,loss-weights.json,prompt.md}
 │   │   ├── coder/, researcher/, evaluator/, evolver/
 │   ├── v1/                   ← one applied gradient
 │   └── v2/
@@ -71,7 +75,11 @@
     <tbody>
       <tr><td><code>evals.json</code>, <code>evals.md</code></td><td>📉 evaluator</td><td>The five task scores, the reasons, and the evidence.</td></tr>
       <tr><td><code>gradient.json</code></td><td>📉 evaluator</td><td>The diagnosis and the proposed parameter changes.</td></tr>
-      <tr><td><code>loss.json</code></td><td>🔧 plugin</td><td>The scalar loss and the learning record.</td></tr>
+      <tr><td><code>loss.json</code></td><td>🔧 plugin</td><td>The scalar loss, the three levels, and the learning record.</td></tr>
+      <tr><td><code>levels.json</code></td><td>🔧 plugin</td><td>The level-1 loss, the five level-2 losses, and the prompt growth.</td></tr>
+      <tr><td><code>prompts.json</code></td><td>🧬 evolver</td><td>The append-only statements of one subagent.</td></tr>
+      <tr><td><code>loss-weights.json</code></td><td>🧬 evolver</td><td>The level-1 weights, or the level-2 weights of one subagent.</td></tr>
+      <tr><td><code>constitution.json</code></td><td>🔒 read-only</td><td>The rules, the sampling limits, the append limit, and the weight step.</td></tr>
       <tr><td><code>CHECKPOINT.json</code></td><td>🔧 plugin</td><td>The state of one parameters version.</td></tr>
       <tr><td><code>scores.json</code>, <code>scores.md</code></td><td>🔧 plugin</td><td>The recomputed audit scores.</td></tr>
       <tr><td><code>plan.json</code></td><td>🧬 evolver</td><td>The ordered parameter changes of one version step.</td></tr>
@@ -147,11 +155,15 @@
 ├── configs_ro/
 │   └── v0/
 │       ├── paperloop.json    ← 插件默认值
-│       └── rsi.json          ← 策略：评估、时限、规模
+│       ├── rsi.json          ← 策略：评估、时限、规模
+│       ├── loss/definitions.json          ← 三层损失定义
+│       └── runtime/, coder/, …, evolver/
+│           └── constitution.json          ← 规则、采样限制、追加上限
 ├── configs_rw/
 │   ├── v0/                   ← 种子参数
 │   │   ├── CHECKPOINT.json
-│   │   ├── runtime/{config.json,prompt.md}
+│   │   ├── loss-weights.json              ← 第一层权重
+│   │   ├── runtime/{config.json,prompts.json,loss-weights.json,prompt.md}
 │   │   ├── coder/, researcher/, evaluator/, evolver/
 │   ├── v1/                   ← 一次已应用的梯度
 │   └── v2/
@@ -179,7 +191,11 @@
     <tbody>
       <tr><td><code>evals.json</code>、<code>evals.md</code></td><td>📉 评估器</td><td>五个任务分数、理由与证据。</td></tr>
       <tr><td><code>gradient.json</code></td><td>📉 评估器</td><td>诊断与建议的参数改动。</td></tr>
-      <tr><td><code>loss.json</code></td><td>🔧 插件</td><td>标量损失与学习记录。</td></tr>
+      <tr><td><code>loss.json</code></td><td>🔧 插件</td><td>标量损失、三层损失与学习记录。</td></tr>
+      <tr><td><code>levels.json</code></td><td>🔧 插件</td><td>第一层损失、五个第二层损失与提示增长。</td></tr>
+      <tr><td><code>prompts.json</code></td><td>🧬 演化器</td><td>一个子代理的只追加语句。</td></tr>
+      <tr><td><code>loss-weights.json</code></td><td>🧬 演化器</td><td>第一层权重，或一个子代理的第二层权重。</td></tr>
+      <tr><td><code>constitution.json</code></td><td>🔒 只读</td><td>规则、采样限制、追加上限与权重步长。</td></tr>
       <tr><td><code>CHECKPOINT.json</code></td><td>🔧 插件</td><td>一个参数版本的状态。</td></tr>
       <tr><td><code>scores.json</code>、<code>scores.md</code></td><td>🔧 插件</td><td>重算的审计分数。</td></tr>
       <tr><td><code>plan.json</code></td><td>🧬 进化器</td><td>一个版本步的有序参数改动。</td></tr>
