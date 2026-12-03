@@ -21,7 +21,7 @@
     "lang": "en",
     "page": "Overview",
     "heading": "🔁 The loop",
-    "text": "🔁 The loop Step Command What happens 0 · train /paperloop_train &lt;pdf&gt; Forward and its own backward for each paper, in the order supplied. 1 · forward /paperloop_forward &lt;pdf&gt; Seven stages. One loss.json and one evolution plan. 2 · backward /paperloop_backward Stage eight writes the next configs_rw/v&lt;N&gt; . 3 · validate /paperloop_validate &lt;pdf&gt; Same stages, no plan. Keeps or"
+    "text": "🔁 The loop Step Command What happens 0 · train /paperloop_train &lt;pdf&gt; Forward and its own backward for each paper, in the order supplied. 1 · forward /paperloop_forward --paper=&lt;pdf&gt; [--rubrics=&lt;json&gt;] Seven stages. One loss.json and one evolution plan. 2 · backward /paperloop_backward Stage eight writes the next configs_rw/v&lt;N&gt; . 3 · validate /paperloop_validate --paper=&"
   },
   {
     "url": "index.html",
@@ -37,7 +37,7 @@
     "lang": "en",
     "page": "Overview",
     "heading": "🚀 Quick start",
-    "text": "🚀 Quick start 📦 Install — npm install , then npm run build . 🔌 Enable — load the plugin in the DSH profile, then open the PaperLoop settings page. 🐢 State your machine — set latencyMilliseconds and tokensPerSecond . Leave both at 0 to use the anchor of 15 ms and 200 tokens/s . 📄 Train — /paperloop_forward paper.pdf . 📈 Read — report.html in the session folder, and loss.json in the app data."
+    "text": "🚀 Quick start 📦 Install — npm install , then npm run build . 🔌 Enable — load the plugin in the DSH profile, then open the PaperLoop settings page. 🐢 State your machine — set latencyMilliseconds and tokensPerSecond . Leave both at 0 to use the anchor of 15 ms and 200 tokens/s . 📄 Train — /paperloop_forward paper.pdf . Add --paper=paper.pdf --rubrics=rubric.json to reference a canonical rubric."
   },
   {
     "url": "index.html",
@@ -101,7 +101,7 @@
     "lang": "zh",
     "page": "概览",
     "heading": "🚀 快速开始",
-    "text": "🚀 快速开始 📦 安装 —— npm install ，然后 npm run build 。 🔌 启用 —— 在 DSH 配置中加载插件，打开 PaperLoop 设置页。 🐢 声明机器 —— 设置 latencyMilliseconds 与 tokensPerSecond 。两项都为 0 时用锚点 15 ms 与 200 tokens/s 。 📄 训练 —— /paperloop_forward paper.pdf 。 📈 阅读 —— 会话目录中的 report.html ，以及应用数据中的 loss.json 。"
+    "text": "🚀 快速开始 📦 安装 —— npm install ，然后 npm run build 。 🔌 启用 —— 在 DSH 配置中加载插件，打开 PaperLoop 设置页。 🐢 声明机器 —— 设置 latencyMilliseconds 与 tokensPerSecond 。两项都为 0 时用锚点 15 ms 与 200 tokens/s 。 📄 训练 —— /paperloop_forward paper.pdf 。加上 --paper=paper.pdf --rubrics=rubric.json 即可引用一份标准评分表。 📈 阅读 —— 会话目录中的 report.html ，以及应用数据中的 loss.json 。"
   },
   {
     "url": "index.html",
@@ -133,7 +133,15 @@
     "lang": "en",
     "page": "Changelogs",
     "heading": "",
-    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.23.0 . 0.23.0 · 3 December 2026 Makes the evaluation record a measured artefact and adds an opt-in one-shot policy for the two evaluation stages. The default behaviour of the agentic system does not change. 📐 Task-scoped parity — the JSON and Markdown records are compared per task with a numeric reader that skips c"
+    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.24.0 . 0.24.0 · 3 December 2026 Accepts an optional canonical rubric beside each paper. A rubric is a reference for the pass and never an authority over it, and the criteria that only the foundation model can judge stay out of every subagent prompt. 🧾 Paired grammar — /paperloop_forward --paper=&lt;pdf&gt; [--rubri"
+  },
+  {
+    "url": "changelog.html",
+    "id": "0-24-0-3-december-2026",
+    "lang": "en",
+    "page": "Changelogs",
+    "heading": "0.24.0 · 3 December 2026",
+    "text": "0.24.0 · 3 December 2026 Accepts an optional canonical rubric beside each paper. A rubric is a reference for the pass and never an authority over it, and the criteria that only the foundation model can judge stay out of every subagent prompt. 🧾 Paired grammar — /paperloop_forward --paper=&lt;pdf&gt; [--rubrics=&lt;json&gt;] repeats the pair for each paper, and /paperloop_validate and /paperloop_t"
   },
   {
     "url": "changelog.html",
@@ -269,7 +277,15 @@
     "lang": "zh",
     "page": "更新日志",
     "heading": "",
-    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.23.0 。 0.23.0 · 2026 年 12 月 3 日 把评价记录变成可测量的产物，并为两个评价阶段新增可选的单轮策略。智能体系统的默认行为不变。 📐 按任务的一致性 —— JSON 与 Markdown 记录按任务逐项比较， 数值读取会跳过代码块与 HTML 注释，于是 5/5 与 5 / 5 视为一致， 而其他任务的分数不再满足校验。 🧭 证据解析器 —— Evaluator 的原生审计读取声明的 quality 字段，并用与入口校验相同的解析器解析证据路径， 真实存在的证据文件会被计入，错误的键名不再掩盖覆盖率。 🎯 可选单轮策略 —— evaluatorOneShotEnabled: true 只为 self_eval 与 self_evolve 追加策略，默认关闭； 成熟度测量与只读权重日程保持不变。"
+    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.24.0 。 0.24.0 · 2026 年 12 月 3 日 允许为每篇论文附带一份可选的标准评分表。评分表是本趟运行的参考，绝不是它的权威； 只有基础模型才能判断的判据不会进入任何子智能体的提示词。 🧾 成对语法 —— /paperloop_forward --paper=&lt;pdf&gt; [--rubrics=&lt;json&gt;] 按论文逐个重复， /paperloop_validate 与 /paperloop_test 读同一语法。只写路径仍表示该论文没有评分表， 三个工具各新增一个 rubrics 列表，按位置与 papers 配对。 🗂️ 会话副本 —— 插件把文件复制到论文子工作区内的 original/rubrics/&lt;name&gt;.json ，并在 input.json 、工具结"
+  },
+  {
+    "url": "changelog.html",
+    "id": "zh-0-24-0-2026-年-12-月-3-日",
+    "lang": "zh",
+    "page": "更新日志",
+    "heading": "0.24.0 · 2026 年 12 月 3 日",
+    "text": "0.24.0 · 2026 年 12 月 3 日 允许为每篇论文附带一份可选的标准评分表。评分表是本趟运行的参考，绝不是它的权威； 只有基础模型才能判断的判据不会进入任何子智能体的提示词。 🧾 成对语法 —— /paperloop_forward --paper=&lt;pdf&gt; [--rubrics=&lt;json&gt;] 按论文逐个重复， /paperloop_validate 与 /paperloop_test 读同一语法。只写路径仍表示该论文没有评分表， 三个工具各新增一个 rubrics 列表，按位置与 papers 配对。 🗂️ 会话副本 —— 插件把文件复制到论文子工作区内的 original/rubrics/&lt;name&gt;.json ，并在 input.json 、工具结果 以及续跑的会话里记录该相对路径。 🎯 阶段范围 —— 阶段提示词列出它自己"
   },
   {
     "url": "changelog.html",
@@ -609,6 +625,14 @@
   },
   {
     "url": "contract.html",
+    "id": "the-referenced-rubric",
+    "lang": "en",
+    "page": "Subagent Contract",
+    "heading": "📚 The referenced rubric",
+    "text": "📚 The referenced rubric 🧾 Grammar — /paperloop_forward --paper=&lt;pdf&gt; [--rubrics=&lt;json&gt;] repeats the pair for each paper. The same grammar serves /paperloop_validate and /paperloop_test . A bare path is a paper without a rubric, so an earlier command keeps its meaning. 📎 Pairing — a --rubrics value belongs to the --paper that the caller wrote just before it. A rubric before any paper"
+  },
+  {
+    "url": "contract.html",
     "id": "where-the-results-land",
     "lang": "en",
     "page": "Subagent Contract",
@@ -686,6 +710,14 @@
     "page": "子智能体契约",
     "heading": "🗂️ 子智能体写到哪里",
     "text": "🗂️ 子智能体写到哪里 📁 四个根 —— DSH 工作区、论文子工作区、应用数据、系统临时目录。 🚫 没有第五个根 —— 用户配置路径、家目录路径、全局缓存路径都在边界外。 🧹 卫生 —— 以点开头的条目是临时的，插件在每个阶段后删除。 🗂️ 阅读工作区契约 →"
+  },
+  {
+    "url": "contract.html",
+    "id": "zh-被引用的评分表",
+    "lang": "zh",
+    "page": "子智能体契约",
+    "heading": "📚 被引用的评分表",
+    "text": "📚 被引用的评分表 🧾 语法 —— /paperloop_forward --paper=&lt;pdf&gt; [--rubrics=&lt;json&gt;] 按论文逐个重复。同一语法适用于 /paperloop_validate 与 /paperloop_test 。只写路径表示该论文没有评分表，因此旧命令的含义保持不变。 📎 配对 —— 一个 --rubrics 值属于紧挨在它前面的那个 --paper 。评分表出现在任何论文之前是错误，同一论文写两份评分表也是错误。 🗂️ 副本 —— 插件在阶段计时开始前把文件复制到 &lt;workspace&gt;/original/rubrics/&lt;name&gt;.json ，因此事后改动调用方文件不会改动已完成的记录。会话的 input.json 与工具结果都在 rubrics 字段里写明相对路径。 🎯 选取 —— 一个"
   },
   {
     "url": "contract.html",
@@ -1405,7 +1437,7 @@
     "lang": "en",
     "page": "Workspace",
     "heading": "",
-    "text": "🗂️ One pass, one folder. Everything a pass reads or writes lives under four roots, and no subagent invents a fifth. 📁 The folder of one pass &lt;workspace&gt;/&lt;timestamp&gt;_&lt;paper_stem&gt;_&lt;rerun_count&gt;/ ├── original/ │ ├── paper/ ← the source PDF and its copy │ └── code/ ← the original code, if the paper links one ├── runtime/ ← the shared environment (see Shared Runtime) ├── repro"
+    "text": "🗂️ One pass, one folder. Everything a pass reads or writes lives under four roots, and no subagent invents a fifth. 📁 The folder of one pass &lt;workspace&gt;/&lt;timestamp&gt;_&lt;paper_stem&gt;_&lt;rerun_count&gt;/ ├── original/ │ ├── paper/ ← the source PDF and its copy │ ├── rubrics/ ← the referenced rubric, if the caller names one │ └── code/ ← the original code, if the paper links one ├── "
   },
   {
     "url": "contract/workspace.html",
@@ -1413,7 +1445,7 @@
     "lang": "en",
     "page": "Workspace",
     "heading": "📁 The folder of one pass",
-    "text": "📁 The folder of one pass &lt;workspace&gt;/&lt;timestamp&gt;_&lt;paper_stem&gt;_&lt;rerun_count&gt;/ ├── original/ │ ├── paper/ ← the source PDF and its copy │ └── code/ ← the original code, if the paper links one ├── runtime/ ← the shared environment (see Shared Runtime) ├── reproduction/ │ ├── code/ │ │ ├── source/ ← the library │ │ ├── docs/ ← the generated documentation site │ │ ├── inputs/ ←"
+    "text": "📁 The folder of one pass &lt;workspace&gt;/&lt;timestamp&gt;_&lt;paper_stem&gt;_&lt;rerun_count&gt;/ ├── original/ │ ├── paper/ ← the source PDF and its copy │ ├── rubrics/ ← the referenced rubric, if the caller names one │ └── code/ ← the original code, if the paper links one ├── runtime/ ← the shared environment (see Shared Runtime) ├── reproduction/ │ ├── code/ │ │ ├── source/ ← the library │ "
   },
   {
     "url": "contract/workspace.html",
@@ -1461,7 +1493,7 @@
     "lang": "zh",
     "page": "工作区",
     "heading": "",
-    "text": "🗂️ 一次运行一个文件夹。一次运行读写的东西都在四个根内，没有子智能体自造第五个。 📁 一次运行的文件夹 &lt;workspace&gt;/&lt;timestamp&gt;_&lt;paper_stem&gt;_&lt;rerun_count&gt;/ ├── original/ │ ├── paper/ ← 源 PDF 及其副本 │ └── code/ ← 论文链接的原始代码（若有） ├── runtime/ ← 共享环境（见“共享运行时”） ├── reproduction/ │ ├── code/ │ │ ├── source/ ← 库 │ │ ├── docs/ ← 生成的文档站点 │ │ ├── inputs/ ← 只读输入数据 │ │ ├── outputs/ ← 可读写输出数据 │ │ └── activate_runtime_venv.{ps1,sh,cmd} │ "
+    "text": "🗂️ 一次运行一个文件夹。一次运行读写的东西都在四个根内，没有子智能体自造第五个。 📁 一次运行的文件夹 &lt;workspace&gt;/&lt;timestamp&gt;_&lt;paper_stem&gt;_&lt;rerun_count&gt;/ ├── original/ │ ├── paper/ ← 源 PDF 及其副本 │ ├── rubrics/ ← 调用方引用的评分表（若提供） │ └── code/ ← 论文链接的原始代码（若有） ├── runtime/ ← 共享环境（见“共享运行时”） ├── reproduction/ │ ├── code/ │ │ ├── source/ ← 库 │ │ ├── docs/ ← 生成的文档站点 │ │ ├── inputs/ ← 只读输入数据 │ │ ├── outputs/ ← 可读写输出数据 │ │ └── activ"
   },
   {
     "url": "contract/workspace.html",
@@ -1469,7 +1501,7 @@
     "lang": "zh",
     "page": "工作区",
     "heading": "📁 一次运行的文件夹",
-    "text": "📁 一次运行的文件夹 &lt;workspace&gt;/&lt;timestamp&gt;_&lt;paper_stem&gt;_&lt;rerun_count&gt;/ ├── original/ │ ├── paper/ ← 源 PDF 及其副本 │ └── code/ ← 论文链接的原始代码（若有） ├── runtime/ ← 共享环境（见“共享运行时”） ├── reproduction/ │ ├── code/ │ │ ├── source/ ← 库 │ │ ├── docs/ ← 生成的文档站点 │ │ ├── inputs/ ← 只读输入数据 │ │ ├── outputs/ ← 可读写输出数据 │ │ └── activate_runtime_venv.{ps1,sh,cmd} │ └── report/ │ ├── report.html │ └── assets/"
+    "text": "📁 一次运行的文件夹 &lt;workspace&gt;/&lt;timestamp&gt;_&lt;paper_stem&gt;_&lt;rerun_count&gt;/ ├── original/ │ ├── paper/ ← 源 PDF 及其副本 │ ├── rubrics/ ← 调用方引用的评分表（若提供） │ └── code/ ← 论文链接的原始代码（若有） ├── runtime/ ← 共享环境（见“共享运行时”） ├── reproduction/ │ ├── code/ │ │ ├── source/ ← 库 │ │ ├── docs/ ← 生成的文档站点 │ │ ├── inputs/ ← 只读输入数据 │ │ ├── outputs/ ← 可读写输出数据 │ │ └── activate_runtime_venv.{ps1,sh,cmd} │ └── report/"
   },
   {
     "url": "contract/workspace.html",

@@ -16,6 +16,8 @@ export interface StageResumeInfo {
 export interface StagePromptInput {
     /** Opt-in one-shot rules; absent or false preserves the default stage policy. */
     readonly evaluatorOneShotEnabled?: boolean;
+    /** The rubric lines of this stage. Absent when the caller references no rubric. */
+    readonly rubricLines?: readonly string[];
     readonly stage: StageDefinition;
     readonly config: SubagentConfig;
     /** The read-only constitution of the subagent that runs the stage. */

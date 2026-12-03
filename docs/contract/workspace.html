@@ -38,6 +38,7 @@
   <pre><code>&lt;workspace&gt;/&lt;timestamp&gt;_&lt;paper_stem&gt;_&lt;rerun_count&gt;/
 ├── original/
 │   ├── paper/          ← the source PDF and its copy
+│   ├── rubrics/        ← the referenced rubric, if the caller names one
 │   └── code/           ← the original code, if the paper links one
 ├── runtime/            ← the shared environment (see Shared Runtime)
 ├── reproduction/
@@ -131,6 +132,7 @@
   <pre><code>&lt;workspace&gt;/&lt;timestamp&gt;_&lt;paper_stem&gt;_&lt;rerun_count&gt;/
 ├── original/
 │   ├── paper/          ← 源 PDF 及其副本
+│   ├── rubrics/        ← 调用方引用的评分表（若提供）
 │   └── code/           ← 论文链接的原始代码（若有）
 ├── runtime/            ← 共享环境（见“共享运行时”）
 ├── reproduction/

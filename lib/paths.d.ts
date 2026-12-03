@@ -56,6 +56,8 @@ export interface PaperLoopLayout {
     /** The four code directories that share the runtime environment. */
     readonly codeDirectories: readonly string[];
     readonly originalPaper: string;
+    /** The rubric that the caller referenced for this paper, copied read-only. */
+    readonly originalRubrics: string;
     readonly originalCode: string;
     readonly originalSource: string;
     /** The entry script of the debugged original code. */

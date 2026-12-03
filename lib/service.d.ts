@@ -182,6 +182,27 @@ export declare class PaperLoopService {
     private lastSession;
     private requireSession;
     private layoutForSession;
+    /**
+     * Build the papers of one pass from the caller options.
+     *
+     * The item list wins when the caller names one, because it pairs each paper with its rubric. A
+     * bare paper list keeps the behaviour of an earlier release.
+     */
+    private splitItems;
+    /**
+     * Resolve the rubric file that the caller referenced.
+     *
+     * The file must exist and it must be a JSON object. A missing file is an error, because a silent
+     * drop would run the pass without the reference that the caller asked for.
+     */
+    private requireRubric;
+    /**
+     * Read the rubric that the first attempt of a session recorded.
+     *
+     * A resumed session must judge the same reference as the attempt that it continues. A record
+     * without a rubric, or a copy that a reader removed, yields no reference.
+     */
+    private storedRubric;
     private requirePaper;
     private resolveRepository;
     /**

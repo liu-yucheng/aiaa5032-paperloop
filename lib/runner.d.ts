@@ -1,10 +1,13 @@
 import type { Agent, PluginContext } from "./dsh.js";
 import type { PaperLoopLayout } from "./paths.js";
+import { type ReferencedRubric } from "./rubrics.js";
 import { type SpeedProfileInput } from "./speedProfile.js";
 import type { ExplorationDecision, FeedbackRecord, PaperLoopConfig, ParsedStageResult, RunResult, RunState, RsiConfig, StageDefinition, StageId, StageInterruption, StageRecord } from "./types.js";
 export interface RunnerOptions {
     /** Select the caller one-shot policy without changing the native loss schedule. */
     readonly evaluatorOneShotEnabled?: boolean;
+    /** The rubric that the caller referenced for this paper. Absent when the caller names none. */
+    readonly rubric?: ReferencedRubric;
     readonly ctx: PluginContext;
     readonly agent: Agent;
     readonly layout: PaperLoopLayout;
