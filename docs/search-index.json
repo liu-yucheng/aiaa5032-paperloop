@@ -133,7 +133,15 @@
     "lang": "en",
     "page": "Changelogs",
     "heading": "",
-    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.22.2 . 0.22.2 · 3 December 2026 States the output schema of a split session. The forward, validation, and test tools declared each session as an open object, so the host could not check one field of the record. 🧾 One declared shape — a session declares its paper, identity, workspace, status, two directories, the lo"
+    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.23.0 . 0.23.0 · 3 December 2026 Makes the evaluation record a measured artefact and adds an opt-in one-shot policy for the two evaluation stages. The default behaviour of the agentic system does not change. 📐 Task-scoped parity — the JSON and Markdown records are compared per task with a numeric reader that skips c"
+  },
+  {
+    "url": "changelog.html",
+    "id": "0-23-0-3-december-2026",
+    "lang": "en",
+    "page": "Changelogs",
+    "heading": "0.23.0 · 3 December 2026",
+    "text": "0.23.0 · 3 December 2026 Makes the evaluation record a measured artefact and adds an opt-in one-shot policy for the two evaluation stages. The default behaviour of the agentic system does not change. 📐 Task-scoped parity — the JSON and Markdown records are compared per task with a numeric reader that skips code fences and HTML comments, so 5/5 and 5 / 5 agree while a score of another task no long"
   },
   {
     "url": "changelog.html",
@@ -261,7 +269,15 @@
     "lang": "zh",
     "page": "更新日志",
     "heading": "",
-    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.22.2 。 0.22.2 · 2026 年 12 月 3 日 固定一次划分会话的输出 schema。前向、验证与测试工具把每个会话声明成开放对象，于是宿主无法校验记录中的任何一个字段。 🧾 一种声明的形状 —— 会话声明论文、标识、工作区、状态、两个目录、损失、阶段、摘要与错误。 阶段声明标识、状态与摘要。 🔒 无未声明字段 —— schema 固定形状，构建器遗漏的字段会让测试失败， 而不是流到无法命名它的读者那里。 🧪 两个测试 —— 一个测试运行三个划分工具并用声明的 schema 校验每个真实记录； 另一个证明未声明的会话字段、未声明的阶段字段与文本型损失都会被拒绝。 0.22.1 · 2026 年 12 月 3 日 评估器记录接受一个任务拥有的每一个阶段。任务 3 同时拥有复现报告与探索代码，而校验此前只接"
+    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.23.0 。 0.23.0 · 2026 年 12 月 3 日 把评价记录变成可测量的产物，并为两个评价阶段新增可选的单轮策略。智能体系统的默认行为不变。 📐 按任务的一致性 —— JSON 与 Markdown 记录按任务逐项比较， 数值读取会跳过代码块与 HTML 注释，于是 5/5 与 5 / 5 视为一致， 而其他任务的分数不再满足校验。 🧭 证据解析器 —— Evaluator 的原生审计读取声明的 quality 字段，并用与入口校验相同的解析器解析证据路径， 真实存在的证据文件会被计入，错误的键名不再掩盖覆盖率。 🎯 可选单轮策略 —— evaluatorOneShotEnabled: true 只为 self_eval 与 self_evolve 追加策略，默认关闭； 成熟度测量与只读权重日程保持不变。"
+  },
+  {
+    "url": "changelog.html",
+    "id": "zh-0-23-0-2026-年-12-月-3-日",
+    "lang": "zh",
+    "page": "更新日志",
+    "heading": "0.23.0 · 2026 年 12 月 3 日",
+    "text": "0.23.0 · 2026 年 12 月 3 日 把评价记录变成可测量的产物，并为两个评价阶段新增可选的单轮策略。智能体系统的默认行为不变。 📐 按任务的一致性 —— JSON 与 Markdown 记录按任务逐项比较， 数值读取会跳过代码块与 HTML 注释，于是 5/5 与 5 / 5 视为一致， 而其他任务的分数不再满足校验。 🧭 证据解析器 —— Evaluator 的原生审计读取声明的 quality 字段，并用与入口校验相同的解析器解析证据路径， 真实存在的证据文件会被计入，错误的键名不再掩盖覆盖率。 🎯 可选单轮策略 —— evaluatorOneShotEnabled: true 只为 self_eval 与 self_evolve 追加策略，默认关闭； 成熟度测量与只读权重日程保持不变。 🧾 更新记录 —— backward 通过后，插件在 evals.json "
   },
   {
     "url": "changelog.html",
@@ -617,6 +633,14 @@
   },
   {
     "url": "contract.html",
+    "id": "evaluator-one-shot-policy-and-update-record",
+    "lang": "en",
+    "page": "Subagent Contract",
+    "heading": "Evaluator one-shot policy and update record",
+    "text": "Evaluator one-shot policy and update record Set evaluatorOneShotEnabled: true in the plugin configuration to select the one-shot policy. The default is false. Only self_eval and self_evolve receive the extra policy. The native 0.22.0 maturity measures and read-only weight schedule stay unchanged. The removal of model-scored metrics is already part of 0.22.0, not an addition of this policy. Area De"
+  },
+  {
+    "url": "contract.html",
     "id": "",
     "lang": "zh",
     "page": "子智能体契约",
@@ -686,6 +710,14 @@
     "page": "子智能体契约",
     "heading": "🛡️ 完整性规则",
     "text": "🛡️ 完整性规则 🚫 冻结策略 —— configs_ro/ 只读，阶段绝不修改。 ✅ 只要证据 —— 分数需要理由和一个存在的证据文件。 🖊️ 只要最终证据 —— 阶段给留下的文件打分，不给早先草稿打分。 ❓ 缺一个输入 —— 只索取它。绝不编造凭证、数据集或结果。 🤝 人工干预 —— 插件按权重记录，权重进入人工干预负担。"
+  },
+  {
+    "url": "contract.html",
+    "id": "zh-evaluator-单轮策略与更新记录",
+    "lang": "zh",
+    "page": "子智能体契约",
+    "heading": "Evaluator 单轮策略与更新记录",
+    "text": "Evaluator 单轮策略与更新记录 在插件配置中设置 evaluatorOneShotEnabled: true 可启用单轮策略，默认关闭。 只有 self_eval 和 self_evolve 收到附加提示。 沿用 0.22.0 已有的成熟度测量和只读权重日程，不新增另一套损失公式。 移除模型自评指标已经是 0.22.0 的功能，不计为这项策略的新贡献。 项目 原有 self_eval 单轮策略或共享修复 建议 按现有任务提示执行。 允许细化已有职责，旧提示中仅允许全新行为的要求不否决具体化建议。 接受 按现有演化策略执行。 默认接受结构有效且范围内的建议，保留只读、追加式和步长约束。 证据 读取已有产物。 先读取已有映射或解释，再将差异称为错误；不要求重新复现论文。 记录一致性 JSON 与 Markdown 一致。 两种模式都按任务比较数值，接受等值的小数格式，不借用其他任务的数"
   },
   {
     "url": "regulations.html",

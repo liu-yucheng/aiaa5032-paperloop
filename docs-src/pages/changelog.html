@@ -1,8 +1,30 @@
 <section lang="en">
   <p class="lede">
-    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.22.2</span>.
+    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.23.0</span>.
   </p>
 
+  <h2>0.23.0 · 3 December 2026</h2>
+  <p>
+    Makes the evaluation record a measured artefact and adds an opt-in one-shot policy for the two
+    evaluation stages. The default behaviour of the agentic system does not change.
+  </p>
+  <ul>
+    <li>📐 <span class="term">Task-scoped parity</span> — the JSON and Markdown records are compared
+      per task with a numeric reader that skips code fences and HTML comments, so <code>5/5</code>
+      and <code>5 / 5</code> agree while a score of another task no longer satisfies the check.</li>
+    <li>🧭 <span class="term">Evidence resolver</span> — the native audit of the Evaluator reads the
+      declared <code>quality</code> field and resolves an evidence path with the same resolver as the
+      validation gate, so a real evidence file counts and a wrong key no longer hides coverage.</li>
+    <li>🎯 <span class="term">Opt-in one-shot policy</span> — <code>evaluatorOneShotEnabled: true</code>
+      adds the policy of <code>self_eval</code> and <code>self_evolve</code> only. The flag defaults to
+      false, and the maturity measures and the read-only weight schedule stay as they were.</li>
+    <li>🧾 <span class="term">Update record</span> — after an accepted backward pass the plugin writes
+      <code>prompt-updates.json</code> beside <code>evals.json</code> and records the parent version,
+      the accepted version, the proposal count, and the statements that each subagent really gained.</li>
+    <li>🩺 <span class="term">Honest zero</span> — a keep revision records zero additions, and an
+      altered earlier statement rejects the record, so a version number can never pass for growth.</li>
+  </ul>
+
   <h2>0.22.2 · 3 December 2026</h2>
   <p>
     States the output schema of a split session. The forward, validation, and test tools declared
@@ -391,8 +413,29 @@
 </section>
 
 <section lang="zh">
-  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.22.2</span>。</p>
+  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.23.0</span>。</p>
 
+  <h2>0.23.0 · 2026 年 12 月 3 日</h2>
+  <p>
+    把评价记录变成可测量的产物，并为两个评价阶段新增可选的单轮策略。智能体系统的默认行为不变。
+  </p>
+  <ul>
+    <li>📐 <span class="term">按任务的一致性</span> —— JSON 与 Markdown 记录按任务逐项比较，
+      数值读取会跳过代码块与 HTML 注释，于是 <code>5/5</code> 与 <code>5 / 5</code> 视为一致，
+      而其他任务的分数不再满足校验。</li>
+    <li>🧭 <span class="term">证据解析器</span> —— Evaluator 的原生审计读取声明的
+      <code>quality</code> 字段，并用与入口校验相同的解析器解析证据路径，
+      真实存在的证据文件会被计入，错误的键名不再掩盖覆盖率。</li>
+    <li>🎯 <span class="term">可选单轮策略</span> —— <code>evaluatorOneShotEnabled: true</code>
+      只为 <code>self_eval</code> 与 <code>self_evolve</code> 追加策略，默认关闭；
+      成熟度测量与只读权重日程保持不变。</li>
+    <li>🧾 <span class="term">更新记录</span> —— backward 通过后，插件在 <code>evals.json</code>
+      旁写入 <code>prompt-updates.json</code>，记录父版本、接受版本、建议数量，
+      以及各子代理真正新增的语句。</li>
+    <li>🩺 <span class="term">诚实的零</span> —— 保留型修订记录零条新增，
+      改动过旧语句则直接拒绝记录，版本号不会被当成增长。</li>
+  </ul>
+
   <h2>0.22.2 · 2026 年 12 月 3 日</h2>
   <p>
     固定一次划分会话的输出 schema。前向、验证与测试工具把每个会话声明成开放对象，于是宿主无法校验记录中的任何一个字段。

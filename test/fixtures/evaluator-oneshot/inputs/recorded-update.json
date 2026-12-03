@@ -1,0 +1,43 @@
+{
+  "source": "Local TDGNN one-shot, 3 December 2026",
+  "testedPluginVersion": "0.20.4 with local Evaluator changes and debug time settings",
+  "portedToVersion": "0.22.2; this record is historical evidence, not a new live run",
+  "workflow": {
+    "finalStagesPassed": 8,
+    "evaluatorRepairPasses": 1,
+    "backwardResumedAfterControllerStop": true,
+    "paperOrEvaluatorRerunDuringContinuation": false
+  },
+  "update": {
+    "parentVersion": 3,
+    "configVersion": 4,
+    "proposedChangeCount": 3,
+    "appliedStatementCount": 3,
+    "appliedGrowth": {
+      "runtime": 1,
+      "coder": 1,
+      "researcher": 1,
+      "evaluator": 0,
+      "evolver": 0
+    },
+    "allPrefixesPreserved": true,
+    "samplingAndWeightValuesUnchanged": true,
+    "appendedStatementsPresentInAssembledPrompts": 3,
+    "subsequentTaskMeasured": false
+  },
+  "usage": {
+    "scope": "Full workflow and backward continuation, not Evaluator-only usage",
+    "outputTokens": 266358,
+    "cacheReadTokens": 18916736,
+    "inputTokens": 483363,
+    "cacheWriteTokens": 0,
+    "totalTokens": 19666457
+  },
+  "limitations": [
+    "Warm-start code and dependencies were used.",
+    "The first Evaluator output required one automatic contract repair.",
+    "The output controller interrupted the initial backward pass before a later continuation.",
+    "Round numbering already had a mapping; alignment is a process refinement, not a failed experiment.",
+    "No automatic Evaluator prompt addition or subsequent task gain was demonstrated."
+  ]
+}

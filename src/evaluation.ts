@@ -14,6 +14,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 
 import { TASKS } from "./constants.js";
+import { validateEvaluationMarkdown } from "./evaluationMarkdown.js";
 import { isRecord } from "./errors.js";
 import { pathExists, readJsonFile, readTextFile } from "./files.js";
 import type { PaperLoopLayout } from "./paths.js";
@@ -381,20 +382,7 @@ export async function validateSelfEvaluation(layout: PaperLoopLayout): Promise<s
     problems.push("evals.md is empty.");
     return problems;
   }
-  for (const task of check.document.tasks) {
-    if (!markdown.includes(`Task ${task.task}`)) {
-      problems.push(`evals.md does not name task ${task.task}.`);
-    }
-    if (!markdown.includes(`${task.qualityScore}/5`)) {
-      problems.push(`evals.md does not show the score ${task.qualityScore}/5 for task ${task.task}.`);
-    }
-    if (!markdown.includes(task.humanHours.toFixed(2)) && !markdown.includes(String(task.humanHours))) {
-      problems.push(`evals.md does not show the human hours of task ${task.task}.`);
-    }
-  }
-  if (!markdown.includes(String(check.document.totals.humanHours))) {
-    problems.push("evals.md does not show the total human hours.");
-  }
+  problems.push(...validateEvaluationMarkdown(check.document, markdown));
   return problems;
 }
 

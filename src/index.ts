@@ -74,6 +74,8 @@ export const name = PLUGIN_NAME;
  * `tokensPerSecond` describe the machine of this session: the plugin scales
  * each soft time limit by the ratio of these values to the anchor of 15
  * milliseconds and 200 tokens per second. A value of 0 selects the anchor.
+ * Set `evaluatorOneShotEnabled` to true to accept scoped prompt refinements in a one-shot pass.
+ * This opt-in policy preserves the native loss schedule and the read-only constitution.
  * The settings page and the host settings service own every volatile field.
  */
 export const Config = z.object({
@@ -89,6 +91,7 @@ export const Config = z.object({
   validationRollbackStreak: z.number().default(0).volatile(),
   latencyMilliseconds: z.number().default(0).volatile(),
   tokensPerSecond: z.number().default(0).volatile(),
+  evaluatorOneShotEnabled: z.boolean().default(false),
 });
 
 /** Host services that the plugin reads. Cordis requires them in `inject`. */
@@ -108,6 +111,7 @@ export function apply(ctx: PluginContext, config?: unknown): void {
     () => readStageTimeLimitOverrides(config),
     () => readRollbackStreakOverride(config),
     () => readSpeedProfileInput(config),
+    () => readEvaluatorOneShotEnabled(config),
   );
 
   ctx.effect(() => {
@@ -996,4 +1000,9 @@ function readAppDataRoot(config: unknown): string {
     return typeof value === "string" ? value : "";
   }
   return "";
+}
+
+/** Read the explicit one-shot flag. A missing value preserves the default policy. */
+function readEvaluatorOneShotEnabled(config: unknown): boolean {
+  return isRecord(config) && config["evaluatorOneShotEnabled"] === true;
 }

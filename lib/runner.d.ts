@@ -3,6 +3,8 @@ import type { PaperLoopLayout } from "./paths.js";
 import { type SpeedProfileInput } from "./speedProfile.js";
 import type { ExplorationDecision, FeedbackRecord, PaperLoopConfig, ParsedStageResult, RunResult, RunState, RsiConfig, StageDefinition, StageId, StageInterruption, StageRecord } from "./types.js";
 export interface RunnerOptions {
+    /** Select the caller one-shot policy without changing the native loss schedule. */
+    readonly evaluatorOneShotEnabled?: boolean;
     readonly ctx: PluginContext;
     readonly agent: Agent;
     readonly layout: PaperLoopLayout;
