@@ -617,6 +617,14 @@
   },
   {
     "url": "contract.html",
+    "id": "evaluator-one-shot-policy-and-update-record",
+    "lang": "en",
+    "page": "Subagent Contract",
+    "heading": "Evaluator one-shot policy and update record",
+    "text": "Evaluator one-shot policy and update record Set evaluatorOneShotEnabled: true in the plugin configuration to select the one-shot policy. The default is false. Only self_eval and self_evolve receive the extra policy. The native 0.22.0 maturity measures and read-only weight schedule stay unchanged. The removal of model-scored metrics is already part of 0.22.0, not an addition of this policy. Area De"
+  },
+  {
+    "url": "contract.html",
     "id": "",
     "lang": "zh",
     "page": "子智能体契约",
@@ -686,6 +694,14 @@
     "page": "子智能体契约",
     "heading": "🛡️ 完整性规则",
     "text": "🛡️ 完整性规则 🚫 冻结策略 —— configs_ro/ 只读，阶段绝不修改。 ✅ 只要证据 —— 分数需要理由和一个存在的证据文件。 🖊️ 只要最终证据 —— 阶段给留下的文件打分，不给早先草稿打分。 ❓ 缺一个输入 —— 只索取它。绝不编造凭证、数据集或结果。 🤝 人工干预 —— 插件按权重记录，权重进入人工干预负担。"
+  },
+  {
+    "url": "contract.html",
+    "id": "zh-evaluator-单轮策略与更新记录",
+    "lang": "zh",
+    "page": "子智能体契约",
+    "heading": "Evaluator 单轮策略与更新记录",
+    "text": "Evaluator 单轮策略与更新记录 在插件配置中设置 evaluatorOneShotEnabled: true 可启用单轮策略，默认关闭。 只有 self_eval 和 self_evolve 收到附加提示。 沿用 0.22.0 已有的成熟度测量和只读权重日程，不新增另一套损失公式。 移除模型自评指标已经是 0.22.0 的功能，不计为这项策略的新贡献。 项目 原有 self_eval 单轮策略或共享修复 建议 按现有任务提示执行。 允许细化已有职责，旧提示中仅允许全新行为的要求不否决具体化建议。 接受 按现有演化策略执行。 默认接受结构有效且范围内的建议，保留只读、追加式和步长约束。 证据 读取已有产物。 先读取已有映射或解释，再将差异称为错误；不要求重新复现论文。 记录一致性 JSON 与 Markdown 一致。 两种模式都按任务比较数值，接受等值的小数格式，不借用其他任务的数"
   },
   {
     "url": "regulations.html",

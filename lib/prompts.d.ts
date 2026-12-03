@@ -14,6 +14,8 @@ export interface StageResumeInfo {
     readonly reason: string;
 }
 export interface StagePromptInput {
+    /** Opt-in one-shot rules; absent or false preserves the default stage policy. */
+    readonly evaluatorOneShotEnabled?: boolean;
     readonly stage: StageDefinition;
     readonly config: SubagentConfig;
     /** The read-only constitution of the subagent that runs the stage. */

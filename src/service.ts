@@ -120,6 +120,7 @@ import {
   readLossDefinitions,
 } from "./constitution.js";
 import { QUALITY_ASPECT_STATEMENTS } from "./evaluation.js";
+import { recordEvaluationUpdates } from "./evaluationUpdates.js";
 import type { EvaluationDocument } from "./evaluation.js";
 import { renderAppReadme, renderSubagentConfigMarkdown } from "./prompts.js";
 import {
@@ -206,6 +207,7 @@ interface SplitRun {
 }
 
 export class PaperLoopService {
+  private readonly readEvaluatorOneShotEnabled: () => boolean;
   private readonly ctx: PluginContext;
   private readonly readConfiguredRoot: () => string;
   private readonly readTimeLimits: () => Partial<Record<StageId, number>>;
@@ -218,12 +220,14 @@ export class PaperLoopService {
     readTimeLimits: () => Partial<Record<StageId, number>> = () => ({}),
     readRollbackStreak: () => number = () => 0,
     readSpeedProfile: () => SpeedProfileInput = () => ({ latencyMilliseconds: 0, tokensPerSecond: 0 }),
+    readEvaluatorOneShotEnabled: () => boolean = () => false,
   ) {
     this.ctx = ctx;
     this.readConfiguredRoot = readConfiguredRoot;
     this.readTimeLimits = readTimeLimits;
     this.readRollbackStreak = readRollbackStreak;
     this.readSpeedProfile = readSpeedProfile;
+    this.readEvaluatorOneShotEnabled = readEvaluatorOneShotEnabled;
   }
 
   /** Run the training split: stages 1 to 7, one loss, and one gradient. */
@@ -602,6 +606,7 @@ export class PaperLoopService {
         force: false,
         timeLimitOverrides: this.readTimeLimits(),
         speedProfileInput: this.readSpeedProfile(),
+        evaluatorOneShotEnabled: this.readEvaluatorOneShotEnabled(),
         deadlineSeconds: splitDeadlineSeconds(split),
         resumeFrom,
       });
@@ -1123,6 +1128,7 @@ ${renderHelpState(snapshot)}
         force: options.force ?? false,
         timeLimitOverrides: this.readTimeLimits(),
         speedProfileInput: this.readSpeedProfile(),
+        evaluatorOneShotEnabled: this.readEvaluatorOneShotEnabled(),
         deadlineSeconds: splitDeadlineSeconds(split),
       });
       const stages = FORWARD_STAGE_IDS.map((id) => STAGE_BY_ID[id]);
@@ -1544,6 +1550,7 @@ ${renderHelpState(snapshot)}
         force: true,
         timeLimitOverrides: this.readTimeLimits(),
         speedProfileInput: this.readSpeedProfile(),
+        evaluatorOneShotEnabled: this.readEvaluatorOneShotEnabled(),
         feedback,
       });
       const result = await runner.run([STAGE_BY_ID["self_eval"]]);
@@ -1649,6 +1656,7 @@ ${renderHelpState(snapshot)}
         force: true,
         timeLimitOverrides: this.readTimeLimits(),
         speedProfileInput: this.readSpeedProfile(),
+        evaluatorOneShotEnabled: this.readEvaluatorOneShotEnabled(),
         deadlineSeconds: BACKWARD_PASS_SECONDS,
       });
       const result = await runner.run([STAGE_BY_ID["self_evolve"]]);
@@ -1668,6 +1676,7 @@ ${renderHelpState(snapshot)}
       // The Evolver wrote the new revision during the stage, so the applied record
       // names the version that holds the change and not the version it started from.
       await this.recordAppliedPlan(layout, item, parentVersion, configVersion);
+      await recordEvaluationUpdates(layout, parentVersion, configVersion);
       await writeGradientCheckpoint(
         layout.appData,
         configVersion,

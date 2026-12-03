@@ -120,6 +120,8 @@ import type {
 } from "./types.js";
 
 export interface RunnerOptions {
+  /** Select the caller one-shot policy without changing the native loss schedule. */
+  readonly evaluatorOneShotEnabled?: boolean;
   readonly ctx: PluginContext;
   readonly agent: Agent;
   readonly layout: PaperLoopLayout;
@@ -733,6 +735,7 @@ export class PaperLoopRunner {
           sessionId: state.sessionId,
           configVersion: state.configVersion,
           nextConfigVersion,
+          evaluatorOneShotEnabled: this.options.evaluatorOneShotEnabled === true,
           attempt: attemptNumber,
           maxAttempts,
           timeLimitSeconds: budget.softSeconds,
