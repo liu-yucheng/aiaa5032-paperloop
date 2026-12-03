@@ -1587,6 +1587,7 @@ window.__ModuleLoader__.load({
     /** The fastest poll interval, so a mistaken host value cannot overload the host. */
     const STATE_POLL_FLOOR_MS = 1000;
     const METRIC_ORDER = [
+      "research_verified_comparison_rate",
       "task_completion_rate",
       "human_intervention_burden",
       "delegation_completion_cost_minutes",
@@ -1597,6 +1598,7 @@ window.__ModuleLoader__.load({
       "hard_limit_stops",
     ];
     const METRIC_LABELS = {
+      research_verified_comparison_rate: "Researcher comparison",
       task_completion_rate: "TCR",
       human_intervention_burden: "HIB",
       delegation_completion_cost_minutes: "DCC min",

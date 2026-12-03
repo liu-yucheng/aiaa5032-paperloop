@@ -33,6 +33,7 @@ import { isRecord } from "./errors.js";
 
 /** The metrics that a plan may name as a target. */
 export const TARGET_METRIC_IDS: readonly string[] = [
+  "research_verified_comparison_rate",
   "task_completion_rate",
   "human_intervention_burden",
   "delegation_completion_cost_minutes",
@@ -45,6 +46,7 @@ export const TARGET_METRIC_IDS: readonly string[] = [
 
 /** The direction that improves each metric. */
 export const METRIC_DIRECTIONS: Readonly<Record<string, "up" | "down">> = {
+  research_verified_comparison_rate: "up",
   task_completion_rate: "up",
   human_intervention_burden: "down",
   delegation_completion_cost_minutes: "down",
@@ -57,6 +59,7 @@ export const METRIC_DIRECTIONS: Readonly<Record<string, "up" | "down">> = {
 
 /** One scorecard together with the split and the version that produced it. */
 export interface ScorecardSample {
+  readonly researchPairKey?: string;
   readonly split: Split;
   readonly sessionId: string;
   readonly configVersion: number | null;
@@ -76,7 +79,7 @@ export async function readScorecards(appData: string): Promise<ScorecardSample[]
     const root = path.join(appData, "evals", SPLIT_EVAL_DIRECTORY[split]);
     for (const name of await listDirectories(root)) {
       const directory = path.join(root, name);
-      const raw = await readJsonFile<Scorecard & { readonly configVersion?: number }>(
+      const raw = await readJsonFile<Scorecard & { configVersion?: number; researchPairKey?: string }>(
         path.join(directory, "scores.json"),
       );
       if (raw === undefined || !Array.isArray(raw.metrics)) {
@@ -89,6 +92,7 @@ export async function readScorecards(appData: string): Promise<ScorecardSample[]
         }
       }
       samples.push({
+        researchPairKey: raw.researchPairKey,
         split,
         sessionId: typeof raw.sessionId === "string" ? raw.sessionId : name,
         configVersion:
@@ -165,6 +169,7 @@ export async function appendPendingEffects(
       configVersion: plan.configVersion,
       subagent: change.subagent,
       targetMetric: change.targetMetric,
+      researchPairKey: change.researchPairKey,
       expectedDirection: change.expectedDirection,
       expectedChange: change.expectedChange,
       before: change.before,
@@ -214,7 +219,12 @@ export async function resolvePendingEffects(
     if (effect.configVersion > configVersion || !measurable.has(effect.targetMetric)) {
       return effect;
     }
-    const values = samples
+    const paired = effect.targetMetric === "research_verified_comparison_rate";
+    const candidates = paired ? samples.filter(sample => sample.configVersion === effect.configVersion &&
+      sample.split === split && sample.researchPairKey && sample.researchPairKey === effect.researchPairKey &&
+      sample.metrics.has(effect.targetMetric) && sample.sessionId !== effect.sessionId)
+      .sort((left, right) => left.generatedAt.localeCompare(right.generatedAt)).slice(0, 1) : samples;
+    const values = candidates
       .filter((sample) => sample.split === split)
       .filter((sample) => (sample.configVersion ?? 0) >= effect.configVersion)
       .map((sample) => sample.metrics.get(effect.targetMetric))
@@ -231,6 +241,7 @@ export async function resolvePendingEffects(
       Math.sign(delta) === (effect.expectedDirection === "up" ? 1 : -1);
     const record: EffectRecord = {
       ...effect,
+      ...(paired ? { afterSessionId: candidates[0].sessionId } : {}),
       after,
       delta,
       matched,
@@ -269,6 +280,7 @@ export function formatEffects(effects: readonly EffectRecord[]): string {
 export async function readPlanChange(
   appData: string,
   change: unknown,
+  source?: { sessionId: string; baseVersion: number },
 ): Promise<AppliedChangeRecord | undefined> {
   if (!isRecord(change)) {
     return undefined;
@@ -286,11 +298,24 @@ export async function readPlanChange(
     typeof change["expected_change"] === "number" && Number.isFinite(change["expected_change"])
       ? change["expected_change"]
       : 1;
-  const before = await metricAverage(appData, targetMetric, "train");
+  let before: number | null;
+  let researchPairKey: string | undefined;
+  if (targetMetric === "research_verified_comparison_rate") {
+    if (change["subagent"] !== "researcher" || !source || expectedDirection !== "up" ||
+        !(expectedChange > 0 && expectedChange <= 1)) return undefined;
+    const baseline = (await readScorecards(appData)).find(sample => sample.split === "train" &&
+      sample.sessionId === source.sessionId && sample.configVersion === source.baseVersion);
+    before = baseline?.metrics.get(targetMetric) ?? null;
+    researchPairKey = baseline?.researchPairKey;
+    if (before === null || !researchPairKey) return undefined;
+  } else {
+    before = await metricAverage(appData, targetMetric, "train");
+  }
   return {
     subagent: typeof change["subagent"] === "string" ? change["subagent"] : "",
     change: typeof change["change"] === "string" ? change["change"] : "",
     targetMetric,
+    researchPairKey,
     expectedDirection,
     expectedChange,
     before,
@@ -347,6 +372,7 @@ export async function learningEvidence(
   appData: string,
   sessionId: string,
   stallLimit: number,
+  split?: Split,
 ): Promise<string[]> {
   const lines: string[] = [];
   const loss = await readSessionLoss(appData, sessionId);
@@ -374,7 +400,7 @@ export async function learningEvidence(
   } else {
     lines.push("- No loss record exists for this session yet.");
   }
-  const effects = await readEffects(appData);
+  const effects = (await readEffects(appData)).filter(effect => !split || effect.split === split);
   if (effects.length === 0) {
     lines.push("- No earlier change has a measured effect yet.");
   } else {

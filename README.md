@@ -60,13 +60,15 @@ The bundle patch adds this row:
 
 ## Use
 
-The plugin adds ten tools and eight commands.
-The main command is `/paperloop` with the `forward`, `validate`, `test`, `feedback`, `backward`,
-`help`, or `clear` action.
-The shortcuts are `/paperloop_forward`, `/paperloop_validate`, `/paperloop_test`,
-`/paperloop_feedback`, `/paperloop_backward`, `/paperloop_help`, and
+The plugin adds ten tools and nine commands.
+The main command is `/paperloop` with the `train`, `forward`, `validate`, `test`, `feedback`,
+`backward`, `help`, or `clear` action.
+The shortcuts are `/paperloop_train`, `/paperloop_forward`, `/paperloop_validate`,
+`/paperloop_test`, `/paperloop_feedback`, `/paperloop_backward`, `/paperloop_help`, and
 `/paperloop_clear_appdata`.
 
+- `/paperloop_train <pdf> [...]` runs the forward pass and its own backward pass for each paper,
+  in the order that the caller supplies.
 - `/paperloop_forward <pdf> [...]` runs stages 1 to 7 and writes the evaluation and the evolution plan
   to `evals/pending/` and `evolutions/pending/`.
 - `/paperloop_backward [<index|session> ... | --all]` runs stage 8 and writes the next `configs_rw/v<N+1>/` revision.
@@ -84,7 +86,7 @@ The shortcuts are `/paperloop_forward`, `/paperloop_validate`, `/paperloop_test`
   the tree is visible before the first pass.
   With no option it prints what a reset would delete and changes nothing.
 
-The ten tools are the tool form of the eight commands:
+The ten tools cover the nine commands, and three of the ten have no command:
 `paperloop_forward`, `paperloop_validate`, `paperloop_test`, `paperloop_feedback`,
 `paperloop_backward`, `paperloop_help`, `paperloop_clear_appdata`, `paperloop_status`,
 `paperloop_audit`, and `paperloop_config`.

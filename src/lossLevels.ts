@@ -368,7 +368,7 @@ async function measureResearcher(layout: PaperLoopLayout): Promise<LevelThreeRea
   let reasonCharacters = 0;
   if (decision !== null && typeof decision === "object") {
     const record = decision as Record<string, unknown>;
-    const chosen = record["chosen"] ?? record["direction"] ?? record["decision"];
+    const chosen = record["selectedDirection"] ?? record["chosen"] ?? record["direction"] ?? record["decision"];
     const reason = record["reason"] ?? record["rationale"] ?? record["why"];
     chosenCharacters = typeof chosen === "string" ? chosen.trim().length : 0;
     reasonCharacters = typeof reason === "string" ? reason.trim().length : 0;
@@ -382,7 +382,7 @@ async function measureResearcher(layout: PaperLoopLayout): Promise<LevelThreeRea
   const directionQuality = mix(reach(directionCount, 6), reach(directionsText.length, 2_000));
 
   const instructions = (await listEntries(layout.explorationInstructions)).filter((entry) =>
-    /\.(md|txt|json)$/u.test(entry),
+    /\.(html|md|txt|json)$/u.test(entry),
   );
   let instructionBytes = 0;
   for (const entry of instructions) {

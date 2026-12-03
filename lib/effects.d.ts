@@ -5,6 +5,7 @@ export declare const TARGET_METRIC_IDS: readonly string[];
 export declare const METRIC_DIRECTIONS: Readonly<Record<string, "up" | "down">>;
 /** One scorecard together with the split and the version that produced it. */
 export interface ScorecardSample {
+    readonly researchPairKey?: string;
     readonly split: Split;
     readonly sessionId: string;
     readonly configVersion: number | null;
@@ -41,7 +42,10 @@ export declare function resolvePendingEffects(appData: string, split: Split, con
 /** Render the effect table as one short line for each effect. */
 export declare function formatEffects(effects: readonly EffectRecord[]): string;
 /** Convert one plan change record to a typed change. */
-export declare function readPlanChange(appData: string, change: unknown): Promise<AppliedChangeRecord | undefined>;
+export declare function readPlanChange(appData: string, change: unknown, source?: {
+    sessionId: string;
+    baseVersion: number;
+}): Promise<AppliedChangeRecord | undefined>;
 /**
  * Build the learning evidence lines for one session.
  *
@@ -49,6 +53,6 @@ export declare function readPlanChange(appData: string, change: unknown): Promis
  * earlier change. The Evaluator and the Evolver read the lines, so a claim of improvement
  * must match a measured number.
  */
-export declare function learningEvidence(appData: string, sessionId: string, stallLimit: number): Promise<string[]>;
+export declare function learningEvidence(appData: string, sessionId: string, stallLimit: number, split?: Split): Promise<string[]>;
 /** Render one effect as one line. */
 export declare function formatEffect(effect: EffectRecord): string;
