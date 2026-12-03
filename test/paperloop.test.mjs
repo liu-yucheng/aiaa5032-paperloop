@@ -168,6 +168,7 @@ import {
   emptyStageRecord,
   isExplorationStage,
   isNetworkFailure,
+  manifestProblems,
   readExplorationDecision,
   readRunState,
   reproductionChanges,
@@ -180,6 +181,10 @@ import {
   ensureAppDataSeed,
   normalizeAppDataRoot,
 } from "../lib/seed.js";
+import {
+  countConfigurationAdjustments,
+  measurePromptMaturity,
+} from "../lib/lossMaturity.js";
 import { settingsRoutes } from "../lib/settingsBridge.js";
 
 const agent = { id: "test-agent" };
@@ -434,14 +439,19 @@ test("the forward tool copies the rubric that the caller referenced", async () =
   );
   assert.deepEqual(validateJsonSchemaValue(tool.output.schema, value), []);
   const session = value.sessions[0];
-  assert.equal(session.rubrics, "rubrics/2021_Example-Etal_Model.json");
+  assert.equal(session.rubrics, "original/rubrics/2021_Example-Etal_Model.json");
   const workspace = path.resolve(base, session.workspace);
   const copy = path.join(workspace, "original", "rubrics", "2021_Example-Etal_Model.json");
   assert.equal(await exists(copy), true);
+  assert.equal(
+    await exists(path.join(workspace, session.rubrics)),
+    true,
+    "the recorded rubric path does not resolve from the paper sub-workspace",
+  );
   const input = path.join(
     base, ".paperloop", "sessions", session.session_id, "input.json");
   const stored = JSON.parse(await readFile(input, "utf8"));
-  assert.equal(stored.rubrics, "rubrics/2021_Example-Etal_Model.json");
+  assert.equal(stored.rubrics, "original/rubrics/2021_Example-Etal_Model.json");
 });
 
 test("the forward tool keeps a paper without a rubric", async () => {
@@ -458,6 +468,108 @@ test("the forward tool keeps a paper without a rubric", async () => {
   assert.equal(value.sessions[0].rubrics, "");
   const workspace = path.resolve(base, value.sessions[0].workspace);
   assert.equal(await exists(path.join(workspace, "original", "rubrics")), false);
+});
+
+
+test("a resumed training pass reads the rubric that the first attempt recorded", async () => {
+  const base = await temporaryDirectory();
+  const { ctx, tools } = fakeContext(base);
+  apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
+  const paper = path.join(base, "paper.pdf");
+  const rubric = path.join(base, "2022_Example-Etal_Rubric.json");
+  await writePdf(paper);
+  await writeRubric(rubric);
+  const forward = tools.find((definition) => definition.name === "paperloop_forward");
+  const first = await forward.execute(
+    { papers: [paper], rubrics: [rubric] },
+    { agent, signal: new AbortController().signal, callId: "rubric-resume-1" },
+  );
+  const appData = first.app_data;
+  const session = first.sessions[0];
+  const layout = buildLayout(appData, session.workspace, 0, session.session_id, "train");
+  await writeEvaluationFixture(layout);
+
+  const resume = tools.find((definition) => definition.name === "paperloop_resume");
+  const value = await resume.execute(
+    { session_id: session.session_id },
+    { agent, signal: new AbortController().signal, callId: "rubric-resume-2" },
+  );
+  assert.equal(value.sessions[0].rubrics, "original/rubrics/2022_Example-Etal_Rubric.json");
+  const workspace = path.resolve(base, value.sessions[0].workspace);
+  assert.equal(
+    await exists(path.join(workspace, value.sessions[0].rubrics)),
+    true,
+    "the resumed pass lost the rubric copy of the first attempt",
+  );
+});
+
+test("a run record with a non-zero exit code fails the code-stage gate", () => {
+  const expectation = { runs: 2, direction: false, minimalSeconds: 60 };
+  const problem = (exitCode) =>
+    manifestProblems(
+      {
+        runs: [
+          { scale: "minimal", seconds: 5, exitCode },
+          { scale: "minimal", seconds: 6, exitCode: 0 },
+        ],
+        deviceSupport: ["cpu", "cpu+gpu"],
+        uv: { used: true },
+      },
+      expectation,
+    );
+  assert.deepEqual(problem(0), []);
+  assert.deepEqual(problem(1), ["run 1 of run_manifest.json with exitCode 0"]);
+  assert.deepEqual(
+    problem(undefined),
+    ["run 1 of run_manifest.json with exitCode 0"],
+    "a missing exit code must not pass the gate",
+  );
+});
+
+test("the prompt and configuration measures read the JSONC that the plugin writes", async () => {
+  const base = await temporaryDirectory();
+  const layout = buildLayout(path.join(base, "app"), path.join(base, "ws"), 0, "session-1");
+  const commented = [
+    "{",
+    "  // the seed statement list",
+    "  \"schemaVersion\": 1,",
+    "  \"statements\": [",
+    "    { \"text\": \"the seed rule\", \"addedAtVersion\": 0 },",
+    "    { \"text\": \"a grown rule\", \"addedAtVersion\": 1 }",
+    "  ]",
+    "}",
+  ].join("\n");
+  const change = [
+    "{",
+    "  /* the accepted update of one shot */",
+    "  \"temperature\": 0.25",
+    "}",
+  ].join("\n");
+  for (const version of [0, 1]) {
+    for (const name of ["runtime", "coder", "researcher", "evaluator", "evolver"]) {
+      const directory = path.join(layout.configsReadWrite, `v${version}`, name);
+      await fs.mkdir(directory, { recursive: true });
+      await fs.writeFile(path.join(directory, "prompts.json"), commented, "utf8");
+      await fs.writeFile(path.join(directory, "config.json"), change, "utf8");
+    }
+  }
+  const grown = [
+    "{",
+    "  // the accepted update of one shot",
+    "  \"temperature\": 0.25",
+    "}",
+  ].join("\n");
+  await fs.writeFile(
+    path.join(layout.configsReadWrite, "v1", "coder", "config.json"),
+    grown.replace("0.25", "0.5"),
+    "utf8",
+  );
+
+  const prompt = await measurePromptMaturity(layout, 1, "coder");
+  assert.equal(prompt.measured, true);
+  assert.equal(prompt.quality > 0, true, "a commented prompts.json read as no growth");
+  const adjustments = await countConfigurationAdjustments(layout, 1);
+  assert.equal(adjustments > 0, true, "a commented config.json read as no adjustment");
 });
 
 test("the plugin exports a name, inject list, and eleven tools", async () => {
@@ -3358,6 +3470,16 @@ test("the session environment shares one runtime and stays inside the write root
       `export UV_PROJECT_ENVIRONMENT="${temporary}/environment"`,
       "utf8",
     );
+    await fs.writeFile(
+      path.join(layout.workspace, "run.cmd"),
+      "set VIRTUAL_ENV=C:\\Program Files\\Other\\venv",
+      "utf8",
+    );
+    await fs.writeFile(
+      path.join(layout.workspace, "keep.cmd"),
+      `set VIRTUAL_ENV=${temporary}\\environment`,
+      "utf8",
+    );
     await fs.mkdir(path.join(layout.workspace, ".venv"), { recursive: true });
     await fs.writeFile(
       path.join(layout.workspace, ".venv", "activate.sh"),
@@ -3366,9 +3488,17 @@ test("the session environment shares one runtime and stays inside the write root
     );
 
     const problems = await externalEnvironmentProblems(layout);
-    assert.equal(problems.length, 2);
+    assert.equal(problems.length, 3, problems.join(" | "));
     assert.ok(problems.some((problem) => problem.includes("`run.sh` line 1")), problems.join(" | "));
     assert.ok(problems.some((problem) => problem.includes("`run.ps1` line 1")), problems.join(" | "));
+    const spaced = problems.find((problem) => problem.includes("`run.cmd` line 1"));
+    assert.ok(spaced !== undefined, problems.join(" | "));
+    assert.equal(
+      spaced.includes("C:/Program Files/Other/venv"),
+      true,
+      `the scan truncated a legal path: ${spaced}`,
+    );
+    assert.equal(problems.some((problem) => problem.includes("`keep.cmd`")), false);
 
     const cleaned = await cleanupSessionTemporaryPaths(layout);
     assert.equal(cleaned.removedEnvironmentRoot, true);
@@ -3625,7 +3755,13 @@ test("the shared runtime writes one manifest and three scripts for each code dir
       assert.ok(text.includes(layout.runtimeEnvironment.replaceAll("\\", "/")), system);
     }
     assert.equal(runtimeRequiredFiles(layout).length, 13);
-    assert.equal(activationScriptText(layout, "shell").includes("export VIRTUAL_ENV="), true);
+    const shellScript = activationScriptText(layout, "shell");
+    assert.equal(shellScript.includes("export VIRTUAL_ENV="), true);
+    assert.equal(
+      shellScript.includes("$VIRTUAL_ENV/Scripts"),
+      true,
+      "the Git Bash script never reaches the Windows Scripts directory",
+    );
     const record = await readRuntimeRecord(layout);
     assert.equal(record?.environment, layout.runtimeEnvironment.replaceAll("\\", "/"));
     await fs.writeFile(layout.runtimeManifest, `${runtimeManifestText()}# extra\n`, "utf8");

@@ -174,6 +174,12 @@ export declare class PaperLoopRunner {
 }
 /** Tell whether a stage belongs to the exploration round. */
 export declare function isExplorationStage(id: StageId): boolean;
+/** Describe the problems of a run manifest. */
+export declare function manifestProblems(manifest: Record<string, unknown>, expectation: {
+    readonly runs: number;
+    readonly direction: boolean;
+    readonly minimalSeconds: number;
+}): string[];
 /** Compute the fingerprint of the reproduction code tree. */
 export declare function reproductionFingerprint(directory: string): Promise<string>;
 /** Report a changed reproduction code tree after an earlier stage wrote it. */

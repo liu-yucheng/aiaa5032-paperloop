@@ -1565,6 +1565,7 @@ ${renderHelpState(snapshot)}
       await saveRunState(layout, state);
       await prepareSessionEnvironment(layout);
     await this.prepareRuntime(layout, state);
+      const rubric = await this.storedRubric(layout);
       const runner = new PaperLoopRunner({
         ctx: this.ctx,
         agent,
@@ -1578,6 +1579,7 @@ ${renderHelpState(snapshot)}
         speedProfileInput: this.readSpeedProfile(),
         evaluatorOneShotEnabled: this.readEvaluatorOneShotEnabled(),
         feedback,
+        ...(rubric === undefined ? {} : { rubric }),
       });
       const result = await runner.run([STAGE_BY_ID["self_eval"]]);
       await this.releaseSession(layout, state);
@@ -1671,6 +1673,7 @@ ${renderHelpState(snapshot)}
       await saveRunState(layout, state);
       await prepareSessionEnvironment(layout);
     await this.prepareRuntime(layout, state);
+      const rubric = await this.storedRubric(layout);
       const runner = new PaperLoopRunner({
         ctx: this.ctx,
         agent,
@@ -1684,6 +1687,7 @@ ${renderHelpState(snapshot)}
         speedProfileInput: this.readSpeedProfile(),
         evaluatorOneShotEnabled: this.readEvaluatorOneShotEnabled(),
         deadlineSeconds: BACKWARD_PASS_SECONDS,
+        ...(rubric === undefined ? {} : { rubric }),
       });
       const result = await runner.run([STAGE_BY_ID["self_evolve"]]);
       await this.releaseSession(layout, state);
@@ -2097,11 +2101,15 @@ ${renderHelpState(snapshot)}
     if (typeof value !== "string" || value.trim() === "") {
       return undefined;
     }
-    try {
-      return await readReferencedRubric(path.join(layout.workspace, value), value);
-    } catch {
-      return undefined;
+    const recorded = path.join(layout.workspace, value);
+    const candidates = [recorded, path.join(layout.originalRubrics, path.basename(value))];
+    for (const candidate of candidates) {
+      if (!(await pathExists(candidate))) {
+        continue;
+      }
+      return await readReferencedRubric(candidate, value);
     }
+    return undefined;
   }
 
   private async requirePaper(paperInput: string, base: string): Promise<string> {
