@@ -31,8 +31,35 @@
       <h1>🗓️ <span lang="en">Changelogs</span><span lang="zh">更新日志</span></h1>
 <section lang="en">
   <p class="lede">
-    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.24.0</span>.
+    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.24.1</span>.
   </p>
+
+  <h2 id="0-24-1-3-december-2026">0.24.1 · 3 December 2026</h2>
+  <p>
+    Repairs six handoff defects that a cross-module review of 0.24.0 found. The design of the
+    agentic system does not change, and every repair is measured by one test.
+  </p>
+  <ul>
+    <li>🧾 <span class="term">Rubric path</span> — the recorded path now starts at
+      <code>original/rubrics/&lt;name&gt;.json</code>, so a later pass finds the copy that the first
+      attempt made. A record that omits the directory still resolves, because the reader falls back
+      to the copy.</li>
+    <li>📚 <span class="term">Rubric on every pass</span> — <code>feedback</code> and
+      <code>backward</code> read the stored reference too, so a resumed evaluation, a feedback pass,
+      and a backward pass judge the same rubric as the forward pass.</li>
+    <li>🧮 <span class="term">JSONC measures</span> — the maturity reader parses comments, so a
+      grown <code>prompts.json</code> counts its statements and a changed <code>config.json</code>
+      counts its items. The reader no longer reports zero for a legal file.</li>
+    <li>🪟 <span class="term">Windows path in the boundary scan</span> — an unquoted assignment such
+      as <code>set VIRTUAL_ENV=C:\Program Files\venv</code> is read to the end of the statement, so
+      the scan no longer truncates a legal path and reports a path that no file names.</li>
+    <li>🐚 <span class="term">Git Bash environment</span> — the <code>.sh</code> activation script
+      puts <code>$VIRTUAL_ENV/Scripts</code> on <code>PATH</code> beside <code>bin</code>, so a
+      Windows environment wins over a global interpreter.</li>
+    <li>🚪 <span class="term">Two stricter gates</span> — a run record with a non-zero
+      <code>exitCode</code> fails the code-stage gate, and the runtime requirement names
+      <code>runtime/pyproject.toml</code> instead of the original code root.</li>
+  </ul>
 
   <h2 id="0-24-0-3-december-2026">0.24.0 · 3 December 2026</h2>
   <p>
@@ -469,7 +496,29 @@
 </section>
 
 <section lang="zh">
-  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.24.0</span>。</p>
+  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.24.1</span>。</p>
+
+  <h2 id="zh-0-24-1-2026-年-12-月-3-日">0.24.1 · 2026 年 12 月 3 日</h2>
+  <p>
+    修复 0.24.0 跨模块检查发现的六处交接缺陷。智能体系统的设计不变，每处修复都有一条测试度量。
+  </p>
+  <ul>
+    <li>🧾 <span class="term">评分表路径</span> —— 记录的路径改为从
+      <code>original/rubrics/&lt;name&gt;.json</code> 起算，后续运行因此能找到第一次尝试留下的副本。
+      省略目录的旧记录仍可解析，读取器会回退到该副本。</li>
+    <li>📚 <span class="term">每趟都有评分表</span> —— <code>feedback</code> 与 <code>backward</code>
+      也读取已存引用，因此续跑的评价、反馈与反向都按前向那趟的同一份评分表判断。</li>
+    <li>🧮 <span class="term">JSONC 度量</span> —— 成熟度读取器会解析注释，因此长大的
+      <code>prompts.json</code> 能数出语句，改动过的 <code>config.json</code> 能数出条目，
+      不再把合法文件读成零。</li>
+    <li>🪟 <span class="term">越界扫描里的 Windows 路径</span> —— <code>set VIRTUAL_ENV=C:\Program Files\venv</code>
+      这类未加引号的赋值读到语句末尾，扫描不再截断合法路径、也不再报告没有任何文件写出的路径。</li>
+    <li>🐚 <span class="term">Git Bash 环境</span> —— <code>.sh</code> 激活脚本把
+      <code>$VIRTUAL_ENV/Scripts</code> 与 <code>bin</code> 一起放进 <code>PATH</code>，
+      Windows 环境因此胜过全局解释器。</li>
+    <li>🚪 <span class="term">两处更严的门禁</span> —— 运行记录 <code>exitCode</code> 非零无法通过
+      代码阶段门禁；运行时要求改为写 <code>runtime/pyproject.toml</code>，不再指向原始代码根。</li>
+  </ul>
 
   <h2 id="zh-0-24-0-2026-年-12-月-3-日">0.24.0 · 2026 年 12 月 3 日</h2>
   <p>

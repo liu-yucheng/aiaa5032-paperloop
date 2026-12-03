@@ -1632,7 +1632,7 @@ async function pageTypographyProblems(directory: string, label: string): Promise
 }
 
 /** Describe the problems of a run manifest. */
-function manifestProblems(
+export function manifestProblems(
   manifest: Record<string, unknown>,
   expectation: {
     readonly runs: number;
@@ -1668,6 +1668,9 @@ function manifestProblems(
       problems.push(
         `run ${index + 1} of run_manifest.json at or below ${expectation.minimalSeconds} seconds`,
       );
+    }
+    if (run["exitCode"] !== 0) {
+      problems.push(`run ${index + 1} of run_manifest.json with exitCode 0`);
     }
   }
   if (!hasDeviceSupport(manifest)) {

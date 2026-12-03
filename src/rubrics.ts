@@ -236,7 +236,10 @@ export async function placeReferencedRubric(
   if (path.resolve(source) !== path.resolve(target)) {
     await fs.copyFile(source, target);
   }
-  return readReferencedRubric(target, `${RUBRIC_DIRECTORY_NAME}/${path.basename(target)}`);
+  const relativePath = path
+    .relative(layout.workspace, target)
+    .replaceAll("\\", "/");
+  return readReferencedRubric(target, relativePath);
 }
 
 /** The rule that keeps the rubric a reference and never an authority. */

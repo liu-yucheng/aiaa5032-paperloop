@@ -133,7 +133,15 @@
     "lang": "en",
     "page": "Changelogs",
     "heading": "",
-    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.24.0 . 0.24.0 · 3 December 2026 Accepts an optional canonical rubric beside each paper. A rubric is a reference for the pass and never an authority over it, and the criteria that only the foundation model can judge stay out of every subagent prompt. 🧾 Paired grammar — /paperloop_forward --paper=&lt;pdf&gt; [--rubri"
+    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.24.1 . 0.24.1 · 3 December 2026 Repairs six handoff defects that a cross-module review of 0.24.0 found. The design of the agentic system does not change, and every repair is measured by one test. 🧾 Rubric path — the recorded path now starts at original/rubrics/&lt;name&gt;.json , so a later pass finds the copy that"
+  },
+  {
+    "url": "changelog.html",
+    "id": "0-24-1-3-december-2026",
+    "lang": "en",
+    "page": "Changelogs",
+    "heading": "0.24.1 · 3 December 2026",
+    "text": "0.24.1 · 3 December 2026 Repairs six handoff defects that a cross-module review of 0.24.0 found. The design of the agentic system does not change, and every repair is measured by one test. 🧾 Rubric path — the recorded path now starts at original/rubrics/&lt;name&gt;.json , so a later pass finds the copy that the first attempt made. A record that omits the directory still resolves, because the rea"
   },
   {
     "url": "changelog.html",
@@ -277,7 +285,15 @@
     "lang": "zh",
     "page": "更新日志",
     "heading": "",
-    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.24.0 。 0.24.0 · 2026 年 12 月 3 日 允许为每篇论文附带一份可选的标准评分表。评分表是本趟运行的参考，绝不是它的权威； 只有基础模型才能判断的判据不会进入任何子智能体的提示词。 🧾 成对语法 —— /paperloop_forward --paper=&lt;pdf&gt; [--rubrics=&lt;json&gt;] 按论文逐个重复， /paperloop_validate 与 /paperloop_test 读同一语法。只写路径仍表示该论文没有评分表， 三个工具各新增一个 rubrics 列表，按位置与 papers 配对。 🗂️ 会话副本 —— 插件把文件复制到论文子工作区内的 original/rubrics/&lt;name&gt;.json ，并在 input.json 、工具结"
+    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.24.1 。 0.24.1 · 2026 年 12 月 3 日 修复 0.24.0 跨模块检查发现的六处交接缺陷。智能体系统的设计不变，每处修复都有一条测试度量。 🧾 评分表路径 —— 记录的路径改为从 original/rubrics/&lt;name&gt;.json 起算，后续运行因此能找到第一次尝试留下的副本。 省略目录的旧记录仍可解析，读取器会回退到该副本。 📚 每趟都有评分表 —— feedback 与 backward 也读取已存引用，因此续跑的评价、反馈与反向都按前向那趟的同一份评分表判断。 🧮 JSONC 度量 —— 成熟度读取器会解析注释，因此长大的 prompts.json 能数出语句，改动过的 config.json 能数出条目， 不再把合法文件读成零。 🪟 越界扫描里的 Windows 路径"
+  },
+  {
+    "url": "changelog.html",
+    "id": "zh-0-24-1-2026-年-12-月-3-日",
+    "lang": "zh",
+    "page": "更新日志",
+    "heading": "0.24.1 · 2026 年 12 月 3 日",
+    "text": "0.24.1 · 2026 年 12 月 3 日 修复 0.24.0 跨模块检查发现的六处交接缺陷。智能体系统的设计不变，每处修复都有一条测试度量。 🧾 评分表路径 —— 记录的路径改为从 original/rubrics/&lt;name&gt;.json 起算，后续运行因此能找到第一次尝试留下的副本。 省略目录的旧记录仍可解析，读取器会回退到该副本。 📚 每趟都有评分表 —— feedback 与 backward 也读取已存引用，因此续跑的评价、反馈与反向都按前向那趟的同一份评分表判断。 🧮 JSONC 度量 —— 成熟度读取器会解析注释，因此长大的 prompts.json 能数出语句，改动过的 config.json 能数出条目， 不再把合法文件读成零。 🪟 越界扫描里的 Windows 路径 —— set VIRTUAL_ENV=C:\\Program Files\\ven"
   },
   {
     "url": "changelog.html",
@@ -1397,7 +1413,7 @@
     "lang": "zh",
     "page": "共享运行时",
     "heading": "🔌 激活脚本",
-    "text": "🔌 激活脚本 文件 Shell 设置什么 activate_runtime_venv.ps1 PowerShell $env:VIRTUAL_ENV 、 $env:UV_PROJECT_ENVIRONMENT 、 $env:UV_PROJECT 、 $env:PATH activate_runtime_venv.sh POSIX shell 同样的四个值，用 export activate_runtime_venv.cmd 命令提示符 同样的四个值，用 set \"…\" 🧭 路径解析 —— 脚本从自身目录解析 ../../runtime/.venv ，代码树随工作区移动。 🖥️ 编码 —— .ps1 用 CRLF，Windows PowerShell 解析不报错。 ▶️ 用法 —— . .\\activate_runtime_venv.ps1 ，或 source ./activate_r"
+    "text": "🔌 激活脚本 文件 Shell 设置什么 activate_runtime_venv.ps1 PowerShell $env:VIRTUAL_ENV 、 $env:UV_PROJECT_ENVIRONMENT 、 $env:UV_PROJECT 、 $env:PATH activate_runtime_venv.sh POSIX shell 同样的四个值，用 export activate_runtime_venv.cmd 命令提示符 同样的四个值，用 set \"…\" 🧭 路径解析 —— 脚本从自身目录解析 ../../runtime/.venv ，代码树随工作区移动。 🐚 一条 PATH 覆盖两种布局 —— .sh 脚本把 $VIRTUAL_ENV/bin 与 $VIRTUAL_ENV/Scripts 都放在 PATH 最前。Windows 环境把程序放在 Scripts/ ，因此"
   },
   {
     "url": "learning/runtime.html",

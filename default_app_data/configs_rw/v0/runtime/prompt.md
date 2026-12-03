@@ -143,7 +143,7 @@ A repair continuation is not a retry. The plugin counts a retry only when you re
 A stage has a soft time limit and a hard time limit. The soft time limit is the value in the prompt. The hard time limit is twice the soft time limit. A stage that finishes after the soft limit and before the hard limit keeps its result, and the self-evaluation records one time limit event. The plugin stops a stage at the hard limit and starts one fresh attempt, which counts as a retry.
 
 - `runtime_setup` `runtime_source`: The original code tree holds at least one supported source file.
-- `runtime_setup` `runtime_manifest`: `pyproject.toml` is present in the original code root.
+- `runtime_setup` `runtime_manifest`: `pyproject.toml` is present in the `runtime` directory of the paper sub-workspace.
 - `runtime_setup` `runtime_entry`: `main.py` is present in the original code root and accepts `--minimal-scale`, `--reduced-scale`, and `--full-scale`.
 - `runtime_setup` `runtime_notes`: `RUNTIME_NOTES.md` is present in the original code root.
 - `runtime_setup` `runtime_minimal_run`: `minimal_run.json` is present in the original code root with `scale` set to `minimal`, a `seconds` value at or below the minimal-scale limit, `exitCode` 0, `deviceSupport` with `cpu` and `cpu+gpu`, and `uv.used` true.

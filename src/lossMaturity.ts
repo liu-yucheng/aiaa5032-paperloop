@@ -36,6 +36,7 @@ import {
   SUBAGENT_TITLES,
 } from "./constants.js";
 import { normalizePromptStatements, readConstitution } from "./constitution.js";
+import { parseJsonWithComments } from "./files.js";
 import { mix, reach, reading, round } from "./measurement.js";
 import type { PaperLoopLayout } from "./paths.js";
 import type { LevelThreeReading, ShortRunLossSchedule, SubagentName } from "./types.js";
@@ -130,11 +131,7 @@ async function readJsonValue(candidate: string): Promise<unknown> {
   if (text.trim() === "") {
     return undefined;
   }
-  try {
-    return JSON.parse(text) as unknown;
-  } catch {
-    return undefined;
-  }
+  return parseJsonWithComments<unknown>(text);
 }
 
 /**

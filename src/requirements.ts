@@ -50,7 +50,8 @@ export const STAGE_REQUIREMENTS: Readonly<Record<StageId, readonly StageRequirem
     },
     {
       id: "runtime_manifest",
-      statement: "`pyproject.toml` is present in the original code root.",
+      statement:
+        "`pyproject.toml` is present in the `runtime` directory of the paper sub-workspace.",
     },
     {
       id: "runtime_entry",
