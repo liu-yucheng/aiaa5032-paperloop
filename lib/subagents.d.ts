@@ -18,6 +18,8 @@ export interface StageSubagentSpec {
      * provider first, and it starts a new child when the provider refuses the session.
      */
     readonly resumeChildId?: string;
+    /** Optional disposable working directory for a read-only replay prompt. */
+    readonly cwd?: string;
 }
 /** Start one stage subagent and wait for its bounded result. */
 export declare function runStageSubagent(spec: StageSubagentSpec): Promise<SubagentRunOutcome>;

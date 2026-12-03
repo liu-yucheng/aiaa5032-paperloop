@@ -537,6 +537,8 @@ export interface AppliedPlanRecord {
 }
 /** One change of one applied plan. */
 export interface AppliedChangeRecord {
+    /** Digest sequence of the compared evidence. */
+    readonly researchPairKey?: string;
     readonly subagent: string;
     readonly change: string;
     /** The audit metric that the change intended to move. */
@@ -550,6 +552,10 @@ export interface AppliedChangeRecord {
 }
 /** The measured effect of one applied change. */
 export interface EffectRecord {
+    /** Digest sequence required for a Researcher comparison. */
+    readonly researchPairKey?: string;
+    /** Session that supplied the paired measurement. */
+    readonly afterSessionId?: string;
     readonly schemaVersion: number;
     readonly sessionId: string;
     readonly split: Split;

@@ -1242,9 +1242,13 @@ ${renderHelpState(snapshot)}
     const rawChanges = Array.isArray(gradient["proposed_changes"])
       ? gradient["proposed_changes"]
       : [];
+    const publication = await readJsonFile<{next:number;applied:boolean}>(
+      path.join(layout.evaluationDirectory,"researcher-learning","publication.json"));
     const changes: AppliedChangeRecord[] = [];
     for (const raw of rawChanges) {
-      const change = await readPlanChange(layout.appData, raw);
+      // Supervised Researcher publication has its own paired ledger. A generic proposal may differ from it.
+      if (publication?.next === configVersion && isRecord(raw) && raw.subagent === "researcher") continue;
+      const change = await readPlanChange(layout.appData, raw, { sessionId: item.sessionId, baseVersion });
       if (change !== undefined && change.targetMetric !== "") {
         changes.push(change);
       }

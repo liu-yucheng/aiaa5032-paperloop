@@ -1,7 +1,63 @@
 <section lang="en">
   <p class="lede">
-    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.20.4</span>.
+    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.21.0</span>.
   </p>
+
+  <h2>0.21.0 · 3 December 2026</h2>
+  <p>
+    Gives the Researcher an autonomous learning loop that measures one short comparison per exploration
+    round, archives one bounded evidence tree, and keeps a new prompt rule only when that rule repairs a
+    recorded miss on the same evidence.
+  </p>
+
+  <h3>🔬 The measured comparison</h3>
+  <ul>
+    <li>📏 <span class="term">One handoff</span> — the Coder writes
+      <code>outputs/minimal/metrics.json</code> with <code>primary_metric</code>,
+      <code>primary_value</code>, <code>lower_is_better</code>, <code>scale</code>,
+      <code>steps</code>, and <code>seed</code>, so a comparison reads two records instead of two
+      prose claims.</li>
+    <li>🧮 <span class="term">A host instrument</span> — <code>assessResearchComparison</code>
+      derives the expected outcome from the two records. An abstention is correct when the control is
+      absent, and an unsupported record stays unmeasured.</li>
+    <li>🗂️ <span class="term">Four rounds</span> — <code>researcher-learning/round_&lt;n&gt;.json</code>
+      records the statement identities, the source paths, the archived tree, and the input digest of
+      round 0 to round 3.</li>
+  </ul>
+
+  <h3>🌳 The evidence tree</h3>
+  <ul>
+    <li>✅ <span class="term">Bounded shape</span> — the reproduction report embeds one inert
+      <code>application/json</code> tree of at most 40 nodes and depth 3, and the plugin validates it
+      without running the report script.</li>
+    <li>🧭 <span class="term">Retained preorder</span> — only a node that states a hypothesis and a
+      controlled experiment becomes a direction, and the queue keeps the sibling order.</li>
+  </ul>
+
+  <h3>🔁 The trial</h3>
+  <ul>
+    <li>🧪 <span class="term">Paired replay</span> — the trial replays the active rules on the captured
+      rounds, asks the Evolver for at most two evidence-linked rules, and keeps one rule only when a
+      paired failure is repaired and no passing check regresses.</li>
+    <li>🔒 <span class="term">No reward walk</span> — a running trial is coalesced per session version,
+      and a completed trial with the same evidence is reused without a new model call.</li>
+    <li>📝 <span class="term">One appended rule</span> — an accepted rule reaches
+      <code>configs_rw/v&lt;N+1&gt;/researcher/prompts.json</code> only when the constitution allows
+      one more statement.</li>
+    <li>⏱️ <span class="term">Train only</span> — a validation pass and a test pass write no trial and
+      no revision.</li>
+  </ul>
+
+  <h3>📊 The reading</h3>
+  <ul>
+    <li>🎯 <span class="term">One more metric</span> — <code>research_verified_comparison_rate</code>
+      joins the scorecard and the dashboard, and the paired comparison is keyed by the recorded input
+      digests.</li>
+    <li>🖥️ <span class="term">Four artifacts</span> — the session panel lists the learning report, the
+      trial, the prompt revision, and each recorded round.</li>
+    <li>⚡ <span class="term">One shortcut</span> — <code>/paperloop_train</code> runs a forward pass
+      and its own backward pass for each paper, in the order that the caller supplies.</li>
+  </ul>
 
   <h2>0.20.4 · 30 November 2026</h2>
   <p>
@@ -261,7 +317,51 @@
 </section>
 
 <section lang="zh">
-  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.20.4</span>。</p>
+  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.21.0</span>。</p>
+
+  <h2>0.21.0 · 2026 年 12 月 3 日</h2>
+  <p>
+    为 Researcher 加上自主学习循环：每轮探索测量一次短程比较，归档一棵有界证据树，并且只在该规则修复了同一证据上的
+    已记录失误时保留这条新提示规则。
+  </p>
+
+  <h3>🔬 可测量的比较</h3>
+  <ul>
+    <li>📏 <span class="term">一次交接</span> —— Coder 写出 <code>outputs/minimal/metrics.json</code>，内含
+      <code>primary_metric</code>、<code>primary_value</code>、<code>lower_is_better</code>、
+      <code>scale</code>、<code>steps</code> 与 <code>seed</code>，所以比较读的是两条记录，不是两段散文主张。</li>
+    <li>🧮 <span class="term">宿主量表</span> —— <code>assessResearchComparison</code> 从两条记录推出应然结果。
+      缺少对照时弃权算正确，格式不支持的记录保持未测量。</li>
+    <li>🗂️ <span class="term">四个轮次</span> —— <code>researcher-learning/round_&lt;n&gt;.json</code> 记录
+      提示语句标识、来源路径、归档树与输入摘要，覆盖第 0 轮到第 3 轮。</li>
+  </ul>
+
+  <h3>🌳 证据树</h3>
+  <ul>
+    <li>✅ <span class="term">有界形状</span> —— 复现报告内嵌一棵惰性的 <code>application/json</code> 树，
+      最多 40 个节点、深度 3，插件校验它而不执行报告脚本。</li>
+    <li>🧭 <span class="term">保留先序</span> —— 只有写明假设与受控实验的节点才成为方向，队列保持同级顺序。</li>
+  </ul>
+
+  <h3>🔁 试算</h3>
+  <ul>
+    <li>🧪 <span class="term">配对重放</span> —— 试算用当前规则重放已捕获的轮次，向 Evolver 索取最多两条与证据
+      相关的规则，只在修复了一处配对失误且没有通过项回退时保留一条。</li>
+    <li>🔒 <span class="term">不走奖励捷径</span> —— 同一会话版本的运行中试算会合并，证据相同的已完成试算直接复用，
+      不再调用模型。</li>
+    <li>📝 <span class="term">只追加一条</span> —— 被接受的规则只有在宪法允许再增一条语句时才写入
+      <code>configs_rw/v&lt;N+1&gt;/researcher/prompts.json</code>。</li>
+    <li>⏱️ <span class="term">仅训练集</span> —— 验证与测试不写试算，也不写新版本。</li>
+  </ul>
+
+  <h3>📊 读数</h3>
+  <ul>
+    <li>🎯 <span class="term">多一个指标</span> —— <code>research_verified_comparison_rate</code> 进入记分卡与
+      看板，配对比较以记录的输入摘要为键。</li>
+    <li>🖥️ <span class="term">四个产物</span> —— 会话面板列出学习报告、试算、提示修订与每一轮记录。</li>
+    <li>⚡ <span class="term">一个快捷命令</span> —— <code>/paperloop_train</code> 按调用方给出的顺序，对每篇论文
+      跑一次前向与它自己的反向。</li>
+  </ul>
 
   <h2>0.20.4 · 2026 年 11 月 30 日</h2>
   <p>

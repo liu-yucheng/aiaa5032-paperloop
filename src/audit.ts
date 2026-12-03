@@ -5,6 +5,7 @@
 
 import { promises as fs } from "node:fs";
 import path from "node:path";
+import { researchFeedback } from "./researchObservation.js";
 
 import {
   ASSET_ANIMATION_MAX_FPS,
@@ -378,6 +379,11 @@ export async function runAudit(
     ),
   ];
 
+  const feedback = await researchFeedback(layout.evaluationDirectory);
+  if (feedback.value !== null) {
+    metrics.push(metric("research_verified_comparison_rate", feedback.value, 1, "ratio",
+      "Fraction of supported exploration reviews with a correct measured comparison or justified abstention."));
+  }
   const learning = await readLearningRecord(layout.evaluationDirectory);
   const ok =
     checks.every((check) => check.ok) &&
@@ -398,6 +404,8 @@ export async function runAudit(
     await writeJsonFile(path.join(layout.evaluationDirectory, "scores.json"), {
       schemaVersion: STATE_SCHEMA_VERSION,
       kind: "deterministic-audit",
+      configVersion: run?.configVersion,
+      researchPairKey: feedback.pairKey,
       ...scorecard,
     });
     await writeTextFile(
@@ -717,7 +725,7 @@ async function addAssetTitleCheck(
       frontpage = true;
     }
   }
-  const page = await readTextFile(pagePath);
+  const page = await pathExists(pagePath) ? await readTextFile(pagePath) : "";
   const untitled = assetFiles
     .map((file) => file.relativePath)
     .filter((file) => !titles.has(file));

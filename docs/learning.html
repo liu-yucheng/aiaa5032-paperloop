@@ -133,6 +133,9 @@
     <li>🎓 <span class="term">What it learns</span> — which idea of the paper is cheap to test, and which one already failed in this session.</li>
     <li>✅ <span class="term">Proof</span> — a decision that names a measurable outcome, and a later round that reaches it.</li>
     <li>⚠️ <span class="term">Budget</span> — the exploration rounds share one budget, so a direction that costs the whole budget must show the largest return.</li>
+    <li>🔬 <span class="term">Measured loop</span> — the Coder writes <code>outputs/minimal/metrics.json</code>, the report embeds one evidence tree, and the host scores one comparison per round instead of reading a prose claim.</li>
+    <li>🧪 <span class="term">Paired replay</span> — the trial replays the active rules on the recorded rounds and keeps one new rule only when a paired failure is repaired and no passing check regresses.</li>
+    <li>🔒 <span class="term">Train split only</span> — a validation pass and a test pass write no trial and no prompt revision, so the reading stays honest.</li>
   </ul>
 
   <h3 id="evaluator-learns-the-rubric-not-the-answer">⚖️ Evaluator learns the rubric, not the answer</h3>
@@ -318,6 +321,9 @@
     <li>🎓 <span class="term">学到什么</span> —— 论文的哪个想法验证成本低，哪个想法在本会话已失败。</li>
     <li>✅ <span class="term">证明</span> —— 决定写明可度量的结果，且后续一轮确实达到。</li>
     <li>⚠️ <span class="term">预算</span> —— 探索轮共用一份预算，花掉整份预算的方向必须给出最大回报。</li>
+    <li>🔬 <span class="term">可测循环</span> —— 编码子智能体写出 <code>outputs/minimal/metrics.json</code>，报告内嵌一棵证据树，宿主每轮只评一次比较，而不是读一段散文主张。</li>
+    <li>🧪 <span class="term">配对重放</span> —— 试算用当前规则重放已记录的轮次，只在修复一处配对失误且没有通过项回退时保留一条新规则。</li>
+    <li>🔒 <span class="term">仅训练集</span> —— 验证与测试不写试算，也不写提示修订，读数因此保持诚实。</li>
   </ul>
 
   <h3 id="zh-评估学评分标准-不学答案">⚖️ 评估学评分标准，不学答案</h3>
