@@ -25,6 +25,12 @@ import {
   DEFAULT_MAX_PROMPT_APPEND_COUNT,
   DEFAULT_SAMPLING_LIMITS,
   DEFAULT_SAMPLING_PARAMETERS,
+  DEFAULT_SHORT_RUN_ASPECT_WEIGHTS,
+  SHORT_RUN_ASPECT_IDS,
+  SHORT_RUN_LOSS_CEILING,
+  SHORT_RUN_LOSS_DECAY_MULTIPLIER,
+  SHORT_RUN_LOSS_FLOOR,
+  SHORT_RUN_LOSS_INITIAL,
   LOSS_DEFINITION_FILE_NAME,
   LOSS_DEFINITION_DIRECTORY_NAME,
   SAMPLING_PARAMETER_IDS,
@@ -41,6 +47,7 @@ import type {
   SamplingLimits,
   SamplingParameterId,
   SamplingParameters,
+  ShortRunLossSchedule,
   SubagentConstitution,
   SubagentName,
 } from "./types.js";
@@ -161,6 +168,76 @@ const LEVEL_THREE_STATEMENTS: Readonly<Record<string, string>> = {
 };
 
 /**
+ * Build the read-only schedule of the short-run loss of one subagent.
+ *
+ * The schedule states how much of a subagent loss comes from the prompt volume and the
+ * read-write configuration adjustments, which both grow in the first few shots, and how much
+ * comes from the artifact aspects, which grow over the whole life of the agentic system.
+ *
+ * @returns The schedule of the default subagent.
+ */
+export function defaultShortRunLossSchedule(): ShortRunLossSchedule {
+  return {
+    floor: SHORT_RUN_LOSS_FLOOR,
+    ceiling: SHORT_RUN_LOSS_CEILING,
+    initial: SHORT_RUN_LOSS_INITIAL,
+    decayMultiplierAfterEachShot: SHORT_RUN_LOSS_DECAY_MULTIPLIER,
+    aspectWeights: { ...DEFAULT_SHORT_RUN_ASPECT_WEIGHTS },
+  };
+}
+
+/**
+ * Normalize the short-run loss schedule of one constitution.
+ *
+ * A schedule that a constitution omits falls back to the default, so an older read-only tree
+ * still produces a reading.
+ *
+ * @param value The raw value.
+ * @returns The schedule.
+ */
+export function normalizeShortRunLossSchedule(value: unknown): ShortRunLossSchedule {
+  const fallback = defaultShortRunLossSchedule();
+  const record = value !== null && typeof value === "object"
+    ? (value as Record<string, unknown>)
+    : {};
+  const floor = boundedNumber(record["floor"], fallback.floor, 0, 1);
+  const ceiling = Math.max(floor, boundedNumber(record["ceiling"], fallback.ceiling, 0, 1));
+  const initial = Math.min(
+    ceiling,
+    Math.max(floor, boundedNumber(record["initial"], fallback.initial, 0, 1)),
+  );
+  const decay = boundedNumber(
+    record["decayMultiplierAfterEachShot"],
+    fallback.decayMultiplierAfterEachShot,
+    0.01,
+    1,
+  );
+  const weights = record["aspectWeights"];
+  const weightRecord = weights !== null && typeof weights === "object"
+    ? (weights as Record<string, unknown>)
+    : {};
+  const aspectWeights: Record<string, number> = {};
+  let weightSum = 0;
+  for (const id of SHORT_RUN_ASPECT_IDS) {
+    const weight = boundedNumber(
+      weightRecord[id],
+      DEFAULT_SHORT_RUN_ASPECT_WEIGHTS[id] ?? 0,
+      0,
+      1,
+    );
+    aspectWeights[id] = weight;
+    weightSum += weight;
+  }
+  if (!(weightSum > 0)) {
+    const share = 1 / Math.max(1, SHORT_RUN_ASPECT_IDS.length);
+    for (const id of SHORT_RUN_ASPECT_IDS) {
+      aspectWeights[id] = share;
+    }
+  }
+  return { floor, ceiling, initial, decayMultiplierAfterEachShot: decay, aspectWeights };
+}
+
+/**
  * Build the default constitution of one subagent.
  *
  * @param name The subagent name.
@@ -175,6 +252,7 @@ export function defaultConstitution(name: SubagentName, title: string): Subagent
     samplingLimits: DEFAULT_SAMPLING_LIMITS,
     maxPromptAppendCount: DEFAULT_MAX_PROMPT_APPEND_COUNT,
     lossWeightMaxStep: DEFAULT_LOSS_WEIGHT_MAX_STEP,
+    shortRunLoss: defaultShortRunLossSchedule(),
     statements: CONSTITUTION_STATEMENTS,
   };
 }
@@ -509,6 +587,7 @@ export function normalizeConstitution(
         0,
         1,
       ),
+      shortRunLoss: normalizeShortRunLossSchedule(record["shortRunLoss"]),
       statements: statements.length === 0 ? fallback.statements : statements,
     },
     problems: [],

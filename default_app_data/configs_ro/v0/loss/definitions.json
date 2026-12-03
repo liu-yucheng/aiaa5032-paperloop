@@ -6,7 +6,7 @@
 // The plugin measures every aspect from a file of the session, not from an opinion.
 {
   "schemaVersion": 1,
-  "levelOneMaxStep": 0.05,
+  "levelOneMaxStep": 0.025,
   "levelThree": {
     "runtime": [
       {

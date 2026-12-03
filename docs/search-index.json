@@ -133,7 +133,15 @@
     "lang": "en",
     "page": "Changelogs",
     "heading": "",
-    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.21.0 . 0.21.0 · 3 December 2026 Gives the Researcher an autonomous learning loop that measures one short comparison per exploration round, archives one bounded evidence tree, and keeps a new prompt rule only when that rule repairs a recorded miss on the same evidence. 🔬 The measured comparison 📏 One handoff — the "
+    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.22.0 . 0.22.0 · 3 December 2026 Removes every foundation-model component from the loss and gives each subagent a short-run loss that pays for growth. A one-shot or a few-shot split now has a reason to grow a prompt and to adjust a configuration. 🧾 The optimistic assumption 🙅 No model verdict — the loss holds no ta"
+  },
+  {
+    "url": "changelog.html",
+    "id": "0-22-0-3-december-2026",
+    "lang": "en",
+    "page": "Changelogs",
+    "heading": "0.22.0 · 3 December 2026",
+    "text": "0.22.0 · 3 December 2026 Removes every foundation-model component from the loss and gives each subagent a short-run loss that pays for growth. A one-shot or a few-shot split now has a reason to grow a prompt and to adjust a configuration. 🧾 The optimistic assumption 🙅 No model verdict — the loss holds no task completion rate, no human intervention burden, and no delegation completion cost. A mod"
   },
   {
     "url": "changelog.html",
@@ -237,7 +245,15 @@
     "lang": "zh",
     "page": "更新日志",
     "heading": "",
-    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.21.0 。 0.21.0 · 2026 年 12 月 3 日 为 Researcher 加上自主学习循环：每轮探索测量一次短程比较，归档一棵有界证据树，并且只在该规则修复了同一证据上的 已记录失误时保留这条新提示规则。 🔬 可测量的比较 📏 一次交接 —— Coder 写出 outputs/minimal/metrics.json ，内含 primary_metric 、 primary_value 、 lower_is_better 、 scale 、 steps 与 seed ，所以比较读的是两条记录，不是两段散文主张。 🧮 宿主量表 —— assessResearchComparison 从两条记录推出应然结果。 缺少对照时弃权算正确，格式不支持的记录保持未测量。 🗂️ 四个轮次 —— researcher-"
+    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.22.0 。 0.22.0 · 2026 年 12 月 3 日 把与基座模型有关的一切从损失里删除，并给每个子代理一个为增长付费的短程损失。 单样本或少样本划分现在有理由增长提示、也有理由调整配置。 🧾 乐观假设 🙅 不给模型下结论 —— 损失里没有任务完成率、没有人工介入负担、也没有委派完成成本。 模型给模型打分就会递归，而循环一旦停止给模型打分，递归就结束。 ✅ 可信的模型 —— 循环假定所选的基座模型可靠，只从插件自己持有的文件里测量智能体系统。 🌱 短程损失 🌱 两个方面 —— prompt_maturity 数一个子代理提示的追加条数与字节数； configs_maturity 数 configs_rw 的版本数与改动条目数。每个方面取 1 − 成熟度 ， 范围 0 到 1 。 ⚖️ 一次混合 —— L2 "
+  },
+  {
+    "url": "changelog.html",
+    "id": "zh-0-22-0-2026-年-12-月-3-日",
+    "lang": "zh",
+    "page": "更新日志",
+    "heading": "0.22.0 · 2026 年 12 月 3 日",
+    "text": "0.22.0 · 2026 年 12 月 3 日 把与基座模型有关的一切从损失里删除，并给每个子代理一个为增长付费的短程损失。 单样本或少样本划分现在有理由增长提示、也有理由调整配置。 🧾 乐观假设 🙅 不给模型下结论 —— 损失里没有任务完成率、没有人工介入负担、也没有委派完成成本。 模型给模型打分就会递归，而循环一旦停止给模型打分，递归就结束。 ✅ 可信的模型 —— 循环假定所选的基座模型可靠，只从插件自己持有的文件里测量智能体系统。 🌱 短程损失 🌱 两个方面 —— prompt_maturity 数一个子代理提示的追加条数与字节数； configs_maturity 数 configs_rw 的版本数与改动条目数。每个方面取 1 − 成熟度 ， 范围 0 到 1 。 ⚖️ 一次混合 —— L2 = w · short + (1 − w) · long 。 权重从 0.95 "
   },
   {
     "url": "changelog.html",
@@ -885,7 +901,15 @@
     "lang": "en",
     "page": "Loss Record",
     "heading": "🪜 Three levels",
-    "text": "🪜 Three levels The loss is a pyramid. The level-3 losses are measured. The level-2 and level-1 losses are their weighted sums. 1️⃣ Level 1 — the whole loop — L1 = Σ(w s · L2 s ) over the five subagents. Weights live in configs_rw/vN/loss-weights.json ; the largest step is levelOneMaxStep in configs_ro/vN/loss/definitions.json . 2️⃣ Level 2 — one subagent — L2 s = Σ(w a · L3 s,a ) over the aspects"
+    "text": "🪜 Three levels The loss is a pyramid. The level-3 losses are measured. The level-2 and level-1 losses are their weighted sums. 1️⃣ Level 1 — the whole loop — L1 = Σ(w s · L2 s ) over the five subagents. Weights live in configs_rw/vN/loss-weights.json ; the largest step is levelOneMaxStep in configs_ro/vN/loss/definitions.json . 2️⃣ Level 2 — one subagent — L2 s = w s · S s + (1 − w s ) · Σ(w a · "
+  },
+  {
+    "url": "learning/loss.html",
+    "id": "the-short-run-loss",
+    "lang": "en",
+    "page": "Loss Record",
+    "heading": "🌱 The short-run loss",
+    "text": "🌱 The short-run loss The long-run loss reads one artifact at a time, so a one-shot or a few-shot split hardly moves it. A split that does not move pays no reward for growing a prompt or for adjusting a configuration, and an agentic system with no payment does not learn. The short-run loss pays for growth: 🌱 prompt_maturity — the share of the append-only prompt growth that a subagent reaches. A s"
   },
   {
     "url": "learning/loss.html",
@@ -893,7 +917,7 @@
     "lang": "en",
     "page": "Loss Record",
     "heading": "📉 The three levels in one record",
-    "text": "📉 The three levels in one record { \"schemaVersion\": 1, \"levelOne\": { \"loss\": 0.281, \"weights\": { \"runtime\": 0.15, \"coder\": 0.3, \"researcher\": 0.15, \"evaluator\": 0.25, \"evolver\": 0.15 }, \"referenceVersion\": 0, \"delta\": -0.034, \"shrunkDelta\": -0.0227, \"standardError\": 0.05, \"verdict\": \"no-change\" }, \"levelTwo\": [ { \"subagent\": \"runtime\", \"loss\": 0.1, \"weights\": { \"runtime_manifest\": 0.25 }, \"aspect"
+    "text": "📉 The three levels in one record { \"schemaVersion\": 2, \"shots\": 2, \"levelOne\": { \"loss\": 0.281, \"weights\": { \"runtime\": 0.15, \"coder\": 0.3, \"researcher\": 0.15, \"evaluator\": 0.25, \"evolver\": 0.15 }, \"referenceVersion\": 0, \"delta\": -0.034, \"shrunkDelta\": -0.0227, \"standardError\": 0.05, \"verdict\": \"no-change\" }, \"levelTwo\": [ { \"subagent\": \"runtime\", \"loss\": 0.1, \"shortRunWeight\": 0.771, \"shortRunLo"
   },
   {
     "url": "learning/loss.html",
@@ -973,7 +997,15 @@
     "lang": "zh",
     "page": "损失记录",
     "heading": "🪜 三个层级",
-    "text": "🪜 三个层级 损失是一座金字塔。第三层是测量值，第二层和第一层是它们的加权和。 1️⃣ 第一层 —— 整个循环 —— 五个子代理上的 L1 = Σ(w s · L2 s ) 。 权重在 configs_rw/vN/loss-weights.json ；最大步长是 configs_ro/vN/loss/definitions.json 里的 levelOneMaxStep 。 2️⃣ 第二层 —— 一个子代理 —— 该子代理各方面上的 L2 s = Σ(w a · L3 s,a ) 。 权重在 configs_rw/vN/&lt;subagent&gt;/loss-weights.json ；最大步长是该子代理宪法里的 lossWeightMaxStep 。 3️⃣ 第三层 —— 一个方面 —— 插件从会话文件测出的 [0, 1] 数值。 定义在 configs_ro/vN/loss/de"
+    "text": "🪜 三个层级 损失是一座金字塔。第三层是测量值，第二层和第一层是它们的加权和。 1️⃣ 第一层 —— 整个循环 —— 五个子代理上的 L1 = Σ(w s · L2 s ) 。 权重在 configs_rw/vN/loss-weights.json ；最大步长是 configs_ro/vN/loss/definitions.json 里的 levelOneMaxStep 。 2️⃣ 第二层 —— 一个子代理 —— L2 s = w s · S s + (1 − w s ) · Σ(w a · L3 s,a ) 。 该子代理各方面上的求和是长程损失， S s 是短程损失， w s 是它的权重。 方面权重在 configs_rw/vN/&lt;subagent&gt;/loss-weights.json ；单个方面权重的最大步长是该子代理宪法里的 lossWeightMaxStep 。 3️"
+  },
+  {
+    "url": "learning/loss.html",
+    "id": "zh-短程损失",
+    "lang": "zh",
+    "page": "损失记录",
+    "heading": "🌱 短程损失",
+    "text": "🌱 短程损失 长程损失一次只读一个产物，所以在单样本或少样本划分里几乎不动。 划分不动，就不会为增长提示、也不会为调整配置付出回报；没有回报的智能体系统不学习。 短程损失为增长付费： 🌱 prompt_maturity —— 子代理达到的追加式提示增长比例。 语句目标 12 与字节目标 4000 定出尺度，损失为 1 − 成熟度 。 ⚙️ configs_maturity —— 子代理达到的读写配置增长比例。 版本目标 3 与条目目标 12 定出尺度。 这两个方面都从插件自己持有的文件里数出来。模型从不给自己的基座模型打分， 所以损失里没有任务完成率、没有人工介入负担、也没有委派成本。 宪法字段 取值 含义 shortRunLoss.floor 0.50 短程损失权重的下界。 shortRunLoss.ceiling 0.95 短程损失权重的上界。 shortRunLoss.initi"
   },
   {
     "url": "learning/loss.html",
@@ -1693,7 +1725,7 @@
     "lang": "zh",
     "page": "结果契约",
     "heading": "📉 评估记录",
-    "text": "📉 评估记录 { \"schemaVersion\": 3, \"sessionId\": \"20261121T054601_1_2021_Desai-Etal_TimeVAE_0\", \"tasks\": [ { \"task\": 1, \"aspects\": { \"completion\": 4, \"correctness\": 4, \"depth\": 4, \"presentation\": 4, \"reproducibility\": 4 }, \"reason\": \"The runtime holds every declared dependency and one minimal run passed.\", \"evidence\": [\"runtime/pyproject.toml\", \"reproduction/code/outputs/run.json\"] } ], \"totals\": { \"tas"
+    "text": "📉 评估记录 { \"schemaVersion\": 3, \"sessionId\": \"20261121T054601_1_2021_Desai-Etal_TimeVAE_0\", \"tasks\": [ { \"task\": 1, \"aspects\": { \"completion\": 4, \"correctness\": 4, \"depth\": 4, \"presentation\": 4, \"reproducibility\": 4 }, \"reason\": \"The runtime holds every declared dependency and one minimal run passed.\", \"evidence\": [\"runtime/pyproject.toml\", \"reproduction/code/outputs/run.json\"] } ], \"totals\": { \"hum"
   },
   {
     "url": "contract/results.html",
@@ -2317,7 +2349,7 @@
     "lang": "en",
     "page": "Constitution",
     "heading": "Nine sampling knobs",
-    "text": "Nine sampling knobs Every OpenAI sampling parameter has a range and a largest step in the read tree. Knob Range Largest step Integer temperature 0 – 2 0.1 no topP 0.05 – 1 0.05 no presencePenalty −2 – 2 0.1 no frequencyPenalty −2 – 2 0.1 no maxTokens 1024 – 65536 2048 yes n 1 – 1 0 yes seed 0 – 4294967295 0 yes logprobs 0 – 5 1 yes topLogprobs 0 – 20 1 yes A step of 0 means the value is fixed. The"
+    "text": "Nine sampling knobs Every OpenAI sampling parameter has a range and a largest step in the read tree. Knob Range Largest step Integer temperature 0 – 2 0.05 no topP 0.05 – 1 0.025 no presencePenalty −2 – 2 0.05 no frequencyPenalty −2 – 2 0.05 no maxTokens 1024 – 65536 1024 yes n 1 – 1 0 yes seed 0 – 4294967295 0 yes logprobs 0 – 5 1 yes topLogprobs 0 – 20 1 yes A step of 0 means the value is fixed."
   },
   {
     "url": "contract/constitution.html",
@@ -2357,7 +2389,7 @@
     "lang": "zh",
     "page": "宪法",
     "heading": "",
-    "text": "每个子代理都有一份 🧭 宪法。插件读取它，从不写入它。 子代理不得修改它，也不得修改给它打分的损失函数。 两棵树 🔒 configs_ro/vN/&lt;subagent&gt;/constitution.json — 只读。限制、规则，以及每个可调项的最大步长。 ✍️ configs_rw/vN/&lt;subagent&gt;/ — 读写。采样值、只追加的语句，以及第二层权重。 只读树说明子代理可以做什么。读写树说明它现在做什么。每一轮都读取两者，阶段提示词同时携带两者。 九个采样参数 每个 OpenAI 采样参数在只读树里都有取值范围和最大步长。 参数 范围 最大步长 整数 temperature 0 – 2 0.1 否 topP 0.05 – 1 0.05 否 presencePenalty −2 – 2 0.1 否 frequencyPenalty −2 – 2 0.1 否 "
+    "text": "每个子代理都有一份 🧭 宪法。插件读取它，从不写入它。 子代理不得修改它，也不得修改给它打分的损失函数。 两棵树 🔒 configs_ro/vN/&lt;subagent&gt;/constitution.json — 只读。限制、规则，以及每个可调项的最大步长。 ✍️ configs_rw/vN/&lt;subagent&gt;/ — 读写。采样值、只追加的语句，以及第二层权重。 只读树说明子代理可以做什么。读写树说明它现在做什么。每一轮都读取两者，阶段提示词同时携带两者。 九个采样参数 每个 OpenAI 采样参数在只读树里都有取值范围和最大步长。 参数 范围 最大步长 整数 temperature 0 – 2 0.05 否 topP 0.05 – 1 0.025 否 presencePenalty −2 – 2 0.05 否 frequencyPenalty −2 – 2 0.0"
   },
   {
     "url": "contract/constitution.html",
@@ -2373,7 +2405,7 @@
     "lang": "zh",
     "page": "宪法",
     "heading": "九个采样参数",
-    "text": "九个采样参数 每个 OpenAI 采样参数在只读树里都有取值范围和最大步长。 参数 范围 最大步长 整数 temperature 0 – 2 0.1 否 topP 0.05 – 1 0.05 否 presencePenalty −2 – 2 0.1 否 frequencyPenalty −2 – 2 0.1 否 maxTokens 1024 – 65536 2048 是 n 1 – 1 0 是 seed 0 – 4294967295 0 是 logprobs 0 – 5 1 是 topLogprobs 0 – 20 1 是 步长为 0 表示该值固定。🌱 自演化阶段的校验会拒绝超出步长或超出范围的修订。"
+    "text": "九个采样参数 每个 OpenAI 采样参数在只读树里都有取值范围和最大步长。 参数 范围 最大步长 整数 temperature 0 – 2 0.05 否 topP 0.05 – 1 0.025 否 presencePenalty −2 – 2 0.05 否 frequencyPenalty −2 – 2 0.05 否 maxTokens 1024 – 65536 1024 是 n 1 – 1 0 是 seed 0 – 4294967295 0 是 logprobs 0 – 5 1 是 topLogprobs 0 – 20 1 是 步长为 0 表示该值固定。🌱 自演化阶段的校验会拒绝超出步长或超出范围的修订。 步长取小值，因为短程损失会为每次增长付费。小步长使这份回报无法在一次版本里买到大范围的采样行为改变。"
   },
   {
     "url": "contract/constitution.html",

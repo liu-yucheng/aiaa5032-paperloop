@@ -12,31 +12,31 @@
     "temperature": {
       "minimum": 0,
       "maximum": 2,
-      "maxStep": 0.1,
+      "maxStep": 0.05,
       "integer": false
     },
     "topP": {
       "minimum": 0.05,
       "maximum": 1,
-      "maxStep": 0.05,
+      "maxStep": 0.025,
       "integer": false
     },
     "presencePenalty": {
       "minimum": -2,
       "maximum": 2,
-      "maxStep": 0.1,
+      "maxStep": 0.05,
       "integer": false
     },
     "frequencyPenalty": {
       "minimum": -2,
       "maximum": 2,
-      "maxStep": 0.1,
+      "maxStep": 0.05,
       "integer": false
     },
     "maxTokens": {
       "minimum": 1024,
       "maximum": 65536,
-      "maxStep": 2048,
+      "maxStep": 1024,
       "integer": true
     },
     "n": {
@@ -65,7 +65,17 @@
     }
   },
   "maxPromptAppendCount": 12,
-  "lossWeightMaxStep": 0.1,
+  "lossWeightMaxStep": 0.05,
+  "shortRunLoss": {
+    "floor": 0.5,
+    "ceiling": 0.95,
+    "initial": 0.95,
+    "decayMultiplierAfterEachShot": 0.9,
+    "aspectWeights": {
+      "prompt_maturity": 0.5,
+      "configs_maturity": 0.5
+    }
+  },
   "statements": [
     {
       "id": "constitution-integrity",

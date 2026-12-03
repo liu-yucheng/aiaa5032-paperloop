@@ -55,8 +55,10 @@
     <li>1️⃣ <span class="term">Level 1 — the whole loop</span> — <code>L1 = Σ(w<sub>s</sub> · L2<sub>s</sub>)</code> over the five subagents.
       Weights live in <code>configs_rw/vN/loss-weights.json</code>; the largest step is <code>levelOneMaxStep</code>
       in <code>configs_ro/vN/loss/definitions.json</code>.</li>
-    <li>2️⃣ <span class="term">Level 2 — one subagent</span> — <code>L2<sub>s</sub> = Σ(w<sub>a</sub> · L3<sub>s,a</sub>)</code> over the aspects of that subagent.
-      Weights live in <code>configs_rw/vN/&lt;subagent&gt;/loss-weights.json</code>; the largest step is
+    <li>2️⃣ <span class="term">Level 2 — one subagent</span> — <code>L2<sub>s</sub> = w<sub>s</sub> · S<sub>s</sub> + (1 − w<sub>s</sub>) · Σ(w<sub>a</sub> · L3<sub>s,a</sub>)</code>.
+      The sum over the aspects of the subagent is the long-run loss. <code>S<sub>s</sub></code> is the short-run loss,
+      and <code>w<sub>s</sub></code> is its weight. Aspect weights live in
+      <code>configs_rw/vN/&lt;subagent&gt;/loss-weights.json</code>; the largest step of one aspect weight is
       <code>lossWeightMaxStep</code> in that subagent's constitution.</li>
     <li>3️⃣ <span class="term">Level 3 — one aspect</span> — a number in <code>[0, 1]</code> that the plugin measures from a file of the session.
       The definitions live in <code>configs_ro/vN/loss/definitions.json</code> and never change during a run.</li>
@@ -82,9 +84,68 @@
 
   <p>The level record lands in <code>levels.json</code> beside <code>evals.json</code>, and on the loss record as <code>levels</code>.</p>
 
+  <h2 id="the-short-run-loss">🌱 The short-run loss</h2>
+  <p>
+    The long-run loss reads one artifact at a time, so a one-shot or a few-shot split hardly moves it.
+    A split that does not move pays no reward for growing a prompt or for adjusting a configuration,
+    and an agentic system with no payment does not learn.
+  </p>
+  <p>
+    The short-run loss pays for growth:
+  </p>
+  <ul>
+    <li>🌱 <span class="term">prompt_maturity</span> — the share of the append-only prompt growth that a subagent reaches.
+      A statement target of <code>12</code> and a byte target of <code>4000</code> set the scale, and the loss is <code>1 − maturity</code>.</li>
+    <li>⚙️ <span class="term">configs_maturity</span> — the share of the read-write growth that the subagents reach.
+      A version target of <code>3</code> and an item target of <code>12</code> set the scale.</li>
+  </ul>
+  <p>
+    Both aspects are counted from files that the plugin owns. A model never scores the foundation model,
+    so the loss holds no task completion rate, no intervention burden, and no delegation cost.
+  </p>
+  <table>
+    <thead>
+      <tr><th>Field of the constitution</th><th>Value</th><th>Meaning</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>shortRunLoss.floor</code></td><td><code>0.50</code></td><td>The lowest weight of the short-run loss.</td></tr>
+      <tr><td><code>shortRunLoss.ceiling</code></td><td><code>0.95</code></td><td>The highest weight of the short-run loss.</td></tr>
+      <tr><td><code>shortRunLoss.initial</code></td><td><code>0.95</code></td><td>The weight of the first shot of a split.</td></tr>
+      <tr><td><code>shortRunLoss.decayMultiplierAfterEachShot</code></td><td><code>0.90</code></td><td>The factor that one shot applies to the weight.</td></tr>
+      <tr><td><code>shortRunLoss.aspectWeights</code></td><td><code>0.5</code> each</td><td>The weight of the two aspects inside the short-run loss.</td></tr>
+      <tr><td><code>lossWeightMaxStep</code></td><td><code>0.05</code></td><td>The largest move of one aspect weight in one version.</td></tr>
+      <tr><td><code>levelOneMaxStep</code></td><td><code>0.025</code></td><td>The largest move of one level-1 weight in one version.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    🧪 <span class="term">Simulation</span> — <code>node scripts/loss-simulation.mjs</code> compares the two definitions on
+    one, two, three, and five shots. The reward gap is the loss of a shot without growth minus the loss of the
+    same shot with growth. A gap near zero pays nothing for growth; a positive gap pays for it.
+    The noise ratio is the size of the mean step over the spread of the step.
+  </p>
+  <table>
+    <thead>
+      <tr><th>Shots</th><th>Definition</th><th>Reward gap</th><th>Mean step</th><th>Noise ratio</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>1</td><td>Long run only</td><td><code>0</code></td><td><code>0</code></td><td><code>0</code></td></tr>
+      <tr><td>1</td><td>Short run blended</td><td><code>0.1583</code></td><td><code>0</code></td><td><code>0</code></td></tr>
+      <tr><td>3</td><td>Long run only</td><td><code>0</code></td><td><code>−0.0309</code></td><td><code>1.58</code></td></tr>
+      <tr><td>3</td><td>Short run blended</td><td><code>0.143</code></td><td><code>−0.1546</code></td><td><code>11.64</code></td></tr>
+      <tr><td>5</td><td>Long run only</td><td><code>0</code></td><td><code>−0.0298</code></td><td><code>1.52</code></td></tr>
+      <tr><td>5</td><td>Short run blended</td><td><code>0.1297</code></td><td><code>−0.1325</code></td><td><code>5.28</code></td></tr>
+    </tbody>
+  </table>
+  <p>
+    ✅ <span class="term">Reading</span> — the blend pays for growth in every split, and a few-shot trajectory is
+    steadier against paper-to-paper noise. The payment falls as the split grows longer, so a mature run answers
+    to its artifacts again.
+  </p>
+
   <h2 id="the-three-levels-in-one-record">📉 The three levels in one record</h2>
   <pre><code>{
-  "schemaVersion": 1,
+  "schemaVersion": 2,
+  "shots": 2,
   "levelOne": {
     "loss": 0.281,
     "weights": { "runtime": 0.15, "coder": 0.3, "researcher": 0.15, "evaluator": 0.25, "evolver": 0.15 },
@@ -95,8 +156,10 @@
     "verdict": "no-change"
   },
   "levelTwo": [
-    { "subagent": "runtime", "loss": 0.1, "weights": { "runtime_manifest": 0.25 }, "aspects": [], "delta": 0, "verdict": "no-change" },
-    { "subagent": "coder", "loss": 0.42, "weights": { "code_runs": 0.25 }, "aspects": [], "delta": -0.08, "verdict": "stable-improvement" }
+    { "subagent": "runtime", "loss": 0.1, "shortRunWeight": 0.771, "shortRunLoss": 0.5, "longRunLoss": 0.05,
+      "shortRunAspects": [], "weights": { "runtime_manifest": 0.25 }, "aspects": [], "delta": 0, "verdict": "no-change" },
+    { "subagent": "coder", "loss": 0.42, "shortRunWeight": 0.771, "shortRunLoss": 0.38, "longRunLoss": 0.42,
+      "shortRunAspects": [], "weights": { "code_runs": 0.25 }, "aspects": [], "delta": -0.08, "verdict": "stable-improvement" }
   ],
   "promptGrowth": { "runtime": 0, "coder": 2, "researcher": 0, "evaluator": 1, "evolver": 0 },
   "at": "2026-11-30T09:00:00.000Z"
@@ -212,6 +275,8 @@
     <li>🙅 <span class="term">No cross-paper average</span> — a pair is one paper against itself. Two papers never share a pair.</li>
     <li>🙅 <span class="term">No hidden weight change</span> — if <code>weightsHash</code> differs across the two sides, the reader sees <code>recalibrated</code> and can judge.</li>
     <li>🙅 <span class="term">No test-set tuning</span> — a test reading reports a loss. Nothing in the loop may read a test loss to choose a parameter.</li>
+    <li>🙅 <span class="term">No verdict on the model</span> — the loop assumes that the foundation model is reliable and never grades it.
+      A growth of a prompt lowers the short-run loss even before the artifact improves. That is the price of the assumption, and it is stated here.</li>
   </ul>
 </section>
 
@@ -239,8 +304,9 @@
     <li>1️⃣ <span class="term">第一层 —— 整个循环</span> —— 五个子代理上的 <code>L1 = Σ(w<sub>s</sub> · L2<sub>s</sub>)</code>。
       权重在 <code>configs_rw/vN/loss-weights.json</code>；最大步长是
       <code>configs_ro/vN/loss/definitions.json</code> 里的 <code>levelOneMaxStep</code>。</li>
-    <li>2️⃣ <span class="term">第二层 —— 一个子代理</span> —— 该子代理各方面上的 <code>L2<sub>s</sub> = Σ(w<sub>a</sub> · L3<sub>s,a</sub>)</code>。
-      权重在 <code>configs_rw/vN/&lt;subagent&gt;/loss-weights.json</code>；最大步长是该子代理宪法里的
+    <li>2️⃣ <span class="term">第二层 —— 一个子代理</span> —— <code>L2<sub>s</sub> = w<sub>s</sub> · S<sub>s</sub> + (1 − w<sub>s</sub>) · Σ(w<sub>a</sub> · L3<sub>s,a</sub>)</code>。
+      该子代理各方面上的求和是长程损失，<code>S<sub>s</sub></code> 是短程损失，<code>w<sub>s</sub></code> 是它的权重。
+      方面权重在 <code>configs_rw/vN/&lt;subagent&gt;/loss-weights.json</code>；单个方面权重的最大步长是该子代理宪法里的
       <code>lossWeightMaxStep</code>。</li>
     <li>3️⃣ <span class="term">第三层 —— 一个方面</span> —— 插件从会话文件测出的 <code>[0, 1]</code> 数值。
       定义在 <code>configs_ro/vN/loss/definitions.json</code>，运行期间不变。</li>
@@ -265,6 +331,59 @@
   </p>
 
   <p>层记录写入 <code>evals.json</code> 旁边的 <code>levels.json</code>，并以 <code>levels</code> 字段进入损失记录。</p>
+
+  <h2 id="zh-短程损失">🌱 短程损失</h2>
+  <p>
+    长程损失一次只读一个产物，所以在单样本或少样本划分里几乎不动。
+    划分不动，就不会为增长提示、也不会为调整配置付出回报；没有回报的智能体系统不学习。
+  </p>
+  <p>短程损失为增长付费：</p>
+  <ul>
+    <li>🌱 <span class="term">prompt_maturity</span> —— 子代理达到的追加式提示增长比例。
+      语句目标 <code>12</code> 与字节目标 <code>4000</code> 定出尺度，损失为 <code>1 − 成熟度</code>。</li>
+    <li>⚙️ <span class="term">configs_maturity</span> —— 子代理达到的读写配置增长比例。
+      版本目标 <code>3</code> 与条目目标 <code>12</code> 定出尺度。</li>
+  </ul>
+  <p>
+    这两个方面都从插件自己持有的文件里数出来。模型从不给自己的基座模型打分，
+    所以损失里没有任务完成率、没有人工介入负担、也没有委派成本。
+  </p>
+  <table>
+    <thead>
+      <tr><th>宪法字段</th><th>取值</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>shortRunLoss.floor</code></td><td><code>0.50</code></td><td>短程损失权重的下界。</td></tr>
+      <tr><td><code>shortRunLoss.ceiling</code></td><td><code>0.95</code></td><td>短程损失权重的上界。</td></tr>
+      <tr><td><code>shortRunLoss.initial</code></td><td><code>0.95</code></td><td>一个划分第一次采样的权重。</td></tr>
+      <tr><td><code>shortRunLoss.decayMultiplierAfterEachShot</code></td><td><code>0.90</code></td><td>每次采样对该权重施加的因子。</td></tr>
+      <tr><td><code>shortRunLoss.aspectWeights</code></td><td>各 <code>0.5</code></td><td>两个方面在短程损失内部的权重。</td></tr>
+      <tr><td><code>lossWeightMaxStep</code></td><td><code>0.05</code></td><td>一个版本里单个方面权重的最大移动。</td></tr>
+      <tr><td><code>levelOneMaxStep</code></td><td><code>0.025</code></td><td>一个版本里单个第一层权重的最大移动。</td></tr>
+    </tbody>
+  </table>
+  <p>
+    🧪 <span class="term">模拟</span> —— <code>node scripts/loss-simulation.mjs</code> 在 1、2、3、5 次采样上比较两种定义。
+    回报差是一次不增长的采样的损失减去同一采样的增长后的损失。差值接近零表示增长无回报；正差值表示有回报。
+    噪声比是平均步长与步长离散度之比。
+  </p>
+  <table>
+    <thead>
+      <tr><th>采样次数</th><th>定义</th><th>回报差</th><th>平均步长</th><th>噪声比</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>1</td><td>仅长程</td><td><code>0</code></td><td><code>0</code></td><td><code>0</code></td></tr>
+      <tr><td>1</td><td>短程混合</td><td><code>0.1583</code></td><td><code>0</code></td><td><code>0</code></td></tr>
+      <tr><td>3</td><td>仅长程</td><td><code>0</code></td><td><code>−0.0309</code></td><td><code>1.58</code></td></tr>
+      <tr><td>3</td><td>短程混合</td><td><code>0.143</code></td><td><code>−0.1546</code></td><td><code>11.64</code></td></tr>
+      <tr><td>5</td><td>仅长程</td><td><code>0</code></td><td><code>−0.0298</code></td><td><code>1.52</code></td></tr>
+      <tr><td>5</td><td>短程混合</td><td><code>0.1297</code></td><td><code>−0.1325</code></td><td><code>5.28</code></td></tr>
+    </tbody>
+  </table>
+  <p>
+    ✅ <span class="term">读法</span> —— 混合定义在每个划分里都为增长付费，少样本轨迹在论文间噪声下更稳。
+    采样越多，付费越小，于是成熟的运行重新对自己的产物负责。
+  </p>
 
   <h2 id="zh-记录包含什么">🧾 记录包含什么</h2>
   <table>

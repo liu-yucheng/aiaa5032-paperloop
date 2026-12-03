@@ -91,7 +91,7 @@
     <li>📥 <span class="term">Input</span> — the paper, the directions of the Researcher, and the shared runtime.</li>
     <li>📤 <span class="term">Output</span> — a library under <code>code/source/</code>, a documentation site at <code>code/docs/index.html</code>, the run manifest, and the figures.</li>
     <li>🎓 <span class="term">What it learns</span> — the structure that survives a re-run: one main script, one scale flag, one manifest, one page.</li>
-    <li>✅ <span class="term">Proof</span> — <code>taskCompletionRate</code> and <code>reportRenderRate</code> rise while <code>assetValidityRate</code> stays at the target.</li>
+    <li>✅ <span class="term">Proof</span> — <code>prompt_maturity</code> and <code>configs_maturity</code> rise while <code>reportRenderRate</code> and <code>assetValidityRate</code> stay at the target. The plugin counts both from its own files, so the proof never asks a model to grade a model.</li>
     <li>⚠️ <span class="term">Trap</span> — a longer script is not learning. A stage that only grows has stalled, and the rollback policy counts it.</li>
   </ul>
 
@@ -279,7 +279,7 @@
     <li>📥 <span class="term">输入</span> —— 论文、研究子智能体给出的方向、共享运行时。</li>
     <li>📤 <span class="term">输出</span> —— <code>code/source/</code> 下的库、<code>code/docs/index.html</code> 文档站、运行清单、图表。</li>
     <li>🎓 <span class="term">学到什么</span> —— 经得起重跑的结构：一个主脚本、一个规模开关、一份清单、一个页面。</li>
-    <li>✅ <span class="term">证明</span> —— <code>taskCompletionRate</code> 与 <code>reportRenderRate</code> 上升，<code>assetValidityRate</code> 保持达标。</li>
+    <li>✅ <span class="term">证明</span> —— <code>prompt_maturity</code> 与 <code>configs_maturity</code> 上升，<code>reportRenderRate</code> 与 <code>assetValidityRate</code> 保持达标。两者都由插件从自己的文件里数出来，因此这份证明从不要求模型给模型打分。</li>
     <li>⚠️ <span class="term">陷阱</span> —— 脚本变长不是学习。只增长不停滞的阶段算停滞，回滚策略会记上。</li>
   </ul>
 

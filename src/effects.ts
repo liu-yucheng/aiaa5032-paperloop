@@ -34,9 +34,8 @@ import { isRecord } from "./errors.js";
 /** The metrics that a plan may name as a target. */
 export const TARGET_METRIC_IDS: readonly string[] = [
   "research_verified_comparison_rate",
-  "task_completion_rate",
-  "human_intervention_burden",
-  "delegation_completion_cost_minutes",
+  "prompt_maturity",
+  "configs_maturity",
   "output_parity_percent",
   "report_render_rate",
   "asset_validity_rate",
@@ -47,9 +46,8 @@ export const TARGET_METRIC_IDS: readonly string[] = [
 /** The direction that improves each metric. */
 export const METRIC_DIRECTIONS: Readonly<Record<string, "up" | "down">> = {
   research_verified_comparison_rate: "up",
-  task_completion_rate: "up",
-  human_intervention_burden: "down",
-  delegation_completion_cost_minutes: "down",
+  prompt_maturity: "up",
+  configs_maturity: "up",
   output_parity_percent: "up",
   report_render_rate: "up",
   asset_validity_rate: "up",

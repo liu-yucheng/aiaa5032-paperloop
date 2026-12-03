@@ -343,9 +343,9 @@ export function helpFacts(snapshot: HelpSnapshot): string {
       "loss over the five tasks.",
   );
   lines.push(
-    "  The scorecard reports the task completion rate, the human intervention burden, the " +
-      "delegation completion cost, the output parity, the report render rate, and the asset " +
-      "validity rate.",
+    "  The scorecard reports the prompt maturity and the configuration maturity of the " +
+      "subagents, the output parity, the report render rate, and the asset validity rate. It " +
+      "reports no metric that a model scores, because a model never grades itself here.",
   );
   lines.push("Report assets");
   lines.push(

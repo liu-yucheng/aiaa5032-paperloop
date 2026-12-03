@@ -130,7 +130,7 @@ export function validateRsiConfig(value: unknown): string[] {
     const evaluation = value["evaluation"];
     checkInteger(problems, evaluation, "paperCount", 1, 100);
     checkInteger(problems, evaluation, "sessionCount", 1, 100);
-    checkNumber(problems, evaluation, "taskCompletionRateTarget", 0, 1);
+    checkNumber(problems, evaluation, "maturityTarget", 0, 1);
     checkNumber(problems, evaluation, "reportRenderRateTarget", 0, 1);
     checkNumber(problems, evaluation, "assetValidityRateTarget", 0, 1);
     checkInteger(problems, evaluation, "stallStreakLimit", 1, 10);
@@ -209,9 +209,9 @@ export function normalizeRsiConfig(value: unknown): ConfigLoadResult<RsiConfig> 
         1,
         100,
       ),
-      taskCompletionRateTarget: boundedNumber(
-        evaluation["taskCompletionRateTarget"],
-        fallback.evaluation.taskCompletionRateTarget,
+      maturityTarget: boundedNumber(
+        evaluation["maturityTarget"],
+        fallback.evaluation.maturityTarget,
         0,
         1,
       ),
