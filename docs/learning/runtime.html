@@ -81,6 +81,7 @@ dependencies = []</code></pre>
   </table>
   <ul>
     <li>🧭 <span class="term">Resolution</span> — each script resolves <code>../../runtime/.venv</code> from its own directory, so a code tree moves with the workspace.</li>
+    <li>🐚 <span class="term">Two layouts on one PATH</span> — the <code>.sh</code> script puts both <code>$VIRTUAL_ENV/bin</code> and <code>$VIRTUAL_ENV/Scripts</code> first on <code>PATH</code>. A Windows environment keeps its programs in <code>Scripts/</code>, so a Git Bash session reaches the shared environment instead of a global interpreter.</li>
     <li>🖥️ <span class="term">Encoding</span> — the <code>.ps1</code> file uses CRLF, so Windows PowerShell reads it without a parse error.</li>
     <li>▶️ <span class="term">Use</span> — <code>. .\activate_runtime_venv.ps1</code>, or <code>source ./activate_runtime_venv.sh</code>.</li>
   </ul>
@@ -187,6 +188,7 @@ dependencies = []</code></pre>
   </table>
   <ul>
     <li>🧭 <span class="term">路径解析</span> —— 脚本从自身目录解析 <code>../../runtime/.venv</code>，代码树随工作区移动。</li>
+    <li>🐚 <span class="term">一条 PATH 覆盖两种布局</span> —— <code>.sh</code> 脚本把 <code>$VIRTUAL_ENV/bin</code> 与 <code>$VIRTUAL_ENV/Scripts</code> 都放在 <code>PATH</code> 最前。Windows 环境把程序放在 <code>Scripts/</code>，因此 Git Bash 会话能用到共享环境，而不是全局解释器。</li>
     <li>🖥️ <span class="term">编码</span> —— <code>.ps1</code> 用 CRLF，Windows PowerShell 解析不报错。</li>
     <li>▶️ <span class="term">用法</span> —— <code>. .\activate_runtime_venv.ps1</code>，或 <code>source ./activate_runtime_venv.sh</code>。</li>
   </ul>

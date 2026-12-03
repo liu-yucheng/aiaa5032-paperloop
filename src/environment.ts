@@ -409,12 +409,12 @@ function fileBoundaryProblems(
 function readBoundaryAssignment(line: string): string | undefined {
   for (const name of BOUNDARY_VARIABLE_NAMES) {
     const pattern =
-      `(?:^|[^A-Za-z0-9_])${name}\\s*(?:=|:(?=[\\s"']))\\s*("([^"]*)"|'([^']*)'|(\\S+))`;
+      `(?:^|[^A-Za-z0-9_])${name}\\s*(?:=|:(?=[\\s"']))\\s*("([^"]*)"|'([^']*)'|(.+))`;
     const match = new RegExp(pattern, "u").exec(line);
     if (match === null) {
       continue;
     }
-    const value = match[2] ?? match[3] ?? match[4] ?? "";
+    const value = match[2] ?? match[3] ?? trimStatementValue(match[4] ?? "");
     const trimmed = value.trim();
     if (trimmed === "") {
       continue;
@@ -422,6 +422,20 @@ function readBoundaryAssignment(line: string): string | undefined {
     return trimmed;
   }
   return undefined;
+}
+
+/**
+ * Return the value of one unquoted assignment.
+ *
+ * A command shell writes `set VIRTUAL_ENV=C:\\Program Files\\venv` without a quotation mark, so a
+ * reader that stops at the first space truncates a legal path and then reports a boundary problem
+ * for a path that no file names. The reader keeps the rest of the statement instead, and it stops
+ * only at a command chain or at a comment.
+ */
+function trimStatementValue(text: string): string {
+  const chain = /\s+(?:&&|\|\|)\s+|\s+#|\s+rem\s/iu.exec(text);
+  const value = chain === null ? text : text.slice(0, chain.index);
+  return value.trim().replace(/["']+$/u, "");
 }
 
 /** Return the workspace-relative name of a file, with forward slashes. */
