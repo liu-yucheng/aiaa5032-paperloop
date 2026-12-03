@@ -17,6 +17,8 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
+import { validateJsonSchemaValue } from "@deepseek-ai/dsh-tools";
+
 import {
   BACKWARD_PASS_SECONDS,
   CODER_LANGUAGES,
@@ -335,6 +337,53 @@ function fakeContext(base, services = {}) {
   };
   return { ctx, tools, commands };
 }
+
+test("the split tools return session records that satisfy the host output schema", async () => {
+  const base = await temporaryDirectory();
+  const { ctx, tools } = fakeContext(base);
+  apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
+  const paper = path.join(base, "paper.pdf");
+  await writePdf(paper);
+  for (const toolName of ["paperloop_forward", "paperloop_validate", "paperloop_test"]) {
+    const tool = tools.find((definition) => definition.name === toolName);
+    const value = await tool.execute(
+      { papers: [paper] },
+      { agent, signal: new AbortController().signal, callId: toolName },
+    );
+    assert.equal(value.sessions.length, 1);
+    assert.ok(value.sessions[0].stages.length > 0);
+    assert.deepEqual(validateJsonSchemaValue(tool.output.schema, value), []);
+    assert.deepEqual(
+      validateJsonSchemaValue(tool.output.schema, {
+        ...value,
+        loss: 0.25,
+        sessions: [{ ...value.sessions[0], loss: 0.25 }],
+      }),
+      [],
+    );
+  }
+});
+
+test("the split session schema rejects undeclared fields and a nonnumeric loss", async () => {
+  const base = await temporaryDirectory();
+  const { ctx, tools } = fakeContext(base);
+  apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
+  const tool = tools.find((definition) => definition.name === "paperloop_forward");
+  const unknownSession = validateJsonSchemaValue(tool.output.schema, {
+    sessions: [{ unexpected: true }],
+  });
+  assert.ok(unknownSession.some((problem) => problem.includes("value.sessions[0].unexpected")));
+  const unknownStage = validateJsonSchemaValue(tool.output.schema, {
+    sessions: [{ stages: [{ unexpected: true }] }],
+  });
+  assert.ok(
+    unknownStage.some((problem) => problem.includes("value.sessions[0].stages[0].unexpected")),
+  );
+  const invalidLoss = validateJsonSchemaValue(tool.output.schema, {
+    sessions: [{ loss: "0.25" }],
+  });
+  assert.ok(invalidLoss.some((problem) => problem.includes("value.sessions[0].loss")));
+});
 
 test("the plugin exports a name, inject list, and eleven tools", async () => {
   const base = await temporaryDirectory();
