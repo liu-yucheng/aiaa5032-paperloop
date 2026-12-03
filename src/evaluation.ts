@@ -96,12 +96,6 @@ export interface EvaluationTotals {
   readonly humanHoursMethod: string;
 }
 
-/** The metrics that the evaluator reports from the session state. */
-export interface EvaluationMetrics {
-  readonly taskCompletionRate: number;
-  readonly humanInterventionBurden: number;
-  readonly delegationCompletionCostMinutes: number;
-}
 
 /** The evaluation document in `evals.json`. */
 export interface EvaluationDocument {
@@ -110,7 +104,6 @@ export interface EvaluationDocument {
   readonly scope: string;
   readonly tasks: readonly TaskEvaluation[];
   readonly totals: EvaluationTotals;
-  readonly metrics: EvaluationMetrics;
 }
 
 /** The result of checking one evaluation document. */
@@ -240,8 +233,7 @@ export async function validateEvaluationDocument(
     problems.push(`The evaluation does not score task(s) ${missingTasks.join(", ")}.`);
   }
   const totals = readTotals(value["totals"], tasks, problems);
-  const metrics = readMetrics(value["metrics"], problems);
-  if (problems.length > 0 || totals === undefined || metrics === undefined) {
+  if (problems.length > 0 || totals === undefined) {
     return { problems };
   }
   return {
@@ -252,7 +244,6 @@ export async function validateEvaluationDocument(
       scope: scope ?? "",
       tasks,
       totals,
-      metrics,
     },
   };
 }
@@ -326,36 +317,6 @@ function readTotals(
     problems.push("The totals humanHours does not equal the sum of the task estimates.");
   }
   return { humanHours, humanHoursMethod: method };
-}
-
-/** Check the reported metrics of one evaluation. */
-function readMetrics(value: unknown, problems: string[]): EvaluationMetrics | undefined {
-  if (!isRecord(value)) {
-    problems.push("The evaluation has no metrics object.");
-    return undefined;
-  }
-  const completion = value["taskCompletionRate"];
-  if (typeof completion !== "number" || !Number.isFinite(completion) || completion < 0 || completion > 1) {
-    problems.push("The metrics taskCompletionRate must be a number from 0 to 1.");
-    return undefined;
-  }
-  const burden = value["humanInterventionBurden"];
-  if (typeof burden !== "number" || !Number.isFinite(burden) || burden < 0) {
-    problems.push("The metrics humanInterventionBurden must be a number that is not negative.");
-    return undefined;
-  }
-  const cost = value["delegationCompletionCostMinutes"];
-  if (typeof cost !== "number" || !Number.isFinite(cost) || cost < 0) {
-    problems.push(
-      "The metrics delegationCompletionCostMinutes must be a number that is not negative.",
-    );
-    return undefined;
-  }
-  return {
-    taskCompletionRate: completion,
-    humanInterventionBurden: burden,
-    delegationCompletionCostMinutes: cost,
-  };
 }
 
 /** Resolve one evidence reference to an existing file inside the workspace or app data. */

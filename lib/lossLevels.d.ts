@@ -1,5 +1,5 @@
 import type { PaperLoopLayout } from "./paths.js";
-import type { EvaluationConfig, LevelThreeReading, LevelTwoReading, LevelThreeDefinitions, LossLevelsRecord, LossRecord, LossWeightMap, RunState, SubagentName } from "./types.js";
+import type { EvaluationConfig, LevelThreeReading, LevelTwoReading, LevelThreeDefinitions, LossLevelsRecord, LossRecord, LossWeightMap, RunState, ShortRunLossSchedule, SubagentName } from "./types.js";
 /**
  * Measure the level-3 loss of one subagent.
  *
@@ -37,6 +37,10 @@ export interface LevelRecordInput {
     readonly levelTwoWeights: Readonly<Record<SubagentName, LossWeightMap>>;
     /** The number of appended statements of each subagent. */
     readonly promptGrowth: Readonly<Record<SubagentName, number>>;
+    /** The read-only short-run loss schedule of each subagent. */
+    readonly shortRunSchedules: Readonly<Record<SubagentName, ShortRunLossSchedule>>;
+    /** The number of shots that the split already ran before this reading. */
+    readonly shots: number;
     /** The evaluation policy, which holds the noise floor and the confidence quantile. */
     readonly policy: EvaluationConfig;
     /** The readings of the same split, including the current reading. */

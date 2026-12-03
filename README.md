@@ -15,7 +15,12 @@ A backward pass runs stage 8, self-evolution, and writes the next configuration 
 The plugin treats one paper as one data item and the evaluator as the loss function. The loss has
 three levels: one number for the whole loop, one number for each subagent, and one measured number
 for each of twenty aspects. Every level is continuous, and no level uses a whole-number score or a
-true-or-false switch. Each subagent also holds a read-only constitution with the range and the
+true-or-false switch. Each level-2 loss blends a long-run loss, measured from the artifacts of the
+session, with a short-run loss, measured from the prompt and the configuration growth of the
+subagent. The weight of the short-run loss starts at 0.95 and falls by 0.90 after each shot to a
+floor of 0.50, so a short split pays for growth and a long run answers to its artifacts again. The
+loss holds no task completion rate, no intervention burden, and no delegation cost, because the
+plugin counts its own files instead of asking a model to grade a model. Each subagent also holds a read-only constitution with the range and the
 largest step of every sampling parameter, and an append-only list of prompt statements.
 Each stage has one soft time limit and one hard time limit of twice the soft limit.
 The plugin enforces a wall clock of 1080 seconds on each forward, validation, and test pass,

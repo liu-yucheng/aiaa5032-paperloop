@@ -1,5 +1,5 @@
 import type { PaperLoopLayout } from "./paths.js";
-import type { LossDefinitionDocument, PromptStatement, SamplingLimits, SamplingParameters, SubagentConstitution, SubagentName } from "./types.js";
+import type { LossDefinitionDocument, PromptStatement, SamplingLimits, SamplingParameters, ShortRunLossSchedule, SubagentConstitution, SubagentName } from "./types.js";
 /**
  * The statements that every subagent carries.
  *
@@ -10,6 +10,26 @@ import type { LossDefinitionDocument, PromptStatement, SamplingLimits, SamplingP
 export declare const CONSTITUTION_STATEMENTS: readonly PromptStatement[];
 /** The level-3 aspect identifiers of each subagent, in report order. */
 export declare const LEVEL_THREE_ASPECT_IDS: Readonly<Record<SubagentName, readonly string[]>>;
+/**
+ * Build the read-only schedule of the short-run loss of one subagent.
+ *
+ * The schedule states how much of a subagent loss comes from the prompt volume and the
+ * read-write configuration adjustments, which both grow in the first few shots, and how much
+ * comes from the artifact aspects, which grow over the whole life of the agentic system.
+ *
+ * @returns The schedule of the default subagent.
+ */
+export declare function defaultShortRunLossSchedule(): ShortRunLossSchedule;
+/**
+ * Normalize the short-run loss schedule of one constitution.
+ *
+ * A schedule that a constitution omits falls back to the default, so an older read-only tree
+ * still produces a reading.
+ *
+ * @param value The raw value.
+ * @returns The schedule.
+ */
+export declare function normalizeShortRunLossSchedule(value: unknown): ShortRunLossSchedule;
 /**
  * Build the default constitution of one subagent.
  *

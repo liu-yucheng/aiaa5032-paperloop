@@ -114,6 +114,7 @@ import {
   readLevelWeights,
   readPromptGrowth,
 } from "./lossLevels.js";
+import { readShortRunSchedules } from "./lossMaturity.js";
 import {
   defaultLevelOneWeights,
   readLossDefinitions,
@@ -1364,6 +1365,12 @@ ${renderHelpState(snapshot)}
       defaultLevelOneWeights(),
     );
     const promptGrowth = await readPromptGrowth(layout, state.configVersion);
+    const shortRunSchedules = await readShortRunSchedules(layout);
+    const shots = new Set(
+      history
+        .filter((entry) => entry.sessionId !== layout.sessionId)
+        .map((entry) => entry.sessionId),
+    ).size;
     const levels = await buildLevelsRecord({
       layout,
       state,
@@ -1371,6 +1378,8 @@ ${renderHelpState(snapshot)}
       levelOneWeights: levelWeights.levelOne,
       levelTwoWeights: levelWeights.levelTwo,
       promptGrowth,
+      shortRunSchedules,
+      shots,
       policy: rsi.evaluation,
       history,
       paperKey: key,

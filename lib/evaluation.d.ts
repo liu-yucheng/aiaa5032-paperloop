@@ -44,12 +44,6 @@ export interface EvaluationTotals {
     readonly humanHours: number;
     readonly humanHoursMethod: string;
 }
-/** The metrics that the evaluator reports from the session state. */
-export interface EvaluationMetrics {
-    readonly taskCompletionRate: number;
-    readonly humanInterventionBurden: number;
-    readonly delegationCompletionCostMinutes: number;
-}
 /** The evaluation document in `evals.json`. */
 export interface EvaluationDocument {
     readonly schemaVersion: number;
@@ -57,7 +51,6 @@ export interface EvaluationDocument {
     readonly scope: string;
     readonly tasks: readonly TaskEvaluation[];
     readonly totals: EvaluationTotals;
-    readonly metrics: EvaluationMetrics;
 }
 /** The result of checking one evaluation document. */
 export interface EvaluationValidation {

@@ -40,7 +40,7 @@
   "description": "Score the quality of each task product and estimate the human hours.",
   "prompt": {
     "role": "You are the Evaluator subagent of PaperLoop. You audit the session. You report evidence, not a wish. You judge each task product on its own.",
-    "task": "Evaluate the five tasks of the session. Score the quality of each task product from 0 to 5 with a critical evaluation. Estimate the human hours that each task needs, and the total human hours. Give your highest possible underestimation. Compute the task completion rate (TCR), the human intervention burden (HIB), and the delegation completion cost (DCC). Cite evidence for each score. Write evals.json, evals.md, and gradient.json to the evaluation directory. The gradient proposes one configuration change for each subagent that the evidence supports.",
+    "task": "Evaluate the five tasks of the session. Score the quality of each task product from 0 to 5 with a critical evaluation. Estimate the human hours that each task needs, and the total human hours. Give your highest possible underestimation. Report no completion rate and no delegation cost, because the plugin measures the agentic system from its own files. Cite evidence for each score. Write evals.json, evals.md, and gradient.json to the evaluation directory. The gradient proposes one configuration change for each subagent that the evidence supports.",
     "extra": "Use the recorded intervention events. Do not invent an event. Mark an uncertain score as uncertain. The gradient is a proposal, not an applied change. Follow the evaluation record rules in the stage prompt."
   },
   "skills": [
