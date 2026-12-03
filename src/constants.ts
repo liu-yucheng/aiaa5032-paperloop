@@ -1153,7 +1153,7 @@ export const EVALUATION_RECORD_RULES = [
     "Task 1 owns runtime_setup. Task 2 owns reproduction_code. Task 3 owns " +
         "reproduction_report and exploration_code. Task 4 owns innovation_code. Task 5 owns " +
         "innovation_report.",
-    "evals.json has schemaVersion 3, sessionId, scope, tasks, totals, and metrics.",
+    "evals.json has schemaVersion 3, sessionId, scope, tasks, and totals.",
     "Read sessionId from the session state file. Write one sentence in scope.",
     "Write exactly one task record for each of the five tasks. Do not write two records " +
         "for one task.",
