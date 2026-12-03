@@ -136,7 +136,8 @@ export interface SubagentConfig {
 export interface EvaluationConfig {
   readonly paperCount: number;
   readonly sessionCount: number;
-  readonly taskCompletionRateTarget: number;
+  /** The maturity that the scorecard asks of the prompt and the configuration. */
+  readonly maturityTarget: number;
   readonly reportRenderRateTarget: number;
   readonly assetValidityRateTarget: number;
   readonly outputParityTargetPercent: number;
@@ -1089,12 +1090,28 @@ export interface PromptStatement {
  * statements that no evolution may remove. The plugin loads it before it spawns a subagent, so a
  * read-write configuration that leaves its limits fails validation instead of reaching a model.
  */
+/** The read-only schedule of the short-run loss of one subagent. */
+export interface ShortRunLossSchedule {
+  /** The smallest weight of the short-run loss. */
+  readonly floor: number;
+  /** The largest weight of the short-run loss. */
+  readonly ceiling: number;
+  /** The weight of the short-run loss of the first shot. */
+  readonly initial: number;
+  /** The factor that one shot applies to the weight of the short-run loss. */
+  readonly decayMultiplierAfterEachShot: number;
+  /** The weight of each short-run aspect inside the short-run loss. */
+  readonly aspectWeights: LossWeightMap;
+}
+
 export interface SubagentConstitution {
   readonly schemaVersion: number;
   readonly name: SubagentName;
   /** The title of the subagent in a report. */
   readonly title: string;
   readonly samplingLimits: SamplingLimits;
+  /** The read-only schedule that blends the short-run loss with the long-run loss. */
+  readonly shortRunLoss: ShortRunLossSchedule;
   /** The largest number of statements that one subagent may append over its whole life. */
   readonly maxPromptAppendCount: number;
   /** The largest accepted change of one level-2 loss weight in one parameters version. */
@@ -1150,7 +1167,16 @@ export interface LevelThreeReading {
 /** The level-2 loss of one subagent and the level-3 readings that produced it. */
 export interface LevelTwoReading {
   readonly subagent: SubagentName;
+  /** The blended loss of the subagent, from zero to one. */
   readonly loss: number;
+  /** The weight of the short-run loss of this shot. */
+  readonly shortRunWeight: number;
+  /** The short-run loss, which falls as the prompts and the configuration grow. */
+  readonly shortRunLoss: number;
+  /** The long-run loss, which is the weighted mean of the artifact aspects. */
+  readonly longRunLoss: number;
+  /** The two short-run readings, in report order. */
+  readonly shortRunAspects: readonly LevelThreeReading[];
   readonly weights: LossWeightMap;
   readonly aspects: readonly LevelThreeReading[];
   /** The change from the reference version. Absent when no reference exists. */
@@ -1174,6 +1200,8 @@ export interface LevelOneReading {
 /** The three levels of one loss reading. */
 export interface LossLevelsRecord {
   readonly schemaVersion: number;
+  /** The number of shots that the split already ran before this reading. */
+  readonly shots: number;
   readonly levelOne: LevelOneReading;
   readonly levelTwo: readonly LevelTwoReading[];
   /** The number of statements that each subagent appended over its whole life. */

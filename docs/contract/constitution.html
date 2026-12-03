@@ -57,11 +57,11 @@ both, and the prompt of the stage carries both.
     <tr><th>Knob</th><th>Range</th><th>Largest step</th><th>Integer</th></tr>
   </thead>
   <tbody>
-    <tr><td><code>temperature</code></td><td>0 – 2</td><td>0.1</td><td>no</td></tr>
-    <tr><td><code>topP</code></td><td>0.05 – 1</td><td>0.05</td><td>no</td></tr>
-    <tr><td><code>presencePenalty</code></td><td>−2 – 2</td><td>0.1</td><td>no</td></tr>
-    <tr><td><code>frequencyPenalty</code></td><td>−2 – 2</td><td>0.1</td><td>no</td></tr>
-    <tr><td><code>maxTokens</code></td><td>1024 – 65536</td><td>2048</td><td>yes</td></tr>
+    <tr><td><code>temperature</code></td><td>0 – 2</td><td>0.05</td><td>no</td></tr>
+    <tr><td><code>topP</code></td><td>0.05 – 1</td><td>0.025</td><td>no</td></tr>
+    <tr><td><code>presencePenalty</code></td><td>−2 – 2</td><td>0.05</td><td>no</td></tr>
+    <tr><td><code>frequencyPenalty</code></td><td>−2 – 2</td><td>0.05</td><td>no</td></tr>
+    <tr><td><code>maxTokens</code></td><td>1024 – 65536</td><td>1024</td><td>yes</td></tr>
     <tr><td><code>n</code></td><td>1 – 1</td><td>0</td><td>yes</td></tr>
     <tr><td><code>seed</code></td><td>0 – 4294967295</td><td>0</td><td>yes</td></tr>
     <tr><td><code>logprobs</code></td><td>0 – 5</td><td>1</td><td>yes</td></tr>
@@ -72,6 +72,8 @@ both, and the prompt of the stage carries both.
 <p>
 A step of 0 means the value is fixed. The gate of the 🌱 self-evolution stage rejects a revision
 that moves a value by more than its step or leaves its range.
+The steps are small, because a short-run loss rewards every growth. A small step keeps that reward
+from buying a large change of the sampling behavior in one version.
 </p>
 
 <h2 id="seven-rules">Seven rules</h2>
@@ -164,11 +166,11 @@ that moves a value by more than its step or leaves its range.
     <tr><th>参数</th><th>范围</th><th>最大步长</th><th>整数</th></tr>
   </thead>
   <tbody>
-    <tr><td><code>temperature</code></td><td>0 – 2</td><td>0.1</td><td>否</td></tr>
-    <tr><td><code>topP</code></td><td>0.05 – 1</td><td>0.05</td><td>否</td></tr>
-    <tr><td><code>presencePenalty</code></td><td>−2 – 2</td><td>0.1</td><td>否</td></tr>
-    <tr><td><code>frequencyPenalty</code></td><td>−2 – 2</td><td>0.1</td><td>否</td></tr>
-    <tr><td><code>maxTokens</code></td><td>1024 – 65536</td><td>2048</td><td>是</td></tr>
+    <tr><td><code>temperature</code></td><td>0 – 2</td><td>0.05</td><td>否</td></tr>
+    <tr><td><code>topP</code></td><td>0.05 – 1</td><td>0.025</td><td>否</td></tr>
+    <tr><td><code>presencePenalty</code></td><td>−2 – 2</td><td>0.05</td><td>否</td></tr>
+    <tr><td><code>frequencyPenalty</code></td><td>−2 – 2</td><td>0.05</td><td>否</td></tr>
+    <tr><td><code>maxTokens</code></td><td>1024 – 65536</td><td>1024</td><td>是</td></tr>
     <tr><td><code>n</code></td><td>1 – 1</td><td>0</td><td>是</td></tr>
     <tr><td><code>seed</code></td><td>0 – 4294967295</td><td>0</td><td>是</td></tr>
     <tr><td><code>logprobs</code></td><td>0 – 5</td><td>1</td><td>是</td></tr>
@@ -178,6 +180,7 @@ that moves a value by more than its step or leaves its range.
 
 <p>
 步长为 0 表示该值固定。🌱 自演化阶段的校验会拒绝超出步长或超出范围的修订。
+步长取小值，因为短程损失会为每次增长付费。小步长使这份回报无法在一次版本里买到大范围的采样行为改变。
 </p>
 
 <h2 id="zh-七条规则">七条规则</h2>

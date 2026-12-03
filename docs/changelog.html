@@ -31,9 +31,54 @@
       <h1>🗓️ <span lang="en">Changelogs</span><span lang="zh">更新日志</span></h1>
 <section lang="en">
   <p class="lede">
-    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.21.0</span>.
+    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.22.0</span>.
   </p>
 
+  <h2 id="0-22-0-3-december-2026">0.22.0 · 3 December 2026</h2>
+  <p>
+    Removes every foundation-model component from the loss and gives each subagent a short-run loss
+    that pays for growth. A one-shot or a few-shot split now has a reason to grow a prompt and to
+    adjust a configuration.
+  </p>
+
+  <h3 id="the-optimistic-assumption">🧾 The optimistic assumption</h3>
+  <ul>
+    <li>🙅 <span class="term">No model verdict</span> — the loss holds no task completion rate, no
+      human intervention burden, and no delegation completion cost. A model that grades a model
+      recurses, and the recursion ends when the loop stops grading the model.</li>
+    <li>✅ <span class="term">A reliable model</span> — the loop assumes that the chosen foundation
+      model is reliable. It measures the agentic system from the files that the plugin owns.</li>
+  </ul>
+
+  <h3 id="the-short-run-loss">🌱 The short-run loss</h3>
+  <ul>
+    <li>🌱 <span class="term">Two aspects</span> — <code>prompt_maturity</code> counts the appends and
+      the bytes of the prompt of a subagent; <code>configs_maturity</code> counts the versions and the
+      changed items of <code>configs_rw</code>. Each aspect is <code>1 − maturity</code>, from
+      <code>0</code> to <code>1</code>.</li>
+    <li>⚖️ <span class="term">One blend</span> —
+      <code>L2 = w · short + (1 − w) · long</code>. The weight starts at <code>0.95</code>, falls by
+      <code>0.90</code> after each shot, and stops at a floor of <code>0.50</code>. The floor, the
+      ceiling, the initial value, the decay, and the two aspect weights live in the read tree of each
+      subagent's constitution.</li>
+    <li>📉 <span class="term">A smaller step</span> — <code>lossWeightMaxStep</code> falls to
+      <code>0.05</code>, <code>levelOneMaxStep</code> falls to <code>0.025</code>, and every sampling
+      step halves, so a reward for growth cannot buy a large change in one version.</li>
+    <li>🧪 <span class="term">A simulation</span> — <code>node scripts/loss-simulation.mjs</code>
+      compares the two definitions. The short-run blend pays <code>0.158</code> for one growth in a
+      one-shot split where the long-run loss pays <code>0</code>, and it raises the noise ratio of a
+      three-shot trajectory from <code>1.58</code> to <code>11.64</code>.</li>
+  </ul>
+
+  <h3 id="the-dashboard">📊 The dashboard</h3>
+  <ul>
+    <li>📈 <span class="term">Learning progress</span> — the levels panel shows the short-run loss, the
+      weight in force, and the long-run loss of each subagent, and the level-1 row shows the shot
+      that the split reached.</li>
+    <li>🎯 <span class="term">Two targets</span> — the scorecard reads <code>prompt_maturity</code> and
+      <code>configs_maturity</code> against <code>maturityTarget</code>.</li>
+  </ul>
+
   <h2 id="0-21-0-3-december-2026">0.21.0 · 3 December 2026</h2>
   <p>
     Gives the Researcher an autonomous learning loop that measures one short comparison per exploration
@@ -348,8 +393,44 @@
 </section>
 
 <section lang="zh">
-  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.21.0</span>。</p>
+  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.22.0</span>。</p>
 
+  <h2 id="zh-0-22-0-2026-年-12-月-3-日">0.22.0 · 2026 年 12 月 3 日</h2>
+  <p>
+    把与基座模型有关的一切从损失里删除，并给每个子代理一个为增长付费的短程损失。
+    单样本或少样本划分现在有理由增长提示、也有理由调整配置。
+  </p>
+
+  <h3 id="zh-乐观假设">🧾 乐观假设</h3>
+  <ul>
+    <li>🙅 <span class="term">不给模型下结论</span> —— 损失里没有任务完成率、没有人工介入负担、也没有委派完成成本。
+      模型给模型打分就会递归，而循环一旦停止给模型打分，递归就结束。</li>
+    <li>✅ <span class="term">可信的模型</span> —— 循环假定所选的基座模型可靠，只从插件自己持有的文件里测量智能体系统。</li>
+  </ul>
+
+  <h3 id="zh-短程损失">🌱 短程损失</h3>
+  <ul>
+    <li>🌱 <span class="term">两个方面</span> —— <code>prompt_maturity</code> 数一个子代理提示的追加条数与字节数；
+      <code>configs_maturity</code> 数 <code>configs_rw</code> 的版本数与改动条目数。每个方面取 <code>1 − 成熟度</code>，
+      范围 <code>0</code> 到 <code>1</code>。</li>
+    <li>⚖️ <span class="term">一次混合</span> —— <code>L2 = w · short + (1 − w) · long</code>。
+      权重从 <code>0.95</code> 起，每次采样乘 <code>0.90</code>，落到 <code>0.50</code> 的下界。
+      下界、上界、初值、衰减与两个方面权重都放在每个子代理宪法的只读树里。</li>
+    <li>📉 <span class="term">更小的步长</span> —— <code>lossWeightMaxStep</code> 降到 <code>0.05</code>，
+      <code>levelOneMaxStep</code> 降到 <code>0.025</code>，每个采样步长减半，于是增长带来的回报无法在一个版本里买到大幅改动。</li>
+    <li>🧪 <span class="term">一次模拟</span> —— <code>node scripts/loss-simulation.mjs</code> 比较两种定义。
+      单样本划分里，短程混合为一次增长支付 <code>0.158</code>，而纯长程支付 <code>0</code>；
+      三次采样轨迹的噪声比从 <code>1.58</code> 提升到 <code>11.64</code>。</li>
+  </ul>
+
+  <h3 id="zh-看板">📊 看板</h3>
+  <ul>
+    <li>📈 <span class="term">学习进度</span> —— 分层看板显示每个子代理的短程损失、当时权重与长程损失，
+      第一层一行显示该划分到达的采样序号。</li>
+    <li>🎯 <span class="term">两个目标</span> —— 记分卡用 <code>maturityTarget</code> 衡量
+      <code>prompt_maturity</code> 与 <code>configs_maturity</code>。</li>
+  </ul>
+
   <h2 id="zh-0-21-0-2026-年-12-月-3-日">0.21.0 · 2026 年 12 月 3 日</h2>
   <p>
     为 Researcher 加上自主学习循环：每轮探索测量一次短程比较，归档一棵有界证据树，并且只在该规则修复了同一证据上的

@@ -224,11 +224,11 @@ export const DEFAULT_SAMPLING_PARAMETERS: SamplingParameters = {
 
 /** The default accepted range and step of every OpenAI sampling parameter. */
 export const DEFAULT_SAMPLING_LIMITS: SamplingLimits = {
-    temperature: { minimum: 0, maximum: 2, maxStep: 0.1, integer: false },
-    topP: { minimum: 0.05, maximum: 1, maxStep: 0.05, integer: false },
-    presencePenalty: { minimum: -2, maximum: 2, maxStep: 0.1, integer: false },
-    frequencyPenalty: { minimum: -2, maximum: 2, maxStep: 0.1, integer: false },
-    maxTokens: { minimum: 1024, maximum: 65536, maxStep: 2048, integer: true },
+    temperature: { minimum: 0, maximum: 2, maxStep: 0.05, integer: false },
+    topP: { minimum: 0.05, maximum: 1, maxStep: 0.025, integer: false },
+    presencePenalty: { minimum: -2, maximum: 2, maxStep: 0.05, integer: false },
+    frequencyPenalty: { minimum: -2, maximum: 2, maxStep: 0.05, integer: false },
+    maxTokens: { minimum: 1024, maximum: 65536, maxStep: 1024, integer: true },
     n: { minimum: 1, maximum: 1, maxStep: 0, integer: true },
     seed: { minimum: 0, maximum: 4294967295, maxStep: 0, integer: true },
     logprobs: { minimum: 0, maximum: 5, maxStep: 1, integer: true },
@@ -239,10 +239,49 @@ export const DEFAULT_SAMPLING_LIMITS: SamplingLimits = {
 export const DEFAULT_MAX_PROMPT_APPEND_COUNT = 12;
 
 /** The largest accepted change of one level-2 loss weight in one parameters version. */
-export const DEFAULT_LOSS_WEIGHT_MAX_STEP = 0.1;
+export const DEFAULT_LOSS_WEIGHT_MAX_STEP = 0.05;
 
 /** The largest accepted change of one level-1 loss weight in one parameters version. */
-export const DEFAULT_LEVEL_ONE_MAX_STEP = 0.05;
+export const DEFAULT_LEVEL_ONE_MAX_STEP = 0.025;
+
+/** The two aspects of the short-run loss of one subagent, in report order. */
+export const SHORT_RUN_ASPECT_IDS: readonly string[] = ["prompt_maturity", "configs_maturity"];
+
+/** The identifier of the aspect that measures the prompt volume of one subagent. */
+export const PROMPT_MATURITY_ASPECT_ID = "prompt_maturity";
+
+/** The identifier of the aspect that measures the read-write configuration adjustments. */
+export const CONFIGS_MATURITY_ASPECT_ID = "configs_maturity";
+
+/** The smallest weight of the short-run loss, which the schedule never goes below. */
+export const SHORT_RUN_LOSS_FLOOR = 0.5;
+
+/** The largest weight of the short-run loss, which the schedule never goes above. */
+export const SHORT_RUN_LOSS_CEILING = 0.95;
+
+/** The weight of the short-run loss of the first shot. */
+export const SHORT_RUN_LOSS_INITIAL = 0.95;
+
+/** The factor that one shot applies to the weight of the short-run loss. */
+export const SHORT_RUN_LOSS_DECAY_MULTIPLIER = 0.9;
+
+/** The default weight of each short-run aspect inside the short-run loss. */
+export const DEFAULT_SHORT_RUN_ASPECT_WEIGHTS: Readonly<Record<string, number>> = {
+    prompt_maturity: 0.5,
+    configs_maturity: 0.5,
+};
+
+/** The number of appended statements that earns the whole prompt maturity of one subagent. */
+export const PROMPT_MATURITY_STATEMENT_TARGET = 12;
+
+/** The number of prompt bytes that earns the whole prompt maturity of one subagent. */
+export const PROMPT_MATURITY_BYTE_TARGET = 4_000;
+
+/** The number of parameters versions above the seed that earns the whole configs maturity. */
+export const CONFIGS_MATURITY_VERSION_TARGET = 3;
+
+/** The number of changed configuration items that earns the whole configs maturity. */
+export const CONFIGS_MATURITY_ITEM_TARGET = 12;
 
 /** The seed prompt statements of one subagent. */
 export function defaultPromptStatements(name: SubagentName): PromptStatement[] {
@@ -583,7 +622,7 @@ export const DEFAULT_RSI_CONFIG: RsiConfig = {
     evaluation: {
         paperCount: 6,
         sessionCount: 3,
-        taskCompletionRateTarget: 0.667,
+        maturityTarget: 0.9,
         reportRenderRateTarget: 0.95,
         assetValidityRateTarget: 0.95,
         outputParityTargetPercent: 100,
@@ -796,8 +835,8 @@ export function defaultSubagentConfig(name: SubagentName): SubagentConfig {
                     task: "Evaluate the five tasks of the session. Score the quality of each task " +
                         "product from 0 to 5 with a critical evaluation. Estimate the human hours " +
                         "that each task needs, and the total human hours. Give your highest possible " +
-                        "underestimation. Compute the task completion rate (TCR), the human " +
-                        "intervention burden (HIB), and the delegation completion cost (DCC). Cite " +
+                        "underestimation. Report no completion rate and no delegation cost, because " +
+                        "the plugin measures the agentic system from its own files. Cite " +
                         "evidence for each score. Write evals.json, evals.md, and gradient.json to " +
                         "the evaluation directory. The gradient proposes one configuration change for " +
                         "each subagent that the evidence supports.",
@@ -1153,9 +1192,10 @@ export const EVALUATION_RECORD_RULES = [
         "that you did not read.",
     "totals has humanHours and humanHoursMethod. humanHours is the sum of the five task " +
         "estimates. humanHoursMethod is one sentence that names the estimation method.",
-    "metrics has taskCompletionRate, humanInterventionBurden, and " +
-        "delegationCompletionCostMinutes. Read the intervention events and the stage " +
-        "records from the session state file. Do not invent an event.",
+    "Write no metrics object. The plugin measures the maturity of the prompt and the " +
+        "configuration of each subagent from its own files. A model never scores the " +
+        "foundation model, so the record holds no completion rate, no intervention " +
+        "burden, and no delegation cost.",
     "Write evals.md with one section for each task. Name the task, the stage, the quality " +
         "score as N/5, the five aspect scores, and the human hours. Keep the JSON record " +
         "and the Markdown record the same.",

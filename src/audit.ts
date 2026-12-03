@@ -17,17 +17,17 @@ import {
   ASSET_INDEX_FILE_NAME,
   DEFAULT_SCALE_SECONDS,
   DIRECTION_TAIL_CHARACTERS,
-  INTERVENTION_WEIGHTS,
   MINIMAL_RUN_FILE_NAME,
   PYPROJECT_FILE_NAME,
   REPORT_HTML_FILE_NAME,
   REPORT_MINIMUM_BYTES,
   RUNTIME_ACTIVATION_SHELLS,
   STATE_SCHEMA_VERSION,
-  TASKS,
+  SUBAGENT_NAMES,
 } from "./constants.js";
 import { isRecord } from "./errors.js";
 import { formatLearningLines, readLearningRecord } from "./learning.js";
+import { measureConfigsMaturity, measurePromptMaturity } from "./lossMaturity.js";
 import {
   ASSET_EXTENSIONS,
   countFiles,
@@ -301,9 +301,6 @@ export async function runAudit(
   const reproductionManifest = await readManifest(layout.reproductionCode);
   const innovationManifest = await readManifest(layout.innovationCode);
   const parity = readParity(reproductionManifest) ?? readParity(innovationManifest);
-  const interventions = run?.interventions ?? [];
-  const hib = interventions.reduce((total, event) => total + INTERVENTION_WEIGHTS[event.kind], 0);
-  const durationMinutes = sessionMinutes(run);
   const renderRate = ratio(
     checks.filter(
       (check) =>
@@ -315,32 +312,33 @@ export async function runAudit(
     [layout.reproductionAssets, layout.innovationAssets],
     limits,
   );
-  const tasksComplete = completedTaskCount(run);
   const timeLimitEvents = run?.timeLimitEvents ?? [];
+  const version = run?.configVersion ?? layout.configsReadOnlyVersion;
+  const promptQualities: number[] = [];
+  for (const name of SUBAGENT_NAMES) {
+    const measurement = await measurePromptMaturity(layout, version, name);
+    promptQualities.push(measurement.quality);
+  }
+  const configsMaturity = await measureConfigsMaturity(layout, version);
+  const promptMaturity = promptQualities.reduce((sum, value) => sum + value, 0)
+    / promptQualities.length;
   const keptOverruns = timeLimitEvents.filter((event) => event.outcome === "kept").length;
   const hardStops = timeLimitEvents.filter((event) => event.outcome === "stopped").length;
 
   const metrics: MetricValue[] = [
     metric(
-      "task_completion_rate",
-      ratio(tasksComplete, TASKS.length),
-      rsi.evaluation.taskCompletionRateTarget,
+      "prompt_maturity",
+      promptMaturity,
+      rsi.evaluation.maturityTarget,
       "ratio",
-      "A task is complete when every stage that it owns has an ok or skipped status.",
+      "The mean share of the append-only prompt growth that the five subagents reach.",
     ),
     metric(
-      "human_intervention_burden",
-      hib,
-      0,
-      "count",
-      "The weighted count of recorded human interventions.",
-    ),
-    metric(
-      "delegation_completion_cost_minutes",
-      durationMinutes,
-      30,
-      "count",
-      "The wall-clock minutes from session creation to the last update.",
+      "configs_maturity",
+      configsMaturity.quality,
+      rsi.evaluation.maturityTarget,
+      "ratio",
+      "The share of the read-write configuration growth that the subagents reach.",
     ),
     metric(
       "output_parity_percent",
@@ -388,8 +386,7 @@ export async function runAudit(
   const ok =
     checks.every((check) => check.ok) &&
     renderRate >= rsi.evaluation.reportRenderRateTarget &&
-    assetValidity >= rsi.evaluation.assetValidityRateTarget &&
-    durationMinutes <= 30;
+    assetValidity >= rsi.evaluation.assetValidityRateTarget;
   const scorecard: Scorecard = {
     sessionId: run?.sessionId ?? layout.sessionId,
     generatedAt: new Date().toISOString(),
@@ -494,30 +491,6 @@ function metric(
     ok: value >= target,
     detail,
   };
-}
-
-function sessionMinutes(run: RunState | undefined): number {
-  if (run === undefined) {
-    return 0;
-  }
-  const start = Date.parse(run.createdAt);
-  const end = Date.parse(run.updatedAt);
-  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
-    return 0;
-  }
-  return round((end - start) / 60_000);
-}
-
-function completedTaskCount(run: RunState | undefined): number {
-  if (run === undefined) {
-    return 0;
-  }
-  return TASKS.filter((task) =>
-    task.stages.every((stage) => {
-      const status = run.stages[stage]?.status;
-      return status === "ok" || status === "skipped";
-    }),
-  ).length;
 }
 
 async function addFileCheck(

@@ -40,6 +40,8 @@ import {
 } from "./constants.js";
 import { normalizeLevelWeights, normalizePromptStatements } from "./constitution.js";
 import { MAX_QUALITY_SCORE } from "./evaluation.js";
+import { blendSubagentLoss, measureShortRunAspects, shortRunWeight } from "./lossMaturity.js";
+import { mix, quality, reach, reading, round } from "./measurement.js";
 import { parseJsonc } from "./jsonc.js";
 import { shrinkDelta, stabilityVerdict } from "./learning.js";
 import type { PaperLoopLayout } from "./paths.js";
@@ -54,16 +56,12 @@ import type {
   LossRecord,
   LossWeightMap,
   RunState,
+  ShortRunLossSchedule,
   SubagentName,
 } from "./types.js";
 
 /** The largest number of bytes that one measurement reads from one text file. */
 const MAX_READ_BYTES = 262_144;
-
-/** Round one quality or one loss to four decimal places. */
-function round(value: number): number {
-  return Math.round(value * 10_000) / 10_000;
-}
 
 /**
  * Return true when the path exists, whatever its type.
@@ -124,64 +122,6 @@ async function listEntries(directory: string): Promise<string[]> {
   }
 }
 
-/**
- * Clamp one measured quality to the range from zero to one.
- *
- * A measurement is continuous, so an artifact that grows by one byte or one line moves the loss by a
- * small amount instead of jumping across a threshold.
- *
- * @param value The raw quality.
- * @returns The clamped quality, rounded to four decimal places.
- */
-function quality(value: number): number {
-  if (!Number.isFinite(value)) {
-    return 0;
-  }
-  return round(Math.min(1, Math.max(0, value)));
-}
-
-/**
- * Return the fraction of one target that one count reaches.
- *
- * The function grows one unit at a time and saturates at one, so it is continuous and monotone in
- * the count.
- *
- * @param count The measured count.
- * @param target The count that earns the whole fraction.
- * @returns The fraction, from zero to one.
- */
-function reach(count: number, target: number): number {
-  if (!(target > 0) || !(count > 0)) {
-    return 0;
-  }
-  return Math.min(1, count / target);
-}
-
-/**
- * Return the mean of two measured fractions.
- *
- * Two independent measures of one aspect give a steadier value than one measure alone.
- *
- * @param first The first fraction.
- * @param second The second fraction.
- * @returns The mean fraction.
- */
-function mix(first: number, second: number): number {
-  return (first + second) / 2;
-}
-
-/**
- * Build one level-3 reading.
- *
- * @param aspect The aspect identifier.
- * @param value The measured quality, from zero to one.
- * @param detail One sentence that states what the plugin found.
- * @returns The reading.
- */
-function reading(aspect: string, value: number, detail: string): LevelThreeReading {
-  const measured = quality(value);
-  return { aspect, quality: measured, loss: round(1 - measured), measured: true, detail };
-}
 
 /**
  * Read the run records of one manifest.
@@ -716,6 +656,10 @@ export interface LevelRecordInput {
   readonly levelTwoWeights: Readonly<Record<SubagentName, LossWeightMap>>;
   /** The number of appended statements of each subagent. */
   readonly promptGrowth: Readonly<Record<SubagentName, number>>;
+  /** The read-only short-run loss schedule of each subagent. */
+  readonly shortRunSchedules: Readonly<Record<SubagentName, ShortRunLossSchedule>>;
+  /** The number of shots that the split already ran before this reading. */
+  readonly shots: number;
   /** The evaluation policy, which holds the noise floor and the confidence quantile. */
   readonly policy: EvaluationConfig;
   /** The readings of the same split, including the current reading. */
@@ -744,7 +688,25 @@ export async function buildLevelsRecord(input: LevelRecordInput): Promise<LossLe
   for (const name of SUBAGENT_NAMES) {
     const aspects = await measureSubagent(input.layout, input.state, name, input.definitions);
     const weights = input.levelTwoWeights[name];
-    levelTwo.push({ subagent: name, loss: levelTwoLoss(aspects, weights), weights, aspects });
+    const longRunLoss = levelTwoLoss(aspects, weights);
+    const schedule = input.shortRunSchedules[name];
+    const weight = shortRunWeight(schedule, input.shots);
+    const shortRunAspects = await measureShortRunAspects(
+      input.layout,
+      input.state.configVersion,
+      name,
+    );
+    const shortRunLoss = levelTwoLoss(shortRunAspects, schedule.aspectWeights);
+    levelTwo.push({
+      subagent: name,
+      loss: blendSubagentLoss(shortRunLoss, longRunLoss, weight),
+      shortRunWeight: weight,
+      shortRunLoss,
+      longRunLoss,
+      shortRunAspects,
+      weights,
+      aspects,
+    });
   }
   const current = levelOneLoss(levelTwo, input.levelOneWeights);
 
@@ -827,7 +789,8 @@ export async function buildLevelsRecord(input: LevelRecordInput): Promise<LossLe
   });
 
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
+    shots: input.shots,
     levelOne,
     levelTwo: withDelta,
     promptGrowth: { ...input.promptGrowth },
@@ -854,6 +817,10 @@ export function formatLevelLines(record: LossLevelsRecord): string[] {
     const delta = entry.delta === undefined ? "" : ` (change ${entry.delta.toFixed(4)})`;
     lines.push(
       `Level 2 loss of ${entry.subagent}: ${entry.loss.toFixed(4)}${delta}, ${entry.verdict ?? "provisional"}.`,
+    );
+    lines.push(
+      `Short-run loss of ${entry.subagent}: ${entry.shortRunLoss.toFixed(4)} at weight ` +
+        `${entry.shortRunWeight.toFixed(4)}; long-run loss ${entry.longRunLoss.toFixed(4)}.`,
     );
   }
   const growth = SUBAGENT_NAMES.filter((name) => (record.promptGrowth[name] ?? 0) > 0)

@@ -2987,20 +2987,20 @@ test("one applied change has a measured effect and reaches the learning evidence
       ok: true,
       metrics: [
         {
-          name: "task_completion_rate",
+          name: "prompt_maturity",
           value,
-          target: 0.667,
+          target: 0.9,
           unit: "ratio",
-          ok: value >= 0.667,
-          detail: "The share of the five tasks that finished.",
+          ok: value >= 0.9,
+          detail: "The mean share of the append-only prompt growth.",
         },
         {
-          name: "human_intervention_burden",
+          name: "configs_maturity",
           value: burden,
-          target: 0,
-          unit: "count",
-          ok: burden <= 0,
-          detail: "The weighted count of the human interventions.",
+          target: 0.9,
+          unit: "ratio",
+          ok: burden >= 0.9,
+          detail: "The share of the read-write configuration growth.",
         },
       ],
       artifacts: [],
@@ -3012,7 +3012,7 @@ test("one applied change has a measured effect and reaches the learning evidence
   const change = {
     subagent: "researcher",
     change: "Name one testable claim in the reproduction report.",
-    targetMetric: "task_completion_rate",
+    targetMetric: "prompt_maturity",
     expectedDirection: "up",
     expectedChange: 0.1,
     before: 0.4,
@@ -3049,7 +3049,7 @@ test("one applied change has a measured effect and reaches the learning evidence
   // One change that moves the wrong way is a miss and the evidence says so.
   const missed = {
     ...change,
-    targetMetric: "human_intervention_burden",
+    targetMetric: "configs_maturity",
     expectedDirection: "down",
     expectedChange: 0.5,
     before: 1.0,
@@ -3063,7 +3063,7 @@ test("one applied change has a measured effect and reaches the learning evidence
   const evidence = await learningEvidence(appData, sessionId, 2);
   const text = evidence.join("\n");
   assert.match(text, /Measured effects of earlier changes/u);
-  assert.match(text, /task_completion_rate/u);
+  assert.match(text, /prompt_maturity/u);
   assert.match(text, /missed the intended direction/u);
 });
 
@@ -3566,8 +3566,10 @@ test("the constitution holds a step size for every sampling parameter", () => {
 
 test("a sampling value that leaves its range or its step fails validation", () => {
   const previous = normalizeSamplingParameters({});
-  const inside = normalizeSamplingParameters({ temperature: 0.3 });
+  const inside = normalizeSamplingParameters({ temperature: 0.25 });
   assert.deepEqual(samplingProblems(previous, inside, constitution.samplingLimits), []);
+  const withinOneStep = normalizeSamplingParameters({ temperature: 0.29 });
+  assert.deepEqual(samplingProblems(inside, withinOneStep, constitution.samplingLimits), []);
   const tooFar = normalizeSamplingParameters({ temperature: 1.9 });
   const problems = samplingProblems(previous, tooFar, constitution.samplingLimits);
   assert.equal(problems.length, 1);
@@ -3739,12 +3741,20 @@ test("the level record compares one paper with its own reference version", async
         at: "2026-01-01T00:00:00.000Z",
       },
     ];
+    const shortRunSchedules = Object.fromEntries(
+      ["runtime", "coder", "researcher", "evaluator", "evolver"].map((name) => [
+        name,
+        defaultConstitution(name, name).shortRunLoss,
+      ]),
+    );
     const record = await buildLevelsRecord({
       layout,
       state,
       definitions,
       levelOneWeights,
       levelTwoWeights,
+      shortRunSchedules,
+      shots: 1,
       promptGrowth: { runtime: 0, coder: 1, researcher: 0, evaluator: 0, evolver: 0 },
       policy,
       history,

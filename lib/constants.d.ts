@@ -148,9 +148,33 @@ export declare const DEFAULT_SAMPLING_LIMITS: SamplingLimits;
 /** The largest number of statements that one subagent may append over its whole life. */
 export declare const DEFAULT_MAX_PROMPT_APPEND_COUNT = 12;
 /** The largest accepted change of one level-2 loss weight in one parameters version. */
-export declare const DEFAULT_LOSS_WEIGHT_MAX_STEP = 0.1;
+export declare const DEFAULT_LOSS_WEIGHT_MAX_STEP = 0.05;
 /** The largest accepted change of one level-1 loss weight in one parameters version. */
-export declare const DEFAULT_LEVEL_ONE_MAX_STEP = 0.05;
+export declare const DEFAULT_LEVEL_ONE_MAX_STEP = 0.025;
+/** The two aspects of the short-run loss of one subagent, in report order. */
+export declare const SHORT_RUN_ASPECT_IDS: readonly string[];
+/** The identifier of the aspect that measures the prompt volume of one subagent. */
+export declare const PROMPT_MATURITY_ASPECT_ID = "prompt_maturity";
+/** The identifier of the aspect that measures the read-write configuration adjustments. */
+export declare const CONFIGS_MATURITY_ASPECT_ID = "configs_maturity";
+/** The smallest weight of the short-run loss, which the schedule never goes below. */
+export declare const SHORT_RUN_LOSS_FLOOR = 0.5;
+/** The largest weight of the short-run loss, which the schedule never goes above. */
+export declare const SHORT_RUN_LOSS_CEILING = 0.95;
+/** The weight of the short-run loss of the first shot. */
+export declare const SHORT_RUN_LOSS_INITIAL = 0.95;
+/** The factor that one shot applies to the weight of the short-run loss. */
+export declare const SHORT_RUN_LOSS_DECAY_MULTIPLIER = 0.9;
+/** The default weight of each short-run aspect inside the short-run loss. */
+export declare const DEFAULT_SHORT_RUN_ASPECT_WEIGHTS: Readonly<Record<string, number>>;
+/** The number of appended statements that earns the whole prompt maturity of one subagent. */
+export declare const PROMPT_MATURITY_STATEMENT_TARGET = 12;
+/** The number of prompt bytes that earns the whole prompt maturity of one subagent. */
+export declare const PROMPT_MATURITY_BYTE_TARGET = 4000;
+/** The number of parameters versions above the seed that earns the whole configs maturity. */
+export declare const CONFIGS_MATURITY_VERSION_TARGET = 3;
+/** The number of changed configuration items that earns the whole configs maturity. */
+export declare const CONFIGS_MATURITY_ITEM_TARGET = 12;
 /** The seed prompt statements of one subagent. */
 export declare function defaultPromptStatements(name: SubagentName): PromptStatement[];
 export declare const SAMPLING_PARAMETER_IDS: readonly ["temperature", "topP", "presencePenalty", "frequencyPenalty", "maxTokens", "n", "seed", "logprobs", "topLogprobs"];

@@ -33,7 +33,7 @@
   "evaluation": {
     "paperCount": 6,
     "sessionCount": 3,
-    "taskCompletionRateTarget": 0.667,
+    "maturityTarget": 0.9,
     "reportRenderRateTarget": 0.95,
     "assetValidityRateTarget": 0.95,
     "outputParityTargetPercent": 100,

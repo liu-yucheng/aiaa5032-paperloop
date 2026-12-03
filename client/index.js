@@ -1588,9 +1588,8 @@ window.__ModuleLoader__.load({
     const STATE_POLL_FLOOR_MS = 1000;
     const METRIC_ORDER = [
       "research_verified_comparison_rate",
-      "task_completion_rate",
-      "human_intervention_burden",
-      "delegation_completion_cost_minutes",
+      "prompt_maturity",
+      "configs_maturity",
       "output_parity_percent",
       "report_render_rate",
       "asset_validity_rate",
@@ -1599,9 +1598,8 @@ window.__ModuleLoader__.load({
     ];
     const METRIC_LABELS = {
       research_verified_comparison_rate: "Researcher comparison",
-      task_completion_rate: "TCR",
-      human_intervention_burden: "HIB",
-      delegation_completion_cost_minutes: "DCC min",
+      prompt_maturity: "prompt",
+      configs_maturity: "configs",
       output_parity_percent: "parity",
       report_render_rate: "render",
       asset_validity_rate: "assets",
@@ -2129,7 +2127,10 @@ window.__ModuleLoader__.load({
      * Draw the three loss levels of the latest pass.
      *
      * Level 1 is the loss of the whole agentic system. Level 2 is the loss of one subagent. The
-     * prompt growth column states how many statements each subagent appended over its whole life,
+     * short-run columns state the two losses that the blend mixes and the weight of the short-run
+     * term. The weight falls after each shot, so a rising short-run weight against a falling
+     * short-run loss is the visible sign of learning in a one-shot or a few-shot run. The prompt
+     * growth column states how many statements each subagent appended over its whole life,
      * because a subagent that learns also states more about its job.
      *
      * @param props the level reading of the latest pass.
@@ -2162,7 +2163,11 @@ window.__ModuleLoader__.load({
               : "change " + formatSignedLoss(level.delta),
           ),
           h("span", { className: "dshpl-metric" }, level.verdict || "provisional"),
-          h("span", { className: "dshpl-metric" }, "v" + level.configVersion + " " + level.split),
+          h(
+            "span",
+            { className: "dshpl-metric" },
+            "v" + level.configVersion + " " + level.split + " · shot " + String(level.shots || 1),
+          ),
         ),
         rows.map((row) =>
           h(
@@ -2187,6 +2192,21 @@ window.__ModuleLoader__.load({
               "span",
               { className: "dshpl-metric" },
               "+" + String(growth[row.subagent] || 0) + " statements",
+            ),
+            h(
+              "span",
+              { className: "dshpl-metric" },
+              row.shortRunLoss === undefined
+                ? "short —"
+                : "short " +
+                    formatLossValue(row.shortRunLoss) +
+                    " @ w " +
+                    String(Math.round((row.shortRunWeight || 0) * 100) / 100),
+            ),
+            h(
+              "span",
+              { className: "dshpl-metric" },
+              row.longRunLoss === undefined ? "long —" : "long " + formatLossValue(row.longRunLoss),
             ),
           ),
         ),
