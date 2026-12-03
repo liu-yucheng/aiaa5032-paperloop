@@ -2192,7 +2192,7 @@ test("the evaluator record names the stage that owns each task", async () => {
   }
 });
 
-test("the self-evaluation check requires JSON and Markdown parity", async () => {
+test("the self-evaluation check accepts numeric notation and rejects mismatched scores", async () => {
   const base = await temporaryDirectory();
   const layout = buildLayout(
     path.join(base, "app"),
@@ -2204,6 +2204,8 @@ test("the self-evaluation check requires JSON and Markdown parity", async () => 
   const file = path.join(layout.evaluationDirectory, "evals.md");
   const markdown = await fs.readFile(file, "utf8");
   await writeTextFile(file, markdown.replaceAll("5/5", "5 / 5"));
+  assert.deepEqual(await validateSelfEvaluation(layout), []);
+  await writeTextFile(file, markdown.replace("Score 5/5", "Score 1/5"));
   const problems = await validateSelfEvaluation(layout);
   assert.ok(problems.some((problem) => problem.includes("does not show the score")));
 });
