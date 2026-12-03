@@ -129,7 +129,7 @@ export function activationScriptText(
       `$env:VIRTUAL_ENV = "${environment}"`,
       `$env:UV_PROJECT_ENVIRONMENT = "${environment}"`,
       `$env:UV_PROJECT = "${manifest}"`,
-      `$env:PATH = "$env:VIRTUAL_ENV${path.delimiter}$env:PATH"`,
+      `$env:PATH = "$env:VIRTUAL_ENV/${process.platform === "win32" ? "Scripts" : "bin"}${path.delimiter}$env:PATH"`,
       "",
     ].join("\r\n");
   }
@@ -140,7 +140,7 @@ export function activationScriptText(
       `set "VIRTUAL_ENV=${environment}"`,
       `set "UV_PROJECT_ENVIRONMENT=${environment}"`,
       `set "UV_PROJECT=${manifest}"`,
-      'set "PATH=%VIRTUAL_ENV%;%PATH%"',
+      'set "PATH=%VIRTUAL_ENV%\\Scripts;%PATH%"',
       "",
     ]
       .join("\r\n");
@@ -151,7 +151,7 @@ export function activationScriptText(
     `export VIRTUAL_ENV="${environment}"`,
     `export UV_PROJECT_ENVIRONMENT="${environment}"`,
     `export UV_PROJECT="${manifest}"`,
-    'export PATH="$VIRTUAL_ENV:$PATH"',
+    'export PATH="$VIRTUAL_ENV/bin:$PATH"',
     "",
   ].join("\n");
 }

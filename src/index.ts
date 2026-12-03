@@ -161,6 +161,12 @@ export function apply(ctx: PluginContext, config?: unknown): void {
           }),
         ),
         commands.register({
+          name: "paperloop_train",
+          description: "Train on each paper and apply its measured changes before the next paper.",
+          input: {hint:"<paper.pdf ...>",attachments:true},
+          handler: (invocation: CommandInvocation) => handleTrain(service,ctx,invocation.rawInput,invocation),
+        }),
+        commands.register({
           name: FEEDBACK_COMMAND_NAME,
           description:
             "Inject human feedback into pending sessions. The pass appends each feedback to " +
@@ -236,6 +242,7 @@ async function handleMainCommand(
   const tokens = splitCommandArguments(invocation.rawInput);
   const action = tokens[0] ?? "";
   const rest = tokens.slice(1);
+  if (action === "train") return handleTrain(service, ctx, rest.join(" "), invocation);
   const split = MAIN_ACTION[action];
   if (split !== undefined) {
     return handleSplit(service, ctx, split, rest.join(" "), invocation);
@@ -264,6 +271,37 @@ async function handleMainCommand(
       `"/paperloop backward [session ...]", "/paperloop resume [session] [--stage <id>]", ` +
       `"/paperloop help [<question>]", or "/paperloop clear [--yes]".`,
   };
+}
+
+/** Execute a forward and its own backward for each paper, in the order supplied by the caller. */
+async function handleTrain(service: PaperLoopService, ctx: PluginContext, raw: string,
+  invocation: CommandInvocation): Promise<CommandResult> {
+  try {
+    const {language, words} = extractLanguageSpecification(splitCommandArguments(raw));
+    const papers = [...words, ...attachedHostPaths(ctx, invocation)];
+    if (!papers.length) return {kind:"success", text:"/paperloop_train <paper.pdf ...>"};
+    const messages: string[] = [];
+    for (const paper of papers) {
+      if (invocation.signal.aborted) {
+        return {kind:"error", text:[...messages, "Training cancelled."].join("\n")};
+      }
+      const pass = await service.forward(invocation.agent,{papers:[paper],language}, invocation.signal);
+      messages.push(pass.message);
+      const completed = pass.sessions.filter(s => s.status === "ok").map(s => s.sessionId);
+      if (!completed.length) {
+        const failures = pass.sessions.map(s => s.error || s.summary);
+        return {kind:"error", text:[...messages, ...failures].join("\n")};
+      }
+      const backward = await service.backward(
+        invocation.agent, {sessionIds:completed, appData:pass.appData}, invocation.signal);
+      messages.push(backward.message);
+      if (!backward.sessions.length || backward.sessions.some(s => s.status !== "ok")) {
+        const failures = backward.sessions.map(s => s.error || s.summary);
+        return {kind:"error", text:[...messages, ...failures].join("\n")};
+      }
+    }
+    return await titled(ctx,invocation,"/paperloop_train",raw,{kind:"success",text:messages.join("\n")});
+  } catch (error) { return {kind:"error",text:errorMessage(error)}; }
 }
 
 /** The main-command action of each split. An empty action selects the training split. */

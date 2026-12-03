@@ -42,6 +42,11 @@ export interface HelpCommandLine {
 /** The commands of the compact page, in display order. */
 export const HELP_COMMANDS: readonly HelpCommandLine[] = [
   {
+    command: "/paperloop_train",
+    usage: "/paperloop_train <paper.pdf> [<paper.pdf> ...] [--language <spec>]",
+    note: "Run each training forward and its own backward in order. Open the session's Researcher learning report to inspect the paired trials.",
+  },
+  {
     command: "/paperloop_forward",
     usage: "/paperloop_forward <paper.pdf> [<paper.pdf> ...] [--force] [--language <spec>]",
     note: "Run stages 1 to 7, then write one loss and one gradient.",

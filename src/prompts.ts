@@ -62,6 +62,13 @@ import type {
   TimeLimitEvent,
 } from "./types.js";
 
+/** Coder evidence consumed by the Researcher when the run has a measured primary metric. */
+const minimalMetricHandoff =
+  "When the minimal run measures a scalar primary metric with a known seed and step count, " +
+  "have the entry script save outputs/minimal/metrics.json. Include primary_metric, primary_value, " +
+  "lower_is_better, seed, steps, and scale (minimal) from that executed run. Preserve its native outputs. " +
+  "Omit this summary when the run cannot supply these fields.";
+
 /** The point where a manual resume continues a session. */
 export interface StageResumeInfo {
   readonly stage: StageId;
@@ -704,6 +711,7 @@ function stageGuidance(stage: StageDefinition, input: StagePromptInput): string 
         "   `deviceSupport` (an array with `cpu` and `cpu+gpu`), `uv` (an object with",
         "   `used` true), `seed`, and `outputs`.",
         "8. Do not claim a computational result. The manifest records the runs only.",
+        minimalMetricHandoff,
       ].join("\n");
     case "reproduction_report": {
       const round = input.explorationRound ?? 0;
@@ -764,7 +772,11 @@ function stageGuidance(stage: StageDefinition, input: StagePromptInput): string 
         "    interactive diagram with one button per node, one detail panel, a control that",
         "    shows or hides the pruned nodes, a previous button and a next button for the",
         "    priority order, and a parent path. Keep a nested-list copy for a reader",
-        "    without JavaScript.",
+        "    without JavaScript. Embed the same tree as inert application/json inside the page.",
+        "    Use an object with root. Each node has id, title, rationale, verdict (keep or prune),",
+        "    evidence (source and finding), and children. Use root for the root id. For retained",
+        "    directions include hypothesis and experiment with change, control, measure, and successCriterion.",
+        "    Select the first retained non-root direction in preorder when handing off a direction.",
       );
       if (round === 0) {
         steps.push(
@@ -781,10 +793,16 @@ function stageGuidance(stage: StageDefinition, input: StagePromptInput): string 
         );
       }
       steps.push(
-        "8. Write `" + toPromptPath(layout.explorationDirections) + "` with the fields",
+        "8. Write `" + toPromptPath(layout.explorationDecision) + "` with the fields",
         "   `schemaVersion` (the number 1), `round` (the number " + String(round) + "),",
         "   `exploreMore` (a boolean), `selectedDirection` (the same direction as the",
         "   report), and `reason` (one sentence).",
+        ...(round > 0 ? [
+          "8a. If the Coder supplies exploration/code/outputs/minimal/metrics.json,",
+          "    record comparison in decision.json. Use metric, control, candidate, and outcome (improved,",
+          "    regressed, tied, or insufficient). Explain how this observation affects the selected direction.",
+          "    A missing matched control permits an insufficient outcome. Omit unsupported numeric claims.",
+        ] : []),
         "9. When `exploreMore` is true, you delegate the coding of the next round to the",
         "   Coder. Write one instruction page in `" +
           toPromptPath(layout.explorationInstructions) + "` and name it `round_" +
@@ -825,6 +843,7 @@ function stageGuidance(stage: StageDefinition, input: StagePromptInput): string 
         "   with exactly one entry in `runs` and with the field `exploration_direction`",
         "   that repeats the selected direction.",
         "9. A negative result is a valid result. Do not invent a number.",
+        minimalMetricHandoff,
       ].join("\n");
     case "innovation_code":
       return [
@@ -949,13 +968,14 @@ function stageGuidance(stage: StageDefinition, input: StagePromptInput): string 
         "    wins. Read `configs_ro/v<N>/<subagent>/constitution.json` for",
         "    `maxPromptAppendCount`, the largest number of statements that one subagent may append",
         "    over its whole life.",
-        "3b. Change one sampling value in `<subagent>/config.json` under the field `sampling` by at",
+        "3b. For a sampling change, adjust one value in `<subagent>/config.json` under the field `sampling` by at",
         "    most the `maxStep` of that parameter in the constitution. Every value must stay inside",
         "    the range `minimum` to `maximum` of the constitution.",
-        "3c. Change a level-2 loss weight in `<subagent>/loss-weights.json` and a level-1 loss",
+        "3c. For a scoring change, adjust a level-2 loss weight in `<subagent>/loss-weights.json` and a level-1 loss",
         "    weight in `v<N>/loss-weights.json`. One weight moves by at most the `maxStep` of its",
         "    level, and the weights of one level sum to 1. Read `configs_ro/v<N>/loss/definitions.json`",
         "    for the aspects of level 3 and for `levelOneMaxStep`.",
+        "    When testing one Researcher prompt change, keep sampling and all score weights fixed.",
         "3d. Write `<subagent>/config.json` and `<subagent>/prompt.md` for all five subagents.",
         "    `prompt.md` is the rendered copy of the statements; the statements are the source.",
         "4. Do not change a stage time limit, a scale limit, an exploration round limit, an",

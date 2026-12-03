@@ -60,6 +60,8 @@ import { externalEnvironmentProblems } from "./environment.js";
 import { workspaceHygieneProblems } from "./hygiene.js";
 import type { PaperLoopLayout } from "./paths.js";
 import { toPromptPath } from "./paths.js";
+import { recordResearchObservation, researchFeedback, RESEARCH_POLICY_CONTEXT } from "./researchObservation.js";
+import { applyResearchTrial, runResearchTrial, type ResearchTrial } from "./researchLearning.js";
 import { learningEvidence } from "./effects.js";
 import { renderStagePrompt } from "./prompts.js";
 import {
@@ -370,7 +372,20 @@ export class PaperLoopRunner {
     state.updatedAt = new Date().toISOString();
     await saveRunState(this.options.layout, state);
 
-    const queue: StageDefinition[] = [...stages];
+    const managesExploration = stages.some(stage => stage.id === "reproduction_report");
+    const queue = stages.filter(stage => !managesExploration || stage.id !== "exploration_code");
+    const resumed = this.options.resumeFrom?.stage;
+    if (resumed === "exploration_code" || resumed === "reproduction_report") {
+      const history = path.join(
+        this.options.layout.history,
+        state.sessionId,
+        STAGE_BY_ID[resumed].historyName + ".json",
+      );
+      const attempts = await readJsonFile<{ round?: number }[]>(history);
+      const decision = await readExplorationDecision(this.options.layout);
+      const lastRound = Array.isArray(attempts) ? attempts.at(-1)?.round : undefined;
+      this.explorationRound = lastRound ?? Math.max(0, (decision?.round ?? -1) + 1);
+    }
     let executed = 0;
     for (let index = 0; index < queue.length; index += 1) {
       const stage = queue[index];
@@ -445,7 +460,7 @@ export class PaperLoopRunner {
         continue;
       }
       if (stage.id === "exploration_code") {
-        queue.push(STAGE_BY_ID["reproduction_report"]);
+        queue.splice(index + 1, 0, STAGE_BY_ID["reproduction_report"]);
       }
       if (stage.id === "reproduction_report") {
         const decision = await readExplorationDecision(this.options.layout);
@@ -467,7 +482,7 @@ export class PaperLoopRunner {
           !this.isBeyondDeadline()
         ) {
           this.explorationRound = nextRound;
-          queue.push(STAGE_BY_ID["exploration_code"]);
+          queue.splice(index + 1, 0, STAGE_BY_ID["exploration_code"]);
           state.notes.push(`The plugin starts exploration round ${nextRound}.`);
           await saveRunState(this.options.layout, state);
         } else if (wantsRound) {
@@ -616,8 +631,13 @@ export class PaperLoopRunner {
           `attempt ${attemptNumber}.`;
         break;
       }
-      const loaded = await loadSubagentConfig(this.options.layout, stage.subagent);
-      const config = loaded.value ?? defaultSubagentConfig(stage.subagent);
+      const layout = this.options.layout;
+      const config =
+        stage.subagent === "researcher"
+          ? ((await readSubagentConfigAtVersion(layout, "researcher", state.configVersion)) ??
+            defaultSubagentConfig("researcher"))
+          : ((await loadSubagentConfig(layout, stage.subagent)).value ??
+            defaultSubagentConfig(stage.subagent));
       const constitution = (
         await readConstitution(
           this.options.layout,
@@ -632,14 +652,77 @@ export class PaperLoopRunner {
       let missingRules: readonly string[] = [];
       let resumeChildId = resumed ? (resumePoint?.childId ?? "") : "";
 
+      let researchTrial: ResearchTrial | undefined;
+      if (stage.id === "self_eval" && layout.split === "train" && rsi.self_evolution_enabled) {
+        const replaySeconds = Math.min(
+          120,
+          Math.max(0, this.remainingSeconds() - budget.hardSeconds),
+        );
+        const deadline = Date.now() + replaySeconds * 1000;
+        researchTrial = await runResearchTrial(layout, state, async (role, prompt) => {
+          const available = Math.floor((deadline - Date.now()) / 1000);
+          if (available < 1 || this.options.signal.aborted) {
+            throw new Error("Learning replay budget ended.");
+          }
+          const roleConfig =
+            (await readSubagentConfigAtVersion(layout, role, state.configVersion)) ??
+            defaultSubagentConfig(role);
+          const cwd = path.join(layout.temporaryRoot, "researcher-replay");
+          await ensureDir(cwd);
+          const response = await runStageSubagent({
+            cwd,
+            ctx: this.options.ctx,
+            parent: this.options.agent,
+            stage: STAGE_BY_ID[role === "researcher" ? "reproduction_report" : "self_evolve"],
+            config: roleConfig,
+            layout,
+            paperloop: this.options.paperloop,
+            signal: this.options.signal,
+            prompt,
+            timeLimitSeconds: Math.min(available, 60),
+          });
+          return response.structured ?? response.resultText;
+        });
+      }
       for (;;) {
         const learning = isEvaluationStage(stage.id)
           ? await learningEvidence(
               this.options.layout.appData,
               state.sessionId,
               rsi.evaluation.stallStreakLimit,
+              layout.split,
             )
           : undefined;
+        if (learning) {
+          const feedback = await researchFeedback(layout.evaluationDirectory);
+          learning.push(...feedback.lines);
+          const trial =
+            researchTrial ??
+            (await readJsonFile<ResearchTrial>(
+              path.join(layout.evaluationDirectory, "researcher-learning", "trial.json"),
+            ));
+          if (trial) {
+            learning.push(
+              "Autonomous Researcher trial: " +
+                JSON.stringify({
+                  status: trial.status,
+                  reason: trial.reason,
+                  rule: trial.rule,
+                  before: trial.before,
+                  attempts: trial.attempts,
+                }) +
+                ". The host manages the Researcher revision for measured trials. " +
+                "Use the recorded result and preserve other roles.",
+            );
+          }
+
+          if (!trial && feedback.value !== null && feedback.value < 1 && layout.split === "train") {
+            learning.push(RESEARCH_POLICY_CONTEXT);
+            learning.push("For a Researcher comparison miss, propose one prompt edit tied to the recorded error. " +
+              "Name the recorded source to use and the condition for withholding a claim. " +
+              "Target research_verified_comparison_rate, then repeat the same Coder inputs to test the edit.");
+          }
+        }
         const prompt = renderStagePrompt({
           stage,
           config,
@@ -663,7 +746,7 @@ export class PaperLoopRunner {
           timeLimitEvents: state.timeLimitEvents,
           ...(learning === undefined ? {} : { learning }),
           extraNotes: this.attemptNotes(stage, attemptNumber, record),
-          explorationRound: isExplorationStage(stage.id) ? this.explorationRound : undefined,
+          explorationRound: isRoundStage(stage.id) ? this.explorationRound : undefined,
           language: state.language,
           ...(resumed && repairPass === 0 && resumePoint !== undefined
             ? { resume: resumePoint }
@@ -700,6 +783,9 @@ export class PaperLoopRunner {
           const parsed = parseStageResult(outcome.structured, outcome.resultText);
           const setupSeconds = parsed.setupSeconds;
           const measuredSeconds = this.chargeSetup(stage.id, durationSeconds, setupSeconds);
+          if (stage.id === "self_evolve" && parsed.status === "OK") {
+            await applyResearchTrial(layout, state.sessionId, this.initialConfigVersion, nextConfigVersion);
+          }
           const validation = await this.validateStage(stage);
           const status = combineStatus(parsed, validation);
           attempt = {
@@ -719,6 +805,9 @@ export class PaperLoopRunner {
           };
           record.artifacts = parsed.artifacts;
           if (status === "ok") {
+            if (stage.id === "reproduction_report") {
+              await recordResearchObservation(layout, state, config, this.explorationRound, prompt);
+            }
             record.status = "ok";
             record.interruption = "";
             record.summary = parsed.summary;
@@ -1384,7 +1473,7 @@ export class PaperLoopRunner {
       sessionId: this.options.state.sessionId,
       stage: stage.id,
       subagent: stage.subagent,
-      round: isExplorationStage(stage.id) ? this.explorationRound : undefined,
+      round: isRoundStage(stage.id) ? this.explorationRound : undefined,
       ...attempt,
     });
     await writeJsonFile(file, entries);

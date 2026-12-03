@@ -21,7 +21,7 @@
     "lang": "en",
     "page": "Overview",
     "heading": "🔁 The loop",
-    "text": "🔁 The loop Step Command What happens 1 · forward /paperloop_forward &lt;pdf&gt; Seven stages. One loss.json and one evolution plan. 2 · backward /paperloop_backward Stage eight writes the next configs_rw/v&lt;N&gt; . 3 · validate /paperloop_validate &lt;pdf&gt; Same stages, no plan. Keeps or rolls back the parameters. 4 · test /paperloop_test &lt;pdf&gt; Same stages, no plan, never rolls back. 5 "
+    "text": "🔁 The loop Step Command What happens 0 · train /paperloop_train &lt;pdf&gt; Forward and its own backward for each paper, in the order supplied. 1 · forward /paperloop_forward &lt;pdf&gt; Seven stages. One loss.json and one evolution plan. 2 · backward /paperloop_backward Stage eight writes the next configs_rw/v&lt;N&gt; . 3 · validate /paperloop_validate &lt;pdf&gt; Same stages, no plan. Keeps or"
   },
   {
     "url": "index.html",
@@ -69,7 +69,7 @@
     "lang": "zh",
     "page": "概览",
     "heading": "",
-    "text": "📌 输入一篇论文 PDF，输出一份复现、两份批判性报告，以及一次自进化。 🎯 这是什么 🧩 PaperLoop —— 一个 DeepSeek Harness 插件，训练一支论文复现智能体团队。 🎓 目的 —— 把一篇 PDF 变成可运行代码、一份批判性报告和一个新参数版本。 🔁 形态 —— 训练循环 ，不是脚本：参数、损失、梯度、检查点。 🧪 核心主张 —— 学习必须 可观察 且 可量化 ；花哨功能要等学习表示先成立。 🔁 循环 步骤 命令 发生什么 1 · 前向 /paperloop_forward &lt;pdf&gt; 七个阶段。生成一个 loss.json 和一个进化计划。 2 · 反向 /paperloop_backward 第八阶段写出下一个 configs_rw/v&lt;N&gt; 。 3 · 验证 /paperloop_validate &lt;pdf&gt"
+    "text": "📌 输入一篇论文 PDF，输出一份复现、两份批判性报告，以及一次自进化。 🎯 这是什么 🧩 PaperLoop —— 一个 DeepSeek Harness 插件，训练一支论文复现智能体团队。 🎓 目的 —— 把一篇 PDF 变成可运行代码、一份批判性报告和一个新参数版本。 🔁 形态 —— 训练循环 ，不是脚本：参数、损失、梯度、检查点。 🧪 核心主张 —— 学习必须 可观察 且 可量化 ；花哨功能要等学习表示先成立。 🔁 循环 步骤 命令 发生什么 0 · 训练 /paperloop_train &lt;pdf&gt; 按给出的顺序，对每篇论文跑前向与它自己的反向。 1 · 前向 /paperloop_forward &lt;pdf&gt; 七个阶段。生成一个 loss.json 和一个进化计划。 2 · 反向 /paperloop_backward 第八阶段写出下一个 c"
   },
   {
     "url": "index.html",
@@ -85,7 +85,7 @@
     "lang": "zh",
     "page": "概览",
     "heading": "🔁 循环",
-    "text": "🔁 循环 步骤 命令 发生什么 1 · 前向 /paperloop_forward &lt;pdf&gt; 七个阶段。生成一个 loss.json 和一个进化计划。 2 · 反向 /paperloop_backward 第八阶段写出下一个 configs_rw/v&lt;N&gt; 。 3 · 验证 /paperloop_validate &lt;pdf&gt; 同样的阶段，不生成计划。保留或回滚参数。 4 · 测试 /paperloop_test &lt;pdf&gt; 同样的阶段，不生成计划，永不回滚。 5 · 反馈 /paperloop_feedback 人工纠正为一个待定会话重新打分。"
+    "text": "🔁 循环 步骤 命令 发生什么 0 · 训练 /paperloop_train &lt;pdf&gt; 按给出的顺序，对每篇论文跑前向与它自己的反向。 1 · 前向 /paperloop_forward &lt;pdf&gt; 七个阶段。生成一个 loss.json 和一个进化计划。 2 · 反向 /paperloop_backward 第八阶段写出下一个 configs_rw/v&lt;N&gt; 。 3 · 验证 /paperloop_validate &lt;pdf&gt; 同样的阶段，不生成计划。保留或回滚参数。 4 · 测试 /paperloop_test &lt;pdf&gt; 同样的阶段，不生成计划，永不回滚。 5 · 反馈 /paperloop_feedback 人工纠正为一个待定会话重新打分。"
   },
   {
     "url": "index.html",
@@ -133,7 +133,15 @@
     "lang": "en",
     "page": "Changelogs",
     "heading": "",
-    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.20.4 . 0.20.4 · 30 November 2026 Moves the style guides into the tracked __styles__/ directory, makes the agent instructions enforce them, and states the model and tool policy. 🈯 The style sources 📁 One home — the English guides are __styles__/natural-language-styles.md and __styles__/code-styles.md , and the Chin"
+    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.21.0 . 0.21.0 · 3 December 2026 Gives the Researcher an autonomous learning loop that measures one short comparison per exploration round, archives one bounded evidence tree, and keeps a new prompt rule only when that rule repairs a recorded miss on the same evidence. 🔬 The measured comparison 📏 One handoff — the "
+  },
+  {
+    "url": "changelog.html",
+    "id": "0-21-0-3-december-2026",
+    "lang": "en",
+    "page": "Changelogs",
+    "heading": "0.21.0 · 3 December 2026",
+    "text": "0.21.0 · 3 December 2026 Gives the Researcher an autonomous learning loop that measures one short comparison per exploration round, archives one bounded evidence tree, and keeps a new prompt rule only when that rule repairs a recorded miss on the same evidence. 🔬 The measured comparison 📏 One handoff — the Coder writes outputs/minimal/metrics.json with primary_metric , primary_value , lower_is_b"
   },
   {
     "url": "changelog.html",
@@ -229,7 +237,15 @@
     "lang": "zh",
     "page": "更新日志",
     "heading": "",
-    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.20.4 。 0.20.4 · 2026 年 11 月 30 日 把风格指南移入受版本跟踪的 __styles__/ 目录，让代理说明强制这些指南，并写明模型与工具政策。 🈯 风格来源 📁 一处存放 —— 英文指南是 __styles__/natural-language-styles.md 与 __styles__/code-styles.md ，中文指南在 __styles__/zh/ 。 📦 克隆即含 —— 指南不再放在仅供开发的 .refs/ 目录，所以克隆也包含它们。 🔁 一条渲染路径 —— 文档构建从 __styles__/ 读取两种语言。 🤖 代理说明 📜 强制指南 —— AGENTS.md 与 CLAUDE.md 写明两份风格指南，并要求每个代理与审阅者执行。 🛑 模型与工具政策 —— Pape"
+    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.21.0 。 0.21.0 · 2026 年 12 月 3 日 为 Researcher 加上自主学习循环：每轮探索测量一次短程比较，归档一棵有界证据树，并且只在该规则修复了同一证据上的 已记录失误时保留这条新提示规则。 🔬 可测量的比较 📏 一次交接 —— Coder 写出 outputs/minimal/metrics.json ，内含 primary_metric 、 primary_value 、 lower_is_better 、 scale 、 steps 与 seed ，所以比较读的是两条记录，不是两段散文主张。 🧮 宿主量表 —— assessResearchComparison 从两条记录推出应然结果。 缺少对照时弃权算正确，格式不支持的记录保持未测量。 🗂️ 四个轮次 —— researcher-"
+  },
+  {
+    "url": "changelog.html",
+    "id": "zh-0-21-0-2026-年-12-月-3-日",
+    "lang": "zh",
+    "page": "更新日志",
+    "heading": "0.21.0 · 2026 年 12 月 3 日",
+    "text": "0.21.0 · 2026 年 12 月 3 日 为 Researcher 加上自主学习循环：每轮探索测量一次短程比较，归档一棵有界证据树，并且只在该规则修复了同一证据上的 已记录失误时保留这条新提示规则。 🔬 可测量的比较 📏 一次交接 —— Coder 写出 outputs/minimal/metrics.json ，内含 primary_metric 、 primary_value 、 lower_is_better 、 scale 、 steps 与 seed ，所以比较读的是两条记录，不是两段散文主张。 🧮 宿主量表 —— assessResearchComparison 从两条记录推出应然结果。 缺少对照时弃权算正确，格式不支持的记录保持未测量。 🗂️ 四个轮次 —— researcher-learning/round_&lt;n&gt;.json 记录 提示语句标识、"
   },
   {
     "url": "changelog.html",

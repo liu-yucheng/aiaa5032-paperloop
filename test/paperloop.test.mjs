@@ -386,7 +386,7 @@ test("the plugin exports a name, inject list, and eleven tools", async () => {
   assert.equal(config.parameters.properties.subagent.enum[0], "core");
 });
 
-test("the plugin registers the main command, five shortcuts, and three utilities", async () => {
+test("the plugin registers the main command, six shortcuts, and three utilities", async () => {
   const base = await temporaryDirectory();
   const { ctx, commands } = fakeContext(base);
   apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
@@ -397,6 +397,7 @@ test("the plugin registers the main command, five shortcuts, and three utilities
       "paperloop_forward",
       "paperloop_validate",
       "paperloop_test",
+      "paperloop_train",
       "paperloop_feedback",
       "paperloop_backward",
       "paperloop_resume",
@@ -3834,4 +3835,28 @@ test("the default app data carries the four split directories below both ledger 
   } finally {
     await fs.rm(root, { recursive: true, force: true });
   }
+});
+
+test("the training command applies only its own session, before starting the next paper", async (t) => {
+  const {PaperLoopService} = await import("../lib/service.js");
+  const base = await temporaryDirectory();
+  const {ctx, commands} = fakeContext(base);
+  const calls = [];
+  t.mock.method(PaperLoopService.prototype, "forward", async (_agent, options) => {
+    assert.equal(options.papers.length, 1);
+    const paper = options.papers[0];
+    calls.push("forward " + paper);
+    return {message:"forward",appData:base,sessions:[{status:"ok",sessionId:paper+"-session"}]};
+  });
+  t.mock.method(PaperLoopService.prototype, "backward", async (_agent, options) => {
+    assert.equal(options.all, undefined);
+    assert.equal(options.appData, base);
+    calls.push("backward " + options.sessionIds.join(","));
+    return {message:"backward",sessions:[{status:"ok"}]};
+  });
+  apply(ctx, {appDataRoot:path.join(base,"app")});
+  const command = commands.find(c => c.name === "paperloop_train");
+  const result = await command.handler({agent,rawInput:"one.pdf two.pdf",signal:new AbortController().signal});
+  assert.equal(result.kind,"success");
+  assert.deepEqual(calls,["forward one.pdf","backward one.pdf-session","forward two.pdf","backward two.pdf-session"]);
 });

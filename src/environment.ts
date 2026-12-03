@@ -303,7 +303,7 @@ export function isInsideWriteRoots(layout: PaperLoopLayout, value: string): bool
   }
   const normalized = value.replaceAll("\\", "/");
   if (!path.isAbsolute(normalized)) {
-    return true;
+    return !path.win32.isAbsolute(normalized);
   }
   return (
     isInside(layout.workspace, normalized) ||
@@ -409,7 +409,7 @@ function fileBoundaryProblems(
 function readBoundaryAssignment(line: string): string | undefined {
   for (const name of BOUNDARY_VARIABLE_NAMES) {
     const pattern =
-      `(?:^|[^A-Za-z0-9_])${name}\\s*[=:]\\s*("([^"]*)"|'([^']*)'|(\\S+))`;
+      `(?:^|[^A-Za-z0-9_])${name}\\s*(?:=|:(?=[\\s"']))\\s*("([^"]*)"|'([^']*)'|(\\S+))`;
     const match = new RegExp(pattern, "u").exec(line);
     if (match === null) {
       continue;

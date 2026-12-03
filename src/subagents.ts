@@ -41,6 +41,8 @@ export interface StageSubagentSpec {
    * provider first, and it starts a new child when the provider refuses the session.
    */
   readonly resumeChildId?: string;
+  /** Optional disposable working directory for a read-only replay prompt. */
+  readonly cwd?: string;
 }
 
 const PROVIDER_PREFERENCES: readonly string[] = ["task", "general", "default", "spawn"];
@@ -153,7 +155,7 @@ async function startStageActivation(
   const request = {
     provider: provider.name,
     label: `PaperLoop ${spec.stage.number}: ${spec.stage.title}`,
-    cwd: spec.layout.workspace,
+    cwd: spec.cwd ?? spec.layout.workspace,
     prompt: promptBlocks(spec.prompt),
     parent: spec.parent,
     agentOptions: buildAgentOptions(spec.config),
