@@ -91,6 +91,16 @@ The shortcuts are `/paperloop_train`, `/paperloop_forward`, `/paperloop_validate
   the tree is visible before the first pass.
   With no option it prints what a reset would delete and changes nothing.
 
+The forward, validation, and test commands accept a canonical rubric beside each paper:
+`/paperloop_forward --paper=<paper.pdf> [--rubrics=<rubric.json>]`, repeated for each paper.
+The rubric is a reference and not an authority.
+The plugin copies it to `original/rubrics/` in the paper sub-workspace and shows the criteria of one
+task to the stage that owns the task.
+A benchmark criterion of the category `Result Analysis` asks whether the reproduced result is
+correct, which the agentic system cannot verify, so the plugin excludes it from every subagent.
+The three tools accept a `rubrics` list that pairs with `papers` by position.
+A bare paper path still means a paper without a rubric.
+
 The ten tools cover the nine commands, and three of the ten have no command:
 `paperloop_forward`, `paperloop_validate`, `paperloop_test`, `paperloop_feedback`,
 `paperloop_backward`, `paperloop_help`, `paperloop_clear_appdata`, `paperloop_status`,

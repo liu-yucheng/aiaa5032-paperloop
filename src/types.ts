@@ -762,14 +762,30 @@ export interface FeedbackResult {
 export interface ForwardOptions {
   readonly appData?: string;
   readonly papers: readonly string[];
+  /**
+   * The papers of the pass with their optional rubrics.
+   *
+   * When the caller names items, the pass uses them and ignores `papers`. A paper without a
+   * rubric keeps the behaviour of an earlier release.
+   */
+  readonly items?: readonly SplitItem[];
   readonly repo?: string;
   readonly language?: string;
   readonly force?: boolean;
 }
 
+/** One paper of a split pass, with the optional rubric that the caller referenced for it. */
+export interface SplitItem {
+  readonly paper: string;
+  /** The absolute path of the canonical rubric, when the caller names one. */
+  readonly rubrics?: string;
+}
+
 /** The result of one paper inside a forward pass. */
 export interface ForwardSessionResult {
   readonly paper: string;
+  /** The rubric copy, relative to the paper workspace. An empty string means no rubric. */
+  readonly rubrics: string;
   readonly sessionId: string;
   readonly workspace: string;
   readonly status: RunStatus;

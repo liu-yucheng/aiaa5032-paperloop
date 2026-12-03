@@ -197,6 +197,40 @@ async function exists(file) {
   }
 }
 
+/** Write one canonical rubric that matches the shipped schema. */
+async function writeRubric(file) {
+  const criterion = (identifier, origin, category) => ({
+    id: identifier,
+    text: `The criterion ${identifier} holds.`,
+    origin,
+    benchmark_category: category,
+    benchmark_finegrained_category: null,
+    weight: null,
+  });
+  const body = {
+    schemaVersion: 1,
+    paperId: "2021_Example-Etal_Model",
+    paper: { title: "One example paper", fileName: "paper.pdf" },
+    rubric: {
+      kind: "canonical",
+      tasks: [
+        {
+          task: 1,
+          stage: "runtime_setup",
+          title: "Runtime setup",
+          product: "The environment record.",
+          evidence: ["original/code/minimal_run.json"],
+          criteria: [
+            criterion("derived-runtime-1", "derived", null),
+            criterion("benchmark-result-1", "benchmark", "Result Analysis"),
+          ],
+        },
+      ],
+    },
+  };
+  await fs.writeFile(file, JSON.stringify(body), "utf8");
+}
+
 async function writePdf(file) {
   const body = `%PDF-1.4\n${"0 ".repeat(120)}\n%%EOF\n`;
   await fs.writeFile(file, body, "utf8");
@@ -383,6 +417,47 @@ test("the split session schema rejects undeclared fields and a nonnumeric loss",
     sessions: [{ loss: "0.25" }],
   });
   assert.ok(invalidLoss.some((problem) => problem.includes("value.sessions[0].loss")));
+});
+
+test("the forward tool copies the rubric that the caller referenced", async () => {
+  const base = await temporaryDirectory();
+  const { ctx, tools } = fakeContext(base);
+  apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
+  const paper = path.join(base, "paper.pdf");
+  const rubric = path.join(base, "2021_Example-Etal_Model.json");
+  await writePdf(paper);
+  await writeRubric(rubric);
+  const tool = tools.find((definition) => definition.name === "paperloop_forward");
+  const value = await tool.execute(
+    { papers: [paper], rubrics: [rubric] },
+    { agent, signal: new AbortController().signal, callId: "paperloop_forward" },
+  );
+  assert.deepEqual(validateJsonSchemaValue(tool.output.schema, value), []);
+  const session = value.sessions[0];
+  assert.equal(session.rubrics, "rubrics/2021_Example-Etal_Model.json");
+  const workspace = path.resolve(base, session.workspace);
+  const copy = path.join(workspace, "original", "rubrics", "2021_Example-Etal_Model.json");
+  assert.equal(await exists(copy), true);
+  const input = path.join(
+    base, ".paperloop", "sessions", session.session_id, "input.json");
+  const stored = JSON.parse(await readFile(input, "utf8"));
+  assert.equal(stored.rubrics, "rubrics/2021_Example-Etal_Model.json");
+});
+
+test("the forward tool keeps a paper without a rubric", async () => {
+  const base = await temporaryDirectory();
+  const { ctx, tools } = fakeContext(base);
+  apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
+  const paper = path.join(base, "paper.pdf");
+  await writePdf(paper);
+  const tool = tools.find((definition) => definition.name === "paperloop_forward");
+  const value = await tool.execute(
+    { papers: [paper] },
+    { agent, signal: new AbortController().signal, callId: "paperloop_forward" },
+  );
+  assert.equal(value.sessions[0].rubrics, "");
+  const workspace = path.resolve(base, value.sessions[0].workspace);
+  assert.equal(await exists(path.join(workspace, "original", "rubrics")), false);
 });
 
 test("the plugin exports a name, inject list, and eleven tools", async () => {

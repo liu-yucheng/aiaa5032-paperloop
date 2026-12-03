@@ -81,6 +81,16 @@
   </ul>
   <p><a href="contract/workspace.html">🗂️ Read the workspace contract →</a></p>
 
+  <h2>📚 The referenced rubric</h2>
+  <ul>
+    <li>🧾 <span class="term">Grammar</span> — <code>/paperloop_forward --paper=&lt;pdf&gt; [--rubrics=&lt;json&gt;]</code> repeats the pair for each paper. The same grammar serves <code>/paperloop_validate</code> and <code>/paperloop_test</code>. A bare path is a paper without a rubric, so an earlier command keeps its meaning.</li>
+    <li>📎 <span class="term">Pairing</span> — a <code>--rubrics</code> value belongs to the <code>--paper</code> that the caller wrote just before it. A rubric before any paper is an error, and a second rubric for one paper is an error.</li>
+    <li>🗂️ <span class="term">Copy</span> — the plugin copies the file to <code>&lt;workspace&gt;/original/rubrics/&lt;name&gt;.json</code> before the stage clock starts, so a later change to the caller file cannot change a finished record. Session <code>input.json</code> and the tool result state the relative path in the <code>rubrics</code> field.</li>
+    <li>🎯 <span class="term">Selection</span> — a stage reads the criteria of its own task only. The two evaluation stages read every remaining criterion, because they report the maturity of the whole pass.</li>
+    <li>🚫 <span class="term">Exclusion</span> — a benchmark criterion of the category <code>Result Analysis</code> asks whether the reproduced result is correct. The plugin counts it, names it in the prompt, and never hands the criterion to a subagent.</li>
+    <li>🪶 <span class="term">Not an authority</span> — the rubric is a reference. It does not replace the stage contract, it scores nothing, and the plugin grades no subagent against it. A criterion about the paper result is absent, because the agentic system cannot verify the result of the foundation model.</li>
+  </ul>
+
   <h2>💾 Where the results land</h2>
   <ul>
     <li>📉 <span class="term">Evaluator</span> — writes <code>evals.json</code> and <code>gradient.json</code>.</li>
@@ -227,6 +237,16 @@
     <li>🧹 <span class="term">卫生</span> —— 以点开头的条目是临时的，插件在每个阶段后删除。</li>
   </ul>
   <p><a href="contract/workspace.html">🗂️ 阅读工作区契约 →</a></p>
+
+  <h2>📚 被引用的评分表</h2>
+  <ul>
+    <li>🧾 <span class="term">语法</span> —— <code>/paperloop_forward --paper=&lt;pdf&gt; [--rubrics=&lt;json&gt;]</code> 按论文逐个重复。同一语法适用于 <code>/paperloop_validate</code> 与 <code>/paperloop_test</code>。只写路径表示该论文没有评分表，因此旧命令的含义保持不变。</li>
+    <li>📎 <span class="term">配对</span> —— 一个 <code>--rubrics</code> 值属于紧挨在它前面的那个 <code>--paper</code>。评分表出现在任何论文之前是错误，同一论文写两份评分表也是错误。</li>
+    <li>🗂️ <span class="term">副本</span> —— 插件在阶段计时开始前把文件复制到 <code>&lt;workspace&gt;/original/rubrics/&lt;name&gt;.json</code>，因此事后改动调用方文件不会改动已完成的记录。会话的 <code>input.json</code> 与工具结果都在 <code>rubrics</code> 字段里写明相对路径。</li>
+    <li>🎯 <span class="term">选取</span> —— 一个阶段只读它自己那条任务的判据。两个评估阶段读其余全部判据，因为它们报告整趟运行的成熟度。</li>
+    <li>🚫 <span class="term">排除</span> —— 属 <code>Result Analysis</code> 类的基准判据要判断复现结果是否正确。插件统计它、在提示词里点名它，但从不把该判据交给任何子智能体。</li>
+    <li>🪶 <span class="term">不是权威</span> —— 评分表只是参考。它不替代阶段契约，不打分，插件也不据它给任何子智能体评分。关于论文结果的判据不在列表里，因为智能体系统无法验证基础模型给出的结果。</li>
+  </ul>
 
   <h2>💾 结果落在哪里</h2>
   <ul>

@@ -124,6 +124,84 @@ export function extractLanguageSpecification(tokens: readonly string[]): {
   return language === undefined ? { words } : { language, words };
 }
 
+/** One paper of a split command, with the rubric that the caller referenced for it. */
+export interface SplitArgumentItem {
+  readonly paper: string;
+  readonly rubrics?: string;
+}
+
+/** The parsed argument list of one split command. */
+export interface SplitArguments {
+  readonly items: readonly SplitArgumentItem[];
+  readonly language?: string;
+  /** What the caller wrote wrong. An empty list means the list is usable. */
+  readonly problems: readonly string[];
+}
+
+/**
+ * Read the paper list and the rubric list of one split command.
+ *
+ * The function accepts `--paper=<file>` and `--rubrics=<file>` in both the joined and the
+ * separated form. A rubric belongs to the paper that the caller named just before it. A bare word
+ * is a paper without a rubric, so a command of an earlier release keeps its meaning.
+ *
+ * @param tokens The argument tokens of one split command.
+ * @returns The items in the order that the caller wrote them, the language, and any problem.
+ */
+export function parseSplitArguments(tokens: readonly string[]): SplitArguments {
+  const items: { paper: string; rubrics?: string }[] = [];
+  const problems: string[] = [];
+  let language: string | undefined;
+  const readValue = (token: string, name: string, index: number): [string, number] => {
+    const joined = `--${name}=`;
+    if (token.startsWith(joined)) {
+      return [token.slice(joined.length), index];
+    }
+    const next = tokens[index + 1];
+    return next === undefined ? ["", index] : [next, index + 1];
+  };
+  for (let index = 0; index < tokens.length; index += 1) {
+    const token = tokens[index] ?? "";
+    if (token === "--language" || token.startsWith("--language=")) {
+      const [value, next] = readValue(token, "language", index);
+      language = value;
+      index = next;
+      continue;
+    }
+    if (token === "--paper" || token.startsWith("--paper=")) {
+      const [value, next] = readValue(token, "paper", index);
+      if (value.trim() === "") {
+        problems.push("--paper needs the path of one paper file.");
+      } else {
+        items.push({ paper: value });
+      }
+      index = next;
+      continue;
+    }
+    if (token === "--rubrics" || token.startsWith("--rubrics=")) {
+      const [value, next] = readValue(token, "rubrics", index);
+      const owner = items[items.length - 1];
+      if (value.trim() === "") {
+        problems.push("--rubrics needs the path of one rubric JSON file.");
+      } else if (owner === undefined) {
+        problems.push("--rubrics must follow the --paper that it describes.");
+      } else if (owner.rubrics !== undefined) {
+        problems.push(`The paper ${owner.paper} already has a rubric.`);
+      } else {
+        owner.rubrics = value;
+      }
+      index = next;
+      continue;
+    }
+    if (token.startsWith("--")) {
+      problems.push(`Unknown flag: ${token}.`);
+      continue;
+    }
+    items.push({ paper: token });
+  }
+  return language === undefined ? { items, problems } : { items, language, problems };
+}
+
 /**
  * Split one topic list into names.
  *

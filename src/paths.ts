@@ -87,6 +87,8 @@ export interface PaperLoopLayout {
   /** The four code directories that share the runtime environment. */
   readonly codeDirectories: readonly string[];
   readonly originalPaper: string;
+  /** The rubric that the caller referenced for this paper, copied read-only. */
+  readonly originalRubrics: string;
   readonly originalCode: string;
   readonly originalSource: string;
   /** The entry script of the debugged original code. */
@@ -278,6 +280,7 @@ export function buildLayout(
     sharedCache: path.join(appData, SHARED_CACHE_DIRECTORY_NAME),
     codeDirectories: [originalCode, reproductionCode, explorationCode, innovationCode],
     originalPaper: path.join(workspace, "original", "paper"),
+    originalRubrics: path.join(workspace, "original", "rubrics"),
     originalCode,
     originalSource: path.join(originalCode, "source"),
     originalMainScript: path.join(originalCode, MAIN_SCRIPT_FILE_NAME),

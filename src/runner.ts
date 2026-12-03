@@ -59,6 +59,7 @@ import { validateSelfEvaluation } from "./evaluation.js";
 import { externalEnvironmentProblems } from "./environment.js";
 import { workspaceHygieneProblems } from "./hygiene.js";
 import type { PaperLoopLayout } from "./paths.js";
+import { rubricStageLines, type ReferencedRubric } from "./rubrics.js";
 import { toPromptPath } from "./paths.js";
 import { recordResearchObservation, researchFeedback, RESEARCH_POLICY_CONTEXT } from "./researchObservation.js";
 import { applyResearchTrial, runResearchTrial, type ResearchTrial } from "./researchLearning.js";
@@ -122,6 +123,8 @@ import type {
 export interface RunnerOptions {
   /** Select the caller one-shot policy without changing the native loss schedule. */
   readonly evaluatorOneShotEnabled?: boolean;
+  /** The rubric that the caller referenced for this paper. Absent when the caller names none. */
+  readonly rubric?: ReferencedRubric;
   readonly ctx: PluginContext;
   readonly agent: Agent;
   readonly layout: PaperLoopLayout;
@@ -736,6 +739,9 @@ export class PaperLoopRunner {
           configVersion: state.configVersion,
           nextConfigVersion,
           evaluatorOneShotEnabled: this.options.evaluatorOneShotEnabled === true,
+          ...(this.options.rubric === undefined
+            ? {}
+            : { rubricLines: rubricStageLines(this.options.rubric, stage.id) }),
           attempt: attemptNumber,
           maxAttempts,
           timeLimitSeconds: budget.softSeconds,
