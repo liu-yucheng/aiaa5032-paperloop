@@ -171,3 +171,10 @@ See [LICENSE](./LICENSE) and https://www.gnu.org/licenses/agpl-3.0.txt.
 Non-textual contents are released under the CC BY-NC-SA 4.0 License.
 See [license-2](./license-2) and https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode.txt.
 ```
+
+## Evaluator one-shot policy
+
+Set `evaluatorOneShotEnabled: true` in the plugin configuration to enable scoped prompt refinements.
+The default policy and native 0.22.0 loss schedule remain unchanged when this flag is absent.
+The plugin records actual accepted additions in `evals/applied/<session>/prompt-updates.json`.
+See [the contract](docs/contract.html) for the before/after comparison and validation limits.

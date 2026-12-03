@@ -138,6 +138,44 @@
     <li>❓ <span class="term">One missing input</span> — ask for it. Never invent a credential, a dataset, or a result.</li>
     <li>🤝 <span class="term">Human intervention</span> — the plugin records it with a weight, and the weight enters the human intervention burden.</li>
   </ul>
+
+  <h2 id="evaluator-one-shot-policy-and-update-record">Evaluator one-shot policy and update record</h2>
+  <p>
+    Set <code>evaluatorOneShotEnabled: true</code> in the plugin configuration to select the one-shot policy.
+    The default is false.
+    Only <code>self_eval</code> and <code>self_evolve</code> receive the extra policy.
+    The native 0.22.0 maturity measures and read-only weight schedule stay unchanged.
+    The removal of model-scored metrics is already part of 0.22.0, not an addition of this policy.
+  </p>
+  <table>
+    <thead><tr><th>Area</th><th>Default self_eval</th><th>One-shot policy or shared fix</th></tr></thead>
+    <tbody>
+      <tr><td>Suggestion</td><td>Use the current task instructions.</td>
+        <td>A concrete refinement of a broad duty is valid; earlier novelty-only wording cannot veto it.</td></tr>
+      <tr><td>Acceptance</td><td>Use the current evolution policy.</td>
+        <td>Default-accept a well-formed in-scope proposal; preserve every structural constraint.</td></tr>
+      <tr><td>Evidence</td><td>Read recorded task outputs.</td>
+        <td>Read an existing explanation before calling a mismatch an error; request no extra paper run.</td></tr>
+      <tr><td>Record parity</td><td>JSON and Markdown must agree.</td>
+        <td>Both modes compare task-scoped numeric values, ignoring equivalent decimal notation.</td></tr>
+      <tr><td>Native audit</td><td>Measure the final evaluation files.</td>
+        <td>Use schema-3 quality fields and the same evidence resolver as the validation gate.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    After a validated backward update, the plugin writes <code>prompt-updates.json</code> beside
+    <code>evals.json</code> and moves both to <code>evals/applied/&lt;session&gt;/</code>.
+    The record names the parent and accepted versions, proposal count, and actual added statements of each subagent.
+    The Evaluator and the Evolver do not write this file.
+    The plugin preserves the pre-update evaluation and loss; an append is not a measured later task gain.
+  </p>
+  <p>
+    The local TDGNN evidence in <code>test/fixtures/evaluator-oneshot/inputs/recorded-update.json</code>
+    reports an older 0.20.4 warm-start debug run, with one evaluation repair and a backward continuation.
+    It records three proposals and three accepted statements for Runtime, Coder, and Researcher.
+    Evaluator itself gained no statement; prompt assembly was checked, and no later task was executed.
+    The 0.23.0 release carries separate contract, policy, and application-record tests.
+  </p>
 </section>
 
 <section lang="zh">
@@ -246,6 +284,43 @@
     <li>❓ <span class="term">缺一个输入</span> —— 只索取它。绝不编造凭证、数据集或结果。</li>
     <li>🤝 <span class="term">人工干预</span> —— 插件按权重记录，权重进入人工干预负担。</li>
   </ul>
+
+  <h2 id="zh-evaluator-单轮策略与更新记录">Evaluator 单轮策略与更新记录</h2>
+  <p>
+    在插件配置中设置 <code>evaluatorOneShotEnabled: true</code> 可启用单轮策略，默认关闭。
+    只有 <code>self_eval</code> 和 <code>self_evolve</code> 收到附加提示。
+    沿用 0.22.0 已有的成熟度测量和只读权重日程，不新增另一套损失公式。
+    移除模型自评指标已经是 0.22.0 的功能，不计为这项策略的新贡献。
+  </p>
+  <table>
+    <thead><tr><th>项目</th><th>原有 self_eval</th><th>单轮策略或共享修复</th></tr></thead>
+    <tbody>
+      <tr><td>建议</td><td>按现有任务提示执行。</td>
+        <td>允许细化已有职责，旧提示中仅允许全新行为的要求不否决具体化建议。</td></tr>
+      <tr><td>接受</td><td>按现有演化策略执行。</td>
+        <td>默认接受结构有效且范围内的建议，保留只读、追加式和步长约束。</td></tr>
+      <tr><td>证据</td><td>读取已有产物。</td>
+        <td>先读取已有映射或解释，再将差异称为错误；不要求重新复现论文。</td></tr>
+      <tr><td>记录一致性</td><td>JSON 与 Markdown 一致。</td>
+        <td>两种模式都按任务比较数值，接受等值的小数格式，不借用其他任务的数字。</td></tr>
+      <tr><td>原生审计</td><td>测量最终评价记录。</td>
+        <td>读取 schema-3 的 quality 字段，与入口校验共用证据路径解析。</td></tr>
+    </tbody>
+  </table>
+  <p>
+    backward 校验通过后，插件在 <code>evals.json</code> 旁写入 <code>prompt-updates.json</code>，
+    随后一起移动至 <code>evals/applied/&lt;session&gt;/</code>。
+    记录父版本、接受版本、建议数量及各子代理实际追加的语句。
+    Evaluator 和 Evolver 不写这份记录；插件不覆盖更新前的评价和损失。
+    追加语句不等于已经测量到下一任务的收益。
+  </p>
+  <p>
+    <code>test/fixtures/evaluator-oneshot/inputs/recorded-update.json</code> 保存的是旧版 0.20.4
+    本地调试实验摘要，使用热启动，并经历一次评价修复和 backward 续跑。
+    三条建议已分别追加至 Runtime、Coder、Researcher；Evaluator 自身新增零条。
+    只核对了提示组装，没有执行下一任务。
+    0.23.0 发布单独给出接口、策略与应用记录测试。
+  </p>
 </section>
     </main>
     <footer class="site-footer">

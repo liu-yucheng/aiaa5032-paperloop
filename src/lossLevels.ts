@@ -39,7 +39,8 @@ import {
   EVOLUTION_NOTES_FILE_NAME,
 } from "./constants.js";
 import { normalizeLevelWeights, normalizePromptStatements } from "./constitution.js";
-import { MAX_QUALITY_SCORE } from "./evaluation.js";
+import { MAX_QUALITY_SCORE, QUALITY_ASPECT_IDS, resolveEvidenceFile } from "./evaluation.js";
+import { markdownTaskScoreMatches } from "./evaluationMarkdown.js";
 import { blendSubagentLoss, measureShortRunAspects, shortRunWeight } from "./lossMaturity.js";
 import { mix, quality, reach, reading, round } from "./measurement.js";
 import { parseJsonc } from "./jsonc.js";
@@ -397,22 +398,24 @@ async function measureEvaluator(layout: PaperLoopLayout): Promise<LevelThreeRead
     evidenceFiles += files.length;
     for (const file of files) {
       if (
-        (await exists(path.join(layout.sessionDirectory, file))) ||
-        (await exists(path.join(layout.workspace, file)))
+        (await resolveEvidenceFile(file, layout)) !== undefined
       ) {
         presentFiles += 1;
       }
     }
     const statedScore = typeof task["qualityScore"] === "number" ? task["qualityScore"] : Number.NaN;
-    if (Number.isFinite(statedScore) && markdown.includes(statedScore.toFixed(1))) {
+    if (Number.isFinite(statedScore) && typeof task["task"] === "number" &&
+        markdownTaskScoreMatches(markdown, task["task"], statedScore)) {
       parityHits += 1;
     }
-    const aspects = task["aspects"];
+    const aspects = task["quality"];
     let aspectMean = Number.NaN;
     let aspectCoverage = 0;
     if (aspects !== null && typeof aspects === "object") {
-      const values = Object.values(aspects as Record<string, unknown>).filter(
-        (value): value is number => typeof value === "number",
+      const record = aspects as Record<string, unknown>;
+      const values = QUALITY_ASPECT_IDS.map((aspect) => record[aspect]).filter(
+        (value): value is number => typeof value === "number" && Number.isFinite(value) &&
+          value >= 0 && value <= MAX_QUALITY_SCORE,
       );
       aspectCoverage = reach(values.length, 5);
       if (values.length > 0) {

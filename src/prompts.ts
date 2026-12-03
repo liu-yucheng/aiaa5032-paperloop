@@ -4,6 +4,7 @@
 /** Prompt construction for stages, configuration revisions, and the host agent. */
 
 import { TARGET_METRIC_IDS } from "./effects.js";
+import { evaluatorPolicyLines } from "./evaluatorPolicy.js";
 import {
   CODE_STYLE_RULES,
   STAGES,
@@ -83,6 +84,8 @@ export interface StageResumeInfo {
 }
 
 export interface StagePromptInput {
+  /** Opt-in one-shot rules; absent or false preserves the default stage policy. */
+  readonly evaluatorOneShotEnabled?: boolean;
   readonly stage: StageDefinition;
   readonly config: SubagentConfig;
   /** The read-only constitution of the subagent that runs the stage. */
@@ -294,6 +297,10 @@ export function renderStagePrompt(input: StagePromptInput): string {
   }
   if (stage.id === "self_eval") {
     parts.push(section("Evaluation record", [EVALUATION_RECORD_RULES]));
+  }
+  const evaluatorPolicy = evaluatorPolicyLines(stage.id, input.evaluatorOneShotEnabled === true);
+  if (evaluatorPolicy.length > 0) {
+    parts.push(section("Evaluator one-shot policy", evaluatorPolicy));
   }
   parts.push(section("Report page format", [REPORT_PAGE_RULES]));
   parts.push(section("Host command policy", [HOST_COMMAND_RULES]));
@@ -912,6 +919,9 @@ function stageGuidance(stage: StageDefinition, input: StagePromptInput): string 
           (task) =>
             `   - Task ${task.number} (${task.title}) owns ${task.stages.join(", ")}.`,
         ),
+        "3a. The JSON task identifier is an integer, not a quoted string. Use this task/stage map:",
+        ...TASKS.map((task) => `    ${task.number}: ${task.stages[0]}.`),
+        "    Sum the five numeric humanHours values for totals.humanHours before writing both records.",
         "4. Score each final product on the five quality aspects: completion,",
         "   correctness, depth, presentation, and reproducibility. Score each aspect from",
         "   0 to 5, and write one concise critical evaluation. Cite at least one existing",

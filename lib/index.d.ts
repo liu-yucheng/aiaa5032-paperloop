@@ -13,6 +13,8 @@ export declare const name = "dsh-aiaa5032-paperloop";
  * `tokensPerSecond` describe the machine of this session: the plugin scales
  * each soft time limit by the ratio of these values to the anchor of 15
  * milliseconds and 200 tokens per second. A value of 0 selects the anchor.
+ * Set `evaluatorOneShotEnabled` to true to accept scoped prompt refinements in a one-shot pass.
+ * This opt-in policy preserves the native loss schedule and the read-only constitution.
  * The settings page and the host settings service own every volatile field.
  */
 export declare const Config: z<Schemastery.ObjectS<NoInfer<{
@@ -28,6 +30,7 @@ export declare const Config: z<Schemastery.ObjectS<NoInfer<{
     validationRollbackStreak: z<number, number, "volatile-defined">;
     latencyMilliseconds: z<number, number, "volatile-defined">;
     tokensPerSecond: z<number, number, "volatile-defined">;
+    evaluatorOneShotEnabled: z<boolean, boolean, "defined">;
 }>>, Schemastery.ObjectT<NoInfer<{
     appDataRoot: z<string, string, "volatile-defined">;
     stageRuntimeSetupSeconds: z<number, number, "volatile-defined">;
@@ -41,6 +44,7 @@ export declare const Config: z<Schemastery.ObjectS<NoInfer<{
     validationRollbackStreak: z<number, number, "volatile-defined">;
     latencyMilliseconds: z<number, number, "volatile-defined">;
     tokensPerSecond: z<number, number, "volatile-defined">;
+    evaluatorOneShotEnabled: z<boolean, boolean, "defined">;
 }>>, "plain">;
 /** Host services that the plugin reads. Cordis requires them in `inject`. */
 export declare const inject: string[];

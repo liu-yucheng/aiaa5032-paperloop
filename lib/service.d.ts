@@ -2,12 +2,13 @@ import type { Agent, PluginContext } from "./dsh.js";
 import type { SpeedProfileInput } from "./speedProfile.js";
 import type { AppDataInventory, AuditResult, BackwardOptions, FeedbackOptions, FeedbackResult, BackwardResult, HelpSnapshot, ConfigResult, ForwardOptions, ForwardResult, ResumeOptions, ResumeResult, SettingsInfo, StageId, StatusResult, TestResult, ValidationResult } from "./types.js";
 export declare class PaperLoopService {
+    private readonly readEvaluatorOneShotEnabled;
     private readonly ctx;
     private readonly readConfiguredRoot;
     private readonly readTimeLimits;
     private readonly readRollbackStreak;
     private readonly readSpeedProfile;
-    constructor(ctx: PluginContext, readConfiguredRoot?: () => string, readTimeLimits?: () => Partial<Record<StageId, number>>, readRollbackStreak?: () => number, readSpeedProfile?: () => SpeedProfileInput);
+    constructor(ctx: PluginContext, readConfiguredRoot?: () => string, readTimeLimits?: () => Partial<Record<StageId, number>>, readRollbackStreak?: () => number, readSpeedProfile?: () => SpeedProfileInput, readEvaluatorOneShotEnabled?: () => boolean);
     /** Run the training split: stages 1 to 7, one loss, and one gradient. */
     forward(agent: Agent, options: ForwardOptions, signal: AbortSignal): Promise<ForwardResult>;
     /**
