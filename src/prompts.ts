@@ -5,6 +5,7 @@
 
 import { TARGET_METRIC_IDS } from "./effects.js";
 import { evaluatorPolicyLines } from "./evaluatorPolicy.js";
+import { RUBRIC_POLICY_RULES } from "./rubrics.js";
 import {
   CODE_STYLE_RULES,
   STAGES,
@@ -86,6 +87,8 @@ export interface StageResumeInfo {
 export interface StagePromptInput {
   /** Opt-in one-shot rules; absent or false preserves the default stage policy. */
   readonly evaluatorOneShotEnabled?: boolean;
+  /** The rubric lines of this stage. Absent when the caller references no rubric. */
+  readonly rubricLines?: readonly string[];
   readonly stage: StageDefinition;
   readonly config: SubagentConfig;
   /** The read-only constitution of the subagent that runs the stage. */
@@ -297,6 +300,15 @@ export function renderStagePrompt(input: StagePromptInput): string {
   }
   if (stage.id === "self_eval") {
     parts.push(section("Evaluation record", [EVALUATION_RECORD_RULES]));
+  }
+  if (input.rubricLines !== undefined && input.rubricLines.length > 0) {
+    parts.push(
+      section("Referenced rubric (not authoritative)", [
+        RUBRIC_POLICY_RULES,
+        "",
+        ...input.rubricLines,
+      ]),
+    );
   }
   const evaluatorPolicy = evaluatorPolicyLines(stage.id, input.evaluatorOneShotEnabled === true);
   if (evaluatorPolicy.length > 0) {

@@ -44,6 +44,29 @@ export declare function extractLanguageSpecification(tokens: readonly string[]):
     language?: string;
     words: string[];
 };
+/** One paper of a split command, with the rubric that the caller referenced for it. */
+export interface SplitArgumentItem {
+    readonly paper: string;
+    readonly rubrics?: string;
+}
+/** The parsed argument list of one split command. */
+export interface SplitArguments {
+    readonly items: readonly SplitArgumentItem[];
+    readonly language?: string;
+    /** What the caller wrote wrong. An empty list means the list is usable. */
+    readonly problems: readonly string[];
+}
+/**
+ * Read the paper list and the rubric list of one split command.
+ *
+ * The function accepts `--paper=<file>` and `--rubrics=<file>` in both the joined and the
+ * separated form. A rubric belongs to the paper that the caller named just before it. A bare word
+ * is a paper without a rubric, so a command of an earlier release keeps its meaning.
+ *
+ * @param tokens The argument tokens of one split command.
+ * @returns The items in the order that the caller wrote them, the language, and any problem.
+ */
+export declare function parseSplitArguments(tokens: readonly string[]): SplitArguments;
 /**
  * Split one topic list into names.
  *

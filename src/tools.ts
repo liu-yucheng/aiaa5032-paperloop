@@ -18,7 +18,7 @@ import {
   renderHelpTopicFallback,
 } from "./help.js";
 import { errorMessage, isRecord } from "./errors.js";
-import type { FeedbackItem, Split } from "./types.js";
+import type { FeedbackItem, Split, SplitItem } from "./types.js";
 import type {
   Agent,
   JsonValue,
@@ -104,6 +104,14 @@ function splitTool(service: PaperLoopService, split: Split) {
         required: true,
         description: "One or more local paper PDF paths. Send an empty list to exit.",
       },
+      rubrics: {
+        type: "array",
+        items: { type: "string" },
+        description:
+          "Optional canonical rubric JSON paths, in the order of the papers. An empty string " +
+          "keeps the paper of that position without a rubric. The rubric is a reference and " +
+          "not an authority, and a criterion about the paper result is excluded.",
+      },
       repo: {
         type: "string",
         description:
@@ -144,6 +152,7 @@ function splitTool(service: PaperLoopService, split: Split) {
               additionalProperties: false,
               properties: {
                 paper: { type: "string" },
+                rubrics: { type: "string" },
                 session_id: { type: "string" },
                 workspace: { type: "string" },
                 status: { type: "string" },
@@ -203,8 +212,11 @@ function splitTool(service: PaperLoopService, split: Split) {
     execute: async (args: unknown, exec: ToolRunContext): Promise<unknown> => {
       const record = requireRecord(args);
       const agent = requireAgent(exec);
+      const papers = stringList(record["papers"]);
+      const rubrics = stringList(record["rubrics"]);
       const options = {
-        papers: stringList(record["papers"]),
+        papers,
+        items: pairs(papers, rubrics),
         repo: optionalString(record, "repo"),
         appData: optionalString(record, "app_data"),
         language: optionalString(record, "language"),
@@ -223,6 +235,7 @@ function splitTool(service: PaperLoopService, split: Split) {
         ...optionalNumber("loss", result.loss),
         sessions: result.sessions.map((session) => ({
           paper: session.paper,
+          rubrics: session.rubrics,
           session_id: session.sessionId,
           workspace: session.workspace,
           status: session.status,
@@ -416,6 +429,7 @@ function resumeTool(service: PaperLoopService) {
         stage: result.stage,
         sessions: result.sessions.map((session) => ({
           paper: session.paper,
+          rubrics: session.rubrics,
           session_id: session.sessionId,
           workspace: session.workspace,
           status: session.status,
@@ -1013,6 +1027,19 @@ function numberArg(
 ): number {
   const value = record[key];
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
+/**
+ * Pair each paper with the rubric of the same position.
+ *
+ * An empty rubric keeps the paper without a reference, so a caller can pass one rubric for a
+ * second paper and none for the first.
+ */
+function pairs(papers: readonly string[], rubrics: readonly string[]): SplitItem[] {
+  return papers.map((paper, index) => {
+    const rubric = rubrics[index] ?? "";
+    return rubric.trim() === "" ? { paper } : { paper, rubrics: rubric };
+  });
 }
 
 function stringList(value: unknown): string[] {

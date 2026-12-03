@@ -37,10 +37,11 @@ import type {
   PluginContext,
   SessionTitleService,
 } from "./dsh.js";
-import type { AppDataInventory, FeedbackItem, Split } from "./types.js";
+import type { AppDataInventory, FeedbackItem, ForwardOptions, Split } from "./types.js";
 import { PaperLoopError, isRecord } from "./errors.js";
 import {
   extractLanguageSpecification,
+  parseSplitArguments,
   extractTopicsArgument,
   splitCommandArguments,
   splitFlags,
@@ -281,15 +282,22 @@ async function handleMainCommand(
 async function handleTrain(service: PaperLoopService, ctx: PluginContext, raw: string,
   invocation: CommandInvocation): Promise<CommandResult> {
   try {
-    const {language, words} = extractLanguageSpecification(splitCommandArguments(raw));
-    const papers = [...words, ...attachedHostPaths(ctx, invocation)];
-    if (!papers.length) return {kind:"success", text:"/paperloop_train <paper.pdf ...>"};
+    const parsed = parseSplitArguments(splitCommandArguments(raw));
+    const attached = attachedHostPaths(ctx, invocation).map((paper) => ({paper}));
+    const items = [...parsed.items, ...attached];
+    if (parsed.problems.length) {
+      return {kind:"error", text:parsed.problems.join(String.fromCharCode(10))};
+    }
+    const language = parsed.language;
+    if (!items.length) return {kind:"success", text:"/paperloop_train <paper.pdf ...>"};
     const messages: string[] = [];
-    for (const paper of papers) {
+    for (const item of items) {
       if (invocation.signal.aborted) {
         return {kind:"error", text:[...messages, "Training cancelled."].join("\n")};
       }
-      const pass = await service.forward(invocation.agent,{papers:[paper],language}, invocation.signal);
+      const papers = [item.paper];
+      const pass = await service.forward(
+        invocation.agent,{papers,items:[item],language}, invocation.signal);
       messages.push(pass.message);
       const completed = pass.sessions.filter(s => s.status === "ok").map(s => s.sessionId);
       if (!completed.length) {
@@ -335,14 +343,19 @@ async function handleSplit(
   invocation: CommandInvocation,
 ): Promise<CommandResult> {
   try {
-    const { language, words } = extractLanguageSpecification(
-      splitCommandArguments(rawInput),
-    );
-    const papers = [...words, ...attachedHostPaths(ctx, invocation)];
-    if (papers.length === 0) {
+    const parsed = parseSplitArguments(splitCommandArguments(rawInput));
+    if (parsed.problems.length > 0) {
+      return { kind: "error", text: parsed.problems.join(String.fromCharCode(10)) };
+    }
+    const attached = attachedHostPaths(ctx, invocation).map((paper) => ({ paper }));
+    const items = [...parsed.items, ...attached];
+    if (items.length === 0) {
       return { kind: "success", text: splitUsage(split) };
     }
-    const options = language === undefined ? { papers } : { papers, language };
+    const papers = items.map((item) => item.paper);
+    const options: ForwardOptions = parsed.language === undefined
+      ? { papers, items }
+      : { papers, items, language: parsed.language };
     const startedAt = Date.now();
     const result =
       split === "train"
@@ -780,7 +793,9 @@ function splitUsage(split: Split): string {
   const name = SPLIT_COMMAND_SPEC[split].name;
   return (
     `/${name} needs one or more paper PDF files. Attach a PDF to the command, ` +
-    `or type the path: /${name} <paper.pdf ...>`
+    `or type the path: /${name} <paper.pdf ...>. ` +
+    "Name a canonical rubric for one paper with `--paper=<paper.pdf>` followed by " +
+    "`--rubrics=<rubric.json>`, so each paper keeps its own reference."
   );
 }
 

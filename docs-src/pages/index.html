@@ -28,7 +28,7 @@
       </tr>
       <tr>
         <td>1 · forward</td>
-        <td><code>/paperloop_forward &lt;pdf&gt;</code></td>
+        <td><code>/paperloop_forward --paper=&lt;pdf&gt; [--rubrics=&lt;json&gt;]</code></td>
         <td>Seven stages. One <code>loss.json</code> and one evolution plan.</td>
       </tr>
       <tr>
@@ -38,12 +38,12 @@
       </tr>
       <tr>
         <td>3 · validate</td>
-        <td><code>/paperloop_validate &lt;pdf&gt;</code></td>
+        <td><code>/paperloop_validate --paper=&lt;pdf&gt; [--rubrics=&lt;json&gt;]</code></td>
         <td>Same stages, no plan. Keeps or rolls back the parameters.</td>
       </tr>
       <tr>
         <td>4 · test</td>
-        <td><code>/paperloop_test &lt;pdf&gt;</code></td>
+        <td><code>/paperloop_test --paper=&lt;pdf&gt; [--rubrics=&lt;json&gt;]</code></td>
         <td>Same stages, no plan, never rolls back.</td>
       </tr>
       <tr>
@@ -74,7 +74,8 @@
     <li>📦 <span class="term">Install</span> — <code>npm install</code>, then <code>npm run build</code>.</li>
     <li>🔌 <span class="term">Enable</span> — load the plugin in the DSH profile, then open the <strong>PaperLoop</strong> settings page.</li>
     <li>🐢 <span class="term">State your machine</span> — set <code>latencyMilliseconds</code> and <code>tokensPerSecond</code>. Leave both at <code>0</code> to use the anchor of <strong>15 ms</strong> and <strong>200 tokens/s</strong>.</li>
-    <li>📄 <span class="term">Train</span> — <code>/paperloop_forward paper.pdf</code>.</li>
+    <li>📄 <span class="term">Train</span> — <code>/paperloop_forward paper.pdf</code>. Add
+      <code>--paper=paper.pdf --rubrics=rubric.json</code> to reference a canonical rubric.</li>
     <li>📈 <span class="term">Read</span> — <code>report.html</code> in the session folder, and <code>loss.json</code> in the app data.</li>
   </ul>
 
@@ -203,7 +204,8 @@
     <li>📦 <span class="term">安装</span> —— <code>npm install</code>，然后 <code>npm run build</code>。</li>
     <li>🔌 <span class="term">启用</span> —— 在 DSH 配置中加载插件，打开 <strong>PaperLoop</strong> 设置页。</li>
     <li>🐢 <span class="term">声明机器</span> —— 设置 <code>latencyMilliseconds</code> 与 <code>tokensPerSecond</code>。两项都为 <code>0</code> 时用锚点 <strong>15 ms</strong> 与 <strong>200 tokens/s</strong>。</li>
-    <li>📄 <span class="term">训练</span> —— <code>/paperloop_forward paper.pdf</code>。</li>
+    <li>📄 <span class="term">训练</span> —— <code>/paperloop_forward paper.pdf</code>。加上
+      <code>--paper=paper.pdf --rubrics=rubric.json</code> 即可引用一份标准评分表。</li>
     <li>📈 <span class="term">阅读</span> —— 会话目录中的 <code>report.html</code>，以及应用数据中的 <code>loss.json</code>。</li>
   </ul>
 

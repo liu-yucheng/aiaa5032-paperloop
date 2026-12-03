@@ -124,6 +124,11 @@ import { recordEvaluationUpdates } from "./evaluationUpdates.js";
 import type { EvaluationDocument } from "./evaluation.js";
 import { renderAppReadme, renderSubagentConfigMarkdown } from "./prompts.js";
 import {
+  placeReferencedRubric,
+  readReferencedRubric,
+  type ReferencedRubric,
+} from "./rubrics.js";
+import {
   PaperLoopRunner,
   createRunState,
   emptyStageRecord,
@@ -172,6 +177,7 @@ import type {
   RunState,
   SettingsInfo,
   SessionRecord,
+  SplitItem,
   Split,
   StageId,
   StageRecord,
@@ -189,6 +195,8 @@ interface StoredInput {
   readonly sessionId: string;
   readonly paper: string;
   readonly paperFileName: string;
+  /** The rubric copy, relative to the paper workspace. An empty string means no rubric. */
+  readonly rubrics: string;
   readonly topic: string;
   readonly repo: string;
   readonly workspace: string;
@@ -568,6 +576,7 @@ export class PaperLoopService {
     const rsi = (await loadRsiConfig(layout)).value;
     const paperloop = (await loadPaperLoopConfig(layout)).value;
     const previous = state.stages[target];
+    const resumeRubric = await this.storedRubric(layout);
     const resumeFrom: ResumePoint = {
       stage: target,
       childId: previous.childId,
@@ -607,6 +616,7 @@ export class PaperLoopService {
         timeLimitOverrides: this.readTimeLimits(),
         speedProfileInput: this.readSpeedProfile(),
         evaluatorOneShotEnabled: this.readEvaluatorOneShotEnabled(),
+        ...(resumeRubric === undefined ? {} : { rubric: resumeRubric }),
         deadlineSeconds: splitDeadlineSeconds(split),
         resumeFrom,
       });
@@ -632,6 +642,7 @@ export class PaperLoopService {
         sessions: [
           {
             paper: toPromptPath(state.paper),
+            rubrics: resumeRubric?.relativePath ?? "",
             sessionId: state.sessionId,
             workspace: toPromptPath(state.workspace),
             status: state.status,
@@ -661,6 +672,7 @@ export class PaperLoopService {
         sessions: [
           {
             paper: toPromptPath(state.paper),
+            rubrics: resumeRubric?.relativePath ?? "",
             sessionId: state.sessionId,
             workspace: toPromptPath(state.workspace),
             status: "failed",
@@ -1012,8 +1024,8 @@ ${renderHelpState(snapshot)}
   ): Promise<SplitRun> {
     const base = await this.requireBaseDirectory(agent);
     const appDataPath = await this.resolveAppDataPath(base, options.appData);
-    const papers = options.papers.map((paper) => paper.trim()).filter((paper) => paper !== "");
-    if (papers.length === 0) {
+    const items = this.splitItems(options);
+    if (items.length === 0) {
       return { asked: true, appDataPath, sessions: [], loss: null, configVersion: 0 };
     }
     await ensureAppDataSeed(appDataPath);
@@ -1024,13 +1036,13 @@ ${renderHelpState(snapshot)}
 
     const sessions: ForwardSessionResult[] = [];
     const reserved = new Set<string>();
-    for (const paperInput of papers) {
+    for (const item of items) {
       const result = await this.runSplitOne(
         agent,
         base,
         appDataPath,
         layoutRoot,
-        paperInput,
+        item,
         options,
         split,
         signal,
@@ -1064,7 +1076,7 @@ ${renderHelpState(snapshot)}
     base: string,
     appDataPath: string,
     layoutRoot: PaperLoopLayout,
-    paperInput: string,
+    item: SplitItem,
     options: ForwardOptions,
     split: Split,
     signal: AbortSignal,
@@ -1072,6 +1084,7 @@ ${renderHelpState(snapshot)}
     reserved: ReadonlySet<string>,
   ): Promise<ForwardSessionResult> {
     const paperloop = (await loadPaperLoopConfig(layoutRoot)).value;
+    const paperInput = item.paper;
     const language = (options.language ?? "").trim() || paperloop.language;
     let source: string;
     try {
@@ -1097,12 +1110,22 @@ ${renderHelpState(snapshot)}
     if (!samePath(source, target)) {
       await fs.copyFile(source, target);
     }
+    let rubric: ReferencedRubric | undefined;
+    if (item.rubrics !== undefined && item.rubrics.trim() !== "") {
+      try {
+        rubric = await placeReferencedRubric(layout, await this.requireRubric(item.rubrics, base));
+      } catch (error) {
+        return failedPass(paperInput, appDataPath, errorMessage(error));
+      }
+    }
+    const rubricCopy = rubric === undefined ? "" : rubric.relativePath;
     const repo = await this.resolveRepository(options.repo ?? "", base);
     const stored: StoredInput = {
       schemaVersion: STATE_SCHEMA_VERSION,
       sessionId,
       paper: target,
       paperFileName,
+      rubrics: rubricCopy,
       topic,
       repo,
       workspace: subWorkspace,
@@ -1129,6 +1152,7 @@ ${renderHelpState(snapshot)}
         timeLimitOverrides: this.readTimeLimits(),
         speedProfileInput: this.readSpeedProfile(),
         evaluatorOneShotEnabled: this.readEvaluatorOneShotEnabled(),
+        ...(rubric === undefined ? {} : { rubric }),
         deadlineSeconds: splitDeadlineSeconds(split),
       });
       const stages = FORWARD_STAGE_IDS.map((id) => STAGE_BY_ID[id]);
@@ -1149,6 +1173,7 @@ ${renderHelpState(snapshot)}
       await this.releaseSession(layout, state);
       return {
         paper: toPromptPath(target),
+        rubrics: rubricCopy,
         sessionId,
         workspace: toPromptPath(subWorkspace),
         status: state.status,
@@ -1168,6 +1193,7 @@ ${renderHelpState(snapshot)}
       await this.writeSessionRecord(layout, state, errorMessage(error));
       return {
         paper: toPromptPath(target),
+        rubrics: rubricCopy,
         sessionId,
         workspace: toPromptPath(subWorkspace),
         status: "failed",
@@ -2024,6 +2050,60 @@ ${renderHelpState(snapshot)}
     );
   }
 
+  /**
+   * Build the papers of one pass from the caller options.
+   *
+   * The item list wins when the caller names one, because it pairs each paper with its rubric. A
+   * bare paper list keeps the behaviour of an earlier release.
+   */
+  private splitItems(options: ForwardOptions): readonly SplitItem[] {
+    const named = options.items ?? [];
+    const items = named.length > 0
+      ? named.map((item) => ({ paper: item.paper.trim(), rubrics: item.rubrics }))
+      : options.papers.map((paper) => ({ paper: paper.trim() }));
+    return items.filter((item) => item.paper !== "");
+  }
+
+  /**
+   * Resolve the rubric file that the caller referenced.
+   *
+   * The file must exist and it must be a JSON object. A missing file is an error, because a silent
+   * drop would run the pass without the reference that the caller asked for.
+   */
+  private async requireRubric(rubricInput: string, base: string): Promise<string> {
+    const trimmed = rubricInput.trim();
+    if (isRemoteLocation(trimmed)) {
+      throw new PaperLoopError(
+        "INVALID_ARGUMENT",
+        "PaperLoop needs a local rubric JSON file, not a URL.",
+      );
+    }
+    const source = path.isAbsolute(trimmed) ? path.resolve(trimmed) : path.resolve(base, trimmed);
+    if (!(await pathExists(source))) {
+      throw new PaperLoopError("INVALID_ARGUMENT", `The rubric file does not exist: ${source}`);
+    }
+    return source;
+  }
+
+  /**
+   * Read the rubric that the first attempt of a session recorded.
+   *
+   * A resumed session must judge the same reference as the attempt that it continues. A record
+   * without a rubric, or a copy that a reader removed, yields no reference.
+   */
+  private async storedRubric(layout: PaperLoopLayout): Promise<ReferencedRubric | undefined> {
+    const stored = await readJsonFile<Record<string, unknown>>(layout.inputFile);
+    const value = stored?.["rubrics"];
+    if (typeof value !== "string" || value.trim() === "") {
+      return undefined;
+    }
+    try {
+      return await readReferencedRubric(path.join(layout.workspace, value), value);
+    } catch {
+      return undefined;
+    }
+  }
+
   private async requirePaper(paperInput: string, base: string): Promise<string> {
     const trimmed = paperInput.trim();
     if (trimmed === "") {
@@ -2349,6 +2429,7 @@ function noFeedbackMessage(appData: string): string {
 function failedPass(paper: string, appData: string, error: string): ForwardSessionResult {
   return {
     paper,
+    rubrics: "",
     sessionId: "",
     workspace: appData,
     status: "failed",
