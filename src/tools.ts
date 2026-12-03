@@ -137,7 +137,36 @@ function splitTool(service: PaperLoopService, split: Split) {
           app_data: { type: "string" },
           split: { type: "string" },
           loss: { type: "number" },
-          sessions: { type: "array", items: { type: "object", additionalProperties: true } },
+          sessions: {
+            type: "array",
+            items: {
+              type: "object",
+              additionalProperties: false,
+              properties: {
+                paper: { type: "string" },
+                session_id: { type: "string" },
+                workspace: { type: "string" },
+                status: { type: "string" },
+                evaluation_directory: { type: "string" },
+                evolution_directory: { type: "string" },
+                loss: { type: "number" },
+                stages: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      stage: { type: "string" },
+                      status: { type: "string" },
+                      summary: { type: "string" },
+                    },
+                  },
+                },
+                summary: { type: "string" },
+                error: { type: "string" },
+              },
+            },
+          },
           report: { type: "object", additionalProperties: true },
           message: { type: "string" },
         },
