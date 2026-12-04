@@ -208,19 +208,20 @@ export declare const TASKS: readonly TaskDefinition[];
 export declare const SUBAGENT_NAMES: readonly SubagentName[];
 export declare const SUBAGENT_TITLES: Readonly<Record<SubagentName, string>>;
 /**
- * The enforced wall-clock budget of one forward, validation, or test pass, in seconds.
+ * The reference wall clock of one forward, validation, or test pass, in seconds.
  *
- * The deadline stops the pass even when an attempt still has a stage limit left. A validation
- * pass and a test pass use a shorter budget, because neither writes a gradient.
+ * The value is a plan and a bookmark for the dashboard. No pass stops at this value, because
+ * no limit stops a subagent. A human interrupts a subagent that runs for too long.
  */
 export declare const FORWARD_PASS_SECONDS = 1080;
-/** The enforced wall-clock budget of one backward pass, in seconds. */
+/** The reference wall clock of one backward pass, in seconds. */
 export declare const BACKWARD_PASS_SECONDS = 180;
 /**
- * The default time limit of each stage, in seconds.
+ * The default reference time limit of each stage, in seconds.
  *
- * The seven stages of a forward pass add up to 13 minutes, and the exploration budget adds
- * 4 minutes. The eight stages add up to 14 minutes.
+ * The value is the former hard limit of the stage. The plugin writes the value into the prompt
+ * as a bookmark and records an overrun when a stage passes it. No limit stops a stage, because a
+ * subagent may run as long as it needs to. A human interrupts a subagent that runs for too long.
  */
 export declare const DEFAULT_STAGE_TIME_LIMITS: Readonly<Record<StageId, number>>;
 /** The time limit of each scale mode, in seconds. Zero means no limit. */
@@ -230,11 +231,11 @@ export declare const DEFAULT_MAX_EXPLORATION_ROUNDS = 3;
 /** The default shared time budget of every exploration round, in seconds. */
 export declare const DEFAULT_EXPLORATION_BUDGET_SECONDS = 240;
 /**
- * The wall-clock factor of a split.
+ * The reference wall-clock factor of a split.
  *
- * A forward pass uses the whole `FORWARD_PASS_SECONDS` budget. A validation pass and a test
- * pass use a shorter deadline, because neither writes a gradient and neither applies a
- * parameters version.
+ * A forward pass shows the whole `FORWARD_PASS_SECONDS` figure. A validation pass and a test
+ * pass show a shorter figure, because neither writes a gradient and neither applies a
+ * parameters version. No figure stops a pass.
  */
 export declare const SPLIT_DEADLINE_FACTORS: Readonly<Record<Split, number>>;
 export declare const SCALE_FLAGS: {

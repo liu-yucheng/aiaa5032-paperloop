@@ -304,19 +304,22 @@ export interface Intervention {
 /**
  * One time limit event of one stage.
  *
- * The plugin records an event when a stage finishes after its soft time limit and when the
- * plugin stops a stage at its hard time limit. The self-evaluation reads these events.
+ * The plugin records an event when a stage finishes after its reference time limit. No limit
+ * stops a stage, so an event always means that the stage finished and kept its result.
  */
 export interface TimeLimitEvent {
   readonly stage: StageId;
   readonly attempt: number;
   readonly softSeconds: number;
-  readonly hardSeconds: number;
   /** The charged seconds of the attempt. The setup credit is already subtracted. */
   readonly elapsedSeconds: number;
   /** The setup seconds that the stage reported and the plugin excluded. */
   readonly setupSeconds?: number;
-  /** `kept` means the stage finished and kept its result. `stopped` means the hard stop. */
+  /**
+   * `kept` means the stage finished and kept its result.
+   *
+   * `stopped` appears only in a record of a version that still had a hard time limit.
+   */
   readonly outcome: "kept" | "stopped";
   readonly at: string;
 }
@@ -352,7 +355,6 @@ export interface SubagentRunOutcome {
   readonly structured: unknown;
   readonly stopReason: string;
   readonly diagnostic: string;
-  readonly timedOut: boolean;
   /** The wall-clock duration of the activation, in seconds. */
   readonly durationSeconds: number;
   readonly error: string;
@@ -979,20 +981,23 @@ export interface RollbackInfo {
   readonly effectiveStreak: number;
 }
 
-/** The wall-clock budget of the plugin, in seconds. */
+/**
+ * The reference budgets of the plugin, in seconds.
+ *
+ * A budget is a plan and a bookmark. No budget stops a subagent, so the numbers tell a human
+ * what to expect instead of what the plugin enforces.
+ */
 export interface TimeBudgetInfo {
-  /** The wall-clock budget of a forward pass. */
+  /** The reference wall clock of a forward pass. */
   readonly forwardSeconds: number;
-  /** The sum of the effective stage time limits of stages 1 to 7. */
+  /** The sum of the effective stage reference limits of stages 1 to 7. */
   readonly stageTotalSeconds: number;
   /** The shared budget of the exploration rounds. */
   readonly explorationSeconds: number;
-  /** The wall-clock budget of a validation pass. */
+  /** The reference wall clock of a validation pass. */
   readonly validationSeconds: number;
-  /** The wall-clock budget of a test pass. */
+  /** The reference wall clock of a test pass. */
   readonly testSeconds: number;
-  /** True when the stage limits and the exploration budget fit the forward budget. */
-  readonly withinForwardBudget: boolean;
 }
 
 /** The prompt input of one stage. */

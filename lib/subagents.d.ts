@@ -9,7 +9,6 @@ export interface StageSubagentSpec {
     readonly paperloop: PaperLoopConfig;
     readonly layout: PaperLoopLayout;
     readonly prompt: string;
-    readonly timeLimitSeconds: number;
     readonly signal: AbortSignal;
     /**
      * The subagent session that this attempt continues.
@@ -21,7 +20,7 @@ export interface StageSubagentSpec {
     /** Optional disposable working directory for a read-only replay prompt. */
     readonly cwd?: string;
 }
-/** Start one stage subagent and wait for its bounded result. */
+/** Start one stage subagent and wait for its result. */
 export declare function runStageSubagent(spec: StageSubagentSpec): Promise<SubagentRunOutcome>;
 /** Run a prompt through a disposable subagent and return its text. */
 export declare function runPromptSubagent(ctx: PluginContext, parent: Agent, label: string, prompt: string, timeoutSeconds: number, signal: AbortSignal): Promise<string>;

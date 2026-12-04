@@ -31,45 +31,46 @@
       <h1>⏱️ <span lang="en">Time Limits</span><span lang="zh">时间限制</span></h1>
 <section lang="en">
   <p class="lede">
-    ⏱️ A limit describes the work, not the network. Dependency setup is not charged, and every limit scales with the measured machine speed.
+    ⏱️ A reference limit describes the expected work, not the network. No limit stops a subagent. Dependency setup is not charged, and every figure scales with the measured machine speed.
   </p>
 
-  <h2 id="two-limits-per-stage">⏳ Two limits per stage</h2>
+  <h2 id="one-reference-limit-per-stage">⏳ One reference limit per stage</h2>
   <ul>
-    <li>🟡 <span class="term">Soft limit</span> — the expected time. An attempt that finishes after it keeps its result and records one <em>time limit event</em>.</li>
-    <li>🔴 <span class="term">Hard limit</span> — <code>2 ×</code> the soft limit. The plugin stops the stage there and starts one fresh attempt.</li>
-    <li>📝 <span class="term">Event</span> — <code>{stage, attempt, softSeconds, hardSeconds, elapsedSeconds, outcome: kept | stopped, setupSeconds}</code>.</li>
-    <li>🔁 <span class="term">Retry</span> — a stopped attempt counts as one retry of the stage. A stage retries at most twice.</li>
+    <li>🟡 <span class="term">Reference limit</span> — the expected time of the stage. The plugin writes the value into the prompt as a bookmark, and no code path stops a stage at it.</li>
+    <li>📝 <span class="term">Event</span> — <code>{stage, attempt, softSeconds, elapsedSeconds, outcome: kept, setupSeconds}</code>. The plugin records one event when a stage finishes after the limit.</li>
+    <li>✋ <span class="term">Interrupt</span> — you stop a subagent that runs for too long. The plugin records one human intervention, and <code>/paperloop_resume</code> continues the stage.</li>
+    <li>🔁 <span class="term">Retry</span> — a stage retries at most twice, and a retry comes from a failed result, never from the clock.</li>
+    <li>📈 <span class="term">Growth</span> — the former hard limit becomes the reference value, so the shipped default doubles.</li>
   </ul>
 
-  <h2 id="default-soft-limits">📋 Default soft limits</h2>
+  <h2 id="default-reference-limits">📋 Default reference limits</h2>
   <table>
     <thead>
       <tr>
         <th>Stage</th>
         <th>Default</th>
-        <th>Absolute minimum</th>
         <th>Work</th>
       </tr>
     </thead>
     <tbody>
-      <tr><td><code>runtime_setup</code></td><td>120 s</td><td>60 s</td><td>Declare the dependencies of the paper in the shared runtime.</td></tr>
-      <tr><td><code>reproduction_code</code></td><td>180 s</td><td>90 s</td><td>Write a runnable library that reproduces the paper.</td></tr>
-      <tr><td><code>reproduction_report</code></td><td>90 s</td><td>90 s</td><td>Critical report plus up to three exploration rounds.</td></tr>
-      <tr><td><code>exploration_code</code></td><td>75 s</td><td>60 s</td><td>Probe the reproduction with a small experiment.</td></tr>
-      <tr><td><code>innovation_code</code></td><td>150 s</td><td>90 s</td><td>Write the improvement and its documentation site.</td></tr>
-      <tr><td><code>innovation_report</code></td><td>75 s</td><td>60 s</td><td>Report what the improvement did and did not show.</td></tr>
-      <tr><td><code>self_eval</code></td><td>90 s</td><td>45 s</td><td>Score the five tasks, write <code>evals.json</code> and <code>gradient.json</code>.</td></tr>
-      <tr><td><code>self_evolve</code></td><td>60 s</td><td>45 s</td><td>Write the next parameters version.</td></tr>
+      <tr><td><code>runtime_setup</code></td><td>240 s</td><td>Declare the dependencies of the paper in the shared runtime.</td></tr>
+      <tr><td><code>reproduction_code</code></td><td>360 s</td><td>Write a runnable library that reproduces the paper.</td></tr>
+      <tr><td><code>reproduction_report</code></td><td>180 s</td><td>Critical report plus up to three exploration rounds.</td></tr>
+      <tr><td><code>exploration_code</code></td><td>150 s</td><td>Probe the reproduction with a small experiment.</td></tr>
+      <tr><td><code>innovation_code</code></td><td>300 s</td><td>Write the improvement and its documentation site.</td></tr>
+      <tr><td><code>innovation_report</code></td><td>150 s</td><td>Report what the improvement did and did not show.</td></tr>
+      <tr><td><code>self_eval</code></td><td>180 s</td><td>Score the five tasks, write <code>evals.json</code> and <code>gradient.json</code>.</td></tr>
+      <tr><td><code>self_evolve</code></td><td>120 s</td><td>Write the next parameters version.</td></tr>
     </tbody>
   </table>
 
-  <h2 id="whole-pass-clocks">🕐 Whole-pass clocks</h2>
+  <h2 id="reference-whole-pass-clock">🕐 Reference whole-pass clock</h2>
   <ul>
     <li>▶️ <span class="term">Forward, validation, test</span> — <code>1080 s</code> each.</li>
     <li>◀️ <span class="term">Backward</span> — <code>180 s</code>.</li>
-    <li>📉 <span class="term">Validation and test</span> — both keep <code>0.8 ×</code> of that clock, because neither writes a gradient.</li>
+    <li>📉 <span class="term">Validation and test</span> — the display keeps <code>0.8 ×</code> of that clock, because neither writes a gradient.</li>
     <li>🔗 <span class="term">Consistency</span> — the pass clock takes the same speed factor as the stage limits, so the two never disagree.</li>
+    <li>✖️ <span class="term">No stop</span> — no pass ends at its clock. A pass whose stages need longer still finishes.</li>
   </ul>
 
   <h2 id="the-speed-factor">📏 The speed factor</h2>
@@ -81,7 +82,7 @@
     <li>🔧 <span class="term">Defaults</span> — both sensitivities <code>0.5</code>; the range is <code>0.5 … 4</code>.</li>
     <li>🐌 <span class="term">Slower machine</span> — <code>60 ms</code> and <code>80 tokens/s</code> give <code>1 + 0.5·3 + 0.5·1.5 = 3.25</code>.</li>
     <li>🚀 <span class="term">Faster machine</span> — <code>5 ms</code> and <code>400 tokens/s</code> give <code>1 − 0.33 + 0.25 = 0.92</code>.</li>
-    <li>🔒 <span class="term">Clamp</span> — a value outside <code>0.5 … 4</code> becomes the nearer bound, so a wrong setting cannot remove a limit.</li>
+    <li>🔒 <span class="term">Clamp</span> — a value outside <code>0.5 … 4</code> becomes the nearer bound.</li>
     <li>🧾 <span class="term">Record</span> — the session state holds <code>speedProfile {latencyMilliseconds, tokensPerSecond, latencySource, tokensPerSecondSource, factor, at}</code>.</li>
   </ul>
 
@@ -89,14 +90,14 @@
   <ul>
     <li>📤 <span class="term">Stage field</span> — the result JSON holds <code>"setup_seconds": 0</code>. The stage states the seconds it spent on a download or an install.</li>
     <li>➖ <span class="term">Charge</span> — <code>charged = elapsed − min(setup_seconds, setupCreditSeconds, elapsed)</code>.</li>
-    <li>🎁 <span class="term">Credit</span> — the same amount raises the soft and hard limit of the <em>next</em> attempt of that stage, because the download is now cached.</li>
+    <li>🎁 <span class="term">Credit</span> — the same amount widens the overrun measurement of the <em>next</em> attempt of that stage, because the download is now cached.</li>
     <li>🔒 <span class="term">Cap</span> — <code>setupCreditSeconds</code>, default <code>600</code>. A stage cannot claim an unlimited exemption.</li>
-    <li>🐍 <span class="term">Before the clock</span> — the plugin prepares <code>&lt;pws&gt;/runtime/</code> before the pass clock starts.</li>
+    <li>🐍 <span class="term">Before the clock</span> — the plugin prepares <code>&lt;pws&gt;/runtime/</code> before the pass starts.</li>
   </ul>
   <div class="callout callout--warn">
     <p>
-      ⚠️ <strong>Why this matters.</strong>
-      In the 2026-11 runs the dominant stop reason was <code>runtime_setup</code> at <code>1079 s</code> against a <code>1079 s</code> hard limit. The work was a download, not a wrong result.
+      ⚠️ <strong>Why this changed.</strong>
+      In the 2026-11 runs the dominant stop reason was <code>runtime_setup</code> at <code>1079 s</code> against a <code>1079 s</code> hard limit. The work was a download, not a wrong result. Version 0.24.2 removes the hard limit, so the download continues.
     </p>
   </div>
 
@@ -109,7 +110,7 @@
       </tr>
     </thead>
     <tbody>
-      <tr><td><code>stageRuntimeSetupSeconds</code> …</td><td>One soft limit per stage. <code>0</code> keeps the read-only configuration value.</td></tr>
+      <tr><td><code>stageRuntimeSetupSeconds</code> …</td><td>One reference limit per stage. <code>0</code> keeps the read-only configuration value. No value stops a stage.</td></tr>
       <tr><td><code>latencyMilliseconds</code></td><td>Measured network latency of this machine. <code>0</code> means the anchor.</td></tr>
       <tr><td><code>tokensPerSecond</code></td><td>Measured average inference speed. <code>0</code> means the anchor.</td></tr>
       <tr><td><code>validationRollbackStreak</code></td><td>How many worse validation passes trigger a rollback.</td></tr>
@@ -121,7 +122,7 @@
     <li>1️⃣ The settings page value, when it is above <code>0</code>.</li>
     <li>2️⃣ <code>rsi.json</code> → <code>stageTimeLimitSeconds</code>.</li>
     <li>3️⃣ The shipping default of <code>DEFAULT_STAGE_TIME_LIMITS</code>.</li>
-    <li>4️⃣ The absolute minimum of the stage, so a limit never reaches <code>0</code>.</li>
+    <li>4️⃣ The absolute minimum of <code>1 s</code>, so a reference value never reaches <code>0</code>.</li>
     <li>5️⃣ The speed factor, then the clamp.</li>
   </ol>
 
@@ -143,49 +144,50 @@
   </table>
   <ul>
     <li>📌 <span class="term">Reading</span> — 12 of 15 events land within one second of the limit, which is the signature of a hard stop.</li>
-    <li>📌 <span class="term">Consequence</span> — an untimed protocol (<code>PAPERLOOP_DEBUG_UNLIMITED=1</code>) is a diagnostic tool, not a fix. Version 0.18.0 keeps the clock and stops charging the download.</li>
+    <li>📌 <span class="term">Consequence</span> — version 0.24.2 removes the hard stop. A stage that needs longer keeps its result, and you decide when to interrupt.</li>
   </ul>
 </section>
 
 <section lang="zh">
-  <p class="lede">⏱️ 限制描述工作量，不描述网络。依赖安装不计入，每个限制按实测机器速度缩放。</p>
+  <p class="lede">⏱️ 参考限制描述预期工作量，不描述网络。没有限制会停止子代理。依赖安装不计入，每个数值按实测机器速度缩放。</p>
 
-  <h2 id="zh-每个阶段两个限制">⏳ 每个阶段两个限制</h2>
+  <h2 id="zh-每个阶段一个参考限制">⏳ 每个阶段一个参考限制</h2>
   <ul>
-    <li>🟡 <span class="term">软限制</span> —— 预期时间。超过后完成的尝试保留结果，并记录一次<em>时间限制事件</em>。</li>
-    <li>🔴 <span class="term">硬限制</span> —— 软限制的 <code>2 ×</code>。插件在此停止阶段，并重新开始一次尝试。</li>
-    <li>📝 <span class="term">事件</span> —— <code>{stage, attempt, softSeconds, hardSeconds, elapsedSeconds, outcome: kept | stopped, setupSeconds}</code>。</li>
-    <li>🔁 <span class="term">重试</span> —— 被停下的尝试算一次阶段重试。一个阶段最多重试两次。</li>
+    <li>🟡 <span class="term">参考限制</span> —— 阶段的预期时间。插件把该值写进提示作为基准，没有任何代码路径在此停止阶段。</li>
+    <li>📝 <span class="term">事件</span> —— <code>{stage, attempt, softSeconds, elapsedSeconds, outcome: kept, setupSeconds}</code>。阶段超过限制后完成时，插件记一条事件。</li>
+    <li>✋ <span class="term">人工中断</span> —— 运行过久的子代理由你中止。插件记一次人工干预，<code>/paperloop_resume</code> 继续该阶段。</li>
+    <li>🔁 <span class="term">重试</span> —— 一个阶段最多重试两次，重试来自失败的结果，永不来自时钟。</li>
+    <li>📈 <span class="term">放宽</span> —— 原先的硬限制成为参考值，因此出厂默认翻倍。</li>
   </ul>
 
-  <h2 id="zh-默认软限制">📋 默认软限制</h2>
+  <h2 id="zh-默认参考限制">📋 默认参考限制</h2>
   <table>
     <thead>
       <tr>
         <th>阶段</th>
         <th>默认</th>
-        <th>绝对最小</th>
         <th>工作</th>
       </tr>
     </thead>
     <tbody>
-      <tr><td><code>runtime_setup</code></td><td>120 s</td><td>60 s</td><td>在共享运行时中声明论文依赖。</td></tr>
-      <tr><td><code>reproduction_code</code></td><td>180 s</td><td>90 s</td><td>写出可运行、可复现论文的库。</td></tr>
-      <tr><td><code>reproduction_report</code></td><td>90 s</td><td>90 s</td><td>批判性报告，外加最多三轮探索。</td></tr>
-      <tr><td><code>exploration_code</code></td><td>75 s</td><td>60 s</td><td>用小实验探查复现结果。</td></tr>
-      <tr><td><code>innovation_code</code></td><td>150 s</td><td>90 s</td><td>写出改进及其文档站点。</td></tr>
-      <tr><td><code>innovation_report</code></td><td>75 s</td><td>60 s</td><td>报告改进证明了什么、没证明什么。</td></tr>
-      <tr><td><code>self_eval</code></td><td>90 s</td><td>45 s</td><td>给五个任务打分，写 <code>evals.json</code> 与 <code>gradient.json</code>。</td></tr>
-      <tr><td><code>self_evolve</code></td><td>60 s</td><td>45 s</td><td>写出下一个参数版本。</td></tr>
+      <tr><td><code>runtime_setup</code></td><td>240 s</td><td>在共享运行时中声明论文依赖。</td></tr>
+      <tr><td><code>reproduction_code</code></td><td>360 s</td><td>写出可运行、可复现论文的库。</td></tr>
+      <tr><td><code>reproduction_report</code></td><td>180 s</td><td>批判性报告，外加最多三轮探索。</td></tr>
+      <tr><td><code>exploration_code</code></td><td>150 s</td><td>用小实验探查复现结果。</td></tr>
+      <tr><td><code>innovation_code</code></td><td>300 s</td><td>写出改进及其文档站点。</td></tr>
+      <tr><td><code>innovation_report</code></td><td>150 s</td><td>报告改进证明了什么、没证明什么。</td></tr>
+      <tr><td><code>self_eval</code></td><td>180 s</td><td>给五个任务打分，写 <code>evals.json</code> 与 <code>gradient.json</code>。</td></tr>
+      <tr><td><code>self_evolve</code></td><td>120 s</td><td>写出下一个参数版本。</td></tr>
     </tbody>
   </table>
 
-  <h2 id="zh-整轮时限">🕐 整轮时限</h2>
+  <h2 id="zh-整轮参考时钟">🕐 整轮参考时钟</h2>
   <ul>
     <li>▶️ <span class="term">前向、验证、测试</span> —— 各 <code>1080 s</code>。</li>
     <li>◀️ <span class="term">反向</span> —— <code>180 s</code>。</li>
-    <li>📉 <span class="term">验证与测试</span> —— 各保留 <code>0.8 ×</code>，因为都不写梯度。</li>
-    <li>🔗 <span class="term">一致</span> —— 整轮时限使用与阶段限制相同的速度因子，两者永不矛盾。</li>
+    <li>📉 <span class="term">验证与测试</span> —— 显示保留 <code>0.8 ×</code>，因为都不写梯度。</li>
+    <li>🔗 <span class="term">一致</span> —— 整轮时钟使用与阶段限制相同的速度因子，两者永不矛盾。</li>
+    <li>✖️ <span class="term">不停止</span> —— 没有任何一轮在时钟处结束。阶段需要更久的轮次仍会完成。</li>
   </ul>
 
   <h2 id="zh-速度因子">📏 速度因子</h2>
@@ -197,7 +199,7 @@
     <li>🔧 <span class="term">默认</span> —— 两个敏感度都是 <code>0.5</code>；范围为 <code>0.5 … 4</code>。</li>
     <li>🐌 <span class="term">更慢的机器</span> —— <code>60 ms</code> 与 <code>80 tokens/s</code> 得 <code>1 + 0.5·3 + 0.5·1.5 = 3.25</code>。</li>
     <li>🚀 <span class="term">更快的机器</span> —— <code>5 ms</code> 与 <code>400 tokens/s</code> 得 <code>1 − 0.33 + 0.25 = 0.92</code>。</li>
-    <li>🔒 <span class="term">钳制</span> —— 超出 <code>0.5 … 4</code> 的取值取就近边界，错误设置无法取消限制。</li>
+    <li>🔒 <span class="term">钳制</span> —— 超出 <code>0.5 … 4</code> 的取值取就近边界。</li>
     <li>🧾 <span class="term">记录</span> —— 会话状态保存 <code>speedProfile {latencyMilliseconds, tokensPerSecond, latencySource, tokensPerSecondSource, factor, at}</code>。</li>
   </ul>
 
@@ -205,14 +207,14 @@
   <ul>
     <li>📤 <span class="term">阶段字段</span> —— 结果 JSON 含 <code>"setup_seconds": 0</code>。阶段声明其用于下载或安装的秒数。</li>
     <li>➖ <span class="term">计入</span> —— <code>charged = elapsed − min(setup_seconds, setupCreditSeconds, elapsed)</code>。</li>
-    <li>🎁 <span class="term">补偿</span> —— 同一阶段<em>下一次</em>尝试的软硬限制各增加同等时间，因为下载已缓存。</li>
+    <li>🎁 <span class="term">补偿</span> —— 同一阶段<em>下一次</em>尝试的超时度量按同等时间放宽，因为下载已缓存。</li>
     <li>🔒 <span class="term">上限</span> —— <code>setupCreditSeconds</code>，默认 <code>600</code>。阶段不能索取无限豁免。</li>
-    <li>🐍 <span class="term">计时之前</span> —— 插件在整轮计时开始前准备好 <code>&lt;pws&gt;/runtime/</code>。</li>
+    <li>🐍 <span class="term">计时之前</span> —— 插件在整轮开始前准备好 <code>&lt;pws&gt;/runtime/</code>。</li>
   </ul>
   <div class="callout callout--warn">
     <p>
-      ⚠️ <strong>为何重要。</strong>
-      2026-11 运行的主要停机原因是 <code>runtime_setup</code> 在 <code>1079 s</code> 撞上 <code>1079 s</code> 硬限制。那是下载，不是错误结果。
+      ⚠️ <strong>为何改变。</strong>
+      2026-11 运行的主要停机原因是 <code>runtime_setup</code> 在 <code>1079 s</code> 撞上 <code>1079 s</code> 硬限制。那是下载，不是错误结果。0.24.2 取消硬限制，下载得以继续。
     </p>
   </div>
 
@@ -225,7 +227,7 @@
       </tr>
     </thead>
     <tbody>
-      <tr><td><code>stageRuntimeSetupSeconds</code> …</td><td>每阶段一个软限制。<code>0</code> 表示沿用只读配置值。</td></tr>
+      <tr><td><code>stageRuntimeSetupSeconds</code> …</td><td>每阶段一个参考限制。<code>0</code> 表示沿用只读配置值。任何取值都不会停止阶段。</td></tr>
       <tr><td><code>latencyMilliseconds</code></td><td>本机实测网络延迟。<code>0</code> 表示用锚点。</td></tr>
       <tr><td><code>tokensPerSecond</code></td><td>实测平均推理速度。<code>0</code> 表示用锚点。</td></tr>
       <tr><td><code>validationRollbackStreak</code></td><td>连续多少轮验证变差触发回滚。</td></tr>
@@ -237,7 +239,7 @@
     <li>1️⃣ 设置页数值（大于 <code>0</code> 时）。</li>
     <li>2️⃣ <code>rsi.json</code> 的 <code>stageTimeLimitSeconds</code>。</li>
     <li>3️⃣ 出厂默认 <code>DEFAULT_STAGE_TIME_LIMITS</code>。</li>
-    <li>4️⃣ 阶段绝对最小值，限制不会变成 <code>0</code>。</li>
+    <li>4️⃣ 绝对最小值 <code>1 s</code>，参考值不会变成 <code>0</code>。</li>
     <li>5️⃣ 速度因子，然后钳制。</li>
   </ol>
 
@@ -259,7 +261,7 @@
   </table>
   <ul>
     <li>📌 <span class="term">解读</span> —— 15 个事件中有 12 个落在限制前 1 秒内，这是硬停的特征。</li>
-    <li>📌 <span class="term">后果</span> —— 不计时协议（<code>PAPERLOOP_DEBUG_UNLIMITED=1</code>）是诊断工具，不是修复。0.18.0 保留时钟，改为不把下载计入。</li>
+    <li>📌 <span class="term">后果</span> —— 0.24.2 取消硬停。需要更久的阶段保留结果，由你决定何时中断。</li>
   </ul>
 </section>
     </main>

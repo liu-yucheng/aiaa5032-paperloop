@@ -8,7 +8,6 @@ import path from "node:path";
 
 import {
   DIRECTION_TAIL_CHARACTERS,
-  FORWARD_PASS_SECONDS,
   INSTRUCTION_PAGE_EXTENSION,
   INTERVENTION_LABELS,
   INTERVENTION_WEIGHTS,
@@ -92,9 +91,7 @@ import {
   MIN_STAGE_TIME_LIMIT_SECONDS,
   exceededSoftLimit,
   formatTimeLimit,
-  minimumStageSeconds,
-  resolveStageTimeBudget,
-  type StageTimeBudget,
+  resolveStageReference,
 } from "./timeLimits.js";
 import type {
   ExplorationDecision,
@@ -144,14 +141,6 @@ export interface RunnerOptions {
   readonly speedProfileInput?: SpeedProfileInput;
   /** Human feedback that the evaluator must address in this pass. */
   readonly feedback?: readonly FeedbackRecord[];
-  /**
-   * The wall-clock budget of this pass, in seconds.
-   *
-   * A missing value uses `FORWARD_PASS_SECONDS`. A backward pass passes
-   * `BACKWARD_PASS_SECONDS`. A validation pass and a test pass pass a shorter budget, because
-   * neither writes a gradient.
-   */
-  readonly deadlineSeconds?: number;
   /**
    * The stage that a manual resume continues.
    *
@@ -249,7 +238,6 @@ function normalizeTimeLimitEvents(value: unknown): TimeLimitEvent[] {
       stage: stage as StageId,
       attempt: typeof raw["attempt"] === "number" ? raw["attempt"] : 0,
       softSeconds: typeof raw["softSeconds"] === "number" ? raw["softSeconds"] : 0,
-      hardSeconds: typeof raw["hardSeconds"] === "number" ? raw["hardSeconds"] : 0,
       elapsedSeconds: typeof raw["elapsedSeconds"] === "number" ? raw["elapsedSeconds"] : 0,
       outcome,
       at: typeof raw["at"] === "string" ? raw["at"] : "",
@@ -346,8 +334,7 @@ function clockSeconds(): number {
 /** Run a list of stages for one session. */
 export class PaperLoopRunner {
   private readonly options: RunnerOptions;
-  private readonly startedAtSeconds: number;
-  /** The resolved machine profile that scales each soft time limit. */
+  /** The resolved machine profile that scales each reference time limit. */
   private readonly speed: SpeedProfile;
   /** The resolved time limit policy of this pass. */
   private readonly timeLimitPolicy: ResolvedTimeLimitPolicy;
@@ -360,7 +347,6 @@ export class PaperLoopRunner {
 
   constructor(options: RunnerOptions) {
     this.options = options;
-    this.startedAtSeconds = clockSeconds();
     this.timeLimitPolicy = resolveTimeLimitPolicy(options.rsi);
     this.speed = resolveSpeedProfile(
       options.speedProfileInput ?? { latencyMilliseconds: 0, tokensPerSecond: 0 },
@@ -414,27 +400,6 @@ export class PaperLoopRunner {
         await saveRunState(this.options.layout, state);
         continue;
       }
-      if (this.isBeyondDeadline()) {
-        state.status = "pending";
-        state.notes.push(
-          `The pass used its ${this.deadlineSeconds()}-second wall-clock budget before ` +
-            `${stage.id}. Run /paperloop_resume to continue from this stage.`,
-        );
-        break;
-      }
-      const remainingSeconds = this.remainingSeconds();
-      const minimumSeconds = minimumStageSeconds(stage.id);
-      if (remainingSeconds < minimumSeconds) {
-        state.status = "pending";
-        state.notes.push(
-          `The pass stopped before ${stage.id}: ${Math.max(0, Math.round(remainingSeconds))} ` +
-            `seconds remains of the ${this.deadlineSeconds()}-second wall-clock budget, and the ` +
-            `stage needs at least ${minimumSeconds} seconds. Run /paperloop_resume to continue ` +
-            `from this stage.`,
-        );
-        await saveRunState(this.options.layout, state);
-        break;
-      }
       state.currentStage = stage.id;
       state.updatedAt = new Date().toISOString();
       await saveRunState(this.options.layout, state);
@@ -483,8 +448,7 @@ export class PaperLoopRunner {
           await saveRunState(this.options.layout, state);
         } else if (
           nextRound <= this.options.rsi.maxExplorationRounds &&
-          this.explorationSeconds < this.options.rsi.explorationBudgetSeconds &&
-          !this.isBeyondDeadline()
+          this.explorationSeconds < this.options.rsi.explorationBudgetSeconds
         ) {
           this.explorationRound = nextRound;
           queue.splice(index + 1, 0, STAGE_BY_ID["exploration_code"]);
@@ -493,9 +457,8 @@ export class PaperLoopRunner {
         } else if (wantsRound) {
           state.notes.push(
             `The plugin stops the exploration loop after round ${this.explorationRound}: ` +
-              `the round limit is ${this.options.rsi.maxExplorationRounds}, the exploration ` +
-              `budget is ${this.options.rsi.explorationBudgetSeconds} seconds, and the ` +
-              `wall-clock limit is ${this.deadlineSeconds()} seconds.`,
+              `the round limit is ${this.options.rsi.maxExplorationRounds} and the exploration ` +
+              `budget is ${this.options.rsi.explorationBudgetSeconds} seconds.`,
           );
           await saveRunState(this.options.layout, state);
         }
@@ -553,54 +516,12 @@ export class PaperLoopRunner {
   }
 
   /**
-   * Return the wall-clock budget of this pass, in seconds.
-   *
-   * The budget describes the anchor machine, so the pass multiplies it by the same speed factor
-   * that scales each stage limit. A slower machine gets a longer pass and a faster machine gets a
-   * shorter pass, and the two limits stay consistent.
-   */
-  private deadlineSeconds(): number {
-    const configured = this.options.deadlineSeconds;
-    const base =
-      typeof configured === "number" && Number.isFinite(configured) && configured > 0
-        ? configured
-        : FORWARD_PASS_SECONDS;
-    return scaleTimeLimit(base, this.speed.factor);
-  }
-
-  /**
-   * Cut a stage time limit to the wall clock that the pass has left.
-   *
-   * The pass wall clock is a hard limit. A stage limit that is longer than the remaining
-   * budget would let one stage overshoot the pass, so the smaller value wins.
-   */
-  private clampToDeadline(timeLimitSeconds: number): number {
-    const remainingSeconds = this.deadlineSeconds() - (clockSeconds() - this.startedAtSeconds);
-    if (remainingSeconds <= 0) {
-      return MIN_STAGE_TIME_LIMIT_SECONDS;
-    }
-    return Math.max(
-      MIN_STAGE_TIME_LIMIT_SECONDS,
-      Math.min(timeLimitSeconds, Math.floor(remainingSeconds)),
-    );
-  }
-
-  /** Return the wall-clock seconds that remain in this pass. */
-  private remainingSeconds(): number {
-    return this.deadlineSeconds() - (clockSeconds() - this.startedAtSeconds);
-  }
-
-  private isBeyondDeadline(): boolean {
-    return clockSeconds() - this.startedAtSeconds > this.deadlineSeconds();
-  }
-
-  /**
-   * Run one stage with attempts, repair passes, and the two time limits.
+   * Run one stage with attempts, repair passes, and the reference time limit.
    *
    * A repair pass continues the same subagent session with the rules that the validator
    * found missing. A repair pass is not an attempt, so it costs no retry. A stage that
-   * finishes after the soft time limit keeps its result and records one time limit event.
-   * A stage that reaches the hard time limit starts one fresh attempt.
+   * finishes after its reference time limit keeps its result and records one time limit event.
+   * No limit stops a stage, so only a failed result or a human interrupt ends an attempt.
    */
   private async runStage(stage: StageDefinition): Promise<StageRecord> {
     const { state, rsi } = this.options;
@@ -620,20 +541,11 @@ export class PaperLoopRunner {
       stage.id === "self_evolve" ? await nextVersion(this.options.layout.configsReadWrite) : 0;
     const resumePoint = this.resumePointFor(stage.id);
 
-    let timeLimitStop = false;
     for (let attemptNumber = 1; attemptNumber <= maxAttempts; attemptNumber += 1) {
       if (this.options.signal.aborted) {
         record.status = "cancelled";
         record.interruption = "manual";
         record.error = "The human interrupted the session.";
-        break;
-      }
-      if (attemptNumber > 1 && this.isBeyondDeadline()) {
-        record.status = "failed";
-        record.interruption = "automatic";
-        record.error =
-          `The pass reached its ${this.deadlineSeconds()}-second wall-clock budget before ` +
-          `attempt ${attemptNumber}.`;
         break;
       }
       const layout = this.options.layout;
@@ -651,7 +563,7 @@ export class PaperLoopRunner {
           config.title,
         )
       ).value;
-      const budget = this.stageBudget(stage.id);
+      const referenceSeconds = this.stageReferenceSeconds(stage.id);
       const resumed = attemptNumber === 1 && resumePoint !== undefined;
       let repairPass = 0;
       let missingRules: readonly string[] = [];
@@ -659,15 +571,9 @@ export class PaperLoopRunner {
 
       let researchTrial: ResearchTrial | undefined;
       if (stage.id === "self_eval" && layout.split === "train" && rsi.self_evolution_enabled) {
-        const replaySeconds = Math.min(
-          120,
-          Math.max(0, this.remainingSeconds() - budget.hardSeconds),
-        );
-        const deadline = Date.now() + replaySeconds * 1000;
         researchTrial = await runResearchTrial(layout, state, async (role, prompt) => {
-          const available = Math.floor((deadline - Date.now()) / 1000);
-          if (available < 1 || this.options.signal.aborted) {
-            throw new Error("Learning replay budget ended.");
+          if (this.options.signal.aborted) {
+            throw new Error("The human interrupted the learning replay.");
           }
           const roleConfig =
             (await readSubagentConfigAtVersion(layout, role, state.configVersion)) ??
@@ -684,7 +590,6 @@ export class PaperLoopRunner {
             paperloop: this.options.paperloop,
             signal: this.options.signal,
             prompt,
-            timeLimitSeconds: Math.min(available, 60),
           });
           return response.structured ?? response.resultText;
         });
@@ -744,8 +649,7 @@ export class PaperLoopRunner {
             : { rubricLines: rubricStageLines(this.options.rubric, stage.id) }),
           attempt: attemptNumber,
           maxAttempts,
-          timeLimitSeconds: budget.softSeconds,
-          hardTimeLimitSeconds: budget.hardSeconds,
+          referenceLimitSeconds: referenceSeconds,
           paper: state.paper,
           split: this.options.layout.split,
           feedback: this.options.feedback ?? [],
@@ -770,7 +674,6 @@ export class PaperLoopRunner {
         record.attempts = attemptNumber;
         let attempt: StageAttempt;
         let requestRepair = false;
-        let hardStop = false;
         let stoppedEarly = false;
         try {
           const outcome = await runStageSubagent({
@@ -781,7 +684,6 @@ export class PaperLoopRunner {
             paperloop: this.options.paperloop,
             layout: this.options.layout,
             prompt,
-            timeLimitSeconds: budget.hardSeconds,
             signal: this.options.signal,
             resumeChildId,
           });
@@ -824,7 +726,7 @@ export class PaperLoopRunner {
             record.overrunSeconds = this.recordKeptOverrun(
               stage.id,
               attemptNumber,
-              budget,
+              referenceSeconds,
               measuredSeconds,
               setupSeconds,
             );
@@ -836,8 +738,7 @@ export class PaperLoopRunner {
           } else if (
             !validation.passed &&
             parsed.status !== "BLOCKED" &&
-            repairPass < MAX_REPAIR_PASSES &&
-            !this.isBeyondDeadline()
+            repairPass < MAX_REPAIR_PASSES
           ) {
             repairPass += 1;
             record.repairs += 1;
@@ -858,19 +759,13 @@ export class PaperLoopRunner {
           const message = errorMessage(error);
           const cause = classifyStop(error, this.options.signal.aborted);
           stoppedEarly = cause !== "automatic";
-          hardStop = error instanceof PaperLoopError && error.code === "STAGE_TIMEOUT";
-          timeLimitStop = timeLimitStop || hardStop;
           const elapsedSeconds = this.elapsedSeconds(startedAtSeconds);
-          if (hardStop) {
-            this.recordTimeLimitEvent(stage.id, attemptNumber, budget, elapsedSeconds, "stopped");
-            resumeChildId = "";
-          }
           attempt = {
             attempt: attemptNumber,
             status:
               cause === "manual"
                 ? "cancelled"
-                : hardStop || stoppedEarly || attemptNumber >= maxAttempts
+                : stoppedEarly || attemptNumber >= maxAttempts
                   ? "failed"
                   : "retry",
             startedAt,
@@ -890,12 +785,9 @@ export class PaperLoopRunner {
               ? "The human interrupted the stage."
               : cause === "network"
                 ? `The stage stopped on a network failure: ${message}`
-                : hardStop
-                  ? `The stage reached its hard time limit of ${budget.hardSeconds} seconds ` +
-                    `and the plugin starts one fresh attempt.`
-                  : `The stage stopped with an error: ${message}`;
+                : `The stage stopped with an error: ${message}`;
           record.error = message;
-          record.interruption = hardStop ? "automatic" : cause;
+          record.interruption = cause;
         }
         await this.writeHistory(stage, attempt);
         this.log(`${stage.id}: ${passLabel} ended ${attempt.status}.`);
@@ -906,13 +798,6 @@ export class PaperLoopRunner {
           );
           await saveRunState(this.options.layout, state);
           continue;
-        }
-        if (hardStop && attemptNumber < maxAttempts) {
-          state.notes.push(
-            `${stage.id} attempt ${attemptNumber} reached its hard time limit, so the plugin ` +
-              `starts a fresh attempt.`,
-          );
-          await saveRunState(this.options.layout, state);
         }
         if (stoppedEarly) {
           break;
@@ -930,14 +815,8 @@ export class PaperLoopRunner {
     }
 
     record.finishedAt = new Date().toISOString();
-    if (timeLimitStop && record.status === "failed") {
-      record.status = "pending";
-      record.summary =
-        `The stage reached the wall-clock budget at ${record.error}. The pass stops and ` +
-        `/paperloop_resume continues from this stage.`;
-    }
     const countsAsIntervention =
-      !timeLimitStop && (record.interruption === "" || record.interruption === "automatic");
+      record.interruption === "" || record.interruption === "automatic";
     if ((record.status === "blocked" || record.status === "failed") && countsAsIntervention) {
       record.interruption = "automatic";
       this.recordIntervention(stage.id, record.error);
@@ -945,21 +824,21 @@ export class PaperLoopRunner {
     return record;
   }
 
-  /** Return the soft and the hard time limit of one stage, cut to the pass deadline. */
-  private stageBudget(stageId: StageId): StageTimeBudget {
-    const resolved = resolveStageTimeBudget(
+  /**
+   * Return the reference time limit of one stage, with the setup credit of this pass.
+   *
+   * The limit is an announcement. No code path stops a stage at this value, so the setup
+   * credit widens the announcement instead of extending a hard cut.
+   */
+  private stageReferenceSeconds(stageId: StageId): number {
+    const resolved = resolveStageReference(
       stageId,
       this.options.rsi,
       this.options.timeLimitOverrides ?? {},
       this.speed.factor,
     );
     const credit = this.setupCredits.get(stageId) ?? 0;
-    const hardSeconds = this.clampToDeadline(resolved.hardSeconds + credit);
-    const softSeconds = Math.max(
-      MIN_STAGE_TIME_LIMIT_SECONDS,
-      Math.min(resolved.softSeconds + credit, hardSeconds),
-    );
-    return { softSeconds, hardSeconds, overrunSeconds: hardSeconds - softSeconds };
+    return Math.max(MIN_STAGE_TIME_LIMIT_SECONDS, Math.round(resolved + credit));
   }
 
   /**
@@ -1102,19 +981,17 @@ export class PaperLoopRunner {
   private recordTimeLimitEvent(
     stage: StageId,
     attempt: number,
-    budget: StageTimeBudget,
+    referenceSeconds: number,
     elapsedSeconds: number,
-    outcome: "kept" | "stopped",
     setupSeconds?: number,
   ): void {
     this.options.state.timeLimitEvents.push({
       stage,
       attempt,
-      softSeconds: budget.softSeconds,
-      hardSeconds: budget.hardSeconds,
+      softSeconds: referenceSeconds,
       elapsedSeconds,
       ...(setupSeconds === undefined || setupSeconds <= 0 ? {} : { setupSeconds }),
-      outcome,
+      outcome: "kept",
       at: new Date().toISOString(),
     });
   }
@@ -1122,21 +999,24 @@ export class PaperLoopRunner {
   /**
    * Record one kept overrun and return its length.
    *
-   * @returns The seconds that the stage spent after the soft time limit. Zero means the
-   *     stage finished inside the soft limit.
+   * @param referenceSeconds The reference limit of the stage, in seconds.
+   * @param measuredSeconds The charged seconds of the attempt.
+   * @param setupSeconds The setup seconds that the stage reported.
+   * @returns The seconds that the stage spent after the reference limit. Zero means the
+   *     stage finished inside the reference limit.
    */
   private recordKeptOverrun(
     stage: StageId,
     attempt: number,
-    budget: StageTimeBudget,
+    referenceSeconds: number,
     measuredSeconds: number,
     setupSeconds: number,
   ): number {
-    if (!exceededSoftLimit(budget, measuredSeconds)) {
+    if (!exceededSoftLimit(referenceSeconds, measuredSeconds)) {
       return 0;
     }
-    this.recordTimeLimitEvent(stage, attempt, budget, measuredSeconds, "kept", setupSeconds);
-    return Math.round((measuredSeconds - budget.softSeconds) * 10) / 10;
+    this.recordTimeLimitEvent(stage, attempt, referenceSeconds, measuredSeconds, setupSeconds);
+    return Math.round((measuredSeconds - referenceSeconds) * 10) / 10;
   }
 
   /**

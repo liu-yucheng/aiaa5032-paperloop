@@ -29,7 +29,6 @@ import {
   ASSET_IMAGE_MAX_WIDTH,
 } from "./constants.js";
 import { extractTopicNames, splitArguments, splitFlags } from "./arguments.js";
-import { hardTimeLimit } from "./timeLimits.js";
 import type { HelpSnapshot } from "./types.js";
 
 /** One command line of the compact page. */
@@ -196,8 +195,8 @@ export function renderHelpState(snapshot: HelpSnapshot): string {
     "Now",
     `  App data: ${snapshot.appData} (${status}, parameters v${snapshot.parameterVersion})`,
     `  Sessions: ${snapshot.sessions}   Pending gradients: ${snapshot.pendingEvolutions}`,
-    `  Stage limits: ${limits.join(" ")} seconds`,
-    `  Forward budget: ${stageTotal} seconds of stages plus the exploration budget`,
+    `  Stage reference limits: ${limits.join(" ")} seconds`,
+    `  Forward reference wall clock: ${stageTotal} seconds of stages plus the exploration budget`,
     `  Last session: ${
       snapshot.lastSessionId === ""
         ? "none"
@@ -295,10 +294,9 @@ export function helpFacts(snapshot: HelpSnapshot): string {
     const stage = STAGE_BY_ID[id];
     const softSeconds = snapshot.stageTimeLimitSeconds[id] ?? stage.timeLimitSeconds;
     lines.push(
-      `  ${stage.number}. ${id} runs the ${stage.subagent} subagent, has a soft time limit of ` +
-        `${softSeconds} seconds and a hard time limit of ${hardTimeLimit(softSeconds)} seconds. ` +
-        "A stage may finish after the soft limit. The plugin stops a stage at the hard limit " +
-        "and starts one fresh attempt.",
+      `  ${stage.number}. ${id} runs the ${stage.subagent} subagent, and its reference time ` +
+        `limit is ${softSeconds} seconds. No limit stops a stage. A stage that passes the ` +
+        `reference limit keeps its result, and you interrupt a stage that runs for too long.`,
     );
   }
   lines.push("Tasks");
@@ -319,8 +317,8 @@ export function helpFacts(snapshot: HelpSnapshot): string {
       `${SCALE_FLAGS.minimal}.`,
   );
   lines.push(
-    `  Every subagent runs experiment code at ${SCALE_FLAGS.minimal} only, because a pass has ` +
-      `a wall clock of ${FORWARD_PASS_SECONDS} seconds.`,
+    `  Every subagent runs experiment code at ${SCALE_FLAGS.minimal} only, because the ` +
+      `reference wall clock of a pass is ${FORWARD_PASS_SECONDS} seconds.`,
   );
   lines.push(
     `  ${SCALE_FLAGS.reduced} finishes within ${DEFAULT_SCALE_SECONDS.reduced} seconds and ` +

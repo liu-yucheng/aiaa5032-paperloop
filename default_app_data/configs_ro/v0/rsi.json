@@ -12,14 +12,14 @@
   "reducedScaleSeconds": 120,
   "fullScaleSeconds": 0,
   "stageTimeLimitSeconds": {
-    "runtime_setup": 120,
-    "reproduction_code": 180,
-    "reproduction_report": 90,
-    "exploration_code": 75,
-    "innovation_code": 150,
-    "innovation_report": 75,
-    "self_eval": 90,
-    "self_evolve": 60
+    "runtime_setup": 240,
+    "reproduction_code": 360,
+    "reproduction_report": 180,
+    "exploration_code": 150,
+    "innovation_code": 300,
+    "innovation_report": 150,
+    "self_eval": 180,
+    "self_evolve": 120
   },
   "timeLimits": {
     "latencyAnchorMilliseconds": 15,
