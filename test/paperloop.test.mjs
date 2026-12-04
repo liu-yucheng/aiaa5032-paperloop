@@ -73,8 +73,7 @@ import {
 } from "../lib/weights.js";
 import {
   exceededSoftLimit,
-  hardTimeLimit,
-  resolveStageTimeBudget,
+  resolveStageReference,
   readSpeedProfileInput,
 } from "../lib/timeLimits.js";
 import {
@@ -714,7 +713,7 @@ test("the help command prints the command list and the live state", async () => 
   }
   assert.match(index.text, /--topics/);
   assert.match(index.text, /Topics: forward, backward/);
-  assert.match(index.text, /Forward budget: 780 seconds/);
+  assert.match(index.text, /Forward reference wall clock: 1560 seconds/u);
   assert.match(index.text, /Next:/);
 
   // The detailed page needs a subagent, so the test context prints the static summary.
@@ -947,34 +946,27 @@ test("the loss reads the weights of the evaluator configuration", () => {
   );
 });
 
-test("a time budget of a float time limit stays in seconds", () => {
-  const budget = resolveStageTimeBudget("reproduction_report", {
+test("a reference time limit of a float value stays in seconds", () => {
+  const reference = resolveStageReference("reproduction_report", {
     ...DEFAULT_RSI_CONFIG,
     stageTimeLimitSeconds: {
       ...DEFAULT_RSI_CONFIG.stageTimeLimitSeconds,
       reproduction_report: 90.5,
     },
   });
-  assert.equal(budget.softSeconds, 90.5);
-  assert.equal(budget.hardSeconds, 181);
-  assert.equal(budget.overrunSeconds, 90.5);
+  assert.equal(reference, 90.5);
   assert.equal(roundSeconds(90.25), 90.25);
 });
 
-test("a stage has a soft time limit and a hard time limit of twice the soft limit", () => {
-  const budget = resolveStageTimeBudget("reproduction_report", DEFAULT_RSI_CONFIG, {});
-  assert.equal(budget.softSeconds, 90);
-  assert.equal(budget.hardSeconds, 180);
-  assert.equal(budget.overrunSeconds, 90);
-  const raised = resolveStageTimeBudget("runtime_setup", DEFAULT_RSI_CONFIG, {
+test("a stage has one reference time limit and no hard limit", () => {
+  assert.equal(resolveStageReference("reproduction_report", DEFAULT_RSI_CONFIG, {}), 180);
+  const raised = resolveStageReference("runtime_setup", DEFAULT_RSI_CONFIG, {
     runtime_setup: 300,
   });
-  assert.equal(raised.softSeconds, 300);
-  assert.equal(raised.hardSeconds, 600);
-  assert.equal(hardTimeLimit(1), 2);
-  assert.equal(hardTimeLimit(120), 240);
-  assert.equal(exceededSoftLimit(budget, 90), false);
-  assert.equal(exceededSoftLimit(budget, 95), true);
+  assert.equal(raised, 300);
+  assert.equal(resolveStageReference("runtime_setup", DEFAULT_RSI_CONFIG, {}, 1.5), 360);
+  assert.equal(exceededSoftLimit(180, 180), false);
+  assert.equal(exceededSoftLimit(180, 185), true);
 });
 
 test("every stage has named validation requirements", () => {
@@ -997,7 +989,7 @@ test("every stage has named validation requirements", () => {
   }
 });
 
-test("a stage prompt states the validation rules and both time limits", () => {
+test("a stage prompt states the validation rules and one reference time limit", () => {
   const base = path.join(os.tmpdir(), "paperloop-prompt-rules");
   const layout = buildLayout(path.join(base, "app"), path.join(base, "workspace"), 0, "session-prompt");
   const stage = STAGE_BY_ID["self_eval"];
@@ -1012,8 +1004,7 @@ test("a stage prompt states the validation rules and both time limits", () => {
     nextConfigVersion: 0,
     attempt: 1,
     maxAttempts: 3,
-    timeLimitSeconds: 90,
-    hardTimeLimitSeconds: 180,
+    referenceLimitSeconds: 90,
     paper: "paper.pdf",
     split: "train",
     feedback: [],
@@ -1025,8 +1016,8 @@ test("a stage prompt states the validation rules and both time limits", () => {
   });
   assert.match(text, /## Validation rules the plugin runs/u);
   assert.match(text, /self_evaluation_record/u);
-  assert.match(text, /soft time limit: 90 seconds/u);
-  assert.match(text, /hard time limit: 180 seconds/u);
+  assert.match(text, /reference time limit: 90 seconds/u);
+  assert.match(text, /never stops the stage at it/u);
   assert.match(text, /A repair continuation is not a retry/u);
 });
 
@@ -1046,8 +1037,7 @@ test("every stage prompt states the host command policy", () => {
       nextConfigVersion: 0,
       attempt: 1,
       maxAttempts: 3,
-      timeLimitSeconds: 90,
-      hardTimeLimitSeconds: 180,
+      referenceLimitSeconds: 90,
       paper: "paper.pdf",
       split: "train",
       feedback: [],
@@ -1105,7 +1095,7 @@ test("a report stage prompt asks for one standalone page with assets", () => {
       nextConfigVersion: 0,
       attempt: 1,
       maxAttempts: 3,
-      timeLimitSeconds: 90,
+      referenceLimitSeconds: 90,
       paper: "paper.pdf",
       split: "train",
       feedback: [],
@@ -1146,7 +1136,7 @@ test("both report prompts require one bounded research tree visualization", () =
       nextConfigVersion: 0,
       attempt: 1,
       maxAttempts: 3,
-      timeLimitSeconds: 90,
+      referenceLimitSeconds: 90,
       paper: "paper.pdf",
       split: "train",
       feedback: [],
@@ -1195,7 +1185,7 @@ test("a repair pass names the missing rule and keeps the earlier work", () => {
     nextConfigVersion: 0,
     attempt: 1,
     maxAttempts: 3,
-    timeLimitSeconds: 90,
+    referenceLimitSeconds: 90,
     paper: "paper.pdf",
     split: "train",
     feedback: [],
@@ -1264,7 +1254,7 @@ test("a validation decision keeps a better version and rolls back a worse one", 
   assert.equal(after[1].parent, 0);
 });
 
-test("the stage catalog uses the eight new names and an 18 minute budget", () => {
+test("the stage catalog uses the eight new names and one reference limit per stage", () => {
   assert.deepEqual(STAGE_IDS, [
     "runtime_setup",
     "reproduction_code",
@@ -1281,12 +1271,12 @@ test("the stage catalog uses the eight new names and an 18 minute budget", () =>
   );
   const forward = STAGES.filter((stage) => stage.id !== "self_evolve");
   const total = forward.reduce((sum, stage) => sum + stage.timeLimitSeconds, 0);
-  const budget = total + DEFAULT_RSI_CONFIG.explorationBudgetSeconds;
-  assert.ok(budget <= 18 * 60, `the forward budget is ${budget} seconds`);
-  assert.equal(STAGES[0].timeLimitSeconds, 120);
+  const referenceSeconds = total + DEFAULT_RSI_CONFIG.explorationBudgetSeconds;
+  assert.ok(referenceSeconds <= 36 * 60, `the reference budget is ${referenceSeconds} seconds`);
+  assert.equal(STAGES[0].timeLimitSeconds, 240);
   assert.deepEqual(
     STAGES.map((stage) => stage.timeLimitSeconds),
-    [120, 180, 90, 75, 150, 75, 90, 60],
+    [240, 360, 180, 150, 300, 150, 180, 120],
   );
   assert.equal(FORWARD_PASS_SECONDS, 1080);
   assert.equal(BACKWARD_PASS_SECONDS, 180);
@@ -1412,7 +1402,7 @@ test("the default RSI configuration uses the three scale budgets", () => {
   assert.equal(DEFAULT_RSI_CONFIG.fullScaleSeconds, 0);
   assert.equal(DEFAULT_RSI_CONFIG.self_evaluation_enabled, true);
   assert.equal(DEFAULT_RSI_CONFIG.self_evolution_enabled, true);
-  assert.equal(DEFAULT_RSI_CONFIG.stageTimeLimitSeconds.runtime_setup, 120);
+  assert.equal(DEFAULT_RSI_CONFIG.stageTimeLimitSeconds.runtime_setup, 240);
   assert.equal(DEFAULT_RSI_CONFIG.maxExplorationRounds, 3);
   assert.equal(DEFAULT_RSI_CONFIG.explorationBudgetSeconds, 240);
 });
@@ -2190,14 +2180,14 @@ test("the service seeds, describes, clears, and resets the app data", async () =
   assert.equal(seeded.initialized, false);
   assert.equal(seeded.timeLimits.length, 8);
   assert.equal(seeded.timeLimits[0].stage, "runtime_setup");
-  assert.equal(seeded.timeLimits[0].defaultSeconds, 120);
-  assert.equal(seeded.timeLimits[0].effectiveSeconds, 120);
+  assert.equal(seeded.timeLimits[0].defaultSeconds, 240);
+  assert.equal(seeded.timeLimits[0].effectiveSeconds, 240);
   assert.equal(seeded.budget.forwardSeconds, 1080);
-  assert.equal(seeded.budget.stageTotalSeconds, 780);
+  assert.equal(seeded.budget.stageTotalSeconds, 1560);
   assert.equal(seeded.budget.explorationSeconds, 240);
   assert.equal(seeded.budget.validationSeconds, 864);
   assert.equal(seeded.budget.testSeconds, 864);
-  assert.equal(seeded.budget.withinForwardBudget, true);
+  assert.equal("withinForwardBudget" in seeded.budget, false);
   await service.clearConfiguredAppData();
   assert.equal((await service.settingsInfo()).exists, false);
   await service.resetConfiguredAppData();
@@ -3733,10 +3723,8 @@ test("the setup credit leaves the charged time and the stage budget inside the l
   assert.equal(chargedSeconds(100, 4000, policy), 0);
   assert.equal(chargedSeconds(30, 4000, policy), 0);
   assert.equal(chargedSeconds(100, undefined, policy), 100);
-  const budget = resolveStageTimeBudget("reproduction_code", DEFAULT_RSI_CONFIG, {}, 1.5);
-  assert.equal(budget.softSeconds, 270);
-  assert.equal(budget.hardSeconds, 540);
-  assert.equal(resolveStageTimeBudget("reproduction_code", DEFAULT_RSI_CONFIG).softSeconds, 180);
+  assert.equal(resolveStageReference("reproduction_code", DEFAULT_RSI_CONFIG, {}, 1.5), 540);
+  assert.equal(resolveStageReference("reproduction_code", DEFAULT_RSI_CONFIG), 360);
 });
 
 test("the shared runtime writes one manifest and three scripts for each code directory", async () => {

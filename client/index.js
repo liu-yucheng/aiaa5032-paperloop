@@ -864,16 +864,17 @@ window.__ModuleLoader__.load({
           h(
             "p",
             {},
-            "Each stage has one explicit time limit in seconds. Leave a field empty, or " +
+            "Each stage has one reference time limit in seconds. Leave a field empty, or " +
               "enter 0, to use the value in configs_ro/v<N>/rsi.json. A float value is " +
-              "accepted.",
+              "accepted. No limit stops a stage, because a subagent may run as long as it " +
+              "needs to. Interrupt a subagent that runs for too long.",
           ),
           h(
             "p",
-            { className: value.budget && !value.budget.withinForwardBudget ? "dshpl-error" : "dshpl-note" },
+            { className: "dshpl-note" },
             value.budget
-              ? `Forward budget: ${value.budget.forwardSeconds} s. Stages 1 to 7: ` +
-                `${value.budget.stageTotalSeconds} s. Exploration rounds: ` +
+              ? `Reference wall clock: ${value.budget.forwardSeconds} s for a forward pass. ` +
+                `Stages 1 to 7: ${value.budget.stageTotalSeconds} s. Exploration rounds: ` +
                 `${value.budget.explorationSeconds} s. Validation pass: ` +
                 `${value.budget.validationSeconds} s. Test pass: ${value.budget.testSeconds} s.`
               : "",
@@ -881,10 +882,8 @@ window.__ModuleLoader__.load({
           h(
             "p",
             { className: "dshpl-note" },
-            value.budget && value.budget.withinForwardBudget
-              ? "The stage limits and the exploration budget fit the forward budget."
-              : "The stage limits and the exploration budget exceed the forward budget. " +
-                "Lower one limit or raise maxRunMinutes in the read-only configuration.",
+            "These figures describe the plan of one pass. No figure stops a subagent, so a " +
+              "stage that passes its reference limit keeps its result.",
           ),
           ...(value.timeLimits || []).map((item) =>
             h(
@@ -1594,7 +1593,6 @@ window.__ModuleLoader__.load({
       "report_render_rate",
       "asset_validity_rate",
       "soft_limit_overruns",
-      "hard_limit_stops",
     ];
     const METRIC_LABELS = {
       research_verified_comparison_rate: "Researcher comparison",
@@ -1603,8 +1601,7 @@ window.__ModuleLoader__.load({
       output_parity_percent: "parity",
       report_render_rate: "render",
       asset_validity_rate: "assets",
-      soft_limit_overruns: "soft",
-      hard_limit_stops: "hard",
+      soft_limit_overruns: "overrun",
     };
 
     const STATE = { value: null, error: "", busy: false, timer: null };

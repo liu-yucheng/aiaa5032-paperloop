@@ -29,7 +29,7 @@
     "lang": "en",
     "page": "Overview",
     "heading": "🧪 The four quantities",
-    "text": "🧪 The four quantities 📉 Loss — the mean task loss, kept stable for the rollback policy. 📐 Learning record — the part that states what changed: a capability vector, a paired change, a noise floor, and a verdict. ⏱️ Time limit — a soft limit and a hard limit, scaled by the measured machine speed. 🐍 Shared runtime — one .venv per paper workspace, so no stage pays for the download of another stage"
+    "text": "🧪 The four quantities 📉 Loss — the mean task loss, kept stable for the rollback policy. 📐 Learning record — the part that states what changed: a capability vector, a paired change, a noise floor, and a verdict. ⏱️ Time limit — one reference limit per stage, scaled by the measured machine speed. No limit stops a subagent. 🐍 Shared runtime — one .venv per paper workspace, so no stage pays for th"
   },
   {
     "url": "index.html",
@@ -93,7 +93,7 @@
     "lang": "zh",
     "page": "概览",
     "heading": "🧪 四个量",
-    "text": "🧪 四个量 📉 损失 —— 任务损失均值，为回滚策略保持稳定。 📐 学习记录 —— 说明 什么 变了：能力向量、配对变化、噪声底、结论。 ⏱️ 时间限制 —— 软限制与硬限制，按实测机器速度缩放。 🐍 共享运行时 —— 每个论文工作区一个 .venv ，没有阶段为别的阶段付下载时间。 ⚖️ 本版规则。 学习表示优先。 读数要能区分两篇论文，也要经得起重复运行。两者都做不到的读数不算测量。"
+    "text": "🧪 四个量 📉 损失 —— 任务损失均值，为回滚策略保持稳定。 📐 学习记录 —— 说明 什么 变了：能力向量、配对变化、噪声底、结论。 ⏱️ 时间限制 —— 每个阶段一个参考限制，按实测机器速度缩放。没有限制会停止子代理。 🐍 共享运行时 —— 每个论文工作区一个 .venv ，没有阶段为别的阶段付下载时间。 ⚖️ 本版规则。 学习表示优先。 读数要能区分两篇论文，也要经得起重复运行。两者都做不到的读数不算测量。"
   },
   {
     "url": "index.html",
@@ -133,7 +133,15 @@
     "lang": "en",
     "page": "Changelogs",
     "heading": "",
-    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.24.1 . 0.24.1 · 3 December 2026 Repairs six handoff defects that a cross-module review of 0.24.0 found. The design of the agentic system does not change, and every repair is measured by one test. 🧾 Rubric path — the recorded path now starts at original/rubrics/&lt;name&gt;.json , so a later pass finds the copy that"
+    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.24.2 . 0.24.2 · 4 December 2026 Removes every hard time limit. A subagent may run as long as it needs to, and a human interrupts a subagent that runs for too long. The design of the agentic system does not change, and the loss gains no new item. ✋ No hard limit — the plugin never stops a stage at a clock, so a stage"
+  },
+  {
+    "url": "changelog.html",
+    "id": "0-24-2-4-december-2026",
+    "lang": "en",
+    "page": "Changelogs",
+    "heading": "0.24.2 · 4 December 2026",
+    "text": "0.24.2 · 4 December 2026 Removes every hard time limit. A subagent may run as long as it needs to, and a human interrupts a subagent that runs for too long. The design of the agentic system does not change, and the loss gains no new item. ✋ No hard limit — the plugin never stops a stage at a clock, so a stage keeps its result however long it needs. The former hard limit of twice the soft limit bec"
   },
   {
     "url": "changelog.html",
@@ -285,7 +293,15 @@
     "lang": "zh",
     "page": "更新日志",
     "heading": "",
-    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.24.1 。 0.24.1 · 2026 年 12 月 3 日 修复 0.24.0 跨模块检查发现的六处交接缺陷。智能体系统的设计不变，每处修复都有一条测试度量。 🧾 评分表路径 —— 记录的路径改为从 original/rubrics/&lt;name&gt;.json 起算，后续运行因此能找到第一次尝试留下的副本。 省略目录的旧记录仍可解析，读取器会回退到该副本。 📚 每趟都有评分表 —— feedback 与 backward 也读取已存引用，因此续跑的评价、反馈与反向都按前向那趟的同一份评分表判断。 🧮 JSONC 度量 —— 成熟度读取器会解析注释，因此长大的 prompts.json 能数出语句，改动过的 config.json 能数出条目， 不再把合法文件读成零。 🪟 越界扫描里的 Windows 路径"
+    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.24.2 。 0.24.2 · 2026 年 12 月 4 日 取消全部硬性时间限制。子代理可以运行多久都行，运行过久的子代理由人工中断。智能体系统的设计不变，损失也不新增项目。 ✋ 无硬限制 —— 插件不再在时钟处停止阶段，阶段无论多久都保留结果。原先为软限制两倍的硬限制成为该阶段的唯一参考限制。 📈 默认值翻倍 —— 每个出厂默认就是原先的硬限制： runtime_setup 240 s 、 reproduction_code 360 s 、 reproduction_report 180 s 、 exploration_code 150 s 、 innovation_code 300 s 、 innovation_report 150 s 、 self_eval 180 s 、 self_evolve 120 s 。"
+  },
+  {
+    "url": "changelog.html",
+    "id": "zh-0-24-2-2026-年-12-月-4-日",
+    "lang": "zh",
+    "page": "更新日志",
+    "heading": "0.24.2 · 2026 年 12 月 4 日",
+    "text": "0.24.2 · 2026 年 12 月 4 日 取消全部硬性时间限制。子代理可以运行多久都行，运行过久的子代理由人工中断。智能体系统的设计不变，损失也不新增项目。 ✋ 无硬限制 —— 插件不再在时钟处停止阶段，阶段无论多久都保留结果。原先为软限制两倍的硬限制成为该阶段的唯一参考限制。 📈 默认值翻倍 —— 每个出厂默认就是原先的硬限制： runtime_setup 240 s 、 reproduction_code 360 s 、 reproduction_report 180 s 、 exploration_code 150 s 、 innovation_code 300 s 、 innovation_report 150 s 、 self_eval 180 s 、 self_evolve 120 s 。 🕒 参考整轮时钟 —— 前向、验证、测试各 1080 s，反向 180 s，"
   },
   {
     "url": "changelog.html",
@@ -485,7 +501,7 @@
     "lang": "en",
     "page": "Learning Framework",
     "heading": "⏱️ The time budget",
-    "text": "⏱️ The time budget ⏳ Two limits — a soft limit records an overrun; a hard limit stops the stage at 2 × the soft limit. 🔁 Scaling — each limit is multiplied by one factor from the measured latency and the measured inference speed. 🧾 Setup credit — dependency download and install time is not charged. The stage states it in setup_seconds . 🕐 Pass clock — 1080 s for a forward, validation, or test p"
+    "text": "⏱️ The time budget ⏳ One reference limit — a stage that finishes after it keeps its result, and the plugin records one overrun. No limit stops a stage. 🔁 Scaling — each limit is multiplied by one factor from the measured latency and the measured inference speed. 🧾 Setup credit — dependency download and install time is not charged. The stage states it in setup_seconds . 🕐 Pass clock — 1080 s for"
   },
   {
     "url": "learning.html",
@@ -565,7 +581,7 @@
     "lang": "zh",
     "page": "学习框架",
     "heading": "⏱️ 时间预算",
-    "text": "⏱️ 时间预算 ⏳ 两个限制 —— 软限制记录超时；硬限制在软限制的 2 × 处停止阶段。 🔁 缩放 —— 每个限制乘以由实测网络延迟与实测推理速度算出的因子。 🧾 安装抵扣 —— 依赖下载与安装时间 不 计入。阶段在 setup_seconds 中说明。 🕐 整轮时限 —— 前向、验证、测试轮为 1080 s，反向轮为 180 s，同样按因子缩放。 ⏱️ 阅读时间限制 →"
+    "text": "⏱️ 时间预算 ⏳ 一个参考限制 —— 超过后完成的阶段保留结果，插件记一次超时。没有限制会停止阶段。 🔁 缩放 —— 每个限制乘以由实测网络延迟与实测推理速度算出的因子。 🧾 安装抵扣 —— 依赖下载与安装时间 不 计入。阶段在 setup_seconds 中说明。 🕐 整轮时限 —— 前向、验证、测试轮为 1080 s，反向轮为 180 s，同样按因子缩放。 ⏱️ 阅读时间限制 →"
   },
   {
     "url": "learning.html",
@@ -1181,31 +1197,31 @@
     "lang": "en",
     "page": "Time Limits",
     "heading": "",
-    "text": "⏱️ A limit describes the work, not the network. Dependency setup is not charged, and every limit scales with the measured machine speed. ⏳ Two limits per stage 🟡 Soft limit — the expected time. An attempt that finishes after it keeps its result and records one time limit event . 🔴 Hard limit — 2 × the soft limit. The plugin stops the stage there and starts one fresh attempt. 📝 Event — {stage, a"
+    "text": "⏱️ A reference limit describes the expected work, not the network. No limit stops a subagent. Dependency setup is not charged, and every figure scales with the measured machine speed. ⏳ One reference limit per stage 🟡 Reference limit — the expected time of the stage. The plugin writes the value into the prompt as a bookmark, and no code path stops a stage at it. 📝 Event — {stage, attempt, softSe"
   },
   {
     "url": "learning/timing.html",
-    "id": "two-limits-per-stage",
+    "id": "one-reference-limit-per-stage",
     "lang": "en",
     "page": "Time Limits",
-    "heading": "⏳ Two limits per stage",
-    "text": "⏳ Two limits per stage 🟡 Soft limit — the expected time. An attempt that finishes after it keeps its result and records one time limit event . 🔴 Hard limit — 2 × the soft limit. The plugin stops the stage there and starts one fresh attempt. 📝 Event — {stage, attempt, softSeconds, hardSeconds, elapsedSeconds, outcome: kept | stopped, setupSeconds} . 🔁 Retry — a stopped attempt counts as one ret"
+    "heading": "⏳ One reference limit per stage",
+    "text": "⏳ One reference limit per stage 🟡 Reference limit — the expected time of the stage. The plugin writes the value into the prompt as a bookmark, and no code path stops a stage at it. 📝 Event — {stage, attempt, softSeconds, elapsedSeconds, outcome: kept, setupSeconds} . The plugin records one event when a stage finishes after the limit. ✋ Interrupt — you stop a subagent that runs for too long. The "
   },
   {
     "url": "learning/timing.html",
-    "id": "default-soft-limits",
+    "id": "default-reference-limits",
     "lang": "en",
     "page": "Time Limits",
-    "heading": "📋 Default soft limits",
-    "text": "📋 Default soft limits Stage Default Absolute minimum Work runtime_setup 120 s 60 s Declare the dependencies of the paper in the shared runtime. reproduction_code 180 s 90 s Write a runnable library that reproduces the paper. reproduction_report 90 s 90 s Critical report plus up to three exploration rounds. exploration_code 75 s 60 s Probe the reproduction with a small experiment. innovation_code "
+    "heading": "📋 Default reference limits",
+    "text": "📋 Default reference limits Stage Default Work runtime_setup 240 s Declare the dependencies of the paper in the shared runtime. reproduction_code 360 s Write a runnable library that reproduces the paper. reproduction_report 180 s Critical report plus up to three exploration rounds. exploration_code 150 s Probe the reproduction with a small experiment. innovation_code 300 s Write the improvement an"
   },
   {
     "url": "learning/timing.html",
-    "id": "whole-pass-clocks",
+    "id": "reference-whole-pass-clock",
     "lang": "en",
     "page": "Time Limits",
-    "heading": "🕐 Whole-pass clocks",
-    "text": "🕐 Whole-pass clocks ▶️ Forward, validation, test — 1080 s each. ◀️ Backward — 180 s . 📉 Validation and test — both keep 0.8 × of that clock, because neither writes a gradient. 🔗 Consistency — the pass clock takes the same speed factor as the stage limits, so the two never disagree."
+    "heading": "🕐 Reference whole-pass clock",
+    "text": "🕐 Reference whole-pass clock ▶️ Forward, validation, test — 1080 s each. ◀️ Backward — 180 s . 📉 Validation and test — the display keeps 0.8 × of that clock, because neither writes a gradient. 🔗 Consistency — the pass clock takes the same speed factor as the stage limits, so the two never disagree. ✖️ No stop — no pass ends at its clock. A pass whose stages need longer still finishes."
   },
   {
     "url": "learning/timing.html",
@@ -1221,7 +1237,7 @@
     "lang": "en",
     "page": "Time Limits",
     "heading": "🧾 Setup is not charged",
-    "text": "🧾 Setup is not charged 📤 Stage field — the result JSON holds \"setup_seconds\": 0 . The stage states the seconds it spent on a download or an install. ➖ Charge — charged = elapsed − min(setup_seconds, setupCreditSeconds, elapsed) . 🎁 Credit — the same amount raises the soft and hard limit of the next attempt of that stage, because the download is now cached. 🔒 Cap — setupCreditSeconds , default "
+    "text": "🧾 Setup is not charged 📤 Stage field — the result JSON holds \"setup_seconds\": 0 . The stage states the seconds it spent on a download or an install. ➖ Charge — charged = elapsed − min(setup_seconds, setupCreditSeconds, elapsed) . 🎁 Credit — the same amount widens the overrun measurement of the next attempt of that stage, because the download is now cached. 🔒 Cap — setupCreditSeconds , default "
   },
   {
     "url": "learning/timing.html",
@@ -1229,7 +1245,7 @@
     "lang": "en",
     "page": "Time Limits",
     "heading": "🎛️ Settings",
-    "text": "🎛️ Settings Key Effect stageRuntimeSetupSeconds … One soft limit per stage. 0 keeps the read-only configuration value. latencyMilliseconds Measured network latency of this machine. 0 means the anchor. tokensPerSecond Measured average inference speed. 0 means the anchor. validationRollbackStreak How many worse validation passes trigger a rollback."
+    "text": "🎛️ Settings Key Effect stageRuntimeSetupSeconds … One reference limit per stage. 0 keeps the read-only configuration value. No value stops a stage. latencyMilliseconds Measured network latency of this machine. 0 means the anchor. tokensPerSecond Measured average inference speed. 0 means the anchor. validationRollbackStreak How many worse validation passes trigger a rollback."
   },
   {
     "url": "learning/timing.html",
@@ -1237,7 +1253,7 @@
     "lang": "en",
     "page": "Time Limits",
     "heading": "🧮 Precedence",
-    "text": "🧮 Precedence 1️⃣ The settings page value, when it is above 0 . 2️⃣ rsi.json → stageTimeLimitSeconds . 3️⃣ The shipping default of DEFAULT_STAGE_TIME_LIMITS . 4️⃣ The absolute minimum of the stage, so a limit never reaches 0 . 5️⃣ The speed factor, then the clamp."
+    "text": "🧮 Precedence 1️⃣ The settings page value, when it is above 0 . 2️⃣ rsi.json → stageTimeLimitSeconds . 3️⃣ The shipping default of DEFAULT_STAGE_TIME_LIMITS . 4️⃣ The absolute minimum of 1 s , so a reference value never reaches 0 . 5️⃣ The speed factor, then the clamp."
   },
   {
     "url": "learning/timing.html",
@@ -1253,31 +1269,31 @@
     "lang": "zh",
     "page": "时间限制",
     "heading": "",
-    "text": "⏱️ 限制描述工作量，不描述网络。依赖安装不计入，每个限制按实测机器速度缩放。 ⏳ 每个阶段两个限制 🟡 软限制 —— 预期时间。超过后完成的尝试保留结果，并记录一次 时间限制事件 。 🔴 硬限制 —— 软限制的 2 × 。插件在此停止阶段，并重新开始一次尝试。 📝 事件 —— {stage, attempt, softSeconds, hardSeconds, elapsedSeconds, outcome: kept | stopped, setupSeconds} 。 🔁 重试 —— 被停下的尝试算一次阶段重试。一个阶段最多重试两次。 📋 默认软限制 阶段 默认 绝对最小 工作 runtime_setup 120 s 60 s 在共享运行时中声明论文依赖。 reproduction_code 180 s 90 s 写出可运行、可复现论文的库。 reproduction_re"
+    "text": "⏱️ 参考限制描述预期工作量，不描述网络。没有限制会停止子代理。依赖安装不计入，每个数值按实测机器速度缩放。 ⏳ 每个阶段一个参考限制 🟡 参考限制 —— 阶段的预期时间。插件把该值写进提示作为基准，没有任何代码路径在此停止阶段。 📝 事件 —— {stage, attempt, softSeconds, elapsedSeconds, outcome: kept, setupSeconds} 。阶段超过限制后完成时，插件记一条事件。 ✋ 人工中断 —— 运行过久的子代理由你中止。插件记一次人工干预， /paperloop_resume 继续该阶段。 🔁 重试 —— 一个阶段最多重试两次，重试来自失败的结果，永不来自时钟。 📈 放宽 —— 原先的硬限制成为参考值，因此出厂默认翻倍。 📋 默认参考限制 阶段 默认 工作 runtime_setup 240 s 在共享运行时中声明论文"
   },
   {
     "url": "learning/timing.html",
-    "id": "zh-每个阶段两个限制",
+    "id": "zh-每个阶段一个参考限制",
     "lang": "zh",
     "page": "时间限制",
-    "heading": "⏳ 每个阶段两个限制",
-    "text": "⏳ 每个阶段两个限制 🟡 软限制 —— 预期时间。超过后完成的尝试保留结果，并记录一次 时间限制事件 。 🔴 硬限制 —— 软限制的 2 × 。插件在此停止阶段，并重新开始一次尝试。 📝 事件 —— {stage, attempt, softSeconds, hardSeconds, elapsedSeconds, outcome: kept | stopped, setupSeconds} 。 🔁 重试 —— 被停下的尝试算一次阶段重试。一个阶段最多重试两次。"
+    "heading": "⏳ 每个阶段一个参考限制",
+    "text": "⏳ 每个阶段一个参考限制 🟡 参考限制 —— 阶段的预期时间。插件把该值写进提示作为基准，没有任何代码路径在此停止阶段。 📝 事件 —— {stage, attempt, softSeconds, elapsedSeconds, outcome: kept, setupSeconds} 。阶段超过限制后完成时，插件记一条事件。 ✋ 人工中断 —— 运行过久的子代理由你中止。插件记一次人工干预， /paperloop_resume 继续该阶段。 🔁 重试 —— 一个阶段最多重试两次，重试来自失败的结果，永不来自时钟。 📈 放宽 —— 原先的硬限制成为参考值，因此出厂默认翻倍。"
   },
   {
     "url": "learning/timing.html",
-    "id": "zh-默认软限制",
+    "id": "zh-默认参考限制",
     "lang": "zh",
     "page": "时间限制",
-    "heading": "📋 默认软限制",
-    "text": "📋 默认软限制 阶段 默认 绝对最小 工作 runtime_setup 120 s 60 s 在共享运行时中声明论文依赖。 reproduction_code 180 s 90 s 写出可运行、可复现论文的库。 reproduction_report 90 s 90 s 批判性报告，外加最多三轮探索。 exploration_code 75 s 60 s 用小实验探查复现结果。 innovation_code 150 s 90 s 写出改进及其文档站点。 innovation_report 75 s 60 s 报告改进证明了什么、没证明什么。 self_eval 90 s 45 s 给五个任务打分，写 evals.json 与 gradient.json 。 self_evolve 60 s 45 s 写出下一个参数版本。"
+    "heading": "📋 默认参考限制",
+    "text": "📋 默认参考限制 阶段 默认 工作 runtime_setup 240 s 在共享运行时中声明论文依赖。 reproduction_code 360 s 写出可运行、可复现论文的库。 reproduction_report 180 s 批判性报告，外加最多三轮探索。 exploration_code 150 s 用小实验探查复现结果。 innovation_code 300 s 写出改进及其文档站点。 innovation_report 150 s 报告改进证明了什么、没证明什么。 self_eval 180 s 给五个任务打分，写 evals.json 与 gradient.json 。 self_evolve 120 s 写出下一个参数版本。"
   },
   {
     "url": "learning/timing.html",
-    "id": "zh-整轮时限",
+    "id": "zh-整轮参考时钟",
     "lang": "zh",
     "page": "时间限制",
-    "heading": "🕐 整轮时限",
-    "text": "🕐 整轮时限 ▶️ 前向、验证、测试 —— 各 1080 s 。 ◀️ 反向 —— 180 s 。 📉 验证与测试 —— 各保留 0.8 × ，因为都不写梯度。 🔗 一致 —— 整轮时限使用与阶段限制相同的速度因子，两者永不矛盾。"
+    "heading": "🕐 整轮参考时钟",
+    "text": "🕐 整轮参考时钟 ▶️ 前向、验证、测试 —— 各 1080 s 。 ◀️ 反向 —— 180 s 。 📉 验证与测试 —— 显示保留 0.8 × ，因为都不写梯度。 🔗 一致 —— 整轮时钟使用与阶段限制相同的速度因子，两者永不矛盾。 ✖️ 不停止 —— 没有任何一轮在时钟处结束。阶段需要更久的轮次仍会完成。"
   },
   {
     "url": "learning/timing.html",
@@ -1285,7 +1301,7 @@
     "lang": "zh",
     "page": "时间限制",
     "heading": "📏 速度因子",
-    "text": "📏 速度因子 factor = 1 + latencySensitivity × (latency / latencyAnchor − 1) + tokensPerSecondSensitivity × (tokensPerSecondAnchor / tokensPerSecond − 1) ⚓ 锚点 —— 15 ms 延迟与 200 tokens/s 。锚点处因子为 1 ，出厂限制原样复现。 🔧 默认 —— 两个敏感度都是 0.5 ；范围为 0.5 … 4 。 🐌 更慢的机器 —— 60 ms 与 80 tokens/s 得 1 + 0.5·3 + 0.5·1.5 = 3.25 。 🚀 更快的机器 —— 5 ms 与 400 tokens/s 得 1 − 0.33 + 0.25 = 0.92 。 🔒 钳制 —— 超出 0.5 … 4 的取值取就近边界，错误设置无法取消限制。 "
+    "text": "📏 速度因子 factor = 1 + latencySensitivity × (latency / latencyAnchor − 1) + tokensPerSecondSensitivity × (tokensPerSecondAnchor / tokensPerSecond − 1) ⚓ 锚点 —— 15 ms 延迟与 200 tokens/s 。锚点处因子为 1 ，出厂限制原样复现。 🔧 默认 —— 两个敏感度都是 0.5 ；范围为 0.5 … 4 。 🐌 更慢的机器 —— 60 ms 与 80 tokens/s 得 1 + 0.5·3 + 0.5·1.5 = 3.25 。 🚀 更快的机器 —— 5 ms 与 400 tokens/s 得 1 − 0.33 + 0.25 = 0.92 。 🔒 钳制 —— 超出 0.5 … 4 的取值取就近边界。 🧾 记录 —— 会话"
   },
   {
     "url": "learning/timing.html",
@@ -1293,7 +1309,7 @@
     "lang": "zh",
     "page": "时间限制",
     "heading": "🧾 安装时间不计入",
-    "text": "🧾 安装时间不计入 📤 阶段字段 —— 结果 JSON 含 \"setup_seconds\": 0 。阶段声明其用于下载或安装的秒数。 ➖ 计入 —— charged = elapsed − min(setup_seconds, setupCreditSeconds, elapsed) 。 🎁 补偿 —— 同一阶段 下一次 尝试的软硬限制各增加同等时间，因为下载已缓存。 🔒 上限 —— setupCreditSeconds ，默认 600 。阶段不能索取无限豁免。 🐍 计时之前 —— 插件在整轮计时开始前准备好 &lt;pws&gt;/runtime/ 。 ⚠️ 为何重要。 2026-11 运行的主要停机原因是 runtime_setup 在 1079 s 撞上 1079 s 硬限制。那是下载，不是错误结果。"
+    "text": "🧾 安装时间不计入 📤 阶段字段 —— 结果 JSON 含 \"setup_seconds\": 0 。阶段声明其用于下载或安装的秒数。 ➖ 计入 —— charged = elapsed − min(setup_seconds, setupCreditSeconds, elapsed) 。 🎁 补偿 —— 同一阶段 下一次 尝试的超时度量按同等时间放宽，因为下载已缓存。 🔒 上限 —— setupCreditSeconds ，默认 600 。阶段不能索取无限豁免。 🐍 计时之前 —— 插件在整轮开始前准备好 &lt;pws&gt;/runtime/ 。 ⚠️ 为何改变。 2026-11 运行的主要停机原因是 runtime_setup 在 1079 s 撞上 1079 s 硬限制。那是下载，不是错误结果。0.24.2 取消硬限制，下载得以继续。"
   },
   {
     "url": "learning/timing.html",
@@ -1301,7 +1317,7 @@
     "lang": "zh",
     "page": "时间限制",
     "heading": "🎛️ 设置项",
-    "text": "🎛️ 设置项 键 作用 stageRuntimeSetupSeconds … 每阶段一个软限制。 0 表示沿用只读配置值。 latencyMilliseconds 本机实测网络延迟。 0 表示用锚点。 tokensPerSecond 实测平均推理速度。 0 表示用锚点。 validationRollbackStreak 连续多少轮验证变差触发回滚。"
+    "text": "🎛️ 设置项 键 作用 stageRuntimeSetupSeconds … 每阶段一个参考限制。 0 表示沿用只读配置值。任何取值都不会停止阶段。 latencyMilliseconds 本机实测网络延迟。 0 表示用锚点。 tokensPerSecond 实测平均推理速度。 0 表示用锚点。 validationRollbackStreak 连续多少轮验证变差触发回滚。"
   },
   {
     "url": "learning/timing.html",
@@ -1309,7 +1325,7 @@
     "lang": "zh",
     "page": "时间限制",
     "heading": "🧮 优先级",
-    "text": "🧮 优先级 1️⃣ 设置页数值（大于 0 时）。 2️⃣ rsi.json 的 stageTimeLimitSeconds 。 3️⃣ 出厂默认 DEFAULT_STAGE_TIME_LIMITS 。 4️⃣ 阶段绝对最小值，限制不会变成 0 。 5️⃣ 速度因子，然后钳制。"
+    "text": "🧮 优先级 1️⃣ 设置页数值（大于 0 时）。 2️⃣ rsi.json 的 stageTimeLimitSeconds 。 3️⃣ 出厂默认 DEFAULT_STAGE_TIME_LIMITS 。 4️⃣ 绝对最小值 1 s ，参考值不会变成 0 。 5️⃣ 速度因子，然后钳制。"
   },
   {
     "url": "learning/timing.html",
@@ -1597,7 +1613,7 @@
     "lang": "en",
     "page": "Stages",
     "heading": "⏱️ What the clock counts",
-    "text": "⏱️ What the clock counts 🕐 Charged time — elapsed − min(setup_seconds, setupCreditSeconds, elapsed) . 🧾 Kept overrun — a stage that finishes after the soft limit still keeps its result, and the plugin records one time-limit event with outcome kept . 🛑 Hard stop — the plugin stops the attempt and records outcome stopped . One fresh attempt follows. 🌐 Scaled — every soft limit and every pass clo"
+    "text": "⏱️ What the clock counts 🕐 Charged time — elapsed − min(setup_seconds, setupCreditSeconds, elapsed) . 🧾 Kept overrun — a stage that finishes after its reference limit still keeps its result, and the plugin records one time-limit event with outcome kept . ✋ Interrupt — no limit stops a stage. You stop a subagent that runs for too long, and the plugin records one human intervention. 🌐 Scaled — ev"
   },
   {
     "url": "contract/stages.html",
@@ -1669,7 +1685,7 @@
     "lang": "zh",
     "page": "阶段",
     "heading": "⏱️ 时钟计什么",
-    "text": "⏱️ 时钟计什么 🕐 计时量 —— elapsed − min(setup_seconds, setupCreditSeconds, elapsed) 。 🧾 超时但保留 —— 软限制后完成的阶段仍保留结果，插件记一条 kept 事件。 🛑 硬性停止 —— 插件停止尝试并记 stopped ，随后有一次新尝试。 🌐 按速度缩放 —— 每个软限制与每段运行时钟都随机速缩放。见 时间限制 。"
+    "text": "⏱️ 时钟计什么 🕐 计时量 —— elapsed − min(setup_seconds, setupCreditSeconds, elapsed) 。 🧾 超时但保留 —— 超过参考限制后完成的阶段仍保留结果，插件记一条 kept 事件。 ✋ 人工中断 —— 没有限制会停止阶段。运行过久的子代理由你中止，插件记一次人工干预。 🌐 按速度缩放 —— 每个参考限制与每段运行时钟都随机速缩放。见 时间限制 。"
   },
   {
     "url": "contract/stages.html",

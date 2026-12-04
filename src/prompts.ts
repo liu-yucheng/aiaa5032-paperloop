@@ -45,7 +45,7 @@ import type { PaperLoopLayout } from "./paths.js";
 import { toPromptPath } from "./paths.js";
 import { renderSessionEnvironmentCommands } from "./environment.js";
 import { stageRequirements, requirementLabel, VALIDATION_POLICY } from "./requirements.js";
-import { formatTimeLimit, hardTimeLimit } from "./timeLimits.js";
+import { formatTimeLimit } from "./timeLimits.js";
 import { DEFAULT_EVALUATOR_WEIGHTS, formatWeights } from "./weights.js";
 import type { EvaluatorWeights } from "./weights.js";
 import type {
@@ -102,8 +102,8 @@ export interface StagePromptInput {
   readonly nextConfigVersion: number;
   readonly attempt: number;
   readonly maxAttempts: number;
-  /** Resolved stage time limit, in seconds. */
-  readonly timeLimitSeconds: number;
+  /** The reference time limit of the stage, in seconds. */
+  readonly referenceLimitSeconds: number;
   readonly paper: string;
   /** The data split of the pass. The split changes no stage contract. */
   readonly split: Split;
@@ -119,8 +119,6 @@ export interface StagePromptInput {
   readonly language: string;
   /** The resume point of this attempt. Absent during a normal attempt. */
   readonly resume?: StageResumeInfo;
-  /** The hard time limit, in seconds. The default is twice the soft limit. */
-  readonly hardTimeLimitSeconds?: number;
   /** The recorded time limit events of this session. */
   readonly timeLimitEvents?: readonly TimeLimitEvent[];
   /** The measured loss breakdown and effect table, for the evaluation stages. */
@@ -202,11 +200,10 @@ export function renderStagePrompt(input: StagePromptInput): string {
     section("Session context", [
       `- Session identifier: \`${input.sessionId}\``,
       `- Attempt: ${input.attempt} of ${input.maxAttempts}`,
-      `- Stage soft time limit: ${formatTimeLimit(input.timeLimitSeconds)}. A stage may`,
-      `  finish after it and keep the result; the self-evaluation records one time limit`,
-      `  event.`,
-      `- Stage hard time limit: ${formatTimeLimit(input.hardTimeLimitSeconds ?? hardTimeLimit(input.timeLimitSeconds))}.`,
-      `  The plugin stops the stage at this limit and starts one fresh attempt.`,
+      `- Stage reference time limit: ${formatTimeLimit(input.referenceLimitSeconds)}. The`,
+      `  plugin writes this value as a bookmark and never stops the stage at it. A stage that`,
+      `  passes the value keeps its result, and the self-evaluation records one event. The`,
+      `  human interrupts a stage that runs for too long.`,
       `- Configuration version in use: v${input.configVersion}`,
       `- Data split: ${input.split}`,
       `- Paper under study: \`${input.paper}\``,
@@ -543,8 +540,7 @@ export function renderAppReadme(
     "`exploration/directions/decision.json`. When `exploreMore` is true, the Researcher also",
     "writes a code instruction in `exploration/instructions/`. The plugin then runs stage 4",
     "at `--minimal-scale` only and runs stage 3 again to analyze that round. The plugin runs",
-    "at most `maxExplorationRounds` rounds and stops when the exploration budget is spent or",
-    "the wall-clock limit is reached.",
+    "at most `maxExplorationRounds` rounds and stops when the exploration budget is spent.",
     "",
     "`/paperloop_backward` applies a gradient. It writes the next parameters version and one",
     "`CHECKPOINT.json` in `configs_rw/v<N>/`.",
@@ -571,34 +567,34 @@ export function renderAppReadme(
     `- Reduced scale limit: ${rsi.reducedScaleSeconds} seconds (hard maximum 120, used by no subagent)`,
     `- Full scale limit: ${rsi.fullScaleSeconds === 0 ? "no limit" : `${rsi.fullScaleSeconds} seconds`} ` +
       "(used by no subagent)",
-    `- Pass wall clock, enforced: ${FORWARD_PASS_SECONDS} seconds for a forward, validation, ` +
+    `- Pass reference wall clock: ${FORWARD_PASS_SECONDS} seconds for a forward, validation, ` +
       `or test pass; ${BACKWARD_PASS_SECONDS} seconds for a backward pass. Both values ` +
       `describe a machine with ${rsi.timeLimits.latencyAnchorMilliseconds} milliseconds of ` +
       `network latency and ${rsi.timeLimits.tokensPerSecondAnchor} tokens per second, and the ` +
-      `plugin scales each value by the speed factor of the session`,
+      `plugin scales each value by the speed factor of the session. No pass stops at this value`,
     `- Speed factor: 1 + ${rsi.timeLimits.latencySensitivity} * (latency / ` +
       `${rsi.timeLimits.latencyAnchorMilliseconds} - 1) + ` +
       `${rsi.timeLimits.tokensPerSecondSensitivity} * ` +
       `(${rsi.timeLimits.tokensPerSecondAnchor} / speed - 1), clamped to ` +
       `[${rsi.timeLimits.minimumFactor}, ${rsi.timeLimits.maximumFactor}]`,
     `- Setup credit: a stage that reports \`setup_seconds\` does not charge that time to its ` +
-      `limit, up to ${rsi.timeLimits.setupCreditSeconds} seconds per stage`,
+      `overrun measurement, up to ${rsi.timeLimits.setupCreditSeconds} seconds per stage`,
     `- Evaluator score weights: ${formatWeights(weights)}`,
     `- Maximum change of one score weight in one version: ${rsi.evaluation.maxWeightStep}`,
     `- Exploration rounds: at most ${rsi.maxExplorationRounds}`,
     `- Exploration budget: ${rsi.explorationBudgetSeconds} seconds for all extra rounds`,
     "- Paper-scale reference: `--full-scale` matches the paper scale as a reference only",
-    "- Stage time limits, as one soft limit and one hard limit:",
+    "- Stage reference time limits. No limit stops a stage, and a human interrupts a stage:",
     ...STAGE_IDS.map((id) => {
-      const soft = rsi.stageTimeLimitSeconds[id] ?? DEFAULT_STAGE_TIME_LIMITS[id];
-      return `  - ${id}: soft ${formatTimeLimit(soft)}, hard ${formatTimeLimit(hardTimeLimit(soft))}`;
+      const reference = rsi.stageTimeLimitSeconds[id] ?? DEFAULT_STAGE_TIME_LIMITS[id];
+      return `  - ${id}: ${formatTimeLimit(reference)}`;
     }),
     `- Stage provider: \`${paperloop.agentProvider || "auto"}\``,
     "",
-    "The plugin settings page can override the soft time limit of each stage. A setting",
+    "The plugin settings page can override the reference time limit of each stage. A setting",
     "value of 0 uses the value in the read-only configuration. A stage may finish after",
-    "its soft limit and keep the result. The plugin stops a stage at its hard limit and",
-    "starts one fresh attempt, which counts as a retry.",
+    "its reference limit and keep the result. The plugin never stops a stage. Interrupt the",
+    "stage yourself when it runs for too long, and steer it in the next attempt.",
     "",
     "## Scale policy",
     "",
@@ -659,8 +655,7 @@ export function renderAppReadme(
     "The stage prompt lists the rules that the validator checks. When a rule fails and the",
     "subagent returned OK, the plugin continues the same subagent session with one repair",
     "message that names the missing rules. The repair keeps the earlier work. A repair is",
-    "not a retry. The plugin counts a retry only for a RETRY result, an agent error, or a",
-    "stage that reached its hard time limit.",
+    "not a retry. The plugin counts a retry only for a RETRY result or an agent error.",
     "",
     "`configs_ro/v<N>/rsi.json` is read-only by policy. The plugin reads the latest",
     "version. Change a read-only file only when you intend to change the evaluation",
@@ -940,13 +935,12 @@ function stageGuidance(stage: StageDefinition, input: StagePromptInput): string 
         "   file for each score. The overall qualityScore must stay within 1.0 of the",
         `   weighted aspect score, which uses the weights ${formatWeights(weights)} from the`,
         "   read-only evaluation configuration.",
-        "4a. Read the recorded time limit events. A stage that finished after its soft time",
-        "    limit and before its hard time limit kept its result. Name that event in the",
-        "    critical evaluation. Do not lower the aspect score of a product that the stage",
-        "    completed.",
-        "4b. A stage that the plugin stopped at its hard time limit started one fresh",
-        "    attempt. That attempt counts as a retry. Name the retry in the critical",
-        "    evaluation of the task that owns the stage.",
+        "4a. Read the recorded time limit events. A stage that finished after its reference",
+        "    time limit kept its result. Name that event in the critical evaluation. Do not",
+        "    lower the aspect score of a product that the stage completed.",
+        "4b. No limit stops a stage. A human interrupt records one interruption, and a fresh",
+        "    attempt counts as a retry. Name the retry in the critical evaluation of the task",
+        "    that owns the stage.",
         "5. Estimate the human hours of each task and the total human hours. Give your",
         "   highest possible underestimation and name the work that dominates each",
         "   estimate in one sentence.",
@@ -1071,8 +1065,8 @@ function timeLimitEventLines(events: readonly TimeLimitEvent[]): string[] {
   return events.map(
     (event) =>
       `- ${event.stage} attempt ${event.attempt} spent ${formatTimeLimit(event.elapsedSeconds)} ` +
-      `against a soft limit of ${formatTimeLimit(event.softSeconds)} and a hard limit of ` +
-      `${formatTimeLimit(event.hardSeconds)}; outcome ${event.outcome}.`,
+      `against a reference limit of ${formatTimeLimit(event.softSeconds)}; ` +
+      `outcome ${event.outcome}.`,
   );
 }
 

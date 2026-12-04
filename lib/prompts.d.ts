@@ -31,8 +31,8 @@ export interface StagePromptInput {
     readonly nextConfigVersion: number;
     readonly attempt: number;
     readonly maxAttempts: number;
-    /** Resolved stage time limit, in seconds. */
-    readonly timeLimitSeconds: number;
+    /** The reference time limit of the stage, in seconds. */
+    readonly referenceLimitSeconds: number;
     readonly paper: string;
     /** The data split of the pass. The split changes no stage contract. */
     readonly split: Split;
@@ -48,8 +48,6 @@ export interface StagePromptInput {
     readonly language: string;
     /** The resume point of this attempt. Absent during a normal attempt. */
     readonly resume?: StageResumeInfo;
-    /** The hard time limit, in seconds. The default is twice the soft limit. */
-    readonly hardTimeLimitSeconds?: number;
     /** The recorded time limit events of this session. */
     readonly timeLimitEvents?: readonly TimeLimitEvent[];
     /** The measured loss breakdown and effect table, for the evaluation stages. */

@@ -80,9 +80,9 @@
   <h2 id="what-the-clock-counts">⏱️ What the clock counts</h2>
   <ul>
     <li>🕐 <span class="term">Charged time</span> — <code>elapsed − min(setup_seconds, setupCreditSeconds, elapsed)</code>.</li>
-    <li>🧾 <span class="term">Kept overrun</span> — a stage that finishes after the soft limit still keeps its result, and the plugin records one time-limit event with outcome <code>kept</code>.</li>
-    <li>🛑 <span class="term">Hard stop</span> — the plugin stops the attempt and records outcome <code>stopped</code>. One fresh attempt follows.</li>
-    <li>🌐 <span class="term">Scaled</span> — every soft limit and every pass clock scales with the machine speed. See <a href="../learning/timing.html">Time Limits</a>.</li>
+    <li>🧾 <span class="term">Kept overrun</span> — a stage that finishes after its reference limit still keeps its result, and the plugin records one time-limit event with outcome <code>kept</code>.</li>
+    <li>✋ <span class="term">Interrupt</span> — no limit stops a stage. You stop a subagent that runs for too long, and the plugin records one human intervention.</li>
+    <li>🌐 <span class="term">Scaled</span> — every reference limit and every pass clock scales with the machine speed. See <a href="../learning/timing.html">Time Limits</a>.</li>
   </ul>
 
   <h2 id="resume">🔄 Resume</h2>
@@ -179,9 +179,9 @@
   <h2 id="zh-时钟计什么">⏱️ 时钟计什么</h2>
   <ul>
     <li>🕐 <span class="term">计时量</span> —— <code>elapsed − min(setup_seconds, setupCreditSeconds, elapsed)</code>。</li>
-    <li>🧾 <span class="term">超时但保留</span> —— 软限制后完成的阶段仍保留结果，插件记一条 <code>kept</code> 事件。</li>
-    <li>🛑 <span class="term">硬性停止</span> —— 插件停止尝试并记 <code>stopped</code>，随后有一次新尝试。</li>
-    <li>🌐 <span class="term">按速度缩放</span> —— 每个软限制与每段运行时钟都随机速缩放。见 <a href="../learning/timing.html">时间限制</a>。</li>
+    <li>🧾 <span class="term">超时但保留</span> —— 超过参考限制后完成的阶段仍保留结果，插件记一条 <code>kept</code> 事件。</li>
+    <li>✋ <span class="term">人工中断</span> —— 没有限制会停止阶段。运行过久的子代理由你中止，插件记一次人工干预。</li>
+    <li>🌐 <span class="term">按速度缩放</span> —— 每个参考限制与每段运行时钟都随机速缩放。见 <a href="../learning/timing.html">时间限制</a>。</li>
   </ul>
 
   <h2 id="zh-恢复">🔄 恢复</h2>
