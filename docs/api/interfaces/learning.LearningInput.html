@@ -1,5 +1,5 @@
-<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>LearningInput | PaperLoop - v0.24.1</title><meta name="description" content="Documentation for PaperLoop"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><link rel="stylesheet" href="../assets/custom.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
-<div class="tsd-toolbar-contents container"><a class="api-upper-level" href="../../api.html" title="Upper level · 上一级" aria-label="Upper level"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5 4 13h4v6h8v-6h4z"/></svg></a><a class="api-lang" href="../zh/interfaces/learning.LearningInput.html" lang="zh" title="中文" aria-label="中文">中文</a><a href="../index.html" class="title">PaperLoop - v0.24.1</a>
+<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>LearningInput | PaperLoop - v0.24.2</title><meta name="description" content="Documentation for PaperLoop"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><link rel="stylesheet" href="../assets/custom.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a class="api-upper-level" href="../../api.html" title="Upper level · 上一级" aria-label="Upper level"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5 4 13h4v6h8v-6h4z"/></svg></a><a class="api-lang" href="../zh/interfaces/learning.LearningInput.html" lang="zh" title="中文" aria-label="中文">中文</a><a href="../index.html" class="title">PaperLoop - v0.24.2</a>
 <div id="tsd-toolbar-links"></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
 <ul role="listbox" id="tsd-search-results"></ul>
 <div id="tsd-search-status" aria-live="polite" aria-atomic="true">
@@ -16,7 +16,7 @@
 </div></section>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">LearningInput</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#document">document</a><span class="tsd-signature-symbol">:</span> <a href="evaluation.EvaluationDocument.html" class="tsd-signature-type tsd-kind-interface">EvaluationDocument</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#weights">weights</a><span class="tsd-signature-symbol">:</span> <a href="weights.EvaluatorWeights.html" class="tsd-signature-type tsd-kind-interface">EvaluatorWeights</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#paperkey">paperKey</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#configversion">configVersion</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#loss">loss</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#history">history</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="types.LossRecord.html" class="tsd-signature-type tsd-kind-interface">LossRecord</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#reference">reference</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="types.LossRecord.html" class="tsd-signature-type tsd-kind-interface">LossRecord</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#referenceversion">referenceVersion</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#policy">policy</a><span class="tsd-signature-symbol">:</span> <a href="types.EvaluationConfig.html" class="tsd-signature-type tsd-kind-interface">EvaluationConfig</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#rubrichash">rubricHash</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/8f313c7ffb32d29f9d1a11cfbe381c576c95b304/src/learning.ts#L318">learning.ts:318</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/learning.ts#L318">learning.ts:318</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -44,70 +44,70 @@
 <div class="tsd-comment tsd-typography"><p>The evaluation document of the current pass.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/8f313c7ffb32d29f9d1a11cfbe381c576c95b304/src/learning.ts#L320">learning.ts:320</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/learning.ts#L320">learning.ts:320</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="weights"><code class="tsd-tag">Readonly</code><span>weights</span><a href="#weights" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">weights</span><span class="tsd-signature-symbol">:</span> <a href="weights.EvaluatorWeights.html" class="tsd-signature-type tsd-kind-interface">EvaluatorWeights</a></div>
 <div class="tsd-comment tsd-typography"><p>The score weights of the current pass.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/8f313c7ffb32d29f9d1a11cfbe381c576c95b304/src/learning.ts#L322">learning.ts:322</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/learning.ts#L322">learning.ts:322</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="paperkey"><code class="tsd-tag">Readonly</code><span>paper<wbr/>Key</span><a href="#paperkey" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">paperKey</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div>
 <div class="tsd-comment tsd-typography"><p>The identity of the paper.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/8f313c7ffb32d29f9d1a11cfbe381c576c95b304/src/learning.ts#L324">learning.ts:324</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/learning.ts#L324">learning.ts:324</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="configversion"><code class="tsd-tag">Readonly</code><span>config<wbr/>Version</span><a href="#configversion" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">configVersion</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>The parameters version that produced the output.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/8f313c7ffb32d29f9d1a11cfbe381c576c95b304/src/learning.ts#L326">learning.ts:326</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/learning.ts#L326">learning.ts:326</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="loss"><code class="tsd-tag">Readonly</code><span>loss</span><a href="#loss" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">loss</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>The loss of the current pass, as the plugin recorded it.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/8f313c7ffb32d29f9d1a11cfbe381c576c95b304/src/learning.ts#L328">learning.ts:328</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/learning.ts#L328">learning.ts:328</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="history"><code class="tsd-tag">Readonly</code><span>history</span><a href="#history" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">history</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="types.LossRecord.html" class="tsd-signature-type tsd-kind-interface">LossRecord</a><span class="tsd-signature-symbol">[]</span></div>
 <div class="tsd-comment tsd-typography"><p>The readings of the same split, including the current reading.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/8f313c7ffb32d29f9d1a11cfbe381c576c95b304/src/learning.ts#L330">learning.ts:330</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/learning.ts#L330">learning.ts:330</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="reference"><code class="tsd-tag">Readonly</code><span>reference</span><a href="#reference" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">reference</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="types.LossRecord.html" class="tsd-signature-type tsd-kind-interface">LossRecord</a><span class="tsd-signature-symbol">[]</span></div>
 <div class="tsd-comment tsd-typography"><p>The readings of the reference parameters version.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/8f313c7ffb32d29f9d1a11cfbe381c576c95b304/src/learning.ts#L332">learning.ts:332</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/learning.ts#L332">learning.ts:332</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="referenceversion"><code class="tsd-tag">Readonly</code><span>reference<wbr/>Version</span><a href="#referenceversion" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">referenceVersion</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>The reference parameters version, or -1 when no reference exists.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/8f313c7ffb32d29f9d1a11cfbe381c576c95b304/src/learning.ts#L334">learning.ts:334</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/learning.ts#L334">learning.ts:334</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="policy"><code class="tsd-tag">Readonly</code><span>policy</span><a href="#policy" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">policy</span><span class="tsd-signature-symbol">:</span> <a href="types.EvaluationConfig.html" class="tsd-signature-type tsd-kind-interface">EvaluationConfig</a></div>
 <div class="tsd-comment tsd-typography"><p>The evaluation policy of the read-only configuration.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/8f313c7ffb32d29f9d1a11cfbe381c576c95b304/src/learning.ts#L336">learning.ts:336</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/learning.ts#L336">learning.ts:336</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="rubrichash"><code class="tsd-tag">Readonly</code><span>rubric<wbr/>Hash</span><a href="#rubrichash" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">rubricHash</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div>
 <div class="tsd-comment tsd-typography"><p>The rubric digest of the current pass.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/8f313c7ffb32d29f9d1a11cfbe381c576c95b304/src/learning.ts#L338">learning.ts:338</a></li></ul></aside></section></section></details></div>
+<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/learning.ts#L338">learning.ts:338</a></li></ul></aside></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
@@ -125,7 +125,7 @@
 <details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Properties</summary>
 <div><a href="#document"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>document</span></a><a href="#weights"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>weights</span></a><a href="#paperkey"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>paper<wbr/>Key</span></a><a href="#configversion"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>config<wbr/>Version</span></a><a href="#loss"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>loss</span></a><a href="#history"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>history</span></a><a href="#reference"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>reference</span></a><a href="#referenceversion"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>reference<wbr/>Version</span></a><a href="#policy"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>policy</span></a><a href="#rubrichash"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>rubric<wbr/>Hash</span></a></div></details></div></details></div>
 <div class="site-menu">
-<nav class="tsd-navigation"><a href="../modules.html">PaperLoop - v0.24.1</a>
+<nav class="tsd-navigation"><a href="../modules.html">PaperLoop - v0.24.2</a>
 <ul class="tsd-small-nested-navigation" id="tsd-nav-container">
 <li>Loading...</li></ul></nav></div></div></div><footer>
 <p class="tsd-generator">Generated using <a href="https://typedoc.org/" target="_blank">TypeDoc</a></p></footer>

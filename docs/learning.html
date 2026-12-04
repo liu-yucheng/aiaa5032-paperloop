@@ -179,10 +179,10 @@
 
   <h2 id="the-time-budget">⏱️ The time budget</h2>
   <ul>
-    <li>⏳ <span class="term">Two limits</span> — a soft limit records an overrun; a hard limit stops the stage at <code>2 ×</code> the soft limit.</li>
+    <li>⏳ <span class="term">One reference limit</span> — a stage that finishes after it keeps its result, and the plugin records one overrun. No limit stops a stage.</li>
     <li>🔁 <span class="term">Scaling</span> — each limit is multiplied by one factor from the measured latency and the measured inference speed.</li>
     <li>🧾 <span class="term">Setup credit</span> — dependency download and install time is <u>not</u> charged. The stage states it in <code>setup_seconds</code>.</li>
-    <li>🕐 <span class="term">Pass clock</span> — 1080 s for a forward, validation, or test pass, and 180 s for a backward pass, scaled by the same factor.</li>
+    <li>🕐 <span class="term">Pass clock</span> — 1080 s for a forward, validation, or test pass, and 180 s for a backward pass, scaled by the same factor. The value is a reference, not a stop.</li>
   </ul>
   <p><a href="learning/timing.html">⏱️ Read the time limits →</a></p>
 
@@ -367,7 +367,7 @@
 
   <h2 id="zh-时间预算">⏱️ 时间预算</h2>
   <ul>
-    <li>⏳ <span class="term">两个限制</span> —— 软限制记录超时；硬限制在软限制的 <code>2 ×</code> 处停止阶段。</li>
+    <li>⏳ <span class="term">一个参考限制</span> —— 超过后完成的阶段保留结果，插件记一次超时。没有限制会停止阶段。</li>
     <li>🔁 <span class="term">缩放</span> —— 每个限制乘以由实测网络延迟与实测推理速度算出的因子。</li>
     <li>🧾 <span class="term">安装抵扣</span> —— 依赖下载与安装时间<u>不</u>计入。阶段在 <code>setup_seconds</code> 中说明。</li>
     <li>🕐 <span class="term">整轮时限</span> —— 前向、验证、测试轮为 1080 s，反向轮为 180 s，同样按因子缩放。</li>

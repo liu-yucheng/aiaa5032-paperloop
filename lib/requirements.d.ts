@@ -24,6 +24,6 @@ export declare function requirementLabel(requirement: StageRequirement): string;
  * The repair policy that the plugin follows after a failed validation.
  *
  * The plugin continues the same subagent session with the missing items. A fresh
- * attempt happens only after a hard time limit stop or an explicit RETRY.
+ * attempt happens only after an explicit RETRY or a subagent error.
  */
 export declare const VALIDATION_POLICY: string;

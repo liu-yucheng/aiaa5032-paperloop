@@ -40,7 +40,6 @@ export const TARGET_METRIC_IDS: readonly string[] = [
   "report_render_rate",
   "asset_validity_rate",
   "soft_limit_overruns",
-  "hard_limit_stops",
 ];
 
 /** The direction that improves each metric. */
@@ -52,7 +51,6 @@ export const METRIC_DIRECTIONS: Readonly<Record<string, "up" | "down">> = {
   report_render_rate: "up",
   asset_validity_rate: "up",
   soft_limit_overruns: "down",
-  hard_limit_stops: "down",
 };
 
 /** One scorecard together with the split and the version that produced it. */

@@ -32,7 +32,6 @@ export interface StageSubagentSpec {
   readonly paperloop: PaperLoopConfig;
   readonly layout: PaperLoopLayout;
   readonly prompt: string;
-  readonly timeLimitSeconds: number;
   readonly signal: AbortSignal;
   /**
    * The subagent session that this attempt continues.
@@ -47,7 +46,7 @@ export interface StageSubagentSpec {
 
 const PROVIDER_PREFERENCES: readonly string[] = ["task", "general", "default", "spawn"];
 
-/** Start one stage subagent and wait for its bounded result. */
+/** Start one stage subagent and wait for its result. */
 export async function runStageSubagent(spec: StageSubagentSpec): Promise<SubagentRunOutcome> {
   const service = spec.ctx.subagents;
   if (service === undefined) {
@@ -61,29 +60,12 @@ export async function runStageSubagent(spec: StageSubagentSpec): Promise<Subagen
   }
   const provider = selectProvider(service, spec.paperloop.agentProvider);
   const controller = new AbortController();
-  // setTimeout takes milliseconds, so this is the one place that converts seconds to milliseconds.
-  const timeoutMilliseconds = Math.max(1, Math.round(spec.timeLimitSeconds * 1000));
-  let timedOut = false;
-  let timer: ReturnType<typeof setTimeout> | undefined;
   const onParentAbort = (): void => {
     controller.abort(spec.signal.reason);
   };
   spec.signal.addEventListener("abort", onParentAbort, { once: true });
 
   const startedAt = Date.now();
-  const deadline = new Promise<never>((_resolve, reject) => {
-    timer = setTimeout(() => {
-      timedOut = true;
-      controller.abort(new Error(`The stage exceeded ${spec.timeLimitSeconds} seconds.`));
-      reject(
-        new PaperLoopError(
-          "STAGE_TIMEOUT",
-          `The ${spec.stage.title} subagent did not finish within ` +
-            `${spec.timeLimitSeconds} seconds.`,
-        ),
-      );
-    }, timeoutMilliseconds);
-  });
   const cancelled = new Promise<never>((_resolve, reject) => {
     const fail = (): void => {
       reject(new PaperLoopError("SUBAGENT_FAILED", "The run was cancelled."));
@@ -98,20 +80,12 @@ export async function runStageSubagent(spec: StageSubagentSpec): Promise<Subagen
   try {
     const activation = await Promise.race([
       startStageActivation(service, spec, provider, controller.signal),
-      deadline,
       cancelled,
     ]);
     try {
-      const result = await Promise.race([activation.result, deadline, cancelled]);
+      const result = await Promise.race([activation.result, cancelled]);
       const tokenUsage = collectTokenUsage(spec.ctx, activation.childId);
-      return outcome(
-        activation.childId,
-        provider.name,
-        result,
-        startedAt,
-        timedOut,
-        tokenUsage,
-      );
+      return outcome(activation.childId, provider.name, result, startedAt, tokenUsage);
     } finally {
       await disposeActivation(activation);
     }
@@ -119,22 +93,12 @@ export async function runStageSubagent(spec: StageSubagentSpec): Promise<Subagen
     if (error instanceof PaperLoopError) {
       throw error;
     }
-    if (timedOut) {
-      throw new PaperLoopError(
-        "STAGE_TIMEOUT",
-        `The ${spec.stage.title} subagent did not finish within ${spec.timeLimitSeconds} seconds.`,
-        { cause: errorMessage(error) },
-      );
-    }
     throw new PaperLoopError(
       "SUBAGENT_FAILED",
       `The ${spec.stage.title} subagent stopped: ${errorMessage(error)}`,
       { cause: errorMessage(error) },
     );
   } finally {
-    if (timer !== undefined) {
-      clearTimeout(timer);
-    }
     spec.signal.removeEventListener("abort", onParentAbort);
   }
 }
@@ -354,7 +318,6 @@ function outcome(
   provider: string,
   result: SubagentResult,
   startedAt: number,
-  timedOut: boolean,
   tokenUsage?: StageTokenUsage,
 ): SubagentRunOutcome {
   return {
@@ -364,7 +327,6 @@ function outcome(
     structured: result.structured,
     stopReason: result.stopReason,
     diagnostic: result.diagnostic ?? "",
-    timedOut,
     durationSeconds: Math.round((Date.now() - startedAt) * 10) / 1000,
     error: result.stopReason === "completed" ? "" : `The subagent stopped with ${result.stopReason}.`,
     tokenUsage,

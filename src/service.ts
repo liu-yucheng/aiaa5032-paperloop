@@ -7,7 +7,6 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 
 import {
-  BACKWARD_PASS_SECONDS,
   DEFAULT_PAPERLOOP_CONFIG,
   DEFAULT_RSI_CONFIG,
   DEFAULT_STAGE_TIME_LIMITS,
@@ -617,7 +616,6 @@ export class PaperLoopService {
         speedProfileInput: this.readSpeedProfile(),
         evaluatorOneShotEnabled: this.readEvaluatorOneShotEnabled(),
         ...(resumeRubric === undefined ? {} : { rubric: resumeRubric }),
-        deadlineSeconds: splitDeadlineSeconds(split),
         resumeFrom,
       });
       const result = await runner.run(stages);
@@ -1153,7 +1151,6 @@ ${renderHelpState(snapshot)}
         speedProfileInput: this.readSpeedProfile(),
         evaluatorOneShotEnabled: this.readEvaluatorOneShotEnabled(),
         ...(rubric === undefined ? {} : { rubric }),
-        deadlineSeconds: splitDeadlineSeconds(split),
       });
       const stages = FORWARD_STAGE_IDS.map((id) => STAGE_BY_ID[id]);
       const result = await runner.run(stages);
@@ -1686,7 +1683,6 @@ ${renderHelpState(snapshot)}
         timeLimitOverrides: this.readTimeLimits(),
         speedProfileInput: this.readSpeedProfile(),
         evaluatorOneShotEnabled: this.readEvaluatorOneShotEnabled(),
-        deadlineSeconds: BACKWARD_PASS_SECONDS,
         ...(rubric === undefined ? {} : { rubric }),
       });
       const result = await runner.run([STAGE_BY_ID["self_evolve"]]);
@@ -2746,20 +2742,10 @@ export const APP_DATA_NAME = ".dsh-aiaa5032-paperloop";
 const PLACEHOLDER_SESSION_ID = "_session";
 
 /**
- * Return the wall-clock budget of one paper in a forward, validation, or test pass.
- *
- * The plugin enforces `FORWARD_PASS_SECONDS` on each pass. A validation pass and a test pass
- * keep the shorter split fraction, because neither writes a gradient.
- */
-function splitDeadlineSeconds(split: Split): number {
-    const factor = SPLIT_DEADLINE_FACTORS[split];
-    return Math.max(1, Math.round(FORWARD_PASS_SECONDS * factor * 10) / 10);
-}
-
-/**
- * Return the wall-clock budget of the plugin, in seconds.
+ * Return the reference budgets of the plugin, in seconds.
  *
  * The stage total covers stages 1 to 7, because stage 8 runs in a separate backward pass.
+ * No budget stops a subagent. The numbers describe the plan of one pass.
  */
 function timeBudgetInfo(
     limits: Readonly<Record<StageId, number>>,
@@ -2778,7 +2764,6 @@ function timeBudgetInfo(
         explorationSeconds,
         validationSeconds: roundSeconds(forwardSeconds * factor.validation),
         testSeconds: roundSeconds(forwardSeconds * factor.test),
-        withinForwardBudget: stageTotalSeconds + explorationSeconds <= forwardSeconds,
     };
 }
 

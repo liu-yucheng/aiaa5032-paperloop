@@ -322,8 +322,7 @@ export async function runAudit(
   const configsMaturity = await measureConfigsMaturity(layout, version);
   const promptMaturity = promptQualities.reduce((sum, value) => sum + value, 0)
     / promptQualities.length;
-  const keptOverruns = timeLimitEvents.filter((event) => event.outcome === "kept").length;
-  const hardStops = timeLimitEvents.filter((event) => event.outcome === "stopped").length;
+  const keptOverruns = timeLimitEvents.length;
 
   const metrics: MetricValue[] = [
     metric(
@@ -366,14 +365,7 @@ export async function runAudit(
       keptOverruns,
       0,
       "count",
-      "The number of stages that finished after the soft time limit and kept their result.",
-    ),
-    metric(
-      "hard_limit_stops",
-      hardStops,
-      0,
-      "count",
-      "The number of stages that the plugin stopped at the hard time limit for a fresh retry.",
+      "The number of stages that finished after their reference time limit and kept the result.",
     ),
   ];
 

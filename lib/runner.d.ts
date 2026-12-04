@@ -28,14 +28,6 @@ export interface RunnerOptions {
     /** Human feedback that the evaluator must address in this pass. */
     readonly feedback?: readonly FeedbackRecord[];
     /**
-     * The wall-clock budget of this pass, in seconds.
-     *
-     * A missing value uses `FORWARD_PASS_SECONDS`. A backward pass passes
-     * `BACKWARD_PASS_SECONDS`. A validation pass and a test pass pass a shorter budget, because
-     * neither writes a gradient.
-     */
-    readonly deadlineSeconds?: number;
-    /**
      * The stage that a manual resume continues.
      *
      * The runner adds a resume section to the prompt of that stage and it offers the subagent
@@ -70,8 +62,7 @@ export declare function readExplorationDecision(layout: PaperLoopLayout): Promis
 /** Run a list of stages for one session. */
 export declare class PaperLoopRunner {
     private readonly options;
-    private readonly startedAtSeconds;
-    /** The resolved machine profile that scales each soft time limit. */
+    /** The resolved machine profile that scales each reference time limit. */
     private readonly speed;
     /** The resolved time limit policy of this pass. */
     private readonly timeLimitPolicy;
@@ -87,34 +78,21 @@ export declare class PaperLoopRunner {
     private markSkipped;
     private skipExplorationStages;
     /**
-     * Return the wall-clock budget of this pass, in seconds.
-     *
-     * The budget describes the anchor machine, so the pass multiplies it by the same speed factor
-     * that scales each stage limit. A slower machine gets a longer pass and a faster machine gets a
-     * shorter pass, and the two limits stay consistent.
-     */
-    private deadlineSeconds;
-    /**
-     * Cut a stage time limit to the wall clock that the pass has left.
-     *
-     * The pass wall clock is a hard limit. A stage limit that is longer than the remaining
-     * budget would let one stage overshoot the pass, so the smaller value wins.
-     */
-    private clampToDeadline;
-    /** Return the wall-clock seconds that remain in this pass. */
-    private remainingSeconds;
-    private isBeyondDeadline;
-    /**
-     * Run one stage with attempts, repair passes, and the two time limits.
+     * Run one stage with attempts, repair passes, and the reference time limit.
      *
      * A repair pass continues the same subagent session with the rules that the validator
      * found missing. A repair pass is not an attempt, so it costs no retry. A stage that
-     * finishes after the soft time limit keeps its result and records one time limit event.
-     * A stage that reaches the hard time limit starts one fresh attempt.
+     * finishes after its reference time limit keeps its result and records one time limit event.
+     * No limit stops a stage, so only a failed result or a human interrupt ends an attempt.
      */
     private runStage;
-    /** Return the soft and the hard time limit of one stage, cut to the pass deadline. */
-    private stageBudget;
+    /**
+     * Return the reference time limit of one stage, with the setup credit of this pass.
+     *
+     * The limit is an announcement. No code path stops a stage at this value, so the setup
+     * credit widens the announcement instead of extending a hard cut.
+     */
+    private stageReferenceSeconds;
     /**
      * Name each score weight that the new parameters version moves too far.
      *
@@ -150,8 +128,11 @@ export declare class PaperLoopRunner {
     /**
      * Record one kept overrun and return its length.
      *
-     * @returns The seconds that the stage spent after the soft time limit. Zero means the
-     *     stage finished inside the soft limit.
+     * @param referenceSeconds The reference limit of the stage, in seconds.
+     * @param measuredSeconds The charged seconds of the attempt.
+     * @param setupSeconds The setup seconds that the stage reported.
+     * @returns The seconds that the stage spent after the reference limit. Zero means the
+     *     stage finished inside the reference limit.
      */
     private recordKeptOverrun;
     /**

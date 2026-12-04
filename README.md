@@ -22,9 +22,11 @@ floor of 0.50, so a short split pays for growth and a long run answers to its ar
 loss holds no task completion rate, no intervention burden, and no delegation cost, because the
 plugin counts its own files instead of asking a model to grade a model. Each subagent also holds a read-only constitution with the range and the
 largest step of every sampling parameter, and an append-only list of prompt statements.
-Each stage has one soft time limit and one hard time limit of twice the soft limit.
-The plugin enforces a wall clock of 1080 seconds on each forward, validation, and test pass,
-and 180 seconds on each backward pass.
+Each stage has one reference time limit, and no limit stops a subagent, because a subagent may
+run as long as it needs to. A stage that passes its reference limit keeps its result, and the
+plugin records one overrun. You interrupt a subagent that runs for too long, and
+`/paperloop_resume` continues the stage. The reference wall clock is 1080 seconds for each
+forward, validation, and test pass, and 180 seconds for each backward pass.
 
 The Coder subagent writes Python, C, C++, R, MATLAB, Fortran, TypeScript, JavaScript, and SQL.
 These nine languages cover more than 93 percent of the academic papers that publish a code

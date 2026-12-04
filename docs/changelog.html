@@ -31,8 +31,37 @@
       <h1>🗓️ <span lang="en">Changelogs</span><span lang="zh">更新日志</span></h1>
 <section lang="en">
   <p class="lede">
-    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.24.1</span>.
+    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.24.2</span>.
   </p>
+
+  <h2 id="0-24-2-4-december-2026">0.24.2 · 4 December 2026</h2>
+  <p>
+    Removes every hard time limit. A subagent may run as long as it needs to, and a human
+    interrupts a subagent that runs for too long. The design of the agentic system does not
+    change, and the loss gains no new item.
+  </p>
+  <ul>
+    <li>✋ <span class="term">No hard limit</span> — the plugin never stops a stage at a clock,
+      so a stage keeps its result however long it needs. The former hard limit of twice the soft
+      limit becomes the one reference limit of the stage.</li>
+    <li>📈 <span class="term">Doubled defaults</span> — each shipped default is the former hard
+      limit: <code>runtime_setup 240 s</code>, <code>reproduction_code 360 s</code>,
+      <code>reproduction_report 180 s</code>, <code>exploration_code 150 s</code>,
+      <code>innovation_code 300 s</code>, <code>innovation_report 150 s</code>,
+      <code>self_eval 180 s</code>, <code>self_evolve 120 s</code>.</li>
+    <li>🕒 <span class="term">Reference pass clock</span> — 1080 s for a forward, validation,
+      or test pass and 180 s for a backward pass survive as reference figures. No pass ends at its
+      clock, and the settings page shows the figures without a fit check.</li>
+    <li>📝 <span class="term">Overrun only</span> — the plugin records one time-limit event when
+      a stage finishes after its reference limit. The event always carries
+      <code>outcome: kept</code>, and the scorecard holds <code>soft_limit_overruns</code> without
+      <code>hard_limit_stops</code>.</li>
+    <li>🔁 <span class="term">Retry from a result</span> — a stage still retries at most twice,
+      and every retry now comes from a failed result or a network failure, never from the clock.</li>
+    <li>🧾 <span class="term">Recorded history</span> — an older record that holds
+      <code>hardSeconds</code> and <code>outcome: stopped</code> still loads, and the plugin reads it
+      as a kept overrun.</li>
+  </ul>
 
   <h2 id="0-24-1-3-december-2026">0.24.1 · 3 December 2026</h2>
   <p>
@@ -496,7 +525,20 @@
 </section>
 
 <section lang="zh">
-  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.24.1</span>。</p>
+  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.24.2</span>。</p>
+
+  <h2 id="zh-0-24-2-2026-年-12-月-4-日">0.24.2 · 2026 年 12 月 4 日</h2>
+  <p>
+    取消全部硬性时间限制。子代理可以运行多久都行，运行过久的子代理由人工中断。智能体系统的设计不变，损失也不新增项目。
+  </p>
+  <ul>
+    <li>✋ <span class="term">无硬限制</span> —— 插件不再在时钟处停止阶段，阶段无论多久都保留结果。原先为软限制两倍的硬限制成为该阶段的唯一参考限制。</li>
+    <li>📈 <span class="term">默认值翻倍</span> —— 每个出厂默认就是原先的硬限制：<code>runtime_setup 240 s</code>、<code>reproduction_code 360 s</code>、<code>reproduction_report 180 s</code>、<code>exploration_code 150 s</code>、<code>innovation_code 300 s</code>、<code>innovation_report 150 s</code>、<code>self_eval 180 s</code>、<code>self_evolve 120 s</code>。</li>
+    <li>🕒 <span class="term">参考整轮时钟</span> —— 前向、验证、测试各 1080 s，反向 180 s，作为参考数值保留。没有任何一轮在时钟处结束，设置页展示这些数值且不再检查是否超出。</li>
+    <li>📝 <span class="term">仅记超时</span> —— 阶段超过参考限制后完成时，插件记一条时间限制事件，事件始终为 <code>outcome: kept</code>；评分卡保留 <code>soft_limit_overruns</code>，取消 <code>hard_limit_stops</code>。</li>
+    <li>🔁 <span class="term">重试来自结果</span> —— 阶段仍最多重试两次，但每次重试都来自失败的结果或网络故障，不再来自时钟。</li>
+    <li>🧾 <span class="term">历史记录可读</span> —— 含 <code>hardSeconds</code> 与 <code>outcome: stopped</code> 的旧记录仍能加载，插件把它读作一次保留的超时。</li>
+  </ul>
 
   <h2 id="zh-0-24-1-2026-年-12-月-3-日">0.24.1 · 2026 年 12 月 3 日</h2>
   <p>
