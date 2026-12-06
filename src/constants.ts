@@ -20,7 +20,7 @@ import type {
 } from "./types.js";
 import { DEFAULT_EVALUATOR_WEIGHTS, DEFAULT_MAX_WEIGHT_STEP } from "./weights.js";
 export const PLUGIN_NAME = "dsh-aiaa5032-paperloop";
-export const PLUGIN_VERSION = "0.24.5";
+export const PLUGIN_VERSION = "0.24.6";
 export const CONFIG_SCHEMA_VERSION = 3;
 export const STATE_SCHEMA_VERSION = 3;
 /** The schema version of one loss record. */
@@ -183,6 +183,8 @@ export const RUNTIME_NOTES_FILE_NAME = "RUNTIME_NOTES.md";
 export const EVALS_FILE_NAME = "evals.json";
 /** The human-readable record of the self-evaluation. */
 export const EVALS_MARKDOWN_FILE_NAME = "evals.md";
+/** The file that records the active running time of each subagent of one session. */
+export const EFFORT_FILE_NAME = "effort.json";
 
 /** The file that states the evolution of one parameters version. */
 export const EVOLUTION_NOTES_FILE_NAME = "EVOLUTION.md";

@@ -1,5 +1,5 @@
-<!DOCTYPE html><html class="default" lang="zh" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>RecomputeOutcome | PaperLoop - v0.24.5</title><meta name="description" content="Documentation for PaperLoop"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><link rel="stylesheet" href="../assets/custom.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
-<div class="tsd-toolbar-contents container"><a class="api-upper-level" href="../../../api.html" title="Upper level · 上一级" aria-label="Upper level"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5 4 13h4v6h8v-6h4z"/></svg></a><a class="api-lang" href="../../interfaces/recompute.RecomputeOutcome.html" lang="en" title="English" aria-label="English">English</a><a href="../index.html" class="title">PaperLoop - v0.24.5</a>
+<!DOCTYPE html><html class="default" lang="zh" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>RecomputeOutcome | PaperLoop - v0.24.6</title><meta name="description" content="Documentation for PaperLoop"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><link rel="stylesheet" href="../assets/custom.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a class="api-upper-level" href="../../../api.html" title="Upper level · 上一级" aria-label="Upper level"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5 4 13h4v6h8v-6h4z"/></svg></a><a class="api-lang" href="../../interfaces/recompute.RecomputeOutcome.html" lang="en" title="English" aria-label="English">English</a><a href="../index.html" class="title">PaperLoop - v0.24.6</a>
 <div id="tsd-toolbar-links"></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="搜索"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="搜索"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="搜索文档" maxLength="100"/>
 <ul role="listbox" id="tsd-search-results"></ul>
 <div id="tsd-search-status" aria-live="polite" aria-atomic="true">
@@ -16,7 +16,7 @@
 </div></section>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">RecomputeOutcome</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#sessionid">sessionId</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#split">split</a><span class="tsd-signature-symbol">:</span> <a href="../types/types.Split.html" class="tsd-signature-type tsd-kind-type-alias">Split</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#directory">directory</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#before">before</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#after">after</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#aspects">aspects</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="recompute.RecomputeAspectChange.html" class="tsd-signature-type tsd-kind-interface">RecomputeAspectChange</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#changed">changed</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="recompute.RecomputeAspectChange.html" class="tsd-signature-type tsd-kind-interface">RecomputeAspectChange</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#checkpoint">checkpoint</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#status">status</a><span class="tsd-signature-symbol">:</span> <a href="../types/recompute.RecomputeStatus.html" class="tsd-signature-type tsd-kind-type-alias">RecomputeStatus</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#workspace">workspace</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#recorded">recorded</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/d616accb3b57e4b6a487f134216e62572712ae35/src/recompute.ts#L125">recompute.ts:125</a></li></ul></aside>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/recompute.ts#L125">recompute.ts:125</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -43,71 +43,71 @@
 <h3 class="tsd-anchor-link" id="sessionid"><code class="tsd-tag">只读</code><span>session<wbr/>Id</span><a href="#sessionid" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">sessionId</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/d616accb3b57e4b6a487f134216e62572712ae35/src/recompute.ts#L126">recompute.ts:126</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/recompute.ts#L126">recompute.ts:126</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="split"><code class="tsd-tag">只读</code><span>split</span><a href="#split" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">split</span><span class="tsd-signature-symbol">:</span> <a href="../types/types.Split.html" class="tsd-signature-type tsd-kind-type-alias">Split</a></div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/d616accb3b57e4b6a487f134216e62572712ae35/src/recompute.ts#L127">recompute.ts:127</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/recompute.ts#L127">recompute.ts:127</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="directory"><code class="tsd-tag">只读</code><span>directory</span><a href="#directory" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">directory</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/d616accb3b57e4b6a487f134216e62572712ae35/src/recompute.ts#L128">recompute.ts:128</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/recompute.ts#L128">recompute.ts:128</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="before"><code class="tsd-tag">只读</code><span>before</span><a href="#before" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">before</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>The stored level-1 loss.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/d616accb3b57e4b6a487f134216e62572712ae35/src/recompute.ts#L130">recompute.ts:130</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/recompute.ts#L130">recompute.ts:130</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="after"><code class="tsd-tag">只读</code><span>after</span><a href="#after" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">after</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>The recalculated level-1 loss.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/d616accb3b57e4b6a487f134216e62572712ae35/src/recompute.ts#L132">recompute.ts:132</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/recompute.ts#L132">recompute.ts:132</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="aspects"><code class="tsd-tag">只读</code><span>aspects</span><a href="#aspects" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">aspects</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="recompute.RecomputeAspectChange.html" class="tsd-signature-type tsd-kind-interface">RecomputeAspectChange</a><span class="tsd-signature-symbol">[]</span></div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/d616accb3b57e4b6a487f134216e62572712ae35/src/recompute.ts#L133">recompute.ts:133</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/recompute.ts#L133">recompute.ts:133</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="changed"><code class="tsd-tag">只读</code><span>changed</span><a href="#changed" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">changed</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="recompute.RecomputeAspectChange.html" class="tsd-signature-type tsd-kind-interface">RecomputeAspectChange</a><span class="tsd-signature-symbol">[]</span></div>
 <div class="tsd-comment tsd-typography"><p>The aspects whose measured quality moved.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/d616accb3b57e4b6a487f134216e62572712ae35/src/recompute.ts#L135">recompute.ts:135</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/recompute.ts#L135">recompute.ts:135</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="checkpoint"><code class="tsd-tag">可选</code> <code class="tsd-tag">只读</code><span>checkpoint</span><a href="#checkpoint" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">checkpoint</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span></div>
 <div class="tsd-comment tsd-typography"><p>The parameters version whose checkpoint holds the corrected training loss.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/d616accb3b57e4b6a487f134216e62572712ae35/src/recompute.ts#L137">recompute.ts:137</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/recompute.ts#L137">recompute.ts:137</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="status"><code class="tsd-tag">只读</code><span>status</span><a href="#status" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">status</span><span class="tsd-signature-symbol">:</span> <a href="../types/recompute.RecomputeStatus.html" class="tsd-signature-type tsd-kind-type-alias">RecomputeStatus</a></div>
 <div class="tsd-comment tsd-typography"><p>How the recalculation ended.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/d616accb3b57e4b6a487f134216e62572712ae35/src/recompute.ts#L139">recompute.ts:139</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/recompute.ts#L139">recompute.ts:139</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="workspace"><code class="tsd-tag">可选</code> <code class="tsd-tag">只读</code><span>workspace</span><a href="#workspace" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">workspace</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span></div>
 <div class="tsd-comment tsd-typography"><p>The resolved workspace, when a recalculation ran.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/d616accb3b57e4b6a487f134216e62572712ae35/src/recompute.ts#L141">recompute.ts:141</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/recompute.ts#L141">recompute.ts:141</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="recorded"><code class="tsd-tag">可选</code> <code class="tsd-tag">只读</code><span>recorded</span><a href="#recorded" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">recorded</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span></div>
 <div class="tsd-comment tsd-typography"><p>The workspace that the state file of the session records.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/d616accb3b57e4b6a487f134216e62572712ae35/src/recompute.ts#L143">recompute.ts:143</a></li></ul></aside></section></section></details></div>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/recompute.ts#L143">recompute.ts:143</a></li></ul></aside></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
@@ -125,7 +125,7 @@
 <details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-属性"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>属性</summary>
 <div><a href="#sessionid"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>session<wbr/>Id</span></a><a href="#split"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>split</span></a><a href="#directory"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>directory</span></a><a href="#before"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>before</span></a><a href="#after"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>after</span></a><a href="#aspects"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>aspects</span></a><a href="#changed"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>changed</span></a><a href="#checkpoint"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>checkpoint</span></a><a href="#status"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>status</span></a><a href="#workspace"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>workspace</span></a><a href="#recorded"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>recorded</span></a></div></details></div></details></div>
 <div class="site-menu">
-<nav class="tsd-navigation"><a href="../modules.html">PaperLoop - v0.24.5</a>
+<nav class="tsd-navigation"><a href="../modules.html">PaperLoop - v0.24.6</a>
 <ul class="tsd-small-nested-navigation" id="tsd-nav-container">
 <li>加载中……</li></ul></nav></div></div></div><footer>
 <p class="tsd-generator">使用 <a href="https://typedoc.org/" target="_blank">TypeDoc</a> 生成</p></footer>

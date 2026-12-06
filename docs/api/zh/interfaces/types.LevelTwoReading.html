@@ -1,5 +1,5 @@
-<!DOCTYPE html><html class="default" lang="zh" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>LevelTwoReading | PaperLoop - v0.24.5</title><meta name="description" content="Documentation for PaperLoop"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><link rel="stylesheet" href="../assets/custom.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
-<div class="tsd-toolbar-contents container"><a class="api-upper-level" href="../../../api.html" title="Upper level · 上一级" aria-label="Upper level"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5 4 13h4v6h8v-6h4z"/></svg></a><a class="api-lang" href="../../interfaces/types.LevelTwoReading.html" lang="en" title="English" aria-label="English">English</a><a href="../index.html" class="title">PaperLoop - v0.24.5</a>
+<!DOCTYPE html><html class="default" lang="zh" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>LevelTwoReading | PaperLoop - v0.24.6</title><meta name="description" content="Documentation for PaperLoop"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><link rel="stylesheet" href="../assets/custom.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a class="api-upper-level" href="../../../api.html" title="Upper level · 上一级" aria-label="Upper level"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5 4 13h4v6h8v-6h4z"/></svg></a><a class="api-lang" href="../../interfaces/types.LevelTwoReading.html" lang="en" title="English" aria-label="English">English</a><a href="../index.html" class="title">PaperLoop - v0.24.6</a>
 <div id="tsd-toolbar-links"></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="搜索"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="搜索"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="搜索文档" maxLength="100"/>
 <ul role="listbox" id="tsd-search-results"></ul>
 <div id="tsd-search-status" aria-live="polite" aria-atomic="true">
@@ -16,7 +16,7 @@
 </div></section>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">LevelTwoReading</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#subagent">subagent</a><span class="tsd-signature-symbol">:</span> <a href="../types/types.SubagentName.html" class="tsd-signature-type tsd-kind-type-alias">SubagentName</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#loss">loss</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#shortrunweight">shortRunWeight</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#shortrunloss">shortRunLoss</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#longrunloss">longRunLoss</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#shortrunaspects">shortRunAspects</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="types.LevelThreeReading.html" class="tsd-signature-type tsd-kind-interface">LevelThreeReading</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#weights">weights</a><span class="tsd-signature-symbol">:</span> <a href="../types/types.LossWeightMap.html" class="tsd-signature-type tsd-kind-type-alias">LossWeightMap</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#aspects">aspects</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="types.LevelThreeReading.html" class="tsd-signature-type tsd-kind-interface">LevelThreeReading</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#delta">delta</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#shrunkdelta">shrunkDelta</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#verdict">verdict</a><span class="tsd-signature-symbol">?:</span> <a href="../types/types.LearningVerdict.html" class="tsd-signature-type tsd-kind-type-alias">LearningVerdict</a><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/d616accb3b57e4b6a487f134216e62572712ae35/src/types.ts#L1193">types.ts:1193</a></li></ul></aside>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/types.ts#L1196">types.ts:1196</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -43,69 +43,69 @@
 <h3 class="tsd-anchor-link" id="subagent"><code class="tsd-tag">只读</code><span>subagent</span><a href="#subagent" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">subagent</span><span class="tsd-signature-symbol">:</span> <a href="../types/types.SubagentName.html" class="tsd-signature-type tsd-kind-type-alias">SubagentName</a></div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/d616accb3b57e4b6a487f134216e62572712ae35/src/types.ts#L1194">types.ts:1194</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/types.ts#L1197">types.ts:1197</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="loss"><code class="tsd-tag">只读</code><span>loss</span><a href="#loss" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">loss</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>The blended loss of the subagent, from zero to one.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/d616accb3b57e4b6a487f134216e62572712ae35/src/types.ts#L1196">types.ts:1196</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/types.ts#L1199">types.ts:1199</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="shortrunweight"><code class="tsd-tag">只读</code><span>short<wbr/>Run<wbr/>Weight</span><a href="#shortrunweight" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">shortRunWeight</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>The weight of the short-run loss of this shot.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/d616accb3b57e4b6a487f134216e62572712ae35/src/types.ts#L1198">types.ts:1198</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/types.ts#L1201">types.ts:1201</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="shortrunloss"><code class="tsd-tag">只读</code><span>short<wbr/>Run<wbr/>Loss</span><a href="#shortrunloss" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">shortRunLoss</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>The short-run loss, which falls as the prompts and the configuration grow.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/d616accb3b57e4b6a487f134216e62572712ae35/src/types.ts#L1200">types.ts:1200</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/types.ts#L1203">types.ts:1203</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="longrunloss"><code class="tsd-tag">只读</code><span>long<wbr/>Run<wbr/>Loss</span><a href="#longrunloss" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">longRunLoss</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>The long-run loss, which is the weighted mean of the artifact aspects.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/d616accb3b57e4b6a487f134216e62572712ae35/src/types.ts#L1202">types.ts:1202</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/types.ts#L1205">types.ts:1205</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="shortrunaspects"><code class="tsd-tag">只读</code><span>short<wbr/>Run<wbr/>Aspects</span><a href="#shortrunaspects" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">shortRunAspects</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="types.LevelThreeReading.html" class="tsd-signature-type tsd-kind-interface">LevelThreeReading</a><span class="tsd-signature-symbol">[]</span></div>
 <div class="tsd-comment tsd-typography"><p>The two short-run readings, in report order.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/d616accb3b57e4b6a487f134216e62572712ae35/src/types.ts#L1204">types.ts:1204</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/types.ts#L1207">types.ts:1207</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="weights"><code class="tsd-tag">只读</code><span>weights</span><a href="#weights" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">weights</span><span class="tsd-signature-symbol">:</span> <a href="../types/types.LossWeightMap.html" class="tsd-signature-type tsd-kind-type-alias">LossWeightMap</a></div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/d616accb3b57e4b6a487f134216e62572712ae35/src/types.ts#L1205">types.ts:1205</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/types.ts#L1208">types.ts:1208</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="aspects"><code class="tsd-tag">只读</code><span>aspects</span><a href="#aspects" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">aspects</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="types.LevelThreeReading.html" class="tsd-signature-type tsd-kind-interface">LevelThreeReading</a><span class="tsd-signature-symbol">[]</span></div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/d616accb3b57e4b6a487f134216e62572712ae35/src/types.ts#L1206">types.ts:1206</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/types.ts#L1209">types.ts:1209</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="delta"><code class="tsd-tag">可选</code> <code class="tsd-tag">只读</code><span>delta</span><a href="#delta" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">delta</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>The change from the reference version. Absent when no reference exists.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/d616accb3b57e4b6a487f134216e62572712ae35/src/types.ts#L1208">types.ts:1208</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/types.ts#L1211">types.ts:1211</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="shrunkdelta"><code class="tsd-tag">可选</code> <code class="tsd-tag">只读</code><span>shrunk<wbr/>Delta</span><a href="#shrunkdelta" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">shrunkDelta</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">number</span></div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/d616accb3b57e4b6a487f134216e62572712ae35/src/types.ts#L1209">types.ts:1209</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/types.ts#L1212">types.ts:1212</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="verdict"><code class="tsd-tag">可选</code> <code class="tsd-tag">只读</code><span>verdict</span><a href="#verdict" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">verdict</span><span class="tsd-signature-symbol">?:</span> <a href="../types/types.LearningVerdict.html" class="tsd-signature-type tsd-kind-type-alias">LearningVerdict</a></div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/d616accb3b57e4b6a487f134216e62572712ae35/src/types.ts#L1210">types.ts:1210</a></li></ul></aside></section></section></details></div>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/types.ts#L1213">types.ts:1213</a></li></ul></aside></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
@@ -123,7 +123,7 @@
 <details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-属性"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>属性</summary>
 <div><a href="#subagent"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>subagent</span></a><a href="#loss"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>loss</span></a><a href="#shortrunweight"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>short<wbr/>Run<wbr/>Weight</span></a><a href="#shortrunloss"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>short<wbr/>Run<wbr/>Loss</span></a><a href="#longrunloss"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>long<wbr/>Run<wbr/>Loss</span></a><a href="#shortrunaspects"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>short<wbr/>Run<wbr/>Aspects</span></a><a href="#weights"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>weights</span></a><a href="#aspects"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>aspects</span></a><a href="#delta"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>delta</span></a><a href="#shrunkdelta"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>shrunk<wbr/>Delta</span></a><a href="#verdict"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>verdict</span></a></div></details></div></details></div>
 <div class="site-menu">
-<nav class="tsd-navigation"><a href="../modules.html">PaperLoop - v0.24.5</a>
+<nav class="tsd-navigation"><a href="../modules.html">PaperLoop - v0.24.6</a>
 <ul class="tsd-small-nested-navigation" id="tsd-nav-container">
 <li>加载中……</li></ul></nav></div></div></div><footer>
 <p class="tsd-generator">使用 <a href="https://typedoc.org/" target="_blank">TypeDoc</a> 生成</p></footer>

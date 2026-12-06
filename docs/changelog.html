@@ -31,8 +31,32 @@
       <h1>🗓️ <span lang="en">Changelogs</span><span lang="zh">更新日志</span></h1>
 <section lang="en">
   <p class="lede">
-    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.24.5</span>.
+    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.24.6</span>.
   </p>
+
+  <h2 id="0-24-6-6-december-2026">0.24.6 · 6 December 2026</h2>
+  <p>
+    Stores the active running time of each subagent for each session, and reports it next to the
+    human-hour estimate of the same session. The plugin already recorded the duration of one stage
+    attempt in the history file. No file held the sum of one subagent, so nobody could compare the
+    two figures.
+  </p>
+  <ul>
+    <li>⏱️ <span class="term">Effort record</span> — the runner writes
+      <code>sessions/&lt;session ID&gt;/effort.json</code> after each stage attempt. The record
+      holds one line for each attempt of each subagent, with the active seconds, the setup
+      seconds, the status, and the start and end time. A retry and a repair pass keep their own
+      line, so the active time of a subagent is the true sum of its work.</li>
+    <li>🧾 <span class="term">Human comparison</span> — <code>npm run effort</code> prints one table
+      for each session: the attempts, the active minutes, the setup minutes, the human hours, and
+      the human minutes per active minute. The hours come from <code>evals.json</code>, which
+      estimates each task, and the stage of a task names its subagent. A subagent without an
+      estimate reports no ratio.</li>
+    <li>📊 <span class="term">Audit section</span> — <code>scores.md</code> gains a section
+      "Active running time" with the same table and a sentence that states both totals.</li>
+    <li>🕰️ <span class="term">Backfill</span> — <code>node scripts/effort-report.mjs --write</code>
+      rebuilds the record from the history files of a session that ran before this release.</li>
+  </ul>
 
   <h2 id="0-24-5-6-december-2026">0.24.5 · 6 December 2026</h2>
   <p>
@@ -700,7 +724,27 @@
 </section>
 
 <section lang="zh">
-  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.24.5</span>。</p>
+  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.24.6</span>。</p>
+
+  <h2 id="zh-0-24-6-2026-年-12-月-6-日">0.24.6 · 2026 年 12 月 6 日</h2>
+  <p>
+    为每个会话存储每个子代理的实际运行时间，并与同一会话的人工小时估算并列报告。插件此前只在历史
+    文件中记录一次阶段尝试的时长，没有任何文件保存单个子代理的合计，因此无人能比较这两个数字。
+  </p>
+  <ul>
+    <li>⏱️ <span class="term">工作量记录</span> — 每次阶段尝试结束后，运行器写入
+      <code>sessions/&lt;会话 ID&gt;/effort.json</code>。记录为每个子代理的每次尝试保存一行，含
+      实际秒数、准备秒数、状态和起止时间。重试与修复轮各有独立一行，因此子代理的实际时间是它全部
+      工作的真实合计。</li>
+    <li>🧾 <span class="term">人工对照</span> — <code>npm run effort</code> 为每个会话打印一张表：
+      尝试次数、实际分钟、准备分钟、人工小时和每实际分钟对应的人工分钟数。小时数取自
+      <code>evals.json</code>，其中逐任务估算，而任务的阶段决定其子代理。没有估算的子代理报告无
+      比值。</li>
+    <li>📊 <span class="term">审计小节</span> — <code>scores.md</code> 新增小节「Active running
+      time」，含同一张表以及同时给出两个总量的句子。</li>
+    <li>🕰️ <span class="term">回溯</span> — <code>node scripts/effort-report.mjs --write</code>
+      从历史文件重建在本版本之前运行的会话记录。</li>
+  </ul>
 
   <h2 id="zh-0-24-5-2026-年-12-月-6-日">0.24.5 · 2026 年 12 月 6 日</h2>
   <p>
