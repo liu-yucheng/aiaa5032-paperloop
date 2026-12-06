@@ -31,8 +31,29 @@
       <h1>🗓️ <span lang="en">Changelogs</span><span lang="zh">更新日志</span></h1>
 <section lang="en">
   <p class="lede">
-    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.24.3</span>.
+    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.24.4</span>.
   </p>
+
+  <h2 id="0-24-4-6-december-2026">0.24.4 · 6 December 2026</h2>
+  <p>
+    Extends the recalculation so that it reads a delivered session. A delivered app-data directory
+    names the workspace of another machine, and the delivery prunes an artifact that a fresh
+    reading would count as zero. The recalculation now resolves the workspace of the copy, and it
+    corrects only the aspects that the release repairs.
+  </p>
+  <ul>
+    <li>🧭 <span class="term">Resolved workspace</span> — the recalculation tries the option
+      <code>--workspace-root</code>, the recorded path, the recorded path relative to the app-data
+      directory, and a search below that directory and its parents. A session without a workspace
+      is reported with status <code>no-workspace</code>, and the run writes no record for it.</li>
+    <li>🛡️ <span class="term">Kept reading</span> — a recalculation corrects
+      <code>code_library</code>, <code>code_docs</code>, <code>runtime_minimal_run</code>,
+      <code>research_probes</code>, and <code>evolution_revision</code>, and keeps every other
+      stored reading. A delivery that prunes an environment directory therefore keeps the stored
+      <code>runtime_environment</code> quality instead of measuring zero.</li>
+    <li>🧮 <span class="term">Chosen set</span> — the option <code>--aspects</code> names another
+      set of aspects to correct.</li>
+  </ul>
 
   <h2 id="0-24-3-6-december-2026">0.24.3 · 6 December 2026</h2>
   <p>
@@ -650,7 +671,25 @@
 </section>
 
 <section lang="zh">
-  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.24.3</span>。</p>
+  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.24.4</span>。</p>
+
+  <h2 id="zh-0-24-4-2026-年-12-月-6-日">0.24.4 · 2026 年 12 月 6 日</h2>
+  <p>
+    扩展重算，使其能读取交付的会话。交付的 app-data 目录写的是另一台机器上的工作区，而交付会
+    裁掉某些产物，重新读取会把它计为 0。重算现在解析交付副本的工作区，并只修正本版本修复的
+    项目。
+  </p>
+  <ul>
+    <li>🧭 <span class="term">解析工作区</span> —— 重算依次尝试选项 <code>--workspace-root</code>
+      、记录中的路径、该路径相对 app-data 目录的解析结果，以及在该目录及其父目录下的搜索。
+      没有工作区的会话以状态 <code>no-workspace</code> 报告，本次运行不为它写任何记录。</li>
+    <li>🛡️ <span class="term">保留原有读数</span> —— 重算修正 <code>code_library</code>、
+      <code>code_docs</code>、<code>runtime_minimal_run</code>、<code>research_probes</code> 与
+      <code>evolution_revision</code>，其余已存读数保持不变。若交付裁掉了环境目录，
+      <code>runtime_environment</code> 仍保留原有分数，而不是度量为 0。</li>
+    <li>🧮 <span class="term">自选项目集</span> —— 选项 <code>--aspects</code> 指定另一组要修正
+      的项目。</li>
+  </ul>
 
   <h2 id="zh-0-24-3-2026-年-12-月-6-日">0.24.3 · 2026 年 12 月 6 日</h2>
   <p>

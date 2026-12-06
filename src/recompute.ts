@@ -16,7 +16,7 @@
  */
 
 import path from "node:path";
-import { readdir } from "node:fs/promises";
+import { readdir, stat } from "node:fs/promises";
 
 import { loadRsiConfig } from "./config.js";
 import { CHECKPOINT_FILE_NAME } from "./constants.js";
@@ -42,6 +42,33 @@ const SPLIT_DIRECTORY_NAMES: Readonly<Record<string, Split>> = {
   validated: "validation",
 };
 
+/**
+ * The aspects that the 0.24.3 release corrected, and that a recalculation measures again.
+ *
+ * The recalculation of a delivered session corrects these aspects only. A delivered copy may prune
+ * an artifact, such as an environment directory, and a fresh reading of a pruned artifact would be
+ * a zero that the original session did not have.
+ */
+export const RECALCULATED_ASPECTS: readonly string[] = [
+  "code_library",
+  "code_docs",
+  "runtime_minimal_run",
+  "research_probes",
+  "evolution_revision",
+];
+
+/** The names of the directories that a session workspace holds. */
+const SESSION_DIRECTORY_NAMES: readonly string[] = [
+  "original",
+  "reproduction",
+  "exploration",
+  "innovation",
+  "runtime",
+];
+
+/** How a recalculation ended for one stored session. */
+export type RecomputeStatus = "recomputed" | "no-workspace" | "no-record";
+
 /** One stored record that a recalculation can rebuild. */
 interface RecomputeTarget {
   /** The evaluation directory of the session. */
@@ -59,8 +86,18 @@ export interface RecomputeOptions {
   readonly appData: string;
   /** The session identifiers to recalculate. The default is every stored session. */
   readonly sessionIds?: readonly string[];
+  /**
+   * The root directory that holds the workspace of each session as `<root>/<sessionId>`.
+   *
+   * A delivered app-data directory names the workspace of its build machine, so a copy on another
+   * machine cannot read the artifacts. This option, and a search below the app-data directory,
+   * resolve the workspace of the copy.
+   */
+  readonly workspaceRoot?: string;
   /** The clock of the recalculation. The default is the current time. */
   readonly at?: string;
+  /** The aspects to measure again. The default is `RECALCULATED_ASPECTS`. */
+  readonly aspects?: readonly string[];
   /** Report the change and write no record. */
   readonly dryRun?: boolean;
 }
@@ -89,6 +126,20 @@ export interface RecomputeOutcome {
   readonly changed: readonly RecomputeAspectChange[];
   /** The parameters version whose checkpoint holds the corrected training loss. */
   readonly checkpoint?: string;
+  /** How the recalculation ended. */
+  readonly status: RecomputeStatus;
+  /** The resolved workspace, when a recalculation ran. */
+  readonly workspace?: string;
+  /** The workspace that the state file of the session records. */
+  readonly recorded?: string;
+}
+
+/** The result of the measurement of one stored session. */
+interface MeasureStep {
+  /** The rebuilt record, when the session resolves. */
+  readonly measured?: MeasuredRecord;
+  /** The reported outcome, when the session does not resolve. */
+  readonly skipped?: RecomputeOutcome;
 }
 
 /** One rebuilt record that waits for the reference loss before it is written. */
@@ -200,6 +251,124 @@ async function readSessionFacts(
 }
 
 /**
+ * Report whether a directory exists.
+ *
+ * @param candidate The directory.
+ * @returns True when the directory exists.
+ */
+async function directoryExists(candidate: string): Promise<boolean> {
+  try {
+    const information = await stat(candidate);
+    return information.isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Report whether a directory is a session workspace.
+ *
+ * @param candidate The directory.
+ * @returns True when the directory holds at least one directory of a session workspace.
+ */
+async function isSessionWorkspace(candidate: string): Promise<boolean> {
+  for (const name of SESSION_DIRECTORY_NAMES) {
+    try {
+      const information = await stat(path.join(candidate, name));
+      if (information.isDirectory()) {
+        return true;
+      }
+    } catch {
+      continue;
+    }
+  }
+  return false;
+}
+
+/**
+ * Find the workspace of one session below a directory.
+ *
+ * The search reads the directory, and then each child of the directory. A delivered workspace
+ * usually sits beside the app-data directory, so the search covers the two common depths.
+ *
+ * @param parent The directory to search.
+ * @param sessionId The session identifier.
+ * @returns The workspace directory, or undefined.
+ */
+async function findSessionWorkspace(
+  parent: string,
+  sessionId: string,
+): Promise<string | undefined> {
+  const direct = path.join(parent, sessionId);
+  if (await isSessionWorkspace(direct)) {
+    return direct;
+  }
+  let entries: string[] = [];
+  try {
+    entries = await readdir(parent);
+  } catch {
+    return undefined;
+  }
+  for (const entry of entries.sort()) {
+    if (entry.startsWith(".")) {
+      continue;
+    }
+    const nested = path.join(parent, entry, sessionId);
+    if (await isSessionWorkspace(nested)) {
+      return nested;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Resolve the workspace of one stored session.
+ *
+ * The state file of a session records the workspace of the build machine. A copy of the app-data
+ * directory on another machine, or in another directory, records a path that does not exist. The
+ * resolution tries the given root, the recorded path, the recorded path relative to the app-data
+ * directory, and a search below the app-data directory and its parents.
+ *
+ * @param appData The app-data directory.
+ * @param sessionId The session identifier.
+ * @param recorded The workspace that the state file records.
+ * @param workspaceRoot The root directory of the workspaces, or undefined.
+ * @returns The workspace directory, or undefined when no candidate holds a session workspace.
+ */
+async function resolveWorkspace(
+  appData: string,
+  sessionId: string,
+  recorded: string,
+  workspaceRoot: string | undefined,
+): Promise<string | undefined> {
+  const candidates: string[] = [];
+  if (workspaceRoot !== undefined && workspaceRoot !== "") {
+    candidates.push(path.join(workspaceRoot, sessionId));
+  }
+  candidates.push(path.resolve(recorded));
+  candidates.push(path.resolve(appData, recorded));
+  candidates.push(path.resolve(path.dirname(appData), recorded));
+  for (const candidate of candidates) {
+    if (await directoryExists(candidate)) {
+      return candidate;
+    }
+  }
+  let ancestor = appData;
+  for (let level = 0; level < 3; level += 1) {
+    const found = await findSessionWorkspace(ancestor, sessionId);
+    if (found !== undefined) {
+      return found;
+    }
+    const parent = path.dirname(ancestor);
+    if (parent === ancestor) {
+      break;
+    }
+    ancestor = parent;
+  }
+  return undefined;
+}
+
+/**
  * Count the papers that one evaluation directory holds.
  *
  * @param appData The app-data directory.
@@ -299,24 +468,36 @@ async function versionCapAt(
  * @param target The target.
  * @param version The read-only parameters version.
  * @param at The clock of the recalculation.
- * @returns The rebuilt record, or undefined when the session holds no state record.
+ * @param workspaceRoot The root directory of the workspaces, or undefined.
+ * @returns The rebuilt record, or the outcome of the session that does not resolve.
  */
 async function measureOne(
   appData: string,
   target: RecomputeTarget,
   version: number,
   at: string,
-): Promise<MeasuredRecord | undefined> {
-  const facts = await readSessionFacts(appData, target.sessionId);
-  if (facts === undefined) {
-    return undefined;
-  }
-  const layout = layoutOf(appData, target, facts.workspace, version);
+  workspaceRoot: string | undefined,
+  aspects: readonly string[] | undefined,
+): Promise<MeasureStep> {
   const previous = await readJsonFile<LossLevelsRecord>(levelsPath(target.directory));
   const loss = await readJsonFile<LossRecord>(path.join(target.directory, "loss.json"));
   if (previous === undefined || loss === undefined) {
-    return undefined;
+    return { skipped: skippedOutcome(target, 0, "no-record") };
   }
+  const facts = await readSessionFacts(appData, target.sessionId);
+  const workspace =
+    facts === undefined
+      ? undefined
+      : await resolveWorkspace(appData, target.sessionId, facts.workspace, workspaceRoot);
+  if (facts === undefined || workspace === undefined) {
+    return {
+      skipped: {
+        ...skippedOutcome(target, previous.levelOne.loss, "no-workspace"),
+        recorded: facts?.workspace ?? "",
+      },
+    };
+  }
+  const layout = layoutOf(appData, target, workspace, version);
   const definitions = (await readLossDefinitions(layout, version)).value;
   const policy = (await loadRsiConfig(layout)).value.evaluation;
   const papers = await countPapers(appData, target.split);
@@ -332,9 +513,35 @@ async function measureOne(
     recorded: previous,
     policy,
     papers,
+    aspects: aspects ?? RECALCULATED_ASPECTS,
     at,
   });
-  return { target, layout, previous, levels, loss, policy, papers };
+  return { measured: { target, layout, previous, levels, loss, policy, papers } };
+}
+
+/**
+ * Build the outcome of a session that a recalculation cannot measure.
+ *
+ * @param target The target.
+ * @param loss The stored level-1 loss, which stays unchanged.
+ * @param status The reason.
+ * @returns The outcome.
+ */
+function skippedOutcome(
+  target: RecomputeTarget,
+  loss: number,
+  status: RecomputeStatus,
+): RecomputeOutcome {
+  return {
+    sessionId: target.sessionId,
+    split: target.split,
+    directory: target.directory,
+    before: loss,
+    after: loss,
+    aspects: [],
+    changed: [],
+    status,
+  };
 }
 
 /**
@@ -423,10 +630,21 @@ export async function recomputeLosses(
   const version = await readOnlyVersion(options.appData);
   const targets = await listTargets(options.appData, options.sessionIds);
   const measured: MeasuredRecord[] = [];
+  const skipped: RecomputeOutcome[] = [];
   for (const target of targets) {
-    const record = await measureOne(options.appData, target, version, at);
-    if (record !== undefined) {
-      measured.push(record);
+    const step = await measureOne(
+      options.appData,
+      target,
+      version,
+      at,
+      options.workspaceRoot,
+      options.aspects,
+    );
+    if (step.measured !== undefined) {
+      measured.push(step.measured);
+    }
+    if (step.skipped !== undefined) {
+      skipped.push(step.skipped);
     }
   }
   const table = new Map<string, number>();
@@ -437,7 +655,7 @@ export async function recomputeLosses(
       entry.levels.levelOne.loss,
     );
   }
-  const outcomes: RecomputeOutcome[] = [];
+  const outcomes: RecomputeOutcome[] = [...skipped];
   for (const entry of measured) {
     let levels = entry.levels;
     const referenceVersion = levels.levelOne.referenceVersion;
@@ -477,6 +695,8 @@ export async function recomputeLosses(
       after: levels.levelOne.loss,
       aspects: changes,
       changed,
+      status: "recomputed",
+      workspace: entry.layout.workspace,
       ...(checkpoint === undefined ? {} : { checkpoint }),
     });
   }
