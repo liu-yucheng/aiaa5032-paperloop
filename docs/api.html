@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>API Documentations | PaperLoop</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="docs.css" />
+    <script>
+      (() => {
+        try {
+          const saved = localStorage.getItem("paperloop-lang");
+          if (saved === "zh") document.documentElement.dataset.lang = "zh";
+        } catch (error) {
+          void error;
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="site-title" href="index.html"
+          ><img src="logo-lockup.svg" alt="PaperLoop documentation"
+        /></a>
+        <nav class="toolbar" aria-label="Page navigation"><a class="toolbar__icon" href="index.html" title="Home page · 主页" aria-label="Home page"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 2 11h3v9h5v-6h4v6h5v-9h3z"/></svg><span class="toolbar__icon-text"><span lang="en">Home</span><span lang="zh">主页</span></span></a><a href="index.html">🏠 <span lang="en">Overview</span><span lang="zh">概览</span></a><a href="changelog.html">🗓️ <span lang="en">Changelogs</span><span lang="zh">更新日志</span></a><a href="learning.html">📉 <span lang="en">Learning Framework</span><span lang="zh">学习框架</span></a><a href="contract.html">📜 <span lang="en">Subagent Contract</span><span lang="zh">子智能体契约</span></a><a href="regulations.html">⚖️ <span lang="en">Regulations</span><span lang="zh">规范</span></a><a href="api.html" aria-current="page">🧩 <span lang="en">API Documentations</span><span lang="zh">API 文档</span></a><button class="toolbar__icon" type="button" data-search-open title="Search · 搜索 (Ctrl+K)" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/></svg></button><button class="lang-toggle" type="button" data-lang-toggle title="Language · 语言"><span lang="en">中文</span><span lang="zh">English</span></button></nav>
+      </div>
+    </header>
+    <main class="page">
+      <p class="eyebrow"><span lang="en">PaperLoop</span><span lang="zh">PaperLoop</span></p>
+      <h1>🧩 <span lang="en">API Documentations</span><span lang="zh">API 文档</span></h1>
+<section lang="en">
+  <p class="lede">
+    🧩 The API documentation is generated from the source with TypeDoc. This page is the map; every module page comes from a docstring in the source.
+  </p>
+
+  <h2 id="start-here">🔗 Start here</h2>
+  <ul>
+    <li>📚 <a href="api/index.html">Module index</a> — every exported symbol, grouped by module.</li>
+    <li>🈯 <a href="api/zh/index.html">中文版</a> — the same tree with a Chinese interface and one Chinese note per page.</li>
+    <li>🧱 <a href="api/hierarchy.html">Class hierarchy</a> — the inheritance tree of the exported classes.</li>
+    <li>🔤 <a href="api/modules.html">All modules</a> — one page per source file.</li>
+  </ul>
+
+  <h2 id="the-modules-by-role">🗺️ The modules by role</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Role</th>
+        <th>Modules</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>🚪 Entry</td>
+        <td>
+          <a href="api/modules/index.html"><code>index</code></a>,
+          <a href="api/modules/dsh.html"><code>dsh</code></a>,
+          <a href="api/modules/dsh-tools.html"><code>dsh-tools.d</code></a>
+        </td>
+      </tr>
+      <tr>
+        <td>⚙️ Service</td>
+        <td>
+          <a href="api/modules/service.html"><code>service</code></a>,
+          <a href="api/modules/runner.html"><code>runner</code></a>,
+          <a href="api/modules/subagents.html"><code>subagents</code></a>,
+          <a href="api/modules/tools.html"><code>tools</code></a>,
+          <a href="api/modules/effects.html"><code>effects</code></a>
+        </td>
+      </tr>
+      <tr>
+        <td>🗄️ State and layout</td>
+        <td>
+          <a href="api/modules/paths.html"><code>paths</code></a>,
+          <a href="api/modules/types.html"><code>types</code></a>,
+          <a href="api/modules/config.html"><code>config</code></a>,
+          <a href="api/modules/constants.html"><code>constants</code></a>,
+          <a href="api/modules/weights.html"><code>weights</code></a>,
+          <a href="api/modules/requirements.html"><code>requirements</code></a>,
+          <a href="api/modules/settingsBridge.html"><code>settingsBridge</code></a>
+        </td>
+      </tr>
+      <tr>
+        <td>📉 Learning loop</td>
+        <td>
+          <a href="api/modules/learning.html"><code>learning</code></a>,
+          <a href="api/modules/lossLevels.html"><code>lossLevels</code></a>,
+          <a href="api/modules/constitution.html"><code>constitution</code></a>,
+          <a href="api/modules/optimizer.html"><code>optimizer</code></a>,
+          <a href="api/modules/evaluation.html"><code>evaluation</code></a>,
+          <a href="api/modules/audit.html"><code>audit</code></a>,
+          <a href="api/modules/rollbackPolicy.html"><code>rollbackPolicy</code></a>
+        </td>
+      </tr>
+      <tr>
+        <td>🐍 Execution environment</td>
+        <td>
+          <a href="api/modules/runtime.html"><code>runtime</code></a>,
+          <a href="api/modules/environment.html"><code>environment</code></a>,
+          <a href="api/modules/speedProfile.html"><code>speedProfile</code></a>,
+          <a href="api/modules/timeLimits.html"><code>timeLimits</code></a>,
+          <a href="api/modules/hygiene.html"><code>hygiene</code></a>,
+          <a href="api/modules/files.html"><code>files</code></a>,
+          <a href="api/modules/jsonc.html"><code>jsonc</code></a>
+        </td>
+      </tr>
+      <tr>
+        <td>💬 Prompts and interface</td>
+        <td>
+          <a href="api/modules/prompts.html"><code>prompts</code></a>,
+          <a href="api/modules/help.html"><code>help</code></a>,
+          <a href="api/modules/arguments.html"><code>arguments</code></a>,
+          <a href="api/modules/uiState.html"><code>uiState</code></a>,
+          <a href="api/modules/seed.html"><code>seed</code></a>,
+          <a href="api/modules/errors.html"><code>errors</code></a>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2 id="the-four-entry-points-that-most-readers-need">🧭 The four entry points that most readers need</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Symbol</th>
+        <th>Module</th>
+        <th>Use it to</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><code>PaperLoopService</code></td><td><a href="api/classes/service.PaperLoopService.html"><code>service</code></a></td><td>Run a forward, backward, validation, or test pass.</td></tr>
+      <tr><td><code>buildLayout</code></td><td><a href="api/functions/paths.buildLayout.html"><code>paths</code></a></td><td>Resolve every path of one pass.</td></tr>
+      <tr><td><code>buildLearningRecord</code></td><td><a href="api/functions/learning.buildLearningRecord.html"><code>learning</code></a></td><td>Turn one evaluation document into a learning record.</td></tr>
+      <tr><td><code>timeLimitFactor</code></td><td><a href="api/functions/speedProfile.timeLimitFactor.html"><code>speedProfile</code></a></td><td>Scale a limit from the measured machine speed.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="how-a-module-page-is-built">📐 How a module page is built</h2>
+  <ul>
+    <li>📝 <span class="term">Source docstring</span> — the description on the page is the docstring in the file. There is no separate API text.</li>
+    <li>🔒 <span class="term">Excluded</span> — a private symbol, an internal symbol, and an external symbol stay off the page.</li>
+    <li>🗂️ <span class="term">Order</span> — the page follows the source order, so related symbols sit together.</li>
+    <li>🔢 <span class="term">Version</span> — the page header states the release that generated it.</li>
+  </ul>
+
+  <h2 id="the-one-design-exception">🎨 The one design exception</h2>
+  <ul>
+    <li>↩️ <span class="term">Upper-level icon only</span> — a generated page gets one icon that returns to this page.</li>
+    <li>🚫 <span class="term">No other change</span> — the generated layout, its navigation, and its search stay as TypeDoc wrote them.</li>
+    <li>🔤 <span class="term">Fonts</span> — <code>docs-src/api-fonts.css</code> loads after the theme and applies the <a href="regulations/fonts.html">font regulation</a>.</li>
+  </ul>
+
+  <h2 id="regenerate">🔄 Regenerate</h2>
+  <pre><code>bash generate-docs.bash</code></pre>
+  <ul>
+    <li>1️⃣ <span class="term">Compile</span> — <code>npx tsc</code> writes the declarations.</li>
+    <li>2️⃣ <span class="term">TypeDoc</span> — <code>npx typedoc</code> writes <code>docs/api/</code>.</li>
+    <li>3️⃣ <span class="term">Render</span> — <code>node scripts/render-docs.mjs</code> writes the pages of this site and inserts the upper-level icon.</li>
+  </ul>
+  <div class="callout callout--warn">
+    <p>
+      ⚠️ <strong>Run it after every exported change.</strong>
+      A page that names a symbol the source no longer exports is a documentation defect.
+    </p>
+  </div>
+</section>
+
+<section lang="zh">
+  <p class="lede">🧩 API 文档由 TypeDoc 从源码生成。本页是地图；每个模块页都来自源码中的文档串。</p>
+
+  <h2 id="zh-从这里开始">🔗 从这里开始</h2>
+  <ul>
+    <li>📚 <a href="api/index.html">模块索引</a> —— 全部导出符号，按模块分组。</li>
+    <li>🈯 <a href="api/zh/index.html">中文版</a> —— 界面为中文，每页一句中文说明；标识符与文档字符串保持英文。</li>
+    <li>🧱 <a href="api/hierarchy.html">类层级</a> —— 导出类的继承树。</li>
+    <li>🔤 <a href="api/modules.html">全部模块</a> —— 每个源文件一页。</li>
+  </ul>
+
+  <h2 id="zh-按角色分的模块">🗺️ 按角色分的模块</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>角色</th>
+        <th>模块</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>🚪 入口</td>
+        <td>
+          <a href="api/modules/index.html"><code>index</code></a>、
+          <a href="api/modules/dsh.html"><code>dsh</code></a>、
+          <a href="api/modules/dsh-tools.html"><code>dsh-tools.d</code></a>
+        </td>
+      </tr>
+      <tr>
+        <td>⚙️ 服务</td>
+        <td>
+          <a href="api/modules/service.html"><code>service</code></a>、
+          <a href="api/modules/runner.html"><code>runner</code></a>、
+          <a href="api/modules/subagents.html"><code>subagents</code></a>、
+          <a href="api/modules/tools.html"><code>tools</code></a>、
+          <a href="api/modules/effects.html"><code>effects</code></a>
+        </td>
+      </tr>
+      <tr>
+        <td>🗄️ 状态与布局</td>
+        <td>
+          <a href="api/modules/paths.html"><code>paths</code></a>、
+          <a href="api/modules/types.html"><code>types</code></a>、
+          <a href="api/modules/config.html"><code>config</code></a>、
+          <a href="api/modules/constants.html"><code>constants</code></a>、
+          <a href="api/modules/weights.html"><code>weights</code></a>、
+          <a href="api/modules/requirements.html"><code>requirements</code></a>、
+          <a href="api/modules/settingsBridge.html"><code>settingsBridge</code></a>
+        </td>
+      </tr>
+      <tr>
+        <td>📉 学习回路</td>
+        <td>
+          <a href="api/modules/learning.html"><code>learning</code></a>、
+          <a href="api/modules/lossLevels.html"><code>lossLevels</code></a>、
+          <a href="api/modules/constitution.html"><code>constitution</code></a>、
+          <a href="api/modules/optimizer.html"><code>optimizer</code></a>、
+          <a href="api/modules/evaluation.html"><code>evaluation</code></a>、
+          <a href="api/modules/audit.html"><code>audit</code></a>、
+          <a href="api/modules/rollbackPolicy.html"><code>rollbackPolicy</code></a>
+        </td>
+      </tr>
+      <tr>
+        <td>🐍 执行环境</td>
+        <td>
+          <a href="api/modules/runtime.html"><code>runtime</code></a>、
+          <a href="api/modules/environment.html"><code>environment</code></a>、
+          <a href="api/modules/speedProfile.html"><code>speedProfile</code></a>、
+          <a href="api/modules/timeLimits.html"><code>timeLimits</code></a>、
+          <a href="api/modules/hygiene.html"><code>hygiene</code></a>、
+          <a href="api/modules/files.html"><code>files</code></a>、
+          <a href="api/modules/jsonc.html"><code>jsonc</code></a>
+        </td>
+      </tr>
+      <tr>
+        <td>💬 提示词与界面</td>
+        <td>
+          <a href="api/modules/prompts.html"><code>prompts</code></a>、
+          <a href="api/modules/help.html"><code>help</code></a>、
+          <a href="api/modules/arguments.html"><code>arguments</code></a>、
+          <a href="api/modules/uiState.html"><code>uiState</code></a>、
+          <a href="api/modules/seed.html"><code>seed</code></a>、
+          <a href="api/modules/errors.html"><code>errors</code></a>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2 id="zh-多数读者需要的四个入口">🧭 多数读者需要的四个入口</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>符号</th>
+        <th>模块</th>
+        <th>用途</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><code>PaperLoopService</code></td><td><a href="api/classes/service.PaperLoopService.html"><code>service</code></a></td><td>跑前向、后向、验证或测试运行。</td></tr>
+      <tr><td><code>buildLayout</code></td><td><a href="api/functions/paths.buildLayout.html"><code>paths</code></a></td><td>解析一次运行的全部路径。</td></tr>
+      <tr><td><code>buildLearningRecord</code></td><td><a href="api/functions/learning.buildLearningRecord.html"><code>learning</code></a></td><td>把一份评估记录变成学习记录。</td></tr>
+      <tr><td><code>timeLimitFactor</code></td><td><a href="api/functions/speedProfile.timeLimitFactor.html"><code>speedProfile</code></a></td><td>按实测机速缩放一个限制。</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="zh-模块页如何生成">📐 模块页如何生成</h2>
+  <ul>
+    <li>📝 <span class="term">源码文档串</span> —— 页面上的说明就是文件中的文档串，没有另外的 API 文本。</li>
+    <li>🔒 <span class="term">排除</span> —— 私有、内部、外部符号不上页面。</li>
+    <li>🗂️ <span class="term">顺序</span> —— 页面按源码顺序排列，相关符号相邻。</li>
+    <li>🔢 <span class="term">版本</span> —— 页头写明生成它的发布版本。</li>
+  </ul>
+
+  <h2 id="zh-唯一的设计例外">🎨 唯一的设计例外</h2>
+  <ul>
+    <li>↩️ <span class="term">只加上一级图标</span> —— 生成的页面只多一个返回本页的图标。</li>
+    <li>🚫 <span class="term">其余不变</span> —— 生成布局、导航、搜索保持 TypeDoc 写出的样子。</li>
+    <li>🔤 <span class="term">字体</span> —— <code>docs-src/api-fonts.css</code> 在主题之后加载，执行<a href="regulations/fonts.html">字体规范</a>。</li>
+  </ul>
+
+  <h2 id="zh-重新生成">🔄 重新生成</h2>
+  <pre><code>bash generate-docs.bash</code></pre>
+  <ul>
+    <li>1️⃣ <span class="term">编译</span> —— <code>npx tsc</code> 写出声明文件。</li>
+    <li>2️⃣ <span class="term">TypeDoc</span> —— <code>npx typedoc</code> 写出 <code>docs/api/</code>。</li>
+    <li>3️⃣ <span class="term">渲染</span> —— <code>node scripts/render-docs.mjs</code> 写出本站各页并插入上一级图标。</li>
+  </ul>
+  <div class="callout callout--warn">
+    <p>
+      ⚠️ <strong>每次导出变更后都跑一次。</strong>
+      页面出现源码已不再导出的符号，就是文档缺陷。
+    </p>
+  </div>
+</section>
+    </main>
+    <footer class="site-footer">
+      <p>
+        <span lang="en">PaperLoop documentation · the reader toggles the language on the top toolbar.</span><span lang="zh">PaperLoop 文档 · 读者可在顶部工具栏切换语言。</span>
+      </p>
+    </footer>
+    <div class="search" data-search hidden>
+      <div class="search__panel" role="dialog" aria-modal="true" aria-label="Search">
+        <input
+          class="search__input"
+          type="search"
+          data-search-input
+          placeholder="Search · 搜索"
+          autocomplete="off"
+        />
+        <ul class="search__results" data-search-results></ul>
+        <p class="search__hint">
+          <span lang="en">Type to filter · Enter opens the first result · Esc closes</span><span lang="zh">输入以筛选 · Enter 打开第一项 · Esc 关闭</span>
+        </p>
+      </div>
+    </div>
+    <script src="search.js" defer></script>
+    <script src="lang.js" defer></script>
+  </body>
+</html>

@@ -1,0 +1,378 @@
+<section lang="en">
+  <p class="lede">
+    📉 The loop learns through five quantities: a <em>three-level loss</em>, a <em>learning record</em>, a <em>constitution</em>, a <em>time budget</em>, and a <em>shared runtime</em>.
+  </p>
+
+  <h2>🧠 What the agent can learn</h2>
+  <ul>
+    <li>📄 <span class="term">A paper</span> — one PDF is one data item. Each split holds its own papers.</li>
+    <li>🔁 <span class="term">One pass</span> — a forward pass teaches one paper and writes one reading.</li>
+    <li>📈 <span class="term">Few-shot</span> — a split holds 1–6 papers, so a claim must survive <strong>few</strong> items and <strong>repeated</strong> runs.</li>
+    <li>🎯 <span class="term">Learnable target</span> — how well the team reproduces, reports, and improves on a paper. <s>Not</s> the wording of a single prompt.</li>
+  </ul>
+  <table>
+    <thead>
+      <tr>
+        <th>Layer</th>
+        <th>Artifact</th>
+        <th>What it states</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Parameters</td><td><code>configs_rw/v&lt;N&gt;/</code></td><td>The subagent configs of one checkpoint.</td></tr>
+      <tr><td>Data item</td><td>one PDF</td><td>One paper of a split.</td></tr>
+      <tr><td>Forward pass</td><td><code>report.html</code></td><td>The product: reproduction plus two reports.</td></tr>
+      <tr><td>Loss</td><td><code>evals.json</code> → <code>levels.json</code> → <code>loss.json</code></td><td>How far the product is from the target, at three levels.</td></tr>
+      <tr><td>Gradient</td><td><code>gradient.json</code></td><td>What the next version must change.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>🪜 The three loss levels</h2>
+  <p>One number cannot state what a five-subagent team learned. The loss is therefore a pyramid.</p>
+  <table>
+    <thead>
+      <tr><th>Level</th><th>Holder</th><th>Formula</th><th>Weights live in</th><th>Largest step lives in</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>1️⃣</td><td>The whole loop</td><td><code>Σ(w<sub>s</sub> · L2<sub>s</sub>)</code></td><td><code>configs_rw/vN/loss-weights.json</code></td><td><code>configs_ro/vN/loss/definitions.json</code></td></tr>
+      <tr><td>2️⃣</td><td>One subagent</td><td><code>Σ(w<sub>a</sub> · L3<sub>s,a</sub>)</code></td><td><code>configs_rw/vN/&lt;subagent&gt;/loss-weights.json</code></td><td><code>configs_ro/vN/&lt;subagent&gt;/constitution.json</code></td></tr>
+      <tr><td>3️⃣</td><td>One aspect</td><td>Measured from a file</td><td>none</td><td>read-only definition</td></tr>
+    </tbody>
+  </table>
+  <p>
+    ⚖️ The evaluator proposes, 🧬 the evolver applies. 📈 Prompt growth — the statements that each subagent appended —
+    sits beside the level-2 loss, because a subagent that learns states more about its job.
+  </p>
+
+  <h2>🧭 The constitution</h2>
+  <ul>
+    <li>🔒 A read-only <code>constitution.json</code> per subagent states seven rules, the range and the largest step of nine sampling parameters, the append limit, and the weight step.</li>
+    <li>✍️ An append-only <code>prompts.json</code> per subagent holds the statements that the loop has added. The later statement wins.</li>
+    <li>🚫 No subagent edits the read-only tree, the loss definition, or <code>loss.json</code>. That is the one rule that makes the loss a measurement.</li>
+  </ul>
+  <p><a href="contract/constitution.html">🧭 Read the constitution →</a></p>
+
+  <h2>🧑‍🏫 How each subagent learns</h2>
+  <p>
+    Every subagent holds one prompt and one config. A backward pass changes a prompt or a config only when the
+    <em>loss</em> and the <em>gradient</em> name one habit to change. The table states what each subagent reads,
+    what it writes, what it can learn, and the file that proves the change reached the product.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Subagent</th>
+        <th>Reads</th>
+        <th>Writes</th>
+        <th>Learns</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>🐳 Runtime</td><td>paper, original code, manifest</td><td><code>runtime/</code></td><td>the dependency set that reproduces one paper</td></tr>
+      <tr><td>⌨️ Coder</td><td>paper, instructions, runtime</td><td><code>code/source/</code>, <code>code/docs/</code></td><td>a reusable library that finishes at the minimal scale</td></tr>
+      <tr><td>🔎 Researcher</td><td>reproduction, earlier directions</td><td><code>exploration/directions/</code>, <code>instructions/</code></td><td>which direction is worth one more round</td></tr>
+      <tr><td>⚖️ Evaluator</td><td>the product only</td><td><code>evals.json</code>, <code>gradient.json</code></td><td>how to score, never what the score should be</td></tr>
+      <tr><td>🧬 Evolver</td><td>loss, gradient, parameters</td><td><code>configs_rw/v&lt;N+1&gt;/</code></td><td>which prompt or config change should lower the loss</td></tr>
+    </tbody>
+  </table>
+
+  <h3>🐳 Runtime learns the environment</h3>
+  <ul>
+    <li>📥 <span class="term">Input</span> — the paper, the original code, and the dependency manifest of the repository.</li>
+    <li>📤 <span class="term">Output</span> — <code>runtime/pyproject.toml</code>, <code>runtime/.venv/</code>, the three activation scripts, and <code>runtime.json</code>.</li>
+    <li>🎓 <span class="term">What it learns</span> — which packages, which versions, and which entry command make one paper runnable.</li>
+    <li>🔁 <span class="term">How the learning stays</span> — the runtime sits at <code>&lt;pws&gt;/runtime/</code> and no stage clock charges the download. A later pass reuses it, so a solved environment is paid for once.</li>
+    <li>✅ <span class="term">Proof</span> — a <code>runtime.json</code> that states the manifest hash, the environment path, and the script paths.</li>
+    <li>⚠️ <span class="term">Failure mode</span> — an environment fault counts <code>3.0</code> in the intervention burden, so a broken environment cannot look like a hard paper.</li>
+  </ul>
+
+  <h3>⌨️ Coder learns the artifact</h3>
+  <ul>
+    <li>📥 <span class="term">Input</span> — the paper, the directions of the Researcher, and the shared runtime.</li>
+    <li>📤 <span class="term">Output</span> — a library under <code>code/source/</code>, a documentation site at <code>code/docs/index.html</code>, the run manifest, and the figures.</li>
+    <li>🎓 <span class="term">What it learns</span> — the structure that survives a re-run: one main script, one scale flag, one manifest, one page.</li>
+    <li>✅ <span class="term">Proof</span> — <code>prompt_maturity</code> and <code>configs_maturity</code> rise while <code>reportRenderRate</code> and <code>assetValidityRate</code> stay at the target. The plugin counts both from its own files, so the proof never asks a model to grade a model.</li>
+    <li>⚠️ <span class="term">Trap</span> — a longer script is not learning. A stage that only grows has stalled, and the rollback policy counts it.</li>
+  </ul>
+
+  <h3>🔎 Researcher learns the direction</h3>
+  <ul>
+    <li>📥 <span class="term">Input</span> — the reproduction result, the report, and every earlier direction of the same session.</li>
+    <li>📤 <span class="term">Output</span> — <code>decision.json</code> with one decision and its reason, <code>directions.md</code>, and the code instructions for the next round.</li>
+    <li>🎓 <span class="term">What it learns</span> — which idea of the paper is cheap to test, and which one already failed in this session.</li>
+    <li>✅ <span class="term">Proof</span> — a decision that names a measurable outcome, and a later round that reaches it.</li>
+    <li>⚠️ <span class="term">Budget</span> — the exploration rounds share one budget, so a direction that costs the whole budget must show the largest return.</li>
+    <li>🔬 <span class="term">Measured loop</span> — the Coder writes <code>outputs/minimal/metrics.json</code>, the report embeds one evidence tree, and the host scores one comparison per round instead of reading a prose claim.</li>
+    <li>🧪 <span class="term">Paired replay</span> — the trial replays the active rules on the recorded rounds and keeps one new rule only when a paired failure is repaired and no passing check regresses.</li>
+    <li>🔒 <span class="term">Train split only</span> — a validation pass and a test pass write no trial and no prompt revision, so the reading stays honest.</li>
+  </ul>
+
+  <h3>⚖️ Evaluator learns the rubric, not the answer</h3>
+  <ul>
+    <li>📥 <span class="term">Input</span> — the product only: the report page, the assets, the code, and the manifest.</li>
+    <li>📤 <span class="term">Output</span> — <code>evals.json</code>, <code>evals.md</code>, and <code>gradient.json</code>.</li>
+    <li>🎓 <span class="term">What it learns</span> — nothing about the paper. It applies five fixed aspects to whatever the other subagents produced.</li>
+    <li>🔒 <span class="term">Frozen judge</span> — <code>weightsHash</code> and <code>rubricHash</code> state whether two readings used the same judge. A changed rubric is a changed judge, and the record says so.</li>
+    <li>✅ <span class="term">Proof</span> — five aspect scores per task, an <code>evals.md</code> mean that matches the JSON, and one gradient per aspect below its target.</li>
+    <li>⚠️ <span class="term">Limit</span> — one reading cannot prove a change. A verdict of <code>stable-improvement</code> needs at least two pairs and a move above the noise floor.</li>
+  </ul>
+
+  <h3>🧬 Evolver learns the parameters</h3>
+  <ul>
+    <li>📥 <span class="term">Input</span> — <code>loss.json</code>, <code>gradient.json</code>, and the current <code>configs_rw/v&lt;N&gt;/</code>.</li>
+    <li>📤 <span class="term">Output</span> — <code>configs_rw/v&lt;N+1&gt;/</code> with the new prompts and configs, plus <code>EVOLUTION.md</code>.</li>
+    <li>🎓 <span class="term">What it learns</span> — which sentence of a prompt, or which config value, produced the aspect that scored lowest.</li>
+    <li>🚫 <span class="term">What it must not change</span> — a stage time limit, the scale limits, the exploration round limit, the evaluation targets, or an integrity rule.</li>
+    <li>✅ <span class="term">Proof</span> — a new version whose validation loss falls, and a <code>CHECKPOINT.json</code> that names its parent version.</li>
+    <li>⚠️ <span class="term">Rollback</span> — the plugin restores the earlier version after the configured number of consecutive worse validation passes.</li>
+  </ul>
+
+  <h3>🔄 What one backward pass changes</h3>
+  <ul>
+    <li>1️⃣ <span class="term">Read</span> — the loss names the weakest aspect; the gradient names the subagent and the habit.</li>
+    <li>2️⃣ <span class="term">Write</span> — the Evolver writes one new parameters version, and never overwrites the record of an old one.</li>
+    <li>3️⃣ <span class="term">Check</span> — the same paper runs again at the new version, and the paired change is compared with the noise floor.</li>
+    <li>4️⃣ <span class="term">Decide</span> — <code>stable-improvement</code> keeps the version, <code>stable-regression</code> triggers a rollback after the streak limit, and <code>no-change</code> keeps it and asks for another pair.</li>
+  </ul>
+  <p><a href="learning/loss.html">📐 Read the loss record →</a></p>
+
+  <h2>📐 The loss</h2>
+  <ul>
+    <li>🎯 <span class="term">Scale</span> — <code>0</code> is perfect, <code>1</code> is worst. A smaller loss is better.</li>
+    <li>🧮 <span class="term">Per task</span> — <code>score = (1 − w<sub>weakest</sub>) · Σ(w<sub>a</sub> · aspect<sub>a</sub>) + w<sub>weakest</sub> · min(aspects)</code>.</li>
+    <li>📉 <span class="term">Per task loss</span> — <code>1 − score / 5</code>. An unscored task counts as <code>1.0</code>, so a gap cannot look good.</li>
+    <li>Σ <span class="term">Split loss</span> — the mean over the five tasks.</li>
+    <li>🧾 <span class="term">Learning record</span> — the same file also states <em>what</em> moved, and whether the move is bigger than the noise.</li>
+  </ul>
+  <p><a href="learning/loss.html">📐 Read the loss record →</a></p>
+
+  <h2>⏱️ The time budget</h2>
+  <ul>
+    <li>⏳ <span class="term">One reference limit</span> — a stage that finishes after it keeps its result, and the plugin records one overrun. No limit stops a stage.</li>
+    <li>🔁 <span class="term">Scaling</span> — each limit is multiplied by one factor from the measured latency and the measured inference speed.</li>
+    <li>🧾 <span class="term">Setup credit</span> — dependency download and install time is <u>not</u> charged. The stage states it in <code>setup_seconds</code>.</li>
+    <li>🕐 <span class="term">Pass clock</span> — 1080 s for a forward, validation, or test pass, and 180 s for a backward pass, scaled by the same factor. The value is a reference, not a stop.</li>
+  </ul>
+  <p><a href="learning/timing.html">⏱️ Read the time limits →</a></p>
+
+  <h2>🐍 The shared runtime</h2>
+  <ul>
+    <li>📦 <span class="term">One environment</span> — <code>&lt;pws&gt;/runtime/.venv</code> serves <code>original</code>, <code>reproduction</code>, <code>exploration</code>, and <code>innovation</code>.</li>
+    <li>🔌 <span class="term">Three scripts</span> — <code>activate_runtime_venv.{ps1,sh,cmd}</code> in each of the four code directories.</li>
+    <li>♻️ <span class="term">Reuse</span> — the plugin prepares the runtime before the pass clock starts, and a later pass reuses it.</li>
+  </ul>
+  <p><a href="learning/runtime.html">🐍 Read the shared runtime →</a></p>
+
+  <h2>⚖️ Verdict table</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Verdict</th>
+        <th>Condition</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><span class="tag tag--warn">provisional</span></td><td>Fewer than <code>learningMinimumPairs</code> pairs, default 2.</td><td>Record the reading, claim nothing.</td></tr>
+      <tr><td><span class="tag">no-change</span></td><td><code>|z| &lt; 1.96</code>.</td><td>The change is inside the noise.</td></tr>
+      <tr><td><span class="tag tag--ok">stable-improvement</span></td><td><code>z ≤ −1.96</code>.</td><td>The loss fell by more than the noise.</td></tr>
+      <tr><td><span class="tag tag--stop">stable-regression</span></td><td><code>z ≥ 1.96</code>.</td><td>The loss rose by more than the noise.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>🛡️ Integrity rules</h2>
+  <ul>
+    <li>🚫 <span class="term">No edited policy</span> — never edit <code>configs_ro/v&lt;N&gt;/rsi.json</code> to make a metric pass.</li>
+    <li>✅ <span class="term">No unsupported claim</span> — never report a result that the output files do not support.</li>
+    <li>✍️ <span class="term">Who writes what</span> — the evaluator writes <code>evals.json</code> and <code>gradient.json</code>; the plugin writes <code>loss.json</code> and <code>CHECKPOINT.json</code>.</li>
+    <li>❓ <span class="term">Missing input</span> — ask for that one input. Never invent a credential, a dataset, or a result.</li>
+  </ul>
+</section>
+
+<section lang="zh">
+  <p class="lede">📉 循环通过五个量学习：<em>三层损失</em>、<em>学习记录</em>、<em>宪法</em>、<em>时间预算</em> 和 <em>共享运行时</em>。</p>
+
+  <h2>🧠 智能体能学到什么</h2>
+  <ul>
+    <li>📄 <span class="term">一篇论文</span> —— 一个 PDF 是一个数据项。每个划分持有自己的论文。</li>
+    <li>🔁 <span class="term">一次运行</span> —— 一次前向运行教一篇论文，并写出一个读数。</li>
+    <li>📈 <span class="term">少样本</span> —— 一个划分只有 1–6 篇，所以结论必须经得起<strong>少</strong>样本与<strong>重复</strong>运行。</li>
+    <li>🎯 <span class="term">可学目标</span> —— 团队在复现、报告和改进一篇论文上的水平，<s>而非</s>单条提示词的措辞。</li>
+  </ul>
+  <table>
+    <thead>
+      <tr>
+        <th>层</th>
+        <th>产物</th>
+        <th>说明</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>参数</td><td><code>configs_rw/v&lt;N&gt;/</code></td><td>一个检查点的子智能体配置。</td></tr>
+      <tr><td>数据项</td><td>一个 PDF</td><td>划分中的一篇论文。</td></tr>
+      <tr><td>前向运行</td><td><code>report.html</code></td><td>产物：复现加两份报告。</td></tr>
+      <tr><td>损失</td><td><code>evals.json</code> → <code>loss.json</code></td><td>产物与目标的距离。</td></tr>
+      <tr><td>梯度</td><td><code>gradient.json</code></td><td>下一个版本要改什么。</td></tr>
+    </tbody>
+  </table>
+
+  <h2>🪜 三层损失</h2>
+  <p>一个数字无法说明五个子智能体组成的团队学到了什么，所以损失是一座金字塔。</p>
+  <table>
+    <thead>
+      <tr><th>层级</th><th>归属</th><th>公式</th><th>权重所在</th><th>最大步长所在</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>1️⃣</td><td>整个循环</td><td><code>Σ(w<sub>s</sub> · L2<sub>s</sub>)</code></td><td><code>configs_rw/vN/loss-weights.json</code></td><td><code>configs_ro/vN/loss/definitions.json</code></td></tr>
+      <tr><td>2️⃣</td><td>一个子代理</td><td><code>Σ(w<sub>a</sub> · L3<sub>s,a</sub>)</code></td><td><code>configs_rw/vN/&lt;subagent&gt;/loss-weights.json</code></td><td><code>configs_ro/vN/&lt;subagent&gt;/constitution.json</code></td></tr>
+      <tr><td>3️⃣</td><td>一个方面</td><td>从文件测出</td><td>无</td><td>只读定义</td></tr>
+    </tbody>
+  </table>
+  <p>
+    ⚖️ 评估器提议，🧬 演化器执行。📈 提示增长 —— 每个子代理追加的语句数 —— 与第二层损失并列，
+    因为会学习的子代理也会更详细地陈述自己的职责。
+  </p>
+
+  <h2>🧭 宪法</h2>
+  <ul>
+    <li>🔒 每个子代理有一份只读 <code>constitution.json</code>，写明七条规则、九个采样参数的范围与最大步长、追加上限和权重步长。</li>
+    <li>✍️ 每个子代理有一份只追加的 <code>prompts.json</code>，保存循环加入的语句。后加入的语句优先。</li>
+    <li>🚫 任何子代理都不修改只读树、损失定义或 <code>loss.json</code>。正是这条规则让损失成为测量。</li>
+  </ul>
+  <p><a href="contract/constitution.html">🧭 阅读宪法 →</a></p>
+
+  <h2>🧑‍🏫 各子智能体如何学习</h2>
+  <p>
+    每个子智能体各有一份提示词与一份配置。只有当<em>损失</em>与<em>梯度</em>共同指向某一个习惯时，反向传递才改动提示词或配置。
+    下表说明每个子智能体读什么、写什么、能学到什么，以及哪一个文件证明改动真的进入了产物。
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>子智能体</th>
+        <th>读取</th>
+        <th>写出</th>
+        <th>学到</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>🐳 运行时</td><td>论文、原始代码、依赖清单</td><td><code>runtime/</code></td><td>复现一篇论文所需的依赖集合</td></tr>
+      <tr><td>⌨️ 编码</td><td>论文、指令、运行时</td><td><code>code/source/</code>、<code>code/docs/</code></td><td>能在最小规模跑完的可复用库</td></tr>
+      <tr><td>🔎 研究</td><td>复现结果、此前方向</td><td><code>exploration/directions/</code>、<code>instructions/</code></td><td>哪个方向值得再走一轮</td></tr>
+      <tr><td>⚖️ 评估</td><td>只读产物</td><td><code>evals.json</code>、<code>gradient.json</code></td><td>如何打分，绝不打应该拿的分</td></tr>
+      <tr><td>🧬 进化</td><td>损失、梯度、参数</td><td><code>configs_rw/v&lt;N+1&gt;/</code></td><td>哪一处提示词或配置能降低损失</td></tr>
+    </tbody>
+  </table>
+
+  <h3>🐳 运行时学环境</h3>
+  <ul>
+    <li>📥 <span class="term">输入</span> —— 论文、原始代码、仓库的依赖清单。</li>
+    <li>📤 <span class="term">输出</span> —— <code>runtime/pyproject.toml</code>、<code>runtime/.venv/</code>、三个激活脚本、<code>runtime.json</code>。</li>
+    <li>🎓 <span class="term">学到什么</span> —— 哪些包、哪个版本、哪条入口命令能让一篇论文跑起来。</li>
+    <li>🔁 <span class="term">学习如何留存</span> —— 运行时位于 <code>&lt;pws&gt;/runtime/</code>，下载时间不计入任何阶段时钟；后续运行直接复用，解决过的环境只付一次代价。</li>
+    <li>✅ <span class="term">证明</span> —— <code>runtime.json</code> 记录清单哈希、环境路径与脚本路径。</li>
+    <li>⚠️ <span class="term">失败方式</span> —— 环境故障在人工负担中计 <code>3.0</code>，坏环境不能伪装成难论文。</li>
+  </ul>
+
+  <h3>⌨️ 编码学产物</h3>
+  <ul>
+    <li>📥 <span class="term">输入</span> —— 论文、研究子智能体给出的方向、共享运行时。</li>
+    <li>📤 <span class="term">输出</span> —— <code>code/source/</code> 下的库、<code>code/docs/index.html</code> 文档站、运行清单、图表。</li>
+    <li>🎓 <span class="term">学到什么</span> —— 经得起重跑的结构：一个主脚本、一个规模开关、一份清单、一个页面。</li>
+    <li>✅ <span class="term">证明</span> —— <code>prompt_maturity</code> 与 <code>configs_maturity</code> 上升，<code>reportRenderRate</code> 与 <code>assetValidityRate</code> 保持达标。两者都由插件从自己的文件里数出来，因此这份证明从不要求模型给模型打分。</li>
+    <li>⚠️ <span class="term">陷阱</span> —— 脚本变长不是学习。只增长不停滞的阶段算停滞，回滚策略会记上。</li>
+  </ul>
+
+  <h3>🔎 研究学方向</h3>
+  <ul>
+    <li>📥 <span class="term">输入</span> —— 复现结果、报告、同一会话中的此前所有方向。</li>
+    <li>📤 <span class="term">输出</span> —— 含一个决定与理由的 <code>decision.json</code>、<code>directions.md</code>、下一轮的代码指令。</li>
+    <li>🎓 <span class="term">学到什么</span> —— 论文的哪个想法验证成本低，哪个想法在本会话已失败。</li>
+    <li>✅ <span class="term">证明</span> —— 决定写明可度量的结果，且后续一轮确实达到。</li>
+    <li>⚠️ <span class="term">预算</span> —— 探索轮共用一份预算，花掉整份预算的方向必须给出最大回报。</li>
+    <li>🔬 <span class="term">可测循环</span> —— 编码子智能体写出 <code>outputs/minimal/metrics.json</code>，报告内嵌一棵证据树，宿主每轮只评一次比较，而不是读一段散文主张。</li>
+    <li>🧪 <span class="term">配对重放</span> —— 试算用当前规则重放已记录的轮次，只在修复一处配对失误且没有通过项回退时保留一条新规则。</li>
+    <li>🔒 <span class="term">仅训练集</span> —— 验证与测试不写试算，也不写提示修订，读数因此保持诚实。</li>
+  </ul>
+
+  <h3>⚖️ 评估学评分标准，不学答案</h3>
+  <ul>
+    <li>📥 <span class="term">输入</span> —— 只读产物：报告页面、资产、代码、清单。</li>
+    <li>📤 <span class="term">输出</span> —— <code>evals.json</code>、<code>evals.md</code>、<code>gradient.json</code>。</li>
+    <li>🎓 <span class="term">学到什么</span> —— 关于论文本身，一无所学；它把五个固定维度套用到其他子智能体的产出上。</li>
+    <li>🔒 <span class="term">冻结裁判</span> —— <code>weightsHash</code> 与 <code>rubricHash</code> 说明两次读数是否出自同一裁判。改了标准就是换了裁判，记录会写明。</li>
+    <li>✅ <span class="term">证明</span> —— 每个任务五个维度分、与 JSON 一致的 <code>evals.md</code> 均值、每个未达标维度一条梯度。</li>
+    <li>⚠️ <span class="term">限制</span> —— 单次读数不能证明变化。<code>stable-improvement</code> 至少需要两组配对，且变化高于噪声底。</li>
+  </ul>
+
+  <h3>🧬 进化学参数</h3>
+  <ul>
+    <li>📥 <span class="term">输入</span> —— <code>loss.json</code>、<code>gradient.json</code>、当前的 <code>configs_rw/v&lt;N&gt;/</code>。</li>
+    <li>📤 <span class="term">输出</span> —— 含新提示词与新配置的 <code>configs_rw/v&lt;N+1&gt;/</code>，以及 <code>EVOLUTION.md</code>。</li>
+    <li>🎓 <span class="term">学到什么</span> —— 提示词里的哪一句、配置里的哪个值，导致了分数最低的那个维度。</li>
+    <li>🚫 <span class="term">不得改动</span> —— 阶段时限、规模上限、探索轮数上限、评估目标、完整性规则。</li>
+    <li>✅ <span class="term">证明</span> —— 新版本的验证损失下降，且 <code>CHECKPOINT.json</code> 写明父版本。</li>
+    <li>⚠️ <span class="term">回滚</span> —— 验证连续变差达到配置的次数后，插件恢复到上一个版本。</li>
+  </ul>
+
+  <h3>🔄 一次反向传递改动什么</h3>
+  <ul>
+    <li>1️⃣ <span class="term">读</span> —— 损失指出最弱维度，梯度指出子智能体与习惯。</li>
+    <li>2️⃣ <span class="term">写</span> —— 进化子智能体写出一份新参数版本，绝不覆盖旧版本的记录。</li>
+    <li>3️⃣ <span class="term">查</span> —— 同一篇论文在新版本上重跑，配对变化与噪声底比较。</li>
+    <li>4️⃣ <span class="term">定</span> —— <code>stable-improvement</code> 保留该版本；<code>stable-regression</code> 达到连续次数后回滚；<code>no-change</code> 保留并要求再跑一组配对。</li>
+  </ul>
+  <p><a href="learning/loss.html">📐 读损失记录 →</a></p>
+
+  <h2>📐 损失</h2>
+  <ul>
+    <li>🎯 <span class="term">量纲</span> —— <code>0</code> 最好，<code>1</code> 最差。损失越小越好。</li>
+    <li>🧮 <span class="term">每个任务</span> —— <code>score = (1 − w<sub>weakest</sub>) · Σ(w<sub>a</sub> · aspect<sub>a</sub>) + w<sub>weakest</sub> · min(aspects)</code>。</li>
+    <li>📉 <span class="term">任务损失</span> —— <code>1 − score / 5</code>。未评分任务按 <code>1.0</code> 计，空缺不能显得好看。</li>
+    <li>Σ <span class="term">划分损失</span> —— 五个任务的均值。</li>
+    <li>🧾 <span class="term">学习记录</span> —— 同一文件还说明<em>什么</em>动了，以及动幅是否大于噪声。</li>
+  </ul>
+  <p><a href="learning/loss.html">📐 阅读损失记录 →</a></p>
+
+  <h2>⏱️ 时间预算</h2>
+  <ul>
+    <li>⏳ <span class="term">一个参考限制</span> —— 超过后完成的阶段保留结果，插件记一次超时。没有限制会停止阶段。</li>
+    <li>🔁 <span class="term">缩放</span> —— 每个限制乘以由实测网络延迟与实测推理速度算出的因子。</li>
+    <li>🧾 <span class="term">安装抵扣</span> —— 依赖下载与安装时间<u>不</u>计入。阶段在 <code>setup_seconds</code> 中说明。</li>
+    <li>🕐 <span class="term">整轮时限</span> —— 前向、验证、测试轮为 1080 s，反向轮为 180 s，同样按因子缩放。</li>
+  </ul>
+  <p><a href="learning/timing.html">⏱️ 阅读时间限制 →</a></p>
+
+  <h2>🐍 共享运行时</h2>
+  <ul>
+    <li>📦 <span class="term">一个环境</span> —— <code>&lt;pws&gt;/runtime/.venv</code> 服务 <code>original</code>、<code>reproduction</code>、<code>exploration</code>、<code>innovation</code>。</li>
+    <li>🔌 <span class="term">三个脚本</span> —— 四个代码目录各有 <code>activate_runtime_venv.{ps1,sh,cmd}</code>。</li>
+    <li>♻️ <span class="term">复用</span> —— 插件在整轮计时开始前准备好运行时，之后的运行直接复用。</li>
+  </ul>
+  <p><a href="learning/runtime.html">🐍 阅读共享运行时 →</a></p>
+
+  <h2>⚖️ 结论表</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>结论</th>
+        <th>条件</th>
+        <th>动作</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><span class="tag tag--warn">provisional</span></td><td>配对数少于 <code>learningMinimumPairs</code>，默认 2。</td><td>记录读数，不作结论。</td></tr>
+      <tr><td><span class="tag">no-change</span></td><td><code>|z| &lt; 1.96</code>。</td><td>变化在噪声内。</td></tr>
+      <tr><td><span class="tag tag--ok">stable-improvement</span></td><td><code>z ≤ −1.96</code>。</td><td>损失下降超过噪声。</td></tr>
+      <tr><td><span class="tag tag--stop">stable-regression</span></td><td><code>z ≥ 1.96</code>。</td><td>损失上升超过噪声。</td></tr>
+    </tbody>
+  </table>
+
+  <h2>🛡️ 完整性规则</h2>
+  <ul>
+    <li>🚫 <span class="term">不改策略</span> —— 绝不为让指标通过而修改 <code>configs_ro/v&lt;N&gt;/rsi.json</code>。</li>
+    <li>✅ <span class="term">不报无据结果</span> —— 绝不报告输出文件不支持的结果。</li>
+    <li>✍️ <span class="term">谁写什么</span> —— 评估器写 <code>evals.json</code> 与 <code>gradient.json</code>；插件写 <code>loss.json</code> 与 <code>CHECKPOINT.json</code>。</li>
+    <li>❓ <span class="term">缺输入</span> —— 只索取那一个输入。绝不编造凭证、数据集或结果。</li>
+  </ul>
+</section>

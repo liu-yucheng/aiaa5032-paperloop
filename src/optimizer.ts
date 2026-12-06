@@ -15,6 +15,7 @@ import path from "node:path";
 import { latestVersion } from "./config.js";
 import {
   CHECKPOINT_FILE_NAME,
+  DEFAULT_VALIDATION_ROLLBACK_STREAK,
   FEEDBACK_FILE_NAME,
   LOSS_FILE_NAME,
   SPLIT_EVAL_DIRECTORY,
@@ -23,12 +24,20 @@ import {
   VALIDATION_HISTORY_FILE_NAME,
   VALIDATION_TOLERANCE,
 } from "./constants.js";
-import { SCORED_STAGES, isScoredStage } from "./evaluation.js";
-import type { ScoredStage } from "./evaluation.js";
+import { TASKS } from "./constants.js";
 import { isRecord } from "./errors.js";
+import { QUALITY_ASPECT_IDS } from "./evaluation.js";
+import {
+  DEFAULT_EVALUATOR_WEIGHTS,
+  normalizeEvaluatorWeights,
+  scoreTaskAspects,
+} from "./weights.js";
+import type { EvaluatorWeights } from "./weights.js";
 import { ensureDir, pathExists, readJsonFile, writeJsonFile } from "./files.js";
+import { normalizeRollbackStreak } from "./rollbackPolicy.js";
 import type {
   CheckpointRecord,
+  LossTaskRecord,
   FeedbackRecord,
   LossRecord,
   Split,
@@ -40,53 +49,169 @@ import type {
 
 /** The result of one loss computation. */
 export interface LossComputation {
-  /** The mean stage loss. Zero is perfect and one is the worst result. */
+  /** The mean task loss. Zero is perfect and one is the worst result. */
   readonly loss: number;
-  readonly scoredStages: number;
-  readonly unsupportedStages: readonly ScoredStage[];
+  /** The number of the five tasks that carry a score. */
+  readonly scoredTasks: number;
+  /** The task numbers that carry no score. One unsupported task adds one loss. */
+  readonly unsupportedTasks: readonly number[];
+  /** The per-task loss and per-task aspect scores, ordered by task number. */
+  readonly tasks: readonly LossTaskRecord[];
+  /** The mean score of each aspect over the scored tasks, from zero to five. */
+  readonly aspectMeans: Readonly<Record<string, number>>;
+  /** The difference between the worst task loss and the best task loss. */
+  readonly spread: number;
 }
+
 
 /**
  * Compute the scalar loss of one evaluation record.
  *
- * Each of the five scored stages contributes `1 - score / 5`. A stage without a
- * numeric score contributes the maximum loss of 1.0. The loss is the mean of the
- * five contributions, so it stays between 0 and 1.
+ * Each task record carries five aspect scores: completion, correctness, depth,
+ * presentation, and reproducibility. The score of a task uses the weights of the active
+ * Evaluator configuration, so one weak aspect lowers the score of the whole task and the
+ * loss stays distinguishable between two close runs. A task contributes `1 - score / 5`.
+ * A task without five valid aspect scores contributes the maximum loss of 1.0. The loss
+ * is the mean of the five contributions, so it stays between 0 and 1.
+ *
+ * @param document The parsed `evals.json`.
+ * @param weights The score weights of the active parameters version.
+ * @returns The loss, the number of scored tasks, and the tasks without a score.
  */
-export function computeLoss(document: unknown): LossComputation {
-  const scoresByStage = new Map<ScoredStage, number[]>();
-  if (isRecord(document) && Array.isArray(document["pairs"])) {
-    for (const raw of document["pairs"]) {
+export function computeLoss(
+  document: unknown,
+  weights: EvaluatorWeights = DEFAULT_EVALUATOR_WEIGHTS,
+): LossComputation {
+  const scoresByTask = new Map<number, number>();
+  const aspectsByTask = new Map<number, Record<string, number>>();
+  if (isRecord(document) && Array.isArray(document["tasks"])) {
+    for (const raw of document["tasks"]) {
       if (!isRecord(raw)) {
         continue;
       }
-      const stage = raw["stage"];
-      const score = raw["score"];
-      if (!isScoredStage(stage) || typeof score !== "number" || !Number.isFinite(score)) {
+      const task = raw["task"];
+      const score = taskScore(raw["quality"], weights);
+      if (typeof task !== "number" || score === undefined) {
         continue;
       }
-      const scores = scoresByStage.get(stage) ?? [];
-      scores.push(score);
-      scoresByStage.set(stage, scores);
+      scoresByTask.set(task, score);
+      aspectsByTask.set(task, aspectScores(raw["quality"]));
     }
   }
-  const unsupportedStages: ScoredStage[] = [];
+  const unsupportedTasks: number[] = [];
+  const tasks: LossTaskRecord[] = [];
   let total = 0;
-  for (const stage of SCORED_STAGES) {
-    const scores = scoresByStage.get(stage);
-    if (scores === undefined || scores.length === 0) {
-      unsupportedStages.push(stage);
+  for (const task of TASKS) {
+    const score = scoresByTask.get(task.number);
+    if (score === undefined) {
+      unsupportedTasks.push(task.number);
       total += 1;
+      tasks.push({
+        task: task.number,
+        score: 0,
+        loss: 1,
+        unsupported: true,
+        aspects: {},
+      });
       continue;
     }
-    const mean = scores.reduce((sum, value) => sum + value, 0) / scores.length;
-    total += 1 - mean / 5;
+    const clamped = Math.min(5, Math.max(0, score));
+    const taskLoss = 1 - clamped / 5;
+    total += taskLoss;
+    tasks.push({
+      task: task.number,
+      score: round(clamped, 4),
+      loss: round(taskLoss, 4),
+      unsupported: false,
+      aspects: aspectsByTask.get(task.number) ?? {},
+    });
   }
+  const losses = tasks.map((task) => task.loss);
   return {
-    loss: round(total / SCORED_STAGES.length, 4),
-    scoredStages: SCORED_STAGES.length - unsupportedStages.length,
-    unsupportedStages,
+    loss: round(total / TASKS.length, 4),
+    scoredTasks: TASKS.length - unsupportedTasks.length,
+    unsupportedTasks,
+    tasks,
+    aspectMeans: meanAspects(tasks),
+    spread: round(Math.max(...losses) - Math.min(...losses), 4),
   };
+}
+
+/**
+ * Read the five aspect scores of one task record.
+ *
+ * @param value The raw `quality` field of one task record.
+ * @returns The aspect scores that are present, clamped to the range from zero to five.
+ */
+function aspectScores(value: unknown): Record<string, number> {
+  const scores: Record<string, number> = {};
+  if (!isRecord(value)) {
+    return scores;
+  }
+  for (const aspect of QUALITY_ASPECT_IDS) {
+    const score = value[aspect];
+    if (typeof score === "number" && Number.isFinite(score)) {
+      scores[aspect] = Math.min(5, Math.max(0, score));
+    }
+  }
+  return scores;
+}
+
+/**
+ * Compute the mean score of each aspect over the scored tasks.
+ *
+ * @param tasks The per-task loss records of one evaluation.
+ * @returns The mean score of every aspect that carries at least one score.
+ */
+function meanAspects(tasks: readonly LossTaskRecord[]): Record<string, number> {
+  const sums: Record<string, number> = {};
+  const counts: Record<string, number> = {};
+  for (const task of tasks) {
+    if (task.unsupported) {
+      continue;
+    }
+    for (const aspect of QUALITY_ASPECT_IDS) {
+      const score = task.aspects[aspect];
+      if (score === undefined) {
+        continue;
+      }
+      sums[aspect] = (sums[aspect] ?? 0) + score;
+      counts[aspect] = (counts[aspect] ?? 0) + 1;
+    }
+  }
+  const means: Record<string, number> = {};
+  for (const aspect of QUALITY_ASPECT_IDS) {
+    const count = counts[aspect] ?? 0;
+    if (count > 0) {
+      means[aspect] = round((sums[aspect] ?? 0) / count, 4);
+    }
+  }
+  return means;
+}
+
+/**
+ * Reduce the five aspect scores of one task to one score from 0 to 5.
+ *
+ * @param value The raw `quality` field of one task record.
+ * @param weights The score weights of the active parameters version.
+ * @returns The weighted score, or undefined when the field is incomplete.
+ */
+export function taskScore(
+  value: unknown,
+  weights: EvaluatorWeights = DEFAULT_EVALUATOR_WEIGHTS,
+): number | undefined {
+  if (!isRecord(value)) {
+    return undefined;
+  }
+  const aspects: number[] = [];
+  for (const aspect of QUALITY_ASPECT_IDS) {
+    const score = value[aspect];
+    if (typeof score !== "number" || !Number.isFinite(score)) {
+      return undefined;
+    }
+    aspects.push(Math.min(5, Math.max(0, score)));
+  }
+  return scoreTaskAspects(aspects, weights);
 }
 
 /** Return the mean of the values that are numbers. */
@@ -103,13 +228,46 @@ export function lossPath(directory: string): string {
   return path.join(directory, LOSS_FILE_NAME);
 }
 
-/** Read the loss record of one evaluation directory. */
+/**
+ * Read the loss record of one evaluation directory.
+ *
+ * A record of an older release holds the scalar loss only. The reader fills the absent
+ * parts, so every reader sees one shape and one record never stops a pass.
+ *
+ * @param directory - the evaluation directory of one session.
+ * @returns the loss record, or undefined when the directory holds none.
+ */
 export async function readLossRecord(directory: string): Promise<LossRecord | undefined> {
-  const value = await readJsonFile<LossRecord>(lossPath(directory));
+  const value = await readJsonFile<Record<string, unknown>>(lossPath(directory));
   if (value === undefined || typeof value["loss"] !== "number") {
     return undefined;
   }
-  return value;
+  const tasks = Array.isArray(value["tasks"]) ? (value["tasks"] as LossTaskRecord[]) : [];
+  const aspectMeans = isRecord(value["aspectMeans"])
+    ? (value["aspectMeans"] as Record<string, number>)
+    : {};
+  return {
+    schemaVersion: typeof value["schemaVersion"] === "number" ? value["schemaVersion"] : 1,
+    sessionId: typeof value["sessionId"] === "string" ? value["sessionId"] : "",
+    split: (value["split"] as LossRecord["split"]) ?? "train",
+    configVersion: typeof value["configVersion"] === "number" ? value["configVersion"] : 0,
+    paperKey: typeof value["paperKey"] === "string" ? value["paperKey"] : undefined,
+    loss: value["loss"],
+    scoredTasks: typeof value["scoredTasks"] === "number" ? value["scoredTasks"] : tasks.length,
+    unsupportedTasks: Array.isArray(value["unsupportedTasks"])
+      ? (value["unsupportedTasks"] as number[])
+      : [],
+    tasks,
+    aspectMeans,
+    aspectWeights: isRecord(value["aspectWeights"])
+      ? normalizeEvaluatorWeights(value["aspectWeights"], DEFAULT_EVALUATOR_WEIGHTS)
+      : DEFAULT_EVALUATOR_WEIGHTS,
+    spread: typeof value["spread"] === "number" ? value["spread"] : 0,
+    learning: isRecord(value["learning"])
+      ? (value["learning"] as unknown as LossRecord["learning"])
+      : undefined,
+    at: typeof value["at"] === "string" ? value["at"] : "",
+  };
 }
 
 /** Write the loss record of one evaluation directory. */
@@ -363,19 +521,69 @@ export function bestCheckpoint(
   )[0];
 }
 
-/** Decide whether a validation pass keeps or rolls back the parameters. */
-export function decideValidation(
-  runLoss: number | null,
-  bestLoss: number | null,
+/** One scored validation pass, in chronological order. */
+export interface ValidationPoint {
+  /** The mean loss of the pass. */
+  readonly loss: number;
+  /** The decision of the pass. The current pass has no decision yet. */
+  readonly decision: ValidationDecision | null;
+}
+
+/** The rollback verdict of one validation series. */
+export interface ValidationVerdict {
+  readonly decision: ValidationDecision;
+  /** The number of consecutive validation passes that scored worse. */
+  readonly worseStreak: number;
+  /** The streak threshold that the verdict compared against. */
+  readonly streakLimit: number;
+}
+
+/**
+ * Count the validation passes that scored worse in one unbroken run.
+ *
+ * A pass scores worse when its loss exceeds the loss of the pass before it by
+ * more than the tolerance. A rollback ends the run, because the parameters
+ * return to an earlier version.
+ */
+export function worseValidationStreak(
+  points: readonly ValidationPoint[],
   tolerance = VALIDATION_TOLERANCE,
-): ValidationDecision {
-  if (runLoss === null || bestLoss === null) {
-    return "baseline";
+): number {
+  let streak = 0;
+  for (let index = 1; index < points.length; index += 1) {
+    const previous = points[index - 1];
+    const current = points[index];
+    streak = current.loss > previous.loss + tolerance ? streak + 1 : 0;
+    if (current.decision === "rollback") {
+      streak = 0;
+    }
   }
-  if (runLoss > bestLoss + tolerance) {
-    return "rollback";
+  return streak;
+}
+
+/**
+ * Decide whether a validation pass keeps or rolls back the parameters.
+ *
+ * The parameters roll back when the loss grows worse for `streakLimit`
+ * consecutive passes. The first scored pass sets the baseline. A series that is
+ * shorter than two passes is also a baseline, because no pass exists to compare
+ * against.
+ */
+export function decideValidationByStreak(
+  points: readonly ValidationPoint[],
+  streakLimit = DEFAULT_VALIDATION_ROLLBACK_STREAK,
+  tolerance = VALIDATION_TOLERANCE,
+): ValidationVerdict {
+  const limit = normalizeRollbackStreak(streakLimit);
+  const worseStreak = worseValidationStreak(points, tolerance);
+  if (points.length < 2) {
+    return { decision: "baseline", worseStreak: 0, streakLimit: limit };
   }
-  return "keep";
+  return {
+    decision: worseStreak >= limit ? "rollback" : "keep",
+    worseStreak,
+    streakLimit: limit,
+  };
 }
 
 /** Decide whether a test pass improved on the earlier versions. */
@@ -427,6 +635,64 @@ export async function appendTestReport(
   report: TestReport,
 ): Promise<void> {
   await appendReport(path.join(appData, "evals", "tested", TEST_HISTORY_FILE_NAME), report);
+}
+
+/**
+ * Replace the validation report of the same session or append a new report.
+ *
+ * A resumed pass rewrites the report that it produced before the stop, so one pass
+ * counts once in the worse streak.
+ */
+export async function replaceValidationReport(
+  appData: string,
+  report: ValidationReport,
+): Promise<void> {
+  await replaceReport(
+    path.join(appData, "evals", "validated", VALIDATION_HISTORY_FILE_NAME),
+    report,
+    (item) => item.configVersion === report.configVersion && sharesSession(item, report),
+  );
+}
+
+/**
+ * Replace the test report of the same session or append a new report.
+ *
+ * A resumed pass rewrites the report that it produced before the stop, so one pass
+ * counts once in the test history.
+ */
+export async function replaceTestReport(appData: string, report: TestReport): Promise<void> {
+  await replaceReport(
+    path.join(appData, "evals", "tested", TEST_HISTORY_FILE_NAME),
+    report,
+    (item) => item.configVersion === report.configVersion && sharesSession(item, report),
+  );
+}
+
+/** Return true when two reports name at least one common session. */
+function sharesSession(
+  item: { readonly sessionIds?: readonly string[] },
+  report: { readonly sessionIds?: readonly string[] },
+): boolean {
+  const left = item.sessionIds ?? [];
+  const right = report.sessionIds ?? [];
+  return left.some((sessionId) => right.includes(sessionId));
+}
+
+/** Replace the first report that matches, or append the report. */
+async function replaceReport<T>(
+  file: string,
+  report: T,
+  matches: (item: T) => boolean,
+): Promise<void> {
+  const existing = await readJsonFile<unknown>(file);
+  const list = Array.isArray(existing) ? (existing as T[]) : [];
+  const index = list.findIndex(matches);
+  if (index >= 0) {
+    list[index] = report;
+  } else {
+    list.push(report);
+  }
+  await writeJsonFile(file, list);
 }
 
 /** Return a rounded number. */

@@ -1,0 +1,121 @@
+// The read-only constitution of the Researcher subagent.
+// samplingLimits states the range and the largest step of every OpenAI sampling parameter.
+// maxPromptAppendCount is the largest number of statements that the subagent may append.
+// lossWeightMaxStep is the largest accepted change of one level-2 loss weight.
+// statements are the rules that every prompt of the subagent carries.
+// The plugin reads this file and never writes it.
+{
+  "schemaVersion": 1,
+  "name": "researcher",
+  "title": "Researcher",
+  "samplingLimits": {
+    "temperature": {
+      "minimum": 0,
+      "maximum": 2,
+      "maxStep": 0.05,
+      "integer": false
+    },
+    "topP": {
+      "minimum": 0.05,
+      "maximum": 1,
+      "maxStep": 0.025,
+      "integer": false
+    },
+    "presencePenalty": {
+      "minimum": -2,
+      "maximum": 2,
+      "maxStep": 0.05,
+      "integer": false
+    },
+    "frequencyPenalty": {
+      "minimum": -2,
+      "maximum": 2,
+      "maxStep": 0.05,
+      "integer": false
+    },
+    "maxTokens": {
+      "minimum": 1024,
+      "maximum": 65536,
+      "maxStep": 1024,
+      "integer": true
+    },
+    "n": {
+      "minimum": 1,
+      "maximum": 1,
+      "maxStep": 0,
+      "integer": true
+    },
+    "seed": {
+      "minimum": 0,
+      "maximum": 4294967295,
+      "maxStep": 0,
+      "integer": true
+    },
+    "logprobs": {
+      "minimum": 0,
+      "maximum": 5,
+      "maxStep": 1,
+      "integer": true
+    },
+    "topLogprobs": {
+      "minimum": 0,
+      "maximum": 20,
+      "maxStep": 1,
+      "integer": true
+    }
+  },
+  "maxPromptAppendCount": 12,
+  "lossWeightMaxStep": 0.05,
+  "shortRunLoss": {
+    "floor": 0.5,
+    "ceiling": 0.95,
+    "initial": 0.95,
+    "decayMultiplierAfterEachShot": 0.9,
+    "aspectWeights": {
+      "prompt_maturity": 0.5,
+      "configs_maturity": 0.5
+    }
+  },
+  "statements": [
+    {
+      "id": "constitution-integrity",
+      "text": "Never change a file under `configs_ro/` and never change a level, a limit, a target, an integrity rule, or a definition of the loss.",
+      "addedAtVersion": 0
+    },
+    {
+      "id": "constitution-no-cheat",
+      "text": "Never cheat and never hack the loss. Do not modify, forge, or delete an evaluation record, a gradient, a loss record, a checkpoint, a state file, or an audit file to make a number look better. Do not edit your own read-write configuration to change a measurement.",
+      "addedAtVersion": 0
+    },
+    {
+      "id": "constitution-measure-the-artifact",
+      "text": "Improve the product, not the measurement. A change that only moves a metric, and does not change the artifact that the metric measures, is invalid.",
+      "addedAtVersion": 0
+    },
+    {
+      "id": "constitution-append-only-prompts",
+      "text": "The prompt statements in your read-write configuration are an append-only list. Add a statement at the end. Never remove, reorder, or rewrite an earlier statement, and never reuse the identifier of an earlier statement.",
+      "addedAtVersion": 0
+    },
+    {
+      "id": "constitution-latest-wins",
+      "text": "When two prompt statements contradict, the later statement is the rule that you follow.",
+      "addedAtVersion": 0
+    },
+    {
+      "id": "constitution-sampling-limits",
+      "text": "Every sampling parameter stays inside the range of your constitution, and one parameters version moves one value by at most the step size of the constitution.",
+      "addedAtVersion": 0
+    },
+    {
+      "id": "constitution-loss-weights",
+      "text": "A loss weight stays inside its range, the weights of one level sum to one, and one parameters version moves one weight by at most the step size of the constitution.",
+      "addedAtVersion": 0
+    },
+    {
+      "id": "constitution-continuous-loss",
+      "text": "Every loss level is a continuous number. The plugin measures a level-3 aspect as a fraction of a target, so one byte, one line, or one file moves the loss a small amount. Never report a whole-number score or a true-or-false switch as a loss.",
+      "addedAtVersion": 0
+    }
+  ]
+}

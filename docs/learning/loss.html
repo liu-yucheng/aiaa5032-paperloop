@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Loss Record | PaperLoop</title>
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../docs.css" />
+    <script>
+      (() => {
+        try {
+          const saved = localStorage.getItem("paperloop-lang");
+          if (saved === "zh") document.documentElement.dataset.lang = "zh";
+        } catch (error) {
+          void error;
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="site-title" href="../index.html"
+          ><img src="../logo-lockup.svg" alt="PaperLoop documentation"
+        /></a>
+        <nav class="toolbar" aria-label="Page navigation"><a class="toolbar__icon" href="../learning.html" title="Upper level · 上一级：学习框架" aria-label="Upper level"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5 4 13h4v6h8v-6h4z"/></svg><span class="toolbar__icon-text"><span lang="en">Up</span><span lang="zh">上一级</span></span></a><a href="../learning/loss.html" aria-current="page">📐 <span lang="en">Loss Record</span><span lang="zh">损失记录</span></a><a href="../learning/timing.html">⏱️ <span lang="en">Time Limits</span><span lang="zh">时间限制</span></a><a href="../learning/runtime.html">🐍 <span lang="en">Shared Runtime</span><span lang="zh">共享运行时</span></a><button class="toolbar__icon" type="button" data-search-open title="Search · 搜索 (Ctrl+K)" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/></svg></button><button class="lang-toggle" type="button" data-lang-toggle title="Language · 语言"><span lang="en">中文</span><span lang="zh">English</span></button></nav>
+      </div>
+    </header>
+    <main class="page">
+      <p class="eyebrow"><a href="../learning.html">📉 <span lang="en">Learning Framework</span><span lang="zh">学习框架</span></a></p>
+      <h1>📐 <span lang="en">Loss Record</span><span lang="zh">损失记录</span></h1>
+<section lang="en">
+  <p class="lede">
+    📐 One file states how far a pass is from the target, <em>what</em> moved, and whether the move is bigger than the noise.
+  </p>
+
+  <h2 id="the-loss-is-continuous">🧮 The loss is continuous</h2>
+  <ul>
+    <li>📈 <span class="term">Continuous</span> — every level is a real number in <code>[0, 1]</code>. One byte, one line, or one file moves it a small amount.</li>
+    <li>🚫 <span class="term">Never a ladder</span> — a whole-number score such as <code>[1, 2, 3, 4, 5]</code> and a true-or-false switch are not losses.</li>
+    <li>📐 <span class="term">Measured</span> — level 3 counts a size in bytes, a share of files, or a number of records, and divides it by a target.</li>
+    <li>∑ <span class="term">Summed</span> — level 2 and level 1 are weighted means of the level below them, so both stay continuous.</li>
+    <li>🗂️ <span class="term">Rubric</span> — the <code>0</code>–<code>5</code> aspect scores of the Evaluator are <em>evidence</em> for a human reader. They stay in <code>evals.json</code> and never enter a loss.</li>
+  </ul>
+  <div class="callout">
+    <p>
+      🔎 <strong>The scalar in <code>loss.json</code>.</strong>
+      <code>loss</code> is the level-1 loss. The older rubric mean stays readable as <code>learning.rubricLoss</code>.
+    </p>
+  </div>
+
+  <h2 id="three-levels">🪜 Three levels</h2>
+  <p>The loss is a pyramid. The level-3 losses are measured. The level-2 and level-1 losses are their weighted sums.</p>
+  <ul>
+    <li>1️⃣ <span class="term">Level 1 — the whole loop</span> — <code>L1 = Σ(w<sub>s</sub> · L2<sub>s</sub>)</code> over the five subagents.
+      Weights live in <code>configs_rw/vN/loss-weights.json</code>; the largest step is <code>levelOneMaxStep</code>
+      in <code>configs_ro/vN/loss/definitions.json</code>.</li>
+    <li>2️⃣ <span class="term">Level 2 — one subagent</span> — <code>L2<sub>s</sub> = w<sub>s</sub> · S<sub>s</sub> + (1 − w<sub>s</sub>) · Σ(w<sub>a</sub> · L3<sub>s,a</sub>)</code>.
+      The sum over the aspects of the subagent is the long-run loss. <code>S<sub>s</sub></code> is the short-run loss,
+      and <code>w<sub>s</sub></code> is its weight. Aspect weights live in
+      <code>configs_rw/vN/&lt;subagent&gt;/loss-weights.json</code>; the largest step of one aspect weight is
+      <code>lossWeightMaxStep</code> in that subagent's constitution.</li>
+    <li>3️⃣ <span class="term">Level 3 — one aspect</span> — a number in <code>[0, 1]</code> that the plugin measures from a file of the session.
+      The definitions live in <code>configs_ro/vN/loss/definitions.json</code> and never change during a run.</li>
+  </ul>
+
+  <table>
+    <thead>
+      <tr><th>Subagent</th><th>Level-3 aspects</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>🐳 Runtime</td><td><code>runtime_manifest</code>, <code>runtime_environment</code>, <code>runtime_scripts</code>, <code>runtime_minimal_run</code></td></tr>
+      <tr><td>⌨️ Coder</td><td><code>code_runs</code>, <code>code_library</code>, <code>code_docs</code>, <code>code_figures</code></td></tr>
+      <tr><td>🔎 Researcher</td><td><code>research_decision</code>, <code>research_directions</code>, <code>research_instructions</code>, <code>research_probes</code></td></tr>
+      <tr><td>⚖️ Evaluator</td><td><code>evaluation_evidence</code>, <code>evaluation_parity</code>, <code>evaluation_gradient</code>, <code>evaluation_consistency</code></td></tr>
+      <tr><td>🧬 Evolver</td><td><code>evolution_revision</code>, <code>evolution_prompt_appends</code>, <code>evolution_weight_steps</code>, <code>evolution_depth</code></td></tr>
+    </tbody>
+  </table>
+
+  <p>
+    📈 <span class="term">Prompt growth</span> — the number of statements that each subagent appended over its whole life.
+    It sits beside the level-2 loss, because a subagent that learns also states more about its job.
+  </p>
+
+  <p>The level record lands in <code>levels.json</code> beside <code>evals.json</code>, and on the loss record as <code>levels</code>.</p>
+
+  <h2 id="the-short-run-loss">🌱 The short-run loss</h2>
+  <p>
+    The long-run loss reads one artifact at a time, so a one-shot or a few-shot split hardly moves it.
+    A split that does not move pays no reward for growing a prompt or for adjusting a configuration,
+    and an agentic system with no payment does not learn.
+  </p>
+  <p>
+    The short-run loss pays for growth:
+  </p>
+  <ul>
+    <li>🌱 <span class="term">prompt_maturity</span> — the share of the append-only prompt growth that a subagent reaches.
+      A statement target of <code>12</code> and a byte target of <code>4000</code> set the scale, and the loss is <code>1 − maturity</code>.</li>
+    <li>⚙️ <span class="term">configs_maturity</span> — the share of the read-write growth that the subagents reach.
+      A version target of <code>3</code> and an item target of <code>12</code> set the scale.</li>
+  </ul>
+  <p>
+    Both aspects are counted from files that the plugin owns. A model never scores the foundation model,
+    so the loss holds no task completion rate, no intervention burden, and no delegation cost.
+  </p>
+  <table>
+    <thead>
+      <tr><th>Field of the constitution</th><th>Value</th><th>Meaning</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>shortRunLoss.floor</code></td><td><code>0.50</code></td><td>The lowest weight of the short-run loss.</td></tr>
+      <tr><td><code>shortRunLoss.ceiling</code></td><td><code>0.95</code></td><td>The highest weight of the short-run loss.</td></tr>
+      <tr><td><code>shortRunLoss.initial</code></td><td><code>0.95</code></td><td>The weight of the first shot of a split.</td></tr>
+      <tr><td><code>shortRunLoss.decayMultiplierAfterEachShot</code></td><td><code>0.90</code></td><td>The factor that one shot applies to the weight.</td></tr>
+      <tr><td><code>shortRunLoss.aspectWeights</code></td><td><code>0.5</code> each</td><td>The weight of the two aspects inside the short-run loss.</td></tr>
+      <tr><td><code>lossWeightMaxStep</code></td><td><code>0.05</code></td><td>The largest move of one aspect weight in one version.</td></tr>
+      <tr><td><code>levelOneMaxStep</code></td><td><code>0.025</code></td><td>The largest move of one level-1 weight in one version.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    🧪 <span class="term">Simulation</span> — <code>node scripts/loss-simulation.mjs</code> compares the two definitions on
+    one, two, three, and five shots. The reward gap is the loss of a shot without growth minus the loss of the
+    same shot with growth. A gap near zero pays nothing for growth; a positive gap pays for it.
+    The noise ratio is the size of the mean step over the spread of the step.
+  </p>
+  <table>
+    <thead>
+      <tr><th>Shots</th><th>Definition</th><th>Reward gap</th><th>Mean step</th><th>Noise ratio</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>1</td><td>Long run only</td><td><code>0</code></td><td><code>0</code></td><td><code>0</code></td></tr>
+      <tr><td>1</td><td>Short run blended</td><td><code>0.1583</code></td><td><code>0</code></td><td><code>0</code></td></tr>
+      <tr><td>3</td><td>Long run only</td><td><code>0</code></td><td><code>−0.0309</code></td><td><code>1.58</code></td></tr>
+      <tr><td>3</td><td>Short run blended</td><td><code>0.143</code></td><td><code>−0.1546</code></td><td><code>11.64</code></td></tr>
+      <tr><td>5</td><td>Long run only</td><td><code>0</code></td><td><code>−0.0298</code></td><td><code>1.52</code></td></tr>
+      <tr><td>5</td><td>Short run blended</td><td><code>0.1297</code></td><td><code>−0.1325</code></td><td><code>5.28</code></td></tr>
+    </tbody>
+  </table>
+  <p>
+    ✅ <span class="term">Reading</span> — the blend pays for growth in every split, and a few-shot trajectory is
+    steadier against paper-to-paper noise. The payment falls as the split grows longer, so a mature run answers
+    to its artifacts again.
+  </p>
+
+  <h2 id="the-three-levels-in-one-record">📉 The three levels in one record</h2>
+  <pre><code>{
+  "schemaVersion": 2,
+  "shots": 2,
+  "levelOne": {
+    "loss": 0.281,
+    "weights": { "runtime": 0.15, "coder": 0.3, "researcher": 0.15, "evaluator": 0.25, "evolver": 0.15 },
+    "referenceVersion": 0,
+    "delta": -0.034,
+    "shrunkDelta": -0.0227,
+    "standardError": 0.05,
+    "verdict": "no-change"
+  },
+  "levelTwo": [
+    { "subagent": "runtime", "loss": 0.1, "shortRunWeight": 0.771, "shortRunLoss": 0.5, "longRunLoss": 0.05,
+      "shortRunAspects": [], "weights": { "runtime_manifest": 0.25 }, "aspects": [], "delta": 0, "verdict": "no-change" },
+    { "subagent": "coder", "loss": 0.42, "shortRunWeight": 0.771, "shortRunLoss": 0.38, "longRunLoss": 0.42,
+      "shortRunAspects": [], "weights": { "code_runs": 0.25 }, "aspects": [], "delta": -0.08, "verdict": "stable-improvement" }
+  ],
+  "promptGrowth": { "runtime": 0, "coder": 2, "researcher": 0, "evaluator": 1, "evolver": 0 },
+  "at": "2026-11-30T09:00:00.000Z"
+}</code></pre>
+
+  <h2 id="what-a-record-holds">🧾 What a record holds</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Field</th>
+        <th>Meaning</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><code>schemaVersion</code></td><td><code>5</code> for the current record.</td></tr>
+      <tr><td><code>sessionId</code>, <code>split</code>, <code>configVersion</code></td><td>Which pass produced the reading.</td></tr>
+      <tr><td><code>paperKey</code></td><td>The paper identity, normalized from the file name. A pair needs the same key on both sides.</td></tr>
+      <tr><td><code>loss</code></td><td>The split loss. The rollback policy reads this value only.</td></tr>
+      <tr><td><code>tasks[]</code></td><td>Per-task <code>score</code>, <code>loss</code>, <code>unsupported</code>, and the five raw <code>aspects</code>.</td></tr>
+      <tr><td><code>aspectMeans</code>, <code>aspectWeights</code>, <code>spread</code></td><td>Means over the scored tasks, the weights in force, and <code>max − min</code> of the task losses.</td></tr>
+      <tr><td><code>learning.capability[]</code></td><td>The capability vector: one <code>score</code> in <code>0…1</code> and one <code>weight</code> per aspect, plus <code>delta</code> when a reference exists.</td></tr>
+      <tr><td><code>learning.capabilityDistance</code></td><td>The weighted mean of <code>1 − score</code>. One number for “how far from perfect”.</td></tr>
+      <tr><td><code>learning.paired</code></td><td><code>referenceVersion</code>, <code>pairs</code>, <code>rawDelta</code>, <code>shrunkDelta</code>, <code>priorItems</code>.</td></tr>
+      <tr><td><code>learning.noise</code></td><td><code>floor</code>, <code>source</code> (<code>measured</code> or <code>policy</code>), <code>repeats</code>.</td></tr>
+      <tr><td><code>learning.standardError</code>, <code>standardErrorOfDelta</code></td><td>The error of one reading, and of the paired change.</td></tr>
+      <tr><td><code>learning.confidence</code>, <code>verdict</code></td><td>The quantile in force, and one of the four verdicts.</td></tr>
+      <tr><td><code>learning.weightsHash</code>, <code>rubricHash</code></td><td>Digests of the scoring policy. Equal digests mean comparable readings.</td></tr>
+      <tr><td><code>learning.recalibrated</code></td><td><code>true</code> when the reference reading was rescored under the current weights.</td></tr>
+      <tr><td><code>learning.samples</code></td><td><code>papers</code> and <code>repeats</code> behind the reading.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="how-a-pair-is-formed">🔗 How a pair is formed</h2>
+  <ol>
+    <li>📥 Take the current reading with its <code>paperKey</code>.</li>
+    <li>🕰️ Find the newest reading of the <strong>same</strong> <code>paperKey</code> at a <strong>lower</strong> <code>configVersion</code>.</li>
+    <li>♻️ Rescore that reading from its stored <code>aspects</code> under the <em>current</em> weights, so the two sides share one policy.</li>
+    <li>➖ Subtract: <code>rawDelta = referenceLoss − currentLoss</code>. A positive value means the loss fell, so a positive value is good.</li>
+    <li>🪶 Shrink: <code>shrunkDelta = rawDelta · pairs / (pairs + priorItems)</code>.</li>
+  </ol>
+
+  <h2 id="the-noise-floor">🌫️ The noise floor</h2>
+  <ul>
+    <li>🔁 <span class="term">Measured</span> — the pooled standard deviation of repeated readings of one <code>paperKey</code> at one <code>configVersion</code>.</li>
+    <li>📏 <span class="term">Policy</span> — <code>0.05</code> when the split has no repeat. The record states <code>"source": "policy"</code>.</li>
+    <li>🧮 <span class="term">Errors</span> — <code>standardError = floor / √papers</code>, <code>standardErrorOfDelta = floor · √2 / √pairs</code>.</li>
+    <li>💡 <span class="term">Why 0.05</span> — the 2026-11 pilot moved one paper from <code>0.22</code> to <code>0.26</code> with an <s>unchanged</s> evaluator, which is a move of <code>0.04</code>.</li>
+  </ul>
+
+  <h2 id="the-verdict">⚖️ The verdict</h2>
+  <ul>
+    <li>⏸️ <span class="term">provisional</span> — <code>pairs &lt; learningMinimumPairs</code> (default <code>2</code>). The reading exists, the claim does not.</li>
+    <li>🧮 <span class="term">z</span> — <code>shrunkDelta / standardErrorOfDelta</code>.</li>
+    <li>✅ <span class="term">stable-improvement</span> — <code>z ≤ −1.96</code>.</li>
+    <li>⛔ <span class="term">stable-regression</span> — <code>z ≥ 1.96</code>.</li>
+    <li>➖ <span class="term">no-change</span> — otherwise. The honest answer for most small runs.</li>
+  </ul>
+
+  <h2 id="worked-example">🧪 Worked example</h2>
+  <p><span class="tag tag--warn">illustrative</span> The numbers below are an illustration of the arithmetic. They are not a measured result of a published session.</p>
+  <ul>
+    <li>📊 <span class="term">Reference</span> — aspect means <code>4.0, 4.0, 4.0, 3.7, 3.8</code> → score <code>3.82</code> → loss <code>0.236</code>.</li>
+    <li>📊 <span class="term">Current</span> — aspect means <code>4.0, 4.0, 3.5, 3.5, 3.5</code> → score <code>3.62</code> → loss <code>0.276</code>.</li>
+    <li>➖ <span class="term">rawDelta</span> — <code>0.236 − 0.276 = −0.040</code>. The loss <strong>rose</strong>.</li>
+    <li>🪶 <span class="term">shrunkDelta</span> — <code>−0.040 · 1 / (1 + 2) = −0.0133</code>.</li>
+    <li>🧮 <span class="term">z</span> — <code>−0.0133 / (0.05 · 1.414 / 1) = −0.19</code>.</li>
+    <li>⚖️ <span class="term">Verdict</span> — <code>no-change</code>. One pair cannot separate a real move from the noise.</li>
+  </ul>
+
+  <h2 id="example-record">📄 Example record</h2>
+  <pre><code>{
+  "schemaVersion": 5,
+  "sessionId": "20261121T054601_1_2021_Desai-Etal_TimeVAE_0",
+  "split": "train",
+  "configVersion": 2,
+  "paperKey": "1 2021 desai etal timevae",
+  "loss": 0.276,
+  "scoredTasks": 5,
+  "unsupportedTasks": 0,
+  "learning": {
+    "schemaVersion": 5,
+    "capability": [
+      { "axis": "completion", "score": 0.8, "weight": 0.2, "delta": 0.0 },
+      { "axis": "correctness", "score": 0.8, "weight": 0.2, "delta": 0.0 },
+      { "axis": "depth", "score": 0.7, "weight": 0.2, "delta": -0.1 },
+      { "axis": "presentation", "score": 0.7, "weight": 0.2, "delta": -0.04 },
+      { "axis": "reproducibility", "score": 0.7, "weight": 0.2, "delta": -0.06 }
+    ],
+    "capabilityDistance": 0.268,
+    "paired": {
+      "referenceVersion": 0,
+      "pairs": 1,
+      "rawDelta": -0.04,
+      "shrunkDelta": -0.0133,
+      "priorItems": 2
+    },
+    "noise": { "floor": 0.05, "source": "policy", "repeats": 0 },
+    "standardError": 0.05,
+    "standardErrorOfDelta": 0.0707,
+    "confidence": 1.96,
+    "verdict": "provisional",
+    "weightsHash": "9f2c…",
+    "rubricHash": "4b71…",
+    "recalibrated": true,
+    "rubricLoss": 0.236,
+    "samples": { "papers": 1, "repeats": 1 }
+  }
+}</code></pre>
+
+  <h2 id="how-one-aspect-is-measured">🔬 How one aspect is measured</h2>
+  <ul>
+    <li>📂 <span class="term">Recursive directory reads</span> — the coder aspect <code>code_library</code>
+      reads <code>source/</code> below each code task, and <code>code_docs</code> reads
+      <code>docs/</code>. The researcher aspect <code>research_probes</code> reads
+      <code>outputs/</code> below the exploration task. A package directory one level down counts,
+      because a library sits in a package and not in the task root.</li>
+    <li>🛑 <span class="term">Bounded scan</span> — one scan stops at depth 8 and at 4000 files. It
+      skips <code>__pycache__</code>, <code>build</code>, <code>dist</code>, <code>node_modules</code>,
+      <code>site-packages</code>, <code>target</code>, <code>venv</code>, and every name that starts
+      with a dot.</li>
+    <li>🧾 <span class="term">Three run-record shapes</span> — the runtime aspect
+      <code>runtime_minimal_run</code> reads a list, an object that holds <code>runs</code> or
+      <code>records</code>, or one flat run record. One flat record counts as one run, because the
+      runtime prompt asks for exactly one recorded run.</li>
+    <li>🪜 <span class="term">Distance from the seed</span> — the evolver aspect
+      <code>evolution_revision</code> measures how far the read-write tree stands above the seed
+      version, so the value rises with each accepted version: <code>0.5</code> at the seed,
+      <code>0.75</code> at <code>v1</code>, <code>1.0</code> at <code>v2</code>.</li>
+    <li>♻️ <span class="term">Recalculation</span> — <code>npm run recompute</code> measures a stored
+      session again from its artifacts, keeps the short-run reading, writes
+      <code>measurementRevision</code>, and refreshes the training loss of the checkpoint. The run
+      reads only the parameters versions that existed when the record was written.
+      <code>node scripts/recompute-losses.mjs --dry-run</code> reports the change and writes
+      nothing.</li>
+  </ul>
+
+  <h2 id="what-the-record-does-not-claim">🚫 What the record does not claim</h2>
+  <ul>
+    <li>🙅 <span class="term">No causal proof</span> — a paired change states that two readings differ. It does not prove that one prompt caused the difference.</li>
+    <li>🙅 <span class="term">No cross-paper average</span> — a pair is one paper against itself. Two papers never share a pair.</li>
+    <li>🙅 <span class="term">No hidden weight change</span> — if <code>weightsHash</code> differs across the two sides, the reader sees <code>recalibrated</code> and can judge.</li>
+    <li>🙅 <span class="term">No test-set tuning</span> — a test reading reports a loss. Nothing in the loop may read a test loss to choose a parameter.</li>
+    <li>🙅 <span class="term">No verdict on the model</span> — the loop assumes that the foundation model is reliable and never grades it.
+      A growth of a prompt lowers the short-run loss even before the artifact improves. That is the price of the assumption, and it is stated here.</li>
+  </ul>
+</section>
+
+<section lang="zh">
+  <p class="lede">📐 一个文件说明一次运行离目标多远、<em>什么</em>动了，以及变化是否大于噪声。</p>
+
+  <h2 id="zh-损失是连续的">🧮 损失是连续的</h2>
+  <ul>
+    <li>📈 <span class="term">连续</span> —— 每一层都是 <code>[0, 1]</code> 里的实数。一个字节、一行或一个文件只让它移动一点。</li>
+    <li>🚫 <span class="term">不用阶梯</span> —— <code>[1, 2, 3, 4, 5]</code> 这类整数分和对错开关都不是损失。</li>
+    <li>📐 <span class="term">测量</span> —— 第三层数出字节数、文件占比或记录条数，再除以目标。</li>
+    <li>∑ <span class="term">加权</span> —— 第二层与第一层是下一层的加权平均，因此都保持连续。</li>
+    <li>🗂️ <span class="term">评分表</span> —— 评估器的 <code>0</code>–<code>5</code> 方面分是给人看的<em>证据</em>，留在 <code>evals.json</code>，不进损失。</li>
+  </ul>
+  <div class="callout">
+    <p>
+      🔎 <strong><code>loss.json</code> 里的标量。</strong>
+      <code>loss</code> 是第一层损失。旧的评分表均值仍可在 <code>learning.rubricLoss</code> 读到。
+    </p>
+  </div>
+
+  <h2 id="zh-三个层级">🪜 三个层级</h2>
+  <p>损失是一座金字塔。第三层是测量值，第二层和第一层是它们的加权和。</p>
+  <ul>
+    <li>1️⃣ <span class="term">第一层 —— 整个循环</span> —— 五个子代理上的 <code>L1 = Σ(w<sub>s</sub> · L2<sub>s</sub>)</code>。
+      权重在 <code>configs_rw/vN/loss-weights.json</code>；最大步长是
+      <code>configs_ro/vN/loss/definitions.json</code> 里的 <code>levelOneMaxStep</code>。</li>
+    <li>2️⃣ <span class="term">第二层 —— 一个子代理</span> —— <code>L2<sub>s</sub> = w<sub>s</sub> · S<sub>s</sub> + (1 − w<sub>s</sub>) · Σ(w<sub>a</sub> · L3<sub>s,a</sub>)</code>。
+      该子代理各方面上的求和是长程损失，<code>S<sub>s</sub></code> 是短程损失，<code>w<sub>s</sub></code> 是它的权重。
+      方面权重在 <code>configs_rw/vN/&lt;subagent&gt;/loss-weights.json</code>；单个方面权重的最大步长是该子代理宪法里的
+      <code>lossWeightMaxStep</code>。</li>
+    <li>3️⃣ <span class="term">第三层 —— 一个方面</span> —— 插件从会话文件测出的 <code>[0, 1]</code> 数值。
+      定义在 <code>configs_ro/vN/loss/definitions.json</code>，运行期间不变。</li>
+  </ul>
+
+  <table>
+    <thead>
+      <tr><th>子代理</th><th>第三层方面</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>🐳 运行环境</td><td><code>runtime_manifest</code>、<code>runtime_environment</code>、<code>runtime_scripts</code>、<code>runtime_minimal_run</code></td></tr>
+      <tr><td>⌨️ 编码器</td><td><code>code_runs</code>、<code>code_library</code>、<code>code_docs</code>、<code>code_figures</code></td></tr>
+      <tr><td>🔎 研究员</td><td><code>research_decision</code>、<code>research_directions</code>、<code>research_instructions</code>、<code>research_probes</code></td></tr>
+      <tr><td>⚖️ 评估器</td><td><code>evaluation_evidence</code>、<code>evaluation_parity</code>、<code>evaluation_gradient</code>、<code>evaluation_consistency</code></td></tr>
+      <tr><td>🧬 演化器</td><td><code>evolution_revision</code>、<code>evolution_prompt_appends</code>、<code>evolution_weight_steps</code>、<code>evolution_depth</code></td></tr>
+    </tbody>
+  </table>
+
+  <p>
+    📈 <span class="term">提示增长</span> —— 每个子代理在整个生命周期里追加的语句数。
+    它与第二层损失并列，因为会学习的子代理也会更详细地陈述自己的职责。
+  </p>
+
+  <p>层记录写入 <code>evals.json</code> 旁边的 <code>levels.json</code>，并以 <code>levels</code> 字段进入损失记录。</p>
+
+  <h2 id="zh-短程损失">🌱 短程损失</h2>
+  <p>
+    长程损失一次只读一个产物，所以在单样本或少样本划分里几乎不动。
+    划分不动，就不会为增长提示、也不会为调整配置付出回报；没有回报的智能体系统不学习。
+  </p>
+  <p>短程损失为增长付费：</p>
+  <ul>
+    <li>🌱 <span class="term">prompt_maturity</span> —— 子代理达到的追加式提示增长比例。
+      语句目标 <code>12</code> 与字节目标 <code>4000</code> 定出尺度，损失为 <code>1 − 成熟度</code>。</li>
+    <li>⚙️ <span class="term">configs_maturity</span> —— 子代理达到的读写配置增长比例。
+      版本目标 <code>3</code> 与条目目标 <code>12</code> 定出尺度。</li>
+  </ul>
+  <p>
+    这两个方面都从插件自己持有的文件里数出来。模型从不给自己的基座模型打分，
+    所以损失里没有任务完成率、没有人工介入负担、也没有委派成本。
+  </p>
+  <table>
+    <thead>
+      <tr><th>宪法字段</th><th>取值</th><th>含义</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>shortRunLoss.floor</code></td><td><code>0.50</code></td><td>短程损失权重的下界。</td></tr>
+      <tr><td><code>shortRunLoss.ceiling</code></td><td><code>0.95</code></td><td>短程损失权重的上界。</td></tr>
+      <tr><td><code>shortRunLoss.initial</code></td><td><code>0.95</code></td><td>一个划分第一次采样的权重。</td></tr>
+      <tr><td><code>shortRunLoss.decayMultiplierAfterEachShot</code></td><td><code>0.90</code></td><td>每次采样对该权重施加的因子。</td></tr>
+      <tr><td><code>shortRunLoss.aspectWeights</code></td><td>各 <code>0.5</code></td><td>两个方面在短程损失内部的权重。</td></tr>
+      <tr><td><code>lossWeightMaxStep</code></td><td><code>0.05</code></td><td>一个版本里单个方面权重的最大移动。</td></tr>
+      <tr><td><code>levelOneMaxStep</code></td><td><code>0.025</code></td><td>一个版本里单个第一层权重的最大移动。</td></tr>
+    </tbody>
+  </table>
+  <p>
+    🧪 <span class="term">模拟</span> —— <code>node scripts/loss-simulation.mjs</code> 在 1、2、3、5 次采样上比较两种定义。
+    回报差是一次不增长的采样的损失减去同一采样的增长后的损失。差值接近零表示增长无回报；正差值表示有回报。
+    噪声比是平均步长与步长离散度之比。
+  </p>
+  <table>
+    <thead>
+      <tr><th>采样次数</th><th>定义</th><th>回报差</th><th>平均步长</th><th>噪声比</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>1</td><td>仅长程</td><td><code>0</code></td><td><code>0</code></td><td><code>0</code></td></tr>
+      <tr><td>1</td><td>短程混合</td><td><code>0.1583</code></td><td><code>0</code></td><td><code>0</code></td></tr>
+      <tr><td>3</td><td>仅长程</td><td><code>0</code></td><td><code>−0.0309</code></td><td><code>1.58</code></td></tr>
+      <tr><td>3</td><td>短程混合</td><td><code>0.143</code></td><td><code>−0.1546</code></td><td><code>11.64</code></td></tr>
+      <tr><td>5</td><td>仅长程</td><td><code>0</code></td><td><code>−0.0298</code></td><td><code>1.52</code></td></tr>
+      <tr><td>5</td><td>短程混合</td><td><code>0.1297</code></td><td><code>−0.1325</code></td><td><code>5.28</code></td></tr>
+    </tbody>
+  </table>
+  <p>
+    ✅ <span class="term">读法</span> —— 混合定义在每个划分里都为增长付费，少样本轨迹在论文间噪声下更稳。
+    采样越多，付费越小，于是成熟的运行重新对自己的产物负责。
+  </p>
+
+  <h2 id="zh-记录包含什么">🧾 记录包含什么</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>字段</th>
+        <th>含义</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td><code>schemaVersion</code></td><td>当前记录为 <code>5</code>。</td></tr>
+      <tr><td><code>sessionId</code>、<code>split</code>、<code>configVersion</code></td><td>哪个运行产生了该读数。</td></tr>
+      <tr><td><code>paperKey</code></td><td>由文件名归一化的论文标识。配对要求两侧同键。</td></tr>
+      <tr><td><code>loss</code></td><td>划分损失。回滚策略只读这个值。</td></tr>
+      <tr><td><code>tasks[]</code></td><td>每任务的 <code>score</code>、<code>loss</code>、<code>unsupported</code>，以及五个原始 <code>aspects</code>。</td></tr>
+      <tr><td><code>aspectMeans</code>、<code>aspectWeights</code>、<code>spread</code></td><td>已评分任务的方面均值、生效权重、任务损失的 <code>max − min</code>。</td></tr>
+      <tr><td><code>learning.capability[]</code></td><td>能力向量：每方面一个 <code>0…1</code> 的 <code>score</code> 与一个 <code>weight</code>，有参考时还有 <code>delta</code>。</td></tr>
+      <tr><td><code>learning.capabilityDistance</code></td><td><code>1 − score</code> 的加权均值。一个“离完美多远”的数。</td></tr>
+      <tr><td><code>learning.paired</code></td><td><code>referenceVersion</code>、<code>pairs</code>、<code>rawDelta</code>、<code>shrunkDelta</code>、<code>priorItems</code>。</td></tr>
+      <tr><td><code>learning.noise</code></td><td><code>floor</code>、<code>source</code>（<code>measured</code> 或 <code>policy</code>）、<code>repeats</code>。</td></tr>
+      <tr><td><code>learning.standardError</code>、<code>standardErrorOfDelta</code></td><td>单次读数的误差，以及配对变化的误差。</td></tr>
+      <tr><td><code>learning.confidence</code>、<code>verdict</code></td><td>生效分位数，以及四种结论之一。</td></tr>
+      <tr><td><code>learning.weightsHash</code>、<code>rubricHash</code></td><td>评分策略摘要。摘要相同才可比。</td></tr>
+      <tr><td><code>learning.recalibrated</code></td><td>参考读数按当前权重重算时为 <code>true</code>。</td></tr>
+      <tr><td><code>learning.samples</code></td><td>读数背后的 <code>papers</code> 与 <code>repeats</code>。</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="zh-如何配对">🔗 如何配对</h2>
+  <ol>
+    <li>📥 取当前读数及其 <code>paperKey</code>。</li>
+    <li>🕰️ 找到<strong>同一</strong> <code>paperKey</code>、<strong>更低</strong> <code>configVersion</code> 的最新读数。</li>
+    <li>♻️ 用<em>当前</em>权重从已存的 <code>aspects</code> 重算该读数，使两侧共用一套策略。</li>
+    <li>➖ 相减：<code>rawDelta = referenceLoss − currentLoss</code>。正数表示损失下降，正数是好。</li>
+    <li>🪶 收缩：<code>shrunkDelta = rawDelta · pairs / (pairs + priorItems)</code>。</li>
+  </ol>
+
+  <h2 id="zh-噪声底">🌫️ 噪声底</h2>
+  <ul>
+    <li>🔁 <span class="term">实测</span> —— 同一 <code>paperKey</code> 在同一 <code>configVersion</code> 下重复读数的合并标准差。</li>
+    <li>📏 <span class="term">策略</span> —— 划分无重复时用 <code>0.05</code>，记录写 <code>"source": "policy"</code>。</li>
+    <li>🧮 <span class="term">误差</span> —— <code>standardError = floor / √papers</code>，<code>standardErrorOfDelta = floor · √2 / √pairs</code>。</li>
+    <li>💡 <span class="term">为何 0.05</span> —— 2026-11 先导运行在评估器<s>未变</s>时把一篇论文从 <code>0.22</code> 移到 <code>0.26</code>，幅度 <code>0.04</code>。</li>
+  </ul>
+
+  <h2 id="zh-结论">⚖️ 结论</h2>
+  <ul>
+    <li>⏸️ <span class="term">provisional</span> —— <code>pairs &lt; learningMinimumPairs</code>（默认 <code>2</code>）。有读数，无结论。</li>
+    <li>🧮 <span class="term">z</span> —— <code>shrunkDelta / standardErrorOfDelta</code>。</li>
+    <li>✅ <span class="term">stable-improvement</span> —— <code>z ≤ −1.96</code>。</li>
+    <li>⛔ <span class="term">stable-regression</span> —— <code>z ≥ 1.96</code>。</li>
+    <li>➖ <span class="term">no-change</span> —— 其余情况。小样本运行的诚实答案。</li>
+  </ul>
+
+  <h2 id="zh-计算示例">🧪 计算示例</h2>
+  <p><span class="tag tag--warn">示例</span> 下列数字仅演示算式，不是已发布会话的实测结果。</p>
+  <ul>
+    <li>📊 <span class="term">参考</span> —— 方面均值 <code>4.0, 4.0, 4.0, 3.7, 3.8</code> → 分数 <code>3.82</code> → 损失 <code>0.236</code>。</li>
+    <li>📊 <span class="term">当前</span> —— 方面均值 <code>4.0, 4.0, 3.5, 3.5, 3.5</code> → 分数 <code>3.62</code> → 损失 <code>0.276</code>。</li>
+    <li>➖ <span class="term">rawDelta</span> —— <code>0.236 − 0.276 = −0.040</code>。损失<strong>上升</strong>。</li>
+    <li>🪶 <span class="term">shrunkDelta</span> —— <code>−0.040 · 1 / (1 + 2) = −0.0133</code>。</li>
+    <li>🧮 <span class="term">z</span> —— <code>−0.0133 / (0.05 · 1.414 / 1) = −0.19</code>。</li>
+    <li>⚖️ <span class="term">结论</span> —— <code>no-change</code>。一对分不开真实变化与噪声。</li>
+  </ul>
+
+  <h2 id="zh-记录示例">📄 记录示例</h2>
+  <pre><code>{
+  "schemaVersion": 5,
+  "sessionId": "20261121T054601_1_2021_Desai-Etal_TimeVAE_0",
+  "split": "train",
+  "configVersion": 2,
+  "paperKey": "1 2021 desai etal timevae",
+  "loss": 0.276,
+  "scoredTasks": 5,
+  "unsupportedTasks": 0,
+  "learning": {
+    "schemaVersion": 5,
+    "capability": [
+      { "axis": "completion", "score": 0.8, "weight": 0.2, "delta": 0.0 },
+      { "axis": "correctness", "score": 0.8, "weight": 0.2, "delta": 0.0 },
+      { "axis": "depth", "score": 0.7, "weight": 0.2, "delta": -0.1 },
+      { "axis": "presentation", "score": 0.7, "weight": 0.2, "delta": -0.04 },
+      { "axis": "reproducibility", "score": 0.7, "weight": 0.2, "delta": -0.06 }
+    ],
+    "capabilityDistance": 0.268,
+    "paired": {
+      "referenceVersion": 0,
+      "pairs": 1,
+      "rawDelta": -0.04,
+      "shrunkDelta": -0.0133,
+      "priorItems": 2
+    },
+    "noise": { "floor": 0.05, "source": "policy", "repeats": 0 },
+    "standardError": 0.05,
+    "standardErrorOfDelta": 0.0707,
+    "confidence": 1.96,
+    "verdict": "provisional",
+    "weightsHash": "9f2c…",
+    "rubricHash": "4b71…",
+    "recalibrated": true,
+    "rubricLoss": 0.236,
+    "samples": { "papers": 1, "repeats": 1 }
+  }
+}</code></pre>
+
+  <h2 id="zh-一个项目如何度量">🔬 一个项目如何度量</h2>
+  <ul>
+    <li>📂 <span class="term">目录递归读取</span> —— 编码器的 <code>code_library</code> 读取每个代码任务下的
+      <code>source/</code>，<code>code_docs</code> 读取 <code>docs/</code>。研究员的
+      <code>research_probes</code> 读取探索任务下的 <code>outputs/</code>。下一层的包目录也计入，
+      因为库放在包里，不放在任务根目录。</li>
+    <li>🛑 <span class="term">有界扫描</span> —— 一次扫描止于第 8 层与 4000 个文件，并跳过
+      <code>__pycache__</code>、<code>build</code>、<code>dist</code>、<code>node_modules</code>、
+      <code>site-packages</code>、<code>target</code>、<code>venv</code> 以及所有以点开头的名字。</li>
+    <li>🧾 <span class="term">三种运行记录形状</span> —— 运行环境的
+      <code>runtime_minimal_run</code> 读取列表、含 <code>runs</code> 或 <code>records</code> 的对象，
+      或一条扁平运行记录。一条扁平记录就算一次运行，因为运行环境提示词只要求一次记录在案的运行。</li>
+    <li>🪜 <span class="term">距种子的距离</span> —— 演化器的 <code>evolution_revision</code>
+      度量读写树高出种子版本多少，因此每接受一个版本该值就上升：种子 <code>0.5</code>、
+      <code>v1</code> 为 <code>0.75</code>、<code>v2</code> 为 <code>1.0</code>。</li>
+    <li>♻️ <span class="term">重算</span> —— <code>npm run recompute</code> 按产物重新度量已存会话，
+      保留短程读数，写入 <code>measurementRevision</code>，并刷新检查点的训练损失。该运行只读取
+      记录写入时已存在的参数版本。<code>node scripts/recompute-losses.mjs --dry-run</code>
+      只报告变化，不写任何文件。</li>
+  </ul>
+
+  <h2 id="zh-记录不主张什么">🚫 记录不主张什么</h2>
+  <ul>
+    <li>🙅 <span class="term">无因果证明</span> —— 配对变化只说明两个读数不同，不证明某条提示词造成了差异。</li>
+    <li>🙅 <span class="term">无跨论文均值</span> —— 一对是一篇论文与自身比较。两篇论文不共享一对。</li>
+    <li>🙅 <span class="term">无隐藏权重变化</span> —— 两侧 <code>weightsHash</code> 不同时，读者看到 <code>recalibrated</code> 并自行判断。</li>
+    <li>🙅 <span class="term">不调测试集</span> —— 测试读数只报告损失。循环中任何部分都不得读测试损失来选参数。</li>
+  </ul>
+</section>
+    </main>
+    <footer class="site-footer">
+      <p>
+        <span lang="en">PaperLoop documentation · the reader toggles the language on the top toolbar.</span><span lang="zh">PaperLoop 文档 · 读者可在顶部工具栏切换语言。</span>
+      </p>
+    </footer>
+    <div class="search" data-search hidden>
+      <div class="search__panel" role="dialog" aria-modal="true" aria-label="Search">
+        <input
+          class="search__input"
+          type="search"
+          data-search-input
+          placeholder="Search · 搜索"
+          autocomplete="off"
+        />
+        <ul class="search__results" data-search-results></ul>
+        <p class="search__hint">
+          <span lang="en">Type to filter · Enter opens the first result · Esc closes</span><span lang="zh">输入以筛选 · Enter 打开第一项 · Esc 关闭</span>
+        </p>
+      </div>
+    </div>
+    <script src="../search.js" defer></script>
+    <script src="../lang.js" defer></script>
+  </body>
+</html>

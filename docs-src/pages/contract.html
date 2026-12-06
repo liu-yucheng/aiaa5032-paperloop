@@ -1,0 +1,313 @@
+<section lang="en">
+  <p class="lede">
+    📜 Five subagents, eight stages, five tasks, one result contract. A subagent owns one stage and states one result.
+  </p>
+
+  <h2>🤖 The five subagents</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Subagent</th>
+        <th>Owns</th>
+        <th>Writes</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>🐍 <code>runtime</code></td><td>Stage 1</td><td>Dependencies in <code>runtime/pyproject.toml</code>, the environment, <code>RUNTIME_NOTES.md</code>.</td></tr>
+      <tr><td>⌨️ <code>coder</code></td><td>Stages 2, 4, and the exploration code</td><td><code>code/source/</code>, <code>code/docs/</code>, <code>code/inputs/</code>, <code>code/outputs/</code>.</td></tr>
+      <tr><td>🔬 <code>researcher</code></td><td>Stages 3 and 5</td><td><code>report/report.html</code>, <code>exploration/directions/</code>, <code>exploration/instructions/</code>.</td></tr>
+      <tr><td>📉 <code>evaluator</code></td><td>Stage 7</td><td><code>evals.json</code>, <code>evals.md</code>, <code>gradient.json</code>.</td></tr>
+      <tr><td>🧬 <code>evolver</code></td><td>Stage 8</td><td>The next <code>configs_rw/v&lt;N&gt;/</code>.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>🪜 The eight stages</h2>
+  <ol>
+    <li><code>runtime_setup</code> — one shared environment.</li>
+    <li><code>reproduction_code</code> — a runnable library.</li>
+    <li><code>reproduction_report</code> — a critical report, plus up to three exploration rounds.</li>
+    <li><code>exploration_code</code> — one small experiment on the reproduction.</li>
+    <li><code>innovation_code</code> — the improvement.</li>
+    <li><code>innovation_report</code> — what the improvement did and did not show.</li>
+    <li><code>self_eval</code> — the loss and the gradient.</li>
+    <li><code>self_evolve</code> — the next parameters version.</li>
+  </ol>
+  <p><a href="contract/stages.html">🪜 Read the stage contract →</a></p>
+
+  <h2>🎯 The five tasks</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Task</th>
+        <th>Stages</th>
+        <th>Question</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>1 · Runtime setup</td><td><code>runtime_setup</code></td><td>Can the team run the paper at all?</td></tr>
+      <tr><td>2 · Reproduction code</td><td><code>reproduction_code</code></td><td>Does the code reproduce the claim?</td></tr>
+      <tr><td>3 · Report and exploration</td><td><code>reproduction_report</code>, <code>exploration_code</code></td><td>Does the report explain what the code shows?</td></tr>
+      <tr><td>4 · Innovation code</td><td><code>innovation_code</code></td><td>Is the improvement real and documented?</td></tr>
+      <tr><td>5 · Innovation report</td><td><code>innovation_report</code></td><td>Does the report separate evidence from hope?</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>5️⃣ <span class="term">Why five</span> — the loss averages five readings, so one broken stage cannot hide behind four good ones.</li>
+    <li>⚖️ <span class="term">Same rubric</span> — each task is scored on the same five aspects.</li>
+  </ul>
+
+  <h2>📤 The result contract</h2>
+  <pre><code>{
+  "status": "ok",
+  "summary": "One sentence that states the outcome.",
+  "artifacts": ["reproduction/code/source/model.py"],
+  "notes": ["The minimal run used 30 seconds."],
+  "retry_reason": "",
+  "setup_seconds": 0
+}</code></pre>
+  <ul>
+    <li>✅ <span class="term"><code>ok</code></span> — the stage did its work; the artifacts exist.</li>
+    <li>🔁 <span class="term"><code>retry</code></span> — the stage knows why it failed and states <code>retry_reason</code>.</li>
+    <li>⛔ <span class="term"><code>blocked</code></span> — a human must decide. The session stops and records one intervention.</li>
+    <li>🧾 <span class="term"><code>setup_seconds</code></span> — the seconds spent on a dependency download or an install. Not charged to the limit.</li>
+  </ul>
+  <p><a href="contract/results.html">📤 Read the result contract →</a></p>
+
+  <h2>🗂️ Where a subagent writes</h2>
+  <ul>
+    <li>📁 <span class="term">Four roots</span> — the DSH workspace, the paper sub-workspace, the app data, and the system temporary directory.</li>
+    <li>🚫 <span class="term">No fifth root</span> — a user profile path, a home directory path, and a global cache path are out of bounds.</li>
+    <li>🧹 <span class="term">Hygiene</span> — a temporary entry starts with a dot; the plugin deletes it after each stage.</li>
+  </ul>
+  <p><a href="contract/workspace.html">🗂️ Read the workspace contract →</a></p>
+
+  <h2>📚 The referenced rubric</h2>
+  <ul>
+    <li>🧾 <span class="term">Grammar</span> — <code>/paperloop_forward --paper=&lt;pdf&gt; [--rubrics=&lt;json&gt;]</code> repeats the pair for each paper. The same grammar serves <code>/paperloop_validate</code> and <code>/paperloop_test</code>. A bare path is a paper without a rubric, so an earlier command keeps its meaning.</li>
+    <li>📎 <span class="term">Pairing</span> — a <code>--rubrics</code> value belongs to the <code>--paper</code> that the caller wrote just before it. A rubric before any paper is an error, and a second rubric for one paper is an error.</li>
+    <li>🗂️ <span class="term">Copy</span> — the plugin copies the file to <code>&lt;workspace&gt;/original/rubrics/&lt;name&gt;.json</code> before the stage clock starts, so a later change to the caller file cannot change a finished record. Session <code>input.json</code> and the tool result state the relative path in the <code>rubrics</code> field.</li>
+    <li>🎯 <span class="term">Selection</span> — a stage reads the criteria of its own task only. The two evaluation stages read every remaining criterion, because they report the maturity of the whole pass.</li>
+    <li>🚫 <span class="term">Exclusion</span> — a benchmark criterion of the category <code>Result Analysis</code> asks whether the reproduced result is correct. The plugin counts it, names it in the prompt, and never hands the criterion to a subagent.</li>
+    <li>🪶 <span class="term">Not an authority</span> — the rubric is a reference. It does not replace the stage contract, it scores nothing, and the plugin grades no subagent against it. A criterion about the paper result is absent, because the agentic system cannot verify the result of the foundation model.</li>
+  </ul>
+
+  <h2>💾 Where the results land</h2>
+  <ul>
+    <li>📉 <span class="term">Evaluator</span> — writes <code>evals.json</code> and <code>gradient.json</code>.</li>
+    <li>🔧 <span class="term">Plugin</span> — writes <code>loss.json</code> and <code>CHECKPOINT.json</code>.</li>
+    <li>🧬 <span class="term">Evolver</span> — writes <code>plan.json</code>, the next <code>configs_rw/v&lt;N&gt;</code>, the appended <code>prompts.json</code>, and the moved loss weights.</li>
+    <li>📜 <span class="term">Append-only</span> — a revision appends a statement to <code>prompts.json</code>. It never removes, reorders, or rewrites one.</li>
+  </ul>
+  <p><a href="contract/data.html">💾 Read the app data contract →</a></p>
+
+  <h2>🧭 What a subagent may change</h2>
+  <ul>
+    <li>🔒 <span class="term">Never</span> — <code>configs_ro/</code>, the loss definitions, <code>loss.json</code>, and <code>CHECKPOINT.json</code>.</li>
+    <li>✍️ <span class="term">Append only</span> — the statements of <code>configs_rw/v&lt;N&gt;/&lt;subagent&gt;/prompts.json</code>, up to <code>maxPromptAppendCount</code>.</li>
+    <li>🎛️ <span class="term">Inside a step</span> — one sampling value, one level-2 weight, one level-1 weight, each by no more than its step in the read tree.</li>
+  </ul>
+  <p><a href="contract/constitution.html">🧭 Read the constitution →</a></p>
+
+  <h2>🛡️ Integrity rules</h2>
+  <ul>
+    <li>🚫 <span class="term">Frozen policy</span> — <code>configs_ro/</code> is read-only. A stage never edits it.</li>
+    <li>✅ <span class="term">Evidence only</span> — a score needs a reason and an existing evidence file.</li>
+    <li>🛡️ <span class="term">No cheating</span> — the constitution forbids faking an evidence file, editing <code>evals.json</code>, or writing <code>loss.json</code>. The audit reads the record after the run.</li>
+    <li>🖊️ <span class="term">Final evidence only</span> — a stage scores the file that it leaves behind, not an earlier draft.</li>
+    <li>❓ <span class="term">One missing input</span> — ask for it. Never invent a credential, a dataset, or a result.</li>
+    <li>🤝 <span class="term">Human intervention</span> — the plugin records it with a weight, and the weight enters the human intervention burden.</li>
+  </ul>
+
+  <h2>Evaluator one-shot policy and update record</h2>
+  <p>
+    Set <code>evaluatorOneShotEnabled: true</code> in the plugin configuration to select the one-shot policy.
+    The default is false.
+    Only <code>self_eval</code> and <code>self_evolve</code> receive the extra policy.
+    The native 0.22.0 maturity measures and read-only weight schedule stay unchanged.
+    The removal of model-scored metrics is already part of 0.22.0, not an addition of this policy.
+  </p>
+  <table>
+    <thead><tr><th>Area</th><th>Default self_eval</th><th>One-shot policy or shared fix</th></tr></thead>
+    <tbody>
+      <tr><td>Suggestion</td><td>Use the current task instructions.</td>
+        <td>A concrete refinement of a broad duty is valid; earlier novelty-only wording cannot veto it.</td></tr>
+      <tr><td>Acceptance</td><td>Use the current evolution policy.</td>
+        <td>Default-accept a well-formed in-scope proposal; preserve every structural constraint.</td></tr>
+      <tr><td>Evidence</td><td>Read recorded task outputs.</td>
+        <td>Read an existing explanation before calling a mismatch an error; request no extra paper run.</td></tr>
+      <tr><td>Record parity</td><td>JSON and Markdown must agree.</td>
+        <td>Both modes compare task-scoped numeric values, ignoring equivalent decimal notation.</td></tr>
+      <tr><td>Native audit</td><td>Measure the final evaluation files.</td>
+        <td>Use schema-3 quality fields and the same evidence resolver as the validation gate.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    After a validated backward update, the plugin writes <code>prompt-updates.json</code> beside
+    <code>evals.json</code> and moves both to <code>evals/applied/&lt;session&gt;/</code>.
+    The record names the parent and accepted versions, proposal count, and actual added statements of each subagent.
+    The Evaluator and the Evolver do not write this file.
+    The plugin preserves the pre-update evaluation and loss; an append is not a measured later task gain.
+  </p>
+  <p>
+    The local TDGNN evidence in <code>test/fixtures/evaluator-oneshot/inputs/recorded-update.json</code>
+    reports an older 0.20.4 warm-start debug run, with one evaluation repair and a backward continuation.
+    It records three proposals and three accepted statements for Runtime, Coder, and Researcher.
+    Evaluator itself gained no statement; prompt assembly was checked, and no later task was executed.
+    The 0.23.0 release carries separate contract, policy, and application-record tests.
+  </p>
+</section>
+
+<section lang="zh">
+  <p class="lede">📜 五个子智能体、八个阶段、五个任务、一份结果契约。一个子智能体管一个阶段，报一个结果。</p>
+
+  <h2>🤖 五个子智能体</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>子智能体</th>
+        <th>负责</th>
+        <th>写出</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>🐍 <code>runtime</code></td><td>阶段 1</td><td><code>runtime/pyproject.toml</code> 中的依赖、环境、<code>RUNTIME_NOTES.md</code>。</td></tr>
+      <tr><td>⌨️ <code>coder</code></td><td>阶段 2、4 与探索代码</td><td><code>code/source/</code>、<code>code/docs/</code>、<code>code/inputs/</code>、<code>code/outputs/</code>。</td></tr>
+      <tr><td>🔬 <code>researcher</code></td><td>阶段 3 与 5</td><td><code>report/report.html</code>、<code>exploration/directions/</code>、<code>exploration/instructions/</code>。</td></tr>
+      <tr><td>📉 <code>evaluator</code></td><td>阶段 7</td><td><code>evals.json</code>、<code>evals.md</code>、<code>gradient.json</code>。</td></tr>
+      <tr><td>🧬 <code>evolver</code></td><td>阶段 8</td><td>下一个 <code>configs_rw/v&lt;N&gt;/</code>。</td></tr>
+    </tbody>
+  </table>
+
+  <h2>🪜 八个阶段</h2>
+  <ol>
+    <li><code>runtime_setup</code> —— 一个共享环境。</li>
+    <li><code>reproduction_code</code> —— 一个可运行的库。</li>
+    <li><code>reproduction_report</code> —— 批判性报告，外加最多三轮探索。</li>
+    <li><code>exploration_code</code> —— 在复现上做一个小实验。</li>
+    <li><code>innovation_code</code> —— 改进本身。</li>
+    <li><code>innovation_report</code> —— 改进证明了什么、没证明什么。</li>
+    <li><code>self_eval</code> —— 损失与梯度。</li>
+    <li><code>self_evolve</code> —— 下一个参数版本。</li>
+  </ol>
+  <p><a href="contract/stages.html">🪜 阅读阶段契约 →</a></p>
+
+  <h2>🎯 五个任务</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>任务</th>
+        <th>阶段</th>
+        <th>问题</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>1 · 运行时准备</td><td><code>runtime_setup</code></td><td>团队能跑起这篇论文吗？</td></tr>
+      <tr><td>2 · 复现代码</td><td><code>reproduction_code</code></td><td>代码复现了主张吗？</td></tr>
+      <tr><td>3 · 报告与探索</td><td><code>reproduction_report</code>、<code>exploration_code</code></td><td>报告解释了代码显示的东西吗？</td></tr>
+      <tr><td>4 · 创新代码</td><td><code>innovation_code</code></td><td>改进真实且有文档吗？</td></tr>
+      <tr><td>5 · 创新报告</td><td><code>innovation_report</code></td><td>报告把证据与期望分开了吗？</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>5️⃣ <span class="term">为何五个</span> —— 损失平均五个读数，一个崩掉的阶段无法躲在四个好阶段后面。</li>
+    <li>⚖️ <span class="term">同一量表</span> —— 每个任务都按同样的五个方面打分。</li>
+  </ul>
+
+  <h2>📤 结果契约</h2>
+  <pre><code>{
+  "status": "ok",
+  "summary": "One sentence that states the outcome.",
+  "artifacts": ["reproduction/code/source/model.py"],
+  "notes": ["The minimal run used 30 seconds."],
+  "retry_reason": "",
+  "setup_seconds": 0
+}</code></pre>
+  <ul>
+    <li>✅ <span class="term"><code>ok</code></span> —— 阶段完成工作，产物存在。</li>
+    <li>🔁 <span class="term"><code>retry</code></span> —— 阶段知道自己为何失败，并在 <code>retry_reason</code> 中说明。</li>
+    <li>⛔ <span class="term"><code>blocked</code></span> —— 需要人决定。会话停止并记录一次干预。</li>
+    <li>🧾 <span class="term"><code>setup_seconds</code></span> —— 用于依赖下载或安装的秒数，不计入限制。</li>
+  </ul>
+  <p><a href="contract/results.html">📤 阅读结果契约 →</a></p>
+
+  <h2>🗂️ 子智能体写到哪里</h2>
+  <ul>
+    <li>📁 <span class="term">四个根</span> —— DSH 工作区、论文子工作区、应用数据、系统临时目录。</li>
+    <li>🚫 <span class="term">没有第五个根</span> —— 用户配置路径、家目录路径、全局缓存路径都在边界外。</li>
+    <li>🧹 <span class="term">卫生</span> —— 以点开头的条目是临时的，插件在每个阶段后删除。</li>
+  </ul>
+  <p><a href="contract/workspace.html">🗂️ 阅读工作区契约 →</a></p>
+
+  <h2>📚 被引用的评分表</h2>
+  <ul>
+    <li>🧾 <span class="term">语法</span> —— <code>/paperloop_forward --paper=&lt;pdf&gt; [--rubrics=&lt;json&gt;]</code> 按论文逐个重复。同一语法适用于 <code>/paperloop_validate</code> 与 <code>/paperloop_test</code>。只写路径表示该论文没有评分表，因此旧命令的含义保持不变。</li>
+    <li>📎 <span class="term">配对</span> —— 一个 <code>--rubrics</code> 值属于紧挨在它前面的那个 <code>--paper</code>。评分表出现在任何论文之前是错误，同一论文写两份评分表也是错误。</li>
+    <li>🗂️ <span class="term">副本</span> —— 插件在阶段计时开始前把文件复制到 <code>&lt;workspace&gt;/original/rubrics/&lt;name&gt;.json</code>，因此事后改动调用方文件不会改动已完成的记录。会话的 <code>input.json</code> 与工具结果都在 <code>rubrics</code> 字段里写明相对路径。</li>
+    <li>🎯 <span class="term">选取</span> —— 一个阶段只读它自己那条任务的判据。两个评估阶段读其余全部判据，因为它们报告整趟运行的成熟度。</li>
+    <li>🚫 <span class="term">排除</span> —— 属 <code>Result Analysis</code> 类的基准判据要判断复现结果是否正确。插件统计它、在提示词里点名它，但从不把该判据交给任何子智能体。</li>
+    <li>🪶 <span class="term">不是权威</span> —— 评分表只是参考。它不替代阶段契约，不打分，插件也不据它给任何子智能体评分。关于论文结果的判据不在列表里，因为智能体系统无法验证基础模型给出的结果。</li>
+  </ul>
+
+  <h2>💾 结果落在哪里</h2>
+  <ul>
+    <li>📉 <span class="term">评估器</span> —— 写 <code>evals.json</code> 与 <code>gradient.json</code>。</li>
+    <li>🔧 <span class="term">插件</span> —— 写 <code>loss.json</code> 与 <code>CHECKPOINT.json</code>。</li>
+    <li>🧬 <span class="term">进化器</span> —— 写 <code>plan.json</code>、下一个 <code>configs_rw/v&lt;N&gt;</code>、追加的 <code>prompts.json</code> 与移动后的损失权重。</li>
+    <li>📜 <span class="term">只追加</span> —— 修订只往 <code>prompts.json</code> 追加语句，永不删除、重排或改写。</li>
+  </ul>
+  <p><a href="contract/data.html">💾 阅读应用数据契约 →</a></p>
+
+  <h2>🧭 子智能体可以改什么</h2>
+  <ul>
+    <li>🔒 <span class="term">永不可改</span> —— <code>configs_ro/</code>、损失定义、<code>loss.json</code>、<code>CHECKPOINT.json</code>。</li>
+    <li>✍️ <span class="term">只可追加</span> —— <code>configs_rw/v&lt;N&gt;/&lt;subagent&gt;/prompts.json</code> 的语句，上限 <code>maxPromptAppendCount</code>。</li>
+    <li>🎛️ <span class="term">步长之内</span> —— 一个采样值、一个第二层权重、一个第一层权重，均不超过只读树里的步长。</li>
+  </ul>
+  <p><a href="contract/constitution.html">🧭 阅读宪法 →</a></p>
+
+  <h2>🛡️ 完整性规则</h2>
+  <ul>
+    <li>🚫 <span class="term">冻结策略</span> —— <code>configs_ro/</code> 只读，阶段绝不修改。</li>
+    <li>✅ <span class="term">只要证据</span> —— 分数需要理由和一个存在的证据文件。</li>
+    <li>🖊️ <span class="term">只要最终证据</span> —— 阶段给留下的文件打分，不给早先草稿打分。</li>
+    <li>❓ <span class="term">缺一个输入</span> —— 只索取它。绝不编造凭证、数据集或结果。</li>
+    <li>🤝 <span class="term">人工干预</span> —— 插件按权重记录，权重进入人工干预负担。</li>
+  </ul>
+
+  <h2>Evaluator 单轮策略与更新记录</h2>
+  <p>
+    在插件配置中设置 <code>evaluatorOneShotEnabled: true</code> 可启用单轮策略，默认关闭。
+    只有 <code>self_eval</code> 和 <code>self_evolve</code> 收到附加提示。
+    沿用 0.22.0 已有的成熟度测量和只读权重日程，不新增另一套损失公式。
+    移除模型自评指标已经是 0.22.0 的功能，不计为这项策略的新贡献。
+  </p>
+  <table>
+    <thead><tr><th>项目</th><th>原有 self_eval</th><th>单轮策略或共享修复</th></tr></thead>
+    <tbody>
+      <tr><td>建议</td><td>按现有任务提示执行。</td>
+        <td>允许细化已有职责，旧提示中仅允许全新行为的要求不否决具体化建议。</td></tr>
+      <tr><td>接受</td><td>按现有演化策略执行。</td>
+        <td>默认接受结构有效且范围内的建议，保留只读、追加式和步长约束。</td></tr>
+      <tr><td>证据</td><td>读取已有产物。</td>
+        <td>先读取已有映射或解释，再将差异称为错误；不要求重新复现论文。</td></tr>
+      <tr><td>记录一致性</td><td>JSON 与 Markdown 一致。</td>
+        <td>两种模式都按任务比较数值，接受等值的小数格式，不借用其他任务的数字。</td></tr>
+      <tr><td>原生审计</td><td>测量最终评价记录。</td>
+        <td>读取 schema-3 的 quality 字段，与入口校验共用证据路径解析。</td></tr>
+    </tbody>
+  </table>
+  <p>
+    backward 校验通过后，插件在 <code>evals.json</code> 旁写入 <code>prompt-updates.json</code>，
+    随后一起移动至 <code>evals/applied/&lt;session&gt;/</code>。
+    记录父版本、接受版本、建议数量及各子代理实际追加的语句。
+    Evaluator 和 Evolver 不写这份记录；插件不覆盖更新前的评价和损失。
+    追加语句不等于已经测量到下一任务的收益。
+  </p>
+  <p>
+    <code>test/fixtures/evaluator-oneshot/inputs/recorded-update.json</code> 保存的是旧版 0.20.4
+    本地调试实验摘要，使用热启动，并经历一次评价修复和 backward 续跑。
+    三条建议已分别追加至 Runtime、Coder、Researcher；Evaluator 自身新增零条。
+    只核对了提示组装，没有执行下一任务。
+    0.23.0 发布单独给出接口、策略与应用记录测试。
+  </p>
+</section>

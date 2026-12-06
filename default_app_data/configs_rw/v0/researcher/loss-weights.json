@@ -1,0 +1,13 @@
+// The level-2 loss weights of the Researcher subagent: one weight for each
+// level-3 aspect of this subagent. The weights sum to 1.
+// The Evolver moves one weight by at most lossWeightMaxStep of
+// configs_ro/v0/researcher/constitution.json.
+{
+  "schemaVersion": 1,
+  "weights": {
+    "research_decision": 0.25,
+    "research_directions": 0.25,
+    "research_instructions": 0.25,
+    "research_probes": 0.25
+  }
+}

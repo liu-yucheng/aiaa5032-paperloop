@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Constitution | PaperLoop</title>
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../docs.css" />
+    <script>
+      (() => {
+        try {
+          const saved = localStorage.getItem("paperloop-lang");
+          if (saved === "zh") document.documentElement.dataset.lang = "zh";
+        } catch (error) {
+          void error;
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="site-title" href="../index.html"
+          ><img src="../logo-lockup.svg" alt="PaperLoop documentation"
+        /></a>
+        <nav class="toolbar" aria-label="Page navigation"><a class="toolbar__icon" href="../contract.html" title="Upper level · 上一级：子智能体契约" aria-label="Upper level"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5 4 13h4v6h8v-6h4z"/></svg><span class="toolbar__icon-text"><span lang="en">Up</span><span lang="zh">上一级</span></span></a><a href="../contract/workspace.html">🗂️ <span lang="en">Workspace</span><span lang="zh">工作区</span></a><a href="../contract/stages.html">🪜 <span lang="en">Stages</span><span lang="zh">阶段</span></a><a href="../contract/results.html">📤 <span lang="en">Results</span><span lang="zh">结果契约</span></a><a href="../contract/data.html">💾 <span lang="en">App Data</span><span lang="zh">应用数据</span></a><a href="../contract/constitution.html" aria-current="page">🧭 <span lang="en">Constitution</span><span lang="zh">宪法</span></a><button class="toolbar__icon" type="button" data-search-open title="Search · 搜索 (Ctrl+K)" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/></svg></button><button class="lang-toggle" type="button" data-lang-toggle title="Language · 语言"><span lang="en">中文</span><span lang="zh">English</span></button></nav>
+      </div>
+    </header>
+    <main class="page">
+      <p class="eyebrow"><a href="../contract.html">📜 <span lang="en">Subagent Contract</span><span lang="zh">子智能体契约</span></a></p>
+      <h1>🧭 <span lang="en">Constitution</span><span lang="zh">宪法</span></h1>
+<section lang="en">
+
+<p class="lede">
+Every subagent has a 🧭 constitution. The plugin reads it and never writes it.
+The subagent may not edit it, and it may not edit the loss that scores it.
+</p>
+
+<h2 id="two-trees">Two trees</h2>
+
+<ul>
+  <li>🔒 <code>configs_ro/vN/&lt;subagent&gt;/constitution.json</code> — read-only. The limits, the rules, and the largest step of every knob.</li>
+  <li>✍️ <code>configs_rw/vN/&lt;subagent&gt;/</code> — read-write. The sampling values, the append-only statements, and the level-2 weights.</li>
+</ul>
+
+<p>
+The read tree states what a subagent may do. The write tree states what it does now. A pass reads
+both, and the prompt of the stage carries both.
+</p>
+
+<h2 id="nine-sampling-knobs">Nine sampling knobs</h2>
+
+<p>Every OpenAI sampling parameter has a range and a largest step in the read tree.</p>
+
+<table>
+  <thead>
+    <tr><th>Knob</th><th>Range</th><th>Largest step</th><th>Integer</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>temperature</code></td><td>0 – 2</td><td>0.05</td><td>no</td></tr>
+    <tr><td><code>topP</code></td><td>0.05 – 1</td><td>0.025</td><td>no</td></tr>
+    <tr><td><code>presencePenalty</code></td><td>−2 – 2</td><td>0.05</td><td>no</td></tr>
+    <tr><td><code>frequencyPenalty</code></td><td>−2 – 2</td><td>0.05</td><td>no</td></tr>
+    <tr><td><code>maxTokens</code></td><td>1024 – 65536</td><td>1024</td><td>yes</td></tr>
+    <tr><td><code>n</code></td><td>1 – 1</td><td>0</td><td>yes</td></tr>
+    <tr><td><code>seed</code></td><td>0 – 4294967295</td><td>0</td><td>yes</td></tr>
+    <tr><td><code>logprobs</code></td><td>0 – 5</td><td>1</td><td>yes</td></tr>
+    <tr><td><code>topLogprobs</code></td><td>0 – 20</td><td>1</td><td>yes</td></tr>
+  </tbody>
+</table>
+
+<p>
+A step of 0 means the value is fixed. The gate of the 🌱 self-evolution stage rejects a revision
+that moves a value by more than its step or leaves its range.
+The steps are small, because a short-run loss rewards every growth. A small step keeps that reward
+from buying a large change of the sampling behavior in one version.
+</p>
+
+<h2 id="seven-rules">Seven rules</h2>
+
+<ul>
+  <li><code>constitution-integrity</code> — never edit <code>configs_ro/</code> and never write outside the roots of the session.</li>
+  <li><code>constitution-no-cheat</code> — never cheat and never hack the loss: no fake evidence file, no edited <code>evals.json</code>, no written <code>loss.json</code>, no invented result.</li>
+  <li><code>constitution-measure-the-artifact</code> — the loss comes from the artifact on disk, not from the summary in the chat.</li>
+  <li><code>constitution-append-only-prompts</code> — <code>prompts.json</code> is an append-only list. Never remove, reorder, or rewrite a statement.</li>
+  <li><code>constitution-latest-wins</code> — when two statements contradict, the later statement wins.</li>
+  <li><code>constitution-sampling-limits</code> — move one sampling value only inside its range and by no more than its step.</li>
+  <li><code>constitution-loss-weights</code> — move one loss weight only by no more than its step, and keep the weights of one level at a sum of 1.</li>
+</ul>
+
+<h2 id="append-only-statements">Append-only statements</h2>
+
+<ul>
+  <li>📜 <code>prompts.json</code> holds <code>{ schemaVersion, statements: [{ id, text, addedAtVersion }] }</code>.</li>
+  <li>➕ A later revision adds statements at the end. It never shortens the list, changes an <code>id</code>, or rewrites the text of an earlier statement.</li>
+  <li>🔢 <code>maxPromptAppendCount</code> in the read tree is the largest number of statements that one subagent may append. The default is 12.</li>
+  <li>📈 The number of statements that a subagent appended over its whole life is its <span class="term">prompt growth</span>, and the loop reports it as learning progress.</li>
+</ul>
+
+<h2 id="who-changes-what">Who changes what</h2>
+
+<table>
+  <thead>
+    <tr><th>Change</th><th>Proposes</th><th>Applies</th><th>Limit lives in</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Level-1 loss weights</td><td>⚖️ Evaluator</td><td>🧬 Evolver</td><td><code>configs_ro/vN/loss/definitions.json</code></td></tr>
+    <tr><td>Level-2 loss weights</td><td>⚖️ Evaluator</td><td>🧬 Evolver</td><td><code>configs_ro/vN/&lt;subagent&gt;/constitution.json</code></td></tr>
+    <tr><td>Prompt statements</td><td>⚖️ Evaluator</td><td>🧬 Evolver</td><td><code>constitution.json</code> append count</td></tr>
+    <tr><td>Sampling values</td><td>⚖️ Evaluator</td><td>🧬 Evolver</td><td><code>constitution.json</code> sampling limits</td></tr>
+    <tr><td>Loss definitions</td><td>—</td><td>—</td><td>read-only</td></tr>
+  </tbody>
+</table>
+
+<div class="callout callout--warn">
+  <p>
+    🤝 <strong>The loop trusts the subagent.</strong> The plugin does not sandbox the write tree,
+    because an honest subagent must still be able to write its own statements. The experiment
+    record is audited after the run: the appendix of the report lists every statement, every
+    sampling change, and every weight change with its session and its version.
+  </p>
+</div>
+
+<h2 id="what-the-gate-checks">What the gate checks</h2>
+
+<ul>
+  <li>✅ A later <code>configs_rw/vN</code> exists, with <code>config.json</code>, <code>prompts.json</code>, <code>prompt.md</code>, and <code>loss-weights.json</code> for each subagent.</li>
+  <li>✅ Every statement list is a prefix of the previous list, plus new statements at the end.</li>
+  <li>✅ No statement <code>id</code> repeats inside one list.</li>
+  <li>✅ No list exceeds <code>maxPromptAppendCount</code> appended statements.</li>
+  <li>✅ Every sampling value sits inside its range and inside its step.</li>
+  <li>✅ Every level-1 and level-2 weight sits inside its step, and each level sums to 1.</li>
+  <li>✅ <code>EVOLUTION.md</code> states what changed and why.</li>
+</ul>
+
+<p>
+📉 <a href="../learning/loss.html">Read the three loss levels →</a>
+</p>
+
+</section>
+
+<section lang="zh">
+
+<p class="lede">
+每个子代理都有一份 🧭 宪法。插件读取它，从不写入它。
+子代理不得修改它，也不得修改给它打分的损失函数。
+</p>
+
+<h2 id="zh-两棵树">两棵树</h2>
+
+<ul>
+  <li>🔒 <code>configs_ro/vN/&lt;subagent&gt;/constitution.json</code> — 只读。限制、规则，以及每个可调项的最大步长。</li>
+  <li>✍️ <code>configs_rw/vN/&lt;subagent&gt;/</code> — 读写。采样值、只追加的语句，以及第二层权重。</li>
+</ul>
+
+<p>
+只读树说明子代理可以做什么。读写树说明它现在做什么。每一轮都读取两者，阶段提示词同时携带两者。
+</p>
+
+<h2 id="zh-九个采样参数">九个采样参数</h2>
+
+<p>每个 OpenAI 采样参数在只读树里都有取值范围和最大步长。</p>
+
+<table>
+  <thead>
+    <tr><th>参数</th><th>范围</th><th>最大步长</th><th>整数</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>temperature</code></td><td>0 – 2</td><td>0.05</td><td>否</td></tr>
+    <tr><td><code>topP</code></td><td>0.05 – 1</td><td>0.025</td><td>否</td></tr>
+    <tr><td><code>presencePenalty</code></td><td>−2 – 2</td><td>0.05</td><td>否</td></tr>
+    <tr><td><code>frequencyPenalty</code></td><td>−2 – 2</td><td>0.05</td><td>否</td></tr>
+    <tr><td><code>maxTokens</code></td><td>1024 – 65536</td><td>1024</td><td>是</td></tr>
+    <tr><td><code>n</code></td><td>1 – 1</td><td>0</td><td>是</td></tr>
+    <tr><td><code>seed</code></td><td>0 – 4294967295</td><td>0</td><td>是</td></tr>
+    <tr><td><code>logprobs</code></td><td>0 – 5</td><td>1</td><td>是</td></tr>
+    <tr><td><code>topLogprobs</code></td><td>0 – 20</td><td>1</td><td>是</td></tr>
+  </tbody>
+</table>
+
+<p>
+步长为 0 表示该值固定。🌱 自演化阶段的校验会拒绝超出步长或超出范围的修订。
+步长取小值，因为短程损失会为每次增长付费。小步长使这份回报无法在一次版本里买到大范围的采样行为改变。
+</p>
+
+<h2 id="zh-七条规则">七条规则</h2>
+
+<ul>
+  <li><code>constitution-integrity</code> — 永不修改 <code>configs_ro/</code>，永不写到会话根之外。</li>
+  <li><code>constitution-no-cheat</code> — 永不欺骗、永不黑入损失函数：不伪造证据文件，不改 <code>evals.json</code>，不写 <code>loss.json</code>，不编造结果。</li>
+  <li><code>constitution-measure-the-artifact</code> — 损失来自磁盘上的产物，而不是聊天里的总结。</li>
+  <li><code>constitution-append-only-prompts</code> — <code>prompts.json</code> 是只追加的列表。永不删除、重排或改写语句。</li>
+  <li><code>constitution-latest-wins</code> — 两条语句冲突时，后加入的语句优先。</li>
+  <li><code>constitution-sampling-limits</code> — 采样值只在范围内、只按步长移动。</li>
+  <li><code>constitution-loss-weights</code> — 损失权重只按步长移动，并保持同一层权重之和为 1。</li>
+</ul>
+
+<h2 id="zh-只追加的语句">只追加的语句</h2>
+
+<ul>
+  <li>📜 <code>prompts.json</code> 的结构是 <code>{ schemaVersion, statements: [{ id, text, addedAtVersion }] }</code>。</li>
+  <li>➕ 后续修订只在末尾追加。永不缩短列表，永不修改 <code>id</code>，永不改写早先语句的文本。</li>
+  <li>🔢 只读树里的 <code>maxPromptAppendCount</code> 是一个子代理可追加的语句上限，默认 12。</li>
+  <li>📈 一个子代理在整个生命周期里追加的语句数就是它的 <span class="term">提示增长</span>，循环把它作为学习进度报告。</li>
+</ul>
+
+<h2 id="zh-谁改什么">谁改什么</h2>
+
+<table>
+  <thead>
+    <tr><th>改动</th><th>提议</th><th>执行</th><th>限制所在</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>第一层损失权重</td><td>⚖️ 评估器</td><td>🧬 演化器</td><td><code>configs_ro/vN/loss/definitions.json</code></td></tr>
+    <tr><td>第二层损失权重</td><td>⚖️ 评估器</td><td>🧬 演化器</td><td><code>configs_ro/vN/&lt;subagent&gt;/constitution.json</code></td></tr>
+    <tr><td>提示语句</td><td>⚖️ 评估器</td><td>🧬 演化器</td><td><code>constitution.json</code> 的追加上限</td></tr>
+    <tr><td>采样值</td><td>⚖️ 评估器</td><td>🧬 演化器</td><td><code>constitution.json</code> 的采样限制</td></tr>
+    <tr><td>损失定义</td><td>—</td><td>—</td><td>只读</td></tr>
+  </tbody>
+</table>
+
+<div class="callout callout--warn">
+  <p>
+    🤝 <strong>循环信任子代理。</strong> 插件不隔离读写树，因为诚实的子代理必须能写入自己的语句。
+    实验记录在运行之后审计：报告的附录列出每条语句、每次采样改动、每次权重改动，以及对应的会话和版本。
+  </p>
+</div>
+
+<h2 id="zh-校验检查什么">校验检查什么</h2>
+
+<ul>
+  <li>✅ 存在更晚的 <code>configs_rw/vN</code>，每个子代理都有 <code>config.json</code>、<code>prompts.json</code>、<code>prompt.md</code> 和 <code>loss-weights.json</code>。</li>
+  <li>✅ 每个语句列表都是上一版列表的前缀，新语句只在末尾。</li>
+  <li>✅ 同一列表中语句 <code>id</code> 不重复。</li>
+  <li>✅ 追加语句数不超过 <code>maxPromptAppendCount</code>。</li>
+  <li>✅ 每个采样值都在范围内、都在步长内。</li>
+  <li>✅ 每个第一层和第二层权重都在步长内，且每层权重之和为 1。</li>
+  <li>✅ <code>EVOLUTION.md</code> 说明改了什么、为什么改。</li>
+</ul>
+
+<p>
+📉 <a href="../learning/loss.html">阅读三层损失 →</a>
+</p>
+
+</section>
+    </main>
+    <footer class="site-footer">
+      <p>
+        <span lang="en">PaperLoop documentation · the reader toggles the language on the top toolbar.</span><span lang="zh">PaperLoop 文档 · 读者可在顶部工具栏切换语言。</span>
+      </p>
+    </footer>
+    <div class="search" data-search hidden>
+      <div class="search__panel" role="dialog" aria-modal="true" aria-label="Search">
+        <input
+          class="search__input"
+          type="search"
+          data-search-input
+          placeholder="Search · 搜索"
+          autocomplete="off"
+        />
+        <ul class="search__results" data-search-results></ul>
+        <p class="search__hint">
+          <span lang="en">Type to filter · Enter opens the first result · Esc closes</span><span lang="zh">输入以筛选 · Enter 打开第一项 · Esc 关闭</span>
+        </p>
+      </div>
+    </div>
+    <script src="../search.js" defer></script>
+    <script src="../lang.js" defer></script>
+  </body>
+</html>

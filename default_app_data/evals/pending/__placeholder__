@@ -1,0 +1,1 @@
+This file keeps an empty ledger directory in the default app data. A pass adds one directory for each session and leaves this file in place.

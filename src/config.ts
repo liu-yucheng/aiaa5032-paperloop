@@ -13,6 +13,7 @@ import {
   STAGE_IDS,
   SUBAGENT_NAMES,
   defaultSubagentConfig,
+  PROMPTS_FILE_NAME,
 } from "./constants.js";
 import { PaperLoopError, isRecord } from "./errors.js";
 import { ensureDir, parseJsonWithComments, pathExists, readTextFile, writeJsonFile } from "./files.js";
@@ -21,7 +22,12 @@ import {
   MAX_STAGE_TIME_LIMIT_SECONDS,
   MIN_STAGE_TIME_LIMIT_SECONDS,
   normalizeStageTimeLimit,
+  normalizeTimeLimitPolicy,
 } from "./timeLimits.js";
+import {
+  MAX_VALIDATION_ROLLBACK_STREAK,
+  MIN_VALIDATION_ROLLBACK_STREAK,
+} from "./rollbackPolicy.js";
 import type {
   LlmConfig,
   PaperLoopConfig,
@@ -30,6 +36,12 @@ import type {
   SubagentConfig,
   SubagentName,
 } from "./types.js";
+import {
+  DEFAULT_EVALUATOR_WEIGHTS,
+  normalizeEvaluatorWeights,
+  validateEvaluatorWeights,
+} from "./weights.js";
+import { normalizePromptStatements, normalizeSamplingParameters } from "./constitution.js";
 
 export interface ConfigLoadResult<T> {
   readonly value: T;
@@ -93,9 +105,11 @@ export function validateRsiConfig(value: unknown): string[] {
     problems.push("self_evolution_enabled requires self_evaluation_enabled.");
   }
   checkInteger(problems, value, "maxRetries", 0, 10);
-  checkInteger(problems, value, "minimalScaleSeconds", 1, 30);
-  checkInteger(problems, value, "reducedScaleSeconds", 1, 300);
-  checkInteger(problems, value, "fullScaleSeconds", 0, 86400);
+  checkInteger(problems, value, "maxExplorationRounds", 1, 10);
+  checkNumber(problems, value, "explorationBudgetSeconds", 0, 21600);
+  checkNumber(problems, value, "minimalScaleSeconds", 1, 30);
+  checkNumber(problems, value, "reducedScaleSeconds", 1, 120);
+  checkNumber(problems, value, "fullScaleSeconds", 0, 86400);
   const stageLimits = readStageLimitObject(value);
   if (stageLimits === undefined) {
     problems.push("stageTimeLimitSeconds must be an object.");
@@ -116,11 +130,25 @@ export function validateRsiConfig(value: unknown): string[] {
     const evaluation = value["evaluation"];
     checkInteger(problems, evaluation, "paperCount", 1, 100);
     checkInteger(problems, evaluation, "sessionCount", 1, 100);
-    checkNumber(problems, evaluation, "taskCompletionRateTarget", 0, 1);
-    checkNumber(problems, evaluation, "reportCompileRateTarget", 0, 1);
-    checkNumber(problems, evaluation, "mediaValidityRateTarget", 0, 1);
+    checkNumber(problems, evaluation, "maturityTarget", 0, 1);
+    checkNumber(problems, evaluation, "reportRenderRateTarget", 0, 1);
+    checkNumber(problems, evaluation, "assetValidityRateTarget", 0, 1);
+    checkInteger(problems, evaluation, "stallStreakLimit", 1, 10);
+    if (evaluation["aspectWeights"] !== undefined) {
+      problems.push(
+        ...validateEvaluatorWeights(evaluation["aspectWeights"]).map(
+          (problem) => `evaluation.aspectWeights: ${problem}`,
+        ),
+      );
+    }
     checkNumber(problems, evaluation, "outputParityTargetPercent", 0, 100);
-    checkNumber(problems, evaluation, "rubricAgreementTarget", 0, 1);
+    checkNumber(
+      problems,
+      evaluation,
+      "maxWeightStep",
+      MIN_MAX_WEIGHT_STEP,
+      MAX_MAX_WEIGHT_STEP,
+    );
   }
   return problems;
 }
@@ -149,23 +177,28 @@ export function normalizeRsiConfig(value: unknown): ConfigLoadResult<RsiConfig> 
       fallback.self_evolution_enabled,
     ),
     maxRetries: boundedInteger(value["maxRetries"], fallback.maxRetries, 0, 10),
-    minimalScaleSeconds: boundedInteger(
-      value["minimalScaleSeconds"],
-      fallback.minimalScaleSeconds,
-      1,
-      30,
+    minimalScaleSeconds: roundSeconds(
+      boundedNumber(value["minimalScaleSeconds"], fallback.minimalScaleSeconds, 1, 30),
     ),
-    reducedScaleSeconds: boundedInteger(
-      value["reducedScaleSeconds"],
-      fallback.reducedScaleSeconds,
-      1,
-      300,
+    reducedScaleSeconds: roundSeconds(
+      boundedNumber(value["reducedScaleSeconds"], fallback.reducedScaleSeconds, 1, 120),
     ),
-    fullScaleSeconds: boundedInteger(
-      value["fullScaleSeconds"],
-      fallback.fullScaleSeconds,
-      0,
-      86400,
+    maxExplorationRounds: boundedInteger(
+      value["maxExplorationRounds"],
+      fallback.maxExplorationRounds,
+      1,
+      10,
+    ),
+    explorationBudgetSeconds: roundSeconds(
+      boundedNumber(
+        value["explorationBudgetSeconds"],
+        fallback.explorationBudgetSeconds,
+        0,
+        21600,
+      ),
+    ),
+    fullScaleSeconds: roundSeconds(
+      boundedNumber(value["fullScaleSeconds"], fallback.fullScaleSeconds, 0, 86400),
     ),
     stageTimeLimitSeconds,
     evaluation: {
@@ -176,23 +209,33 @@ export function normalizeRsiConfig(value: unknown): ConfigLoadResult<RsiConfig> 
         1,
         100,
       ),
-      taskCompletionRateTarget: boundedNumber(
-        evaluation["taskCompletionRateTarget"],
-        fallback.evaluation.taskCompletionRateTarget,
+      maturityTarget: boundedNumber(
+        evaluation["maturityTarget"],
+        fallback.evaluation.maturityTarget,
         0,
         1,
       ),
-      reportCompileRateTarget: boundedNumber(
-        evaluation["reportCompileRateTarget"],
-        fallback.evaluation.reportCompileRateTarget,
+      reportRenderRateTarget: boundedNumber(
+        evaluation["reportRenderRateTarget"],
+        fallback.evaluation.reportRenderRateTarget,
         0,
         1,
       ),
-      mediaValidityRateTarget: boundedNumber(
-        evaluation["mediaValidityRateTarget"],
-        fallback.evaluation.mediaValidityRateTarget,
+      assetValidityRateTarget: boundedNumber(
+        evaluation["assetValidityRateTarget"],
+        fallback.evaluation.assetValidityRateTarget,
         0,
         1,
+      ),
+      aspectWeights: normalizeEvaluatorWeights(
+        evaluation["aspectWeights"],
+        fallback.evaluation.aspectWeights,
+      ),
+      stallStreakLimit: boundedInteger(
+        evaluation["stallStreakLimit"],
+        fallback.evaluation.stallStreakLimit,
+        1,
+        10,
       ),
       outputParityTargetPercent: boundedNumber(
         evaluation["outputParityTargetPercent"],
@@ -200,13 +243,40 @@ export function normalizeRsiConfig(value: unknown): ConfigLoadResult<RsiConfig> 
         0,
         100,
       ),
-      rubricAgreementTarget: boundedNumber(
-        evaluation["rubricAgreementTarget"],
-        fallback.evaluation.rubricAgreementTarget,
+      maxWeightStep: roundSeconds(
+        boundedNumber(
+          evaluation["maxWeightStep"],
+          fallback.evaluation.maxWeightStep,
+          MIN_MAX_WEIGHT_STEP,
+          MAX_MAX_WEIGHT_STEP,
+        ),
+      ),
+      learningPriorItems: boundedNumber(
+        evaluation["learningPriorItems"],
+        fallback.evaluation.learningPriorItems,
+        0,
+        50,
+      ),
+      learningNoiseFloor: boundedNumber(
+        evaluation["learningNoiseFloor"],
+        fallback.evaluation.learningNoiseFloor,
         0,
         1,
       ),
+      learningMinimumPairs: boundedInteger(
+        evaluation["learningMinimumPairs"],
+        fallback.evaluation.learningMinimumPairs,
+        1,
+        50,
+      ),
+      learningConfidenceQuantile: boundedNumber(
+        evaluation["learningConfidenceQuantile"],
+        fallback.evaluation.learningConfidenceQuantile,
+        0,
+        5,
+      ),
     },
+    timeLimits: normalizeTimeLimitPolicy(value["timeLimits"], fallback.timeLimits),
   };
   if (config.self_evolution_enabled && !config.self_evaluation_enabled) {
     warnings.push("self_evolution_enabled was disabled because self-evaluation is disabled.");
@@ -225,20 +295,38 @@ export function validatePaperLoopConfig(value: unknown): string[] {
   if (!isRecord(value)) {
     return ["paperloop.json must contain a JSON object."];
   }
-  if (value["language"] !== "en" && value["language"] !== "zh") {
-    problems.push("language must be \"en\" or \"zh\".");
-  }
   if (typeof value["agentProvider"] !== "string") {
     problems.push("agentProvider must be a string. Use an empty string to select automatically.");
   }
-  checkInteger(problems, value, "maxRunMinutes", 1, 2880);
+  if (typeof value["language"] !== "string" || value["language"].trim().length === 0) {
+    problems.push(
+      "language must be a non-empty string. It is the default language specification of the " +
+        "files under the paper workspace.",
+    );
+  }
   if (!isRecord(value["audit"])) {
     problems.push("audit must be an object.");
   } else {
-    checkInteger(problems, value["audit"], "maxMediaPixels", 256, 8192);
+    checkInteger(problems, value["audit"], "maxImageWidth", 256, 8192);
+    checkInteger(problems, value["audit"], "maxImageHeight", 256, 8192);
+    checkInteger(problems, value["audit"], "maxAnimationWidth", 256, 8192);
+    checkInteger(problems, value["audit"], "maxAnimationHeight", 256, 8192);
   }
   if (!isRecord(value["report"])) {
     problems.push("report must be an object.");
+  }
+  if (value["validation"] !== undefined) {
+    if (!isRecord(value["validation"])) {
+      problems.push("validation must be an object.");
+    } else {
+      checkInteger(
+        problems,
+        value["validation"],
+        "rollbackStreak",
+        MIN_VALIDATION_ROLLBACK_STREAK,
+        MAX_VALIDATION_ROLLBACK_STREAK,
+      );
+    }
   }
   return problems;
 }
@@ -252,21 +340,49 @@ export function normalizePaperLoopConfig(value: unknown): ConfigLoadResult<Paper
   }
   const audit = isRecord(value["audit"]) ? value["audit"] : {};
   const report = isRecord(value["report"]) ? value["report"] : {};
+  const validation = isRecord(value["validation"]) ? value["validation"] : {};
   return {
     value: {
       schemaVersion: CONFIG_SCHEMA_VERSION,
-      language: value["language"] === "zh" ? "zh" : "en",
       agentProvider:
         typeof value["agentProvider"] === "string"
           ? value["agentProvider"].trim()
           : fallback.agentProvider,
-      maxRunMinutes: boundedInteger(value["maxRunMinutes"], fallback.maxRunMinutes, 1, 2880),
+      language:
+        typeof value["language"] === "string" && value["language"].trim().length > 0
+          ? value["language"].trim()
+          : fallback.language,
+      validation: {
+        rollbackStreak: boundedInteger(
+          validation["rollbackStreak"],
+          fallback.validation.rollbackStreak,
+          MIN_VALIDATION_ROLLBACK_STREAK,
+          MAX_VALIDATION_ROLLBACK_STREAK,
+        ),
+      },
       audit: {
-        runTypst: booleanOr(audit["runTypst"], fallback.audit.runTypst),
         runMediaScripts: booleanOr(audit["runMediaScripts"], fallback.audit.runMediaScripts),
-        maxMediaPixels: boundedInteger(
-          audit["maxMediaPixels"],
-          fallback.audit.maxMediaPixels,
+        maxImageWidth: boundedInteger(
+          audit["maxImageWidth"],
+          fallback.audit.maxImageWidth,
+          256,
+          8192,
+        ),
+        maxImageHeight: boundedInteger(
+          audit["maxImageHeight"],
+          fallback.audit.maxImageHeight,
+          256,
+          8192,
+        ),
+        maxAnimationWidth: boundedInteger(
+          audit["maxAnimationWidth"],
+          fallback.audit.maxAnimationWidth,
+          256,
+          8192,
+        ),
+        maxAnimationHeight: boundedInteger(
+          audit["maxAnimationHeight"],
+          fallback.audit.maxAnimationHeight,
           256,
           8192,
         ),
@@ -322,6 +438,11 @@ export function validateSubagentConfig(name: SubagentName, value: unknown): stri
       problems.push(`${name}: ${key} must be an array.`);
     }
   }
+  if (name === "evaluator" && value["weights"] !== undefined) {
+    for (const problem of validateEvaluatorWeights(value["weights"])) {
+      problems.push(`${name}: ${problem}`);
+    }
+  }
   return problems;
 }
 
@@ -364,6 +485,19 @@ export function normalizeSubagentConfig(
       skills: stringArray(value["skills"], fallback.skills),
       tools: stringArray(value["tools"], fallback.tools),
       memories: stringArray(value["memories"], fallback.memories),
+      sampling: normalizeSamplingParameters(value["sampling"]),
+      promptStatements:
+        normalizePromptStatements(value["promptStatements"]).length === 0
+          ? fallback.promptStatements
+          : normalizePromptStatements(value["promptStatements"]),
+      ...(name === "evaluator"
+        ? {
+            weights: normalizeEvaluatorWeights(
+              value["weights"],
+              fallback.weights ?? DEFAULT_EVALUATOR_WEIGHTS,
+            ),
+          }
+        : {}),
     },
     warnings,
   };
@@ -407,7 +541,11 @@ export async function loadSubagentConfig(
     for (const candidate of candidates) {
       const raw = await readJsonc(candidate);
       if (raw !== undefined) {
-        return normalizeSubagentConfig(name, raw);
+        const loaded = normalizeSubagentConfig(name, raw);
+        return {
+          value: await withRevisionStatements(layout, name, version, loaded.value),
+          warnings: loaded.warnings,
+        };
       }
     }
   }
@@ -415,6 +553,65 @@ export async function loadSubagentConfig(
     value: defaultSubagentConfig(name),
     warnings: [`No configuration was found for ${name}; the built-in default is active.`],
   };
+}
+
+/**
+ * Load one subagent configuration from exactly one parameters version.
+ *
+ * @param layout The app-data layout.
+ * @param name The subagent name.
+ * @param version The parameters version number. Version 0 is the packaged seed.
+ * @returns The configuration, or undefined when that version holds no file for the subagent.
+ */
+export async function readSubagentConfigAtVersion(
+  layout: PaperLoopLayout,
+  name: SubagentName,
+  version: number,
+): Promise<SubagentConfig | undefined> {
+  if (version < 0) {
+    return undefined;
+  }
+  const directory = path.join(layout.configsReadWrite, `v${version}`, name);
+  const candidates = [
+    path.join(directory, "config.json"),
+    path.join(layout.configsReadWrite, `v${version}`, `${name}.json`),
+  ];
+  for (const candidate of candidates) {
+    const raw = await readJsonc(candidate);
+    if (raw !== undefined) {
+      const config = normalizeSubagentConfig(name, raw).value;
+      return withRevisionStatements(layout, name, version, config);
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Merge the append-only prompt statements of one revision into one configuration.
+ *
+ * `prompts.json` is the source of the statement list. `config.json` keeps the role, the task, and
+ * the fixed job description. A revision that holds no `prompts.json` keeps the statements of its
+ * `config.json`, so an older revision still loads.
+ *
+ * @param layout The app-data layout.
+ * @param name The subagent name.
+ * @param version The parameters version.
+ * @param config The configuration of the same revision.
+ * @returns The configuration with the statements of the revision.
+ */
+async function withRevisionStatements(
+  layout: PaperLoopLayout,
+  name: SubagentName,
+  version: number,
+  config: SubagentConfig,
+): Promise<SubagentConfig> {
+  const file = path.join(layout.configsReadWrite, `v${version}`, name, PROMPTS_FILE_NAME);
+  const raw = await readJsonc(file);
+  if (raw === undefined || !isRecord(raw)) {
+    return config;
+  }
+  const statements = normalizePromptStatements(raw["statements"]);
+  return statements.length === 0 ? config : { ...config, promptStatements: statements };
 }
 
 /** Load all five subagent configurations. */
@@ -500,6 +697,17 @@ function boundedInteger(value: unknown, fallback: number, minimum: number, maxim
   return typeof value === "number" && Number.isInteger(value) && value >= minimum && value <= maximum
     ? value
     : fallback;
+}
+
+/** The smallest accepted maximum weight step. */
+export const MIN_MAX_WEIGHT_STEP = 0.001;
+
+/** The largest accepted maximum weight step. */
+export const MAX_MAX_WEIGHT_STEP = 0.5;
+
+/** Round one time length to milliseconds, so every stored value is one float in seconds. */
+export function roundSeconds(seconds: number): number {
+  return Math.round(seconds * 1000) / 1000;
 }
 
 function boundedNumber(value: unknown, fallback: number, minimum: number, maximum: number): number {

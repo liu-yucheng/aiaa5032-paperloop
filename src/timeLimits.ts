@@ -7,7 +7,7 @@ import {
   STAGE_IDS,
 } from "./constants.js";
 import { isRecord } from "./errors.js";
-import type { RsiConfig, StageId } from "./types.js";
+import type { RsiConfig, StageId, TimeLimitPolicy } from "./types.js";
 
 /** The smallest accepted stage time limit, in seconds. */
 export const MIN_STAGE_TIME_LIMIT_SECONDS = 1;
@@ -32,6 +32,7 @@ export const STAGE_TIME_LIMIT_SETTING_KEYS: Readonly<Record<StageId, string>> = 
   runtime_setup: "stageRuntimeSetupSeconds",
   reproduction_code: "stageReproductionCodeSeconds",
   reproduction_report: "stageReproductionReportSeconds",
+  exploration_code: "stageExplorationCodeSeconds",
   innovation_code: "stageInnovationCodeSeconds",
   innovation_report: "stageInnovationReportSeconds",
   self_eval: "stageSelfEvaluationSeconds",
@@ -125,6 +126,24 @@ export function readStageTimeLimitOverrides(config: unknown): Partial<Record<Sta
 }
 
 /**
+ * Read the machine speed settings from the live plugin configuration.
+ *
+ * A value of 0 or an absent value means "use the anchor of the read-only policy", so the shipped
+ * time limits apply without a scaling step.
+ */
+export function readSpeedProfileInput(config: unknown): {
+  latencyMilliseconds: number;
+  tokensPerSecond: number;
+} {
+  const latency = readConfigNumber(config, "latencyMilliseconds");
+  const speed = readConfigNumber(config, "tokensPerSecond");
+  return {
+    latencyMilliseconds: latency !== undefined && latency > 0 ? latency : 0,
+    tokensPerSecond: speed !== undefined && speed > 0 ? speed : 0,
+  };
+}
+
+/**
  * Resolve the time limit of one stage.
  *
  * Precedence: plugin settings, then configs_ro/v<N>/rsi.json, then the
@@ -149,4 +168,143 @@ export function resolveStageTimeLimit(
 /** Format a time limit for a prompt or a message. */
 export function formatTimeLimit(seconds: number): string {
   return `${roundTimeLimit(seconds)} seconds`;
+}
+
+/**
+ * Resolve the reference time limit of one stage.
+ *
+ * The reference limit is an announcement and a bookmark. The plugin writes it into the prompt,
+ * records an overrun when a stage passes it, and never stops the stage. A human interrupts a
+ * stage that runs for too long.
+ *
+ * @param stage The stage identifier.
+ * @param rsi The read-only run configuration.
+ * @param overrides The settings values that a human set for this machine.
+ * @param factor The speed factor of the session.
+ * @returns The reference limit, in seconds.
+ */
+export function resolveStageReference(
+  stage: StageId,
+  rsi: Pick<RsiConfig, "stageTimeLimitSeconds">,
+  overrides: Partial<Record<StageId, number>> = {},
+  factor = 1,
+): number {
+  const baseSeconds = resolveStageTimeLimit(stage, rsi, overrides);
+  if (factor === 1) {
+    return baseSeconds;
+  }
+  return Math.max(MIN_STAGE_TIME_LIMIT_SECONDS, Math.round(baseSeconds * factor));
+}
+
+/**
+ * Tell whether an attempt spent more time than its reference limit allows.
+ *
+ * @param limitSeconds The reference limit of the stage, in seconds.
+ * @param elapsedSeconds The charged seconds of the attempt.
+ * @returns True when the attempt passed the reference limit.
+ */
+export function exceededSoftLimit(limitSeconds: number, elapsedSeconds: number): boolean {
+  return Number.isFinite(elapsedSeconds) && elapsedSeconds > limitSeconds;
+}
+
+/** The smallest accepted setup credit, in seconds. */
+export const MIN_SETUP_CREDIT_SECONDS = 0;
+
+/** The largest accepted setup credit, in seconds. */
+export const MAX_SETUP_CREDIT_SECONDS = 7200;
+
+/** The smallest accepted factor of one soft time limit. */
+export const MIN_ACCEPTED_TIME_LIMIT_FACTOR = 0.1;
+
+/** The largest accepted factor of one soft time limit. */
+export const MAX_ACCEPTED_TIME_LIMIT_FACTOR = 20;
+
+/** The smallest accepted network latency, in milliseconds. */
+export const MIN_ACCEPTED_LATENCY_MILLISECONDS = 0.1;
+
+/** The largest accepted network latency, in milliseconds. */
+export const MAX_ACCEPTED_LATENCY_MILLISECONDS = 100_000;
+
+/** The smallest accepted inference speed, in tokens per second. */
+export const MIN_ACCEPTED_TOKENS_PER_SECOND = 1;
+
+/** The largest accepted inference speed, in tokens per second. */
+export const MAX_ACCEPTED_TOKENS_PER_SECOND = 100_000;
+
+/** The smallest accepted normal quantile of the stability test. */
+export const MIN_ACCEPTED_CONFIDENCE_QUANTILE = 0;
+
+/** The largest accepted normal quantile of the stability test. */
+export const MAX_ACCEPTED_CONFIDENCE_QUANTILE = 5;
+
+/**
+ * Normalize the time limit policy of one read-only configuration.
+ *
+ * Each field falls back to the packaged default when it is absent or outside its accepted range.
+ * The two factors are ordered, so a hand-edited file cannot invert the range.
+ */
+export function normalizeTimeLimitPolicy(
+  value: unknown,
+  fallback: TimeLimitPolicy,
+): TimeLimitPolicy {
+  const record = isRecord(value) ? value : {};
+  const minimumFactor = readBounded(
+    record["minimumFactor"],
+    fallback.minimumFactor,
+    MIN_ACCEPTED_TIME_LIMIT_FACTOR,
+    MAX_ACCEPTED_TIME_LIMIT_FACTOR,
+  );
+  const maximumFactor = readBounded(
+    record["maximumFactor"],
+    fallback.maximumFactor,
+    MIN_ACCEPTED_TIME_LIMIT_FACTOR,
+    MAX_ACCEPTED_TIME_LIMIT_FACTOR,
+  );
+  return {
+    latencyAnchorMilliseconds: readBounded(
+      record["latencyAnchorMilliseconds"],
+      fallback.latencyAnchorMilliseconds,
+      MIN_ACCEPTED_LATENCY_MILLISECONDS,
+      MAX_ACCEPTED_LATENCY_MILLISECONDS,
+    ),
+    tokensPerSecondAnchor: readBounded(
+      record["tokensPerSecondAnchor"],
+      fallback.tokensPerSecondAnchor,
+      MIN_ACCEPTED_TOKENS_PER_SECOND,
+      MAX_ACCEPTED_TOKENS_PER_SECOND,
+    ),
+    latencySensitivity: readBounded(
+      record["latencySensitivity"],
+      fallback.latencySensitivity,
+      0,
+      10,
+    ),
+    tokensPerSecondSensitivity: readBounded(
+      record["tokensPerSecondSensitivity"],
+      fallback.tokensPerSecondSensitivity,
+      0,
+      10,
+    ),
+    setupCreditSeconds: readBounded(
+      record["setupCreditSeconds"],
+      fallback.setupCreditSeconds,
+      MIN_SETUP_CREDIT_SECONDS,
+      MAX_SETUP_CREDIT_SECONDS,
+    ),
+    minimumFactor: Math.min(minimumFactor, maximumFactor),
+    maximumFactor: Math.max(minimumFactor, maximumFactor),
+  };
+}
+
+/** Read one number inside its range, and fall back when the value is absent or invalid. */
+function readBounded(
+  value: unknown,
+  fallback: number,
+  minimum: number,
+  maximum: number,
+): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return fallback;
+  }
+  return Math.min(maximum, Math.max(minimum, value));
 }

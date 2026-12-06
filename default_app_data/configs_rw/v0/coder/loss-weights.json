@@ -1,0 +1,13 @@
+// The level-2 loss weights of the Coder subagent: one weight for each
+// level-3 aspect of this subagent. The weights sum to 1.
+// The Evolver moves one weight by at most lossWeightMaxStep of
+// configs_ro/v0/coder/constitution.json.
+{
+  "schemaVersion": 1,
+  "weights": {
+    "code_runs": 0.25,
+    "code_library": 0.25,
+    "code_docs": 0.25,
+    "code_figures": 0.25
+  }
+}

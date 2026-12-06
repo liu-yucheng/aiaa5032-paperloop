@@ -53,7 +53,7 @@ const ctx = {
 assert.equal(name, "dsh-aiaa5032-paperloop");
 assert.ok(inject.includes("tools"));
 apply(ctx, { appDataRoot: path.join(base, "app-data") });
-assert.equal(tools.size, 8);
+assert.equal(tools.size, 11);
 for (const definition of tools.values()) {
   assert.equal(definition.parameters.type, "object");
   const rendered = definition.output.render({}, {});
@@ -69,6 +69,11 @@ assert.match(forward.message, /PDF/);
 
 const status = await call(tools.get("paperloop_status"), {});
 assert.deepEqual(status.pending, []);
+
+await assert.rejects(
+  () => call(tools.get("paperloop_resume"), {}),
+  /No PaperLoop session/u,
+);
 
 const backward = await call(tools.get("paperloop_backward"), { session_ids: [] });
 assert.equal(backward.asked, false);

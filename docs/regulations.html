@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en" data-lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Regulations | PaperLoop</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="docs.css" />
+    <script>
+      (() => {
+        try {
+          const saved = localStorage.getItem("paperloop-lang");
+          if (saved === "zh") document.documentElement.dataset.lang = "zh";
+        } catch (error) {
+          void error;
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="site-title" href="index.html"
+          ><img src="logo-lockup.svg" alt="PaperLoop documentation"
+        /></a>
+        <nav class="toolbar" aria-label="Page navigation"><a class="toolbar__icon" href="index.html" title="Home page · 主页" aria-label="Home page"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 2 11h3v9h5v-6h4v6h5v-9h3z"/></svg><span class="toolbar__icon-text"><span lang="en">Home</span><span lang="zh">主页</span></span></a><a href="index.html">🏠 <span lang="en">Overview</span><span lang="zh">概览</span></a><a href="changelog.html">🗓️ <span lang="en">Changelogs</span><span lang="zh">更新日志</span></a><a href="learning.html">📉 <span lang="en">Learning Framework</span><span lang="zh">学习框架</span></a><a href="contract.html">📜 <span lang="en">Subagent Contract</span><span lang="zh">子智能体契约</span></a><a href="regulations.html" aria-current="page">⚖️ <span lang="en">Regulations</span><span lang="zh">规范</span></a><a href="api.html">🧩 <span lang="en">API Documentations</span><span lang="zh">API 文档</span></a><button class="toolbar__icon" type="button" data-search-open title="Search · 搜索 (Ctrl+K)" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/></svg></button><button class="lang-toggle" type="button" data-lang-toggle title="Language · 语言"><span lang="en">中文</span><span lang="zh">English</span></button></nav>
+      </div>
+    </header>
+    <main class="page">
+      <p class="eyebrow"><span lang="en">PaperLoop</span><span lang="zh">PaperLoop</span></p>
+      <h1>⚖️ <span lang="en">Regulations</span><span lang="zh">规范</span></h1>
+<section lang="en">
+  <p class="lede">
+    ⚖️ Three regulations govern every file. Two cover the words and the code; one covers the type.
+  </p>
+
+  <h2 id="the-three-regulations">📋 The three regulations</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Regulation</th>
+        <th>Governs</th>
+        <th>The rule in one line</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>🈯 <a href="regulations/natural-language.html">Natural language styles</a></td>
+        <td>Documents, prompts, commit messages, comments</td>
+        <td>ASD-STE100 non-strict with academic US English fallback; Simplified Technical Chinese for Chinese text.</td>
+      </tr>
+      <tr>
+        <td>⌨️ <a href="regulations/code.html">Code styles</a></td>
+        <td>Every source file, in nine languages</td>
+        <td>Readability first, full-word names, one docstring per unit, 119 characters, UTF-8 and LF.</td>
+      </tr>
+      <tr>
+        <td>🔤 <a href="regulations/fonts.html">Font regulation</a></td>
+        <td>Stylesheets, SVG assets, the client, the generated site</td>
+        <td>Three free families, six rules, no bundled font file.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2 id="natural-language-styles">🈯 Natural language styles</h2>
+  <ul>
+    <li>🇬🇧 <span class="term">English</span> — ASD-STE100 non-strict mode, with academic US English as the fallback.</li>
+    <li>🇨🇳 <span class="term">Chinese</span> — Simplified Technical Chinese, non-strict mode.</li>
+    <li>1️⃣ <span class="term">One term, one concept</span> — do not rotate synonyms.</li>
+    <li>📏 <span class="term">One sentence per line</span> — a complete sentence occupies one or more complete lines.</li>
+  </ul>
+
+  <h2 id="code-styles">⌨️ Code styles</h2>
+  <ul>
+    <li>🔤 <span class="term">Full words</span> — no abbreviation in a name.</li>
+    <li>📝 <span class="term">Docstrings</span> — one for every function, type, module, and constant.</li>
+    <li>📐 <span class="term">119 characters</span> — the maximum line length, in every language.</li>
+    <li>🅰️ <span class="term">Nine languages</span> — Python, C, C++, R, MATLAB, Fortran, TypeScript, JavaScript, SQL.</li>
+    <li>🧪 <span class="term">Tests</span> — human-understandable, minimal, necessary.</li>
+    <li>🌱 <span class="term">Reproducibility</span> — record the tool versions and the random seed of a reported result.</li>
+  </ul>
+
+  <h2 id="font-regulation">🔤 Font regulation</h2>
+  <ul>
+    <li>3️⃣ <span class="term">Three families</span> — Noto Sans, Noto Serif, Cascadia Mono. All under SIL OFL 1.1.</li>
+    <li>🚫 <span class="term">No commercial name</span> — not even as a fallback entry.</li>
+    <li>📦 <span class="term">No bundled file</span> — the page asks the reader's system for the family.</li>
+  </ul>
+
+  <h2 id="when-two-rules-disagree">⚖️ When two rules disagree</h2>
+  <ul>
+    <li>📄 <span class="term">New text</span> — follow the regulation.</li>
+    <li>🗂️ <span class="term">Existing text</span> — do not reformat a file that a focused change does not touch.</li>
+    <li>🎯 <span class="term">Close call</span> — the regulation wins for new work, and the change stays small.</li>
+  </ul>
+
+  <h2 id="where-a-regulation-applies">🧾 Where a regulation applies</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Place</th>
+        <th>Natural language</th>
+        <th>Code</th>
+        <th>Font</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Documentation pages</td><td>✅</td><td>—</td><td>✅</td></tr>
+      <tr><td>Prompts and configuration Markdown</td><td>✅</td><td>—</td><td>—</td></tr>
+      <tr><td>Source files</td><td>✅ comments</td><td>✅</td><td>—</td></tr>
+      <tr><td>Commit messages</td><td>✅</td><td>—</td><td>—</td></tr>
+      <tr><td>Generated report pages</td><td>✅</td><td>✅</td><td>✅</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section lang="zh">
+  <p class="lede">⚖️ 三条规范管所有文件。两条管文字与代码，一条管字体。</p>
+
+  <h2 id="zh-三条规范">📋 三条规范</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>规范</th>
+        <th>管辖范围</th>
+        <th>一句话规则</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>🈯 <a href="regulations/natural-language.html">自然语言规范</a></td>
+        <td>文档、提示词、提交信息、注释</td>
+        <td>英文用 ASD-STE100 非严格模式并以学术美式英语兜底；中文用简明技术中文。</td>
+      </tr>
+      <tr>
+        <td>⌨️ <a href="regulations/code.html">代码规范</a></td>
+        <td>九种语言的所有源文件</td>
+        <td>可读性优先、全词命名、每单元一个文档串、119 字符、UTF-8 与 LF。</td>
+      </tr>
+      <tr>
+        <td>🔤 <a href="regulations/fonts.html">字体规范</a></td>
+        <td>样式表、SVG 资源、客户端、生成站点</td>
+        <td>三个免费字族、六条规则、不打包字体文件。</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2 id="zh-自然语言规范">🈯 自然语言规范</h2>
+  <ul>
+    <li>🇬🇧 <span class="term">英文</span> —— ASD-STE100 非严格模式，学术美式英语兜底。</li>
+    <li>🇨🇳 <span class="term">中文</span> —— 简明技术中文，非严格模式。</li>
+    <li>1️⃣ <span class="term">一词一义</span> —— 不轮换同义词。</li>
+    <li>📏 <span class="term">一句一行</span> —— 一个完整句子占一行或多行完整行。</li>
+  </ul>
+
+  <h2 id="zh-代码规范">⌨️ 代码规范</h2>
+  <ul>
+    <li>🔤 <span class="term">全词</span> —— 名字中不用缩写。</li>
+    <li>📝 <span class="term">文档串</span> —— 每个函数、类型、模块、常量都有一个。</li>
+    <li>📐 <span class="term">119 字符</span> —— 所有语言的最大行长。</li>
+    <li>🅰️ <span class="term">九种语言</span> —— Python、C、C++、R、MATLAB、Fortran、TypeScript、JavaScript、SQL。</li>
+    <li>🧪 <span class="term">测试</span> —— 人可理解、最小、必要。</li>
+    <li>🌱 <span class="term">可复现</span> —— 记录报告结果的工具版本与随机种子。</li>
+  </ul>
+
+  <h2 id="zh-字体规范">🔤 字体规范</h2>
+  <ul>
+    <li>3️⃣ <span class="term">三个字族</span> —— Noto Sans、Noto Serif、Cascadia Mono，均为 SIL OFL 1.1。</li>
+    <li>🚫 <span class="term">不用商业名</span> —— 连兜底项都不行。</li>
+    <li>📦 <span class="term">不打包文件</span> —— 页面向读者系统索取字族。</li>
+  </ul>
+
+  <h2 id="zh-两条规则冲突时">⚖️ 两条规则冲突时</h2>
+  <ul>
+    <li>📄 <span class="term">新文字</span> —— 遵守规范。</li>
+    <li>🗂️ <span class="term">既有文字</span> —— 不改动专注变更未触及的文件。</li>
+    <li>🎯 <span class="term">两难</span> —— 新工作以规范为准，变更保持小。</li>
+  </ul>
+
+  <h2 id="zh-规范适用处">🧾 规范适用处</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>位置</th>
+        <th>自然语言</th>
+        <th>代码</th>
+        <th>字体</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>文档页面</td><td>✅</td><td>—</td><td>✅</td></tr>
+      <tr><td>提示词与配置 Markdown</td><td>✅</td><td>—</td><td>—</td></tr>
+      <tr><td>源文件</td><td>✅ 注释</td><td>✅</td><td>—</td></tr>
+      <tr><td>提交信息</td><td>✅</td><td>—</td><td>—</td></tr>
+      <tr><td>生成的报告页面</td><td>✅</td><td>✅</td><td>✅</td></tr>
+    </tbody>
+  </table>
+</section>
+    </main>
+    <footer class="site-footer">
+      <p>
+        <span lang="en">PaperLoop documentation · the reader toggles the language on the top toolbar.</span><span lang="zh">PaperLoop 文档 · 读者可在顶部工具栏切换语言。</span>
+      </p>
+    </footer>
+    <div class="search" data-search hidden>
+      <div class="search__panel" role="dialog" aria-modal="true" aria-label="Search">
+        <input
+          class="search__input"
+          type="search"
+          data-search-input
+          placeholder="Search · 搜索"
+          autocomplete="off"
+        />
+        <ul class="search__results" data-search-results></ul>
+        <p class="search__hint">
+          <span lang="en">Type to filter · Enter opens the first result · Esc closes</span><span lang="zh">输入以筛选 · Enter 打开第一项 · Esc 关闭</span>
+        </p>
+      </div>
+    </div>
+    <script src="search.js" defer></script>
+    <script src="lang.js" defer></script>
+  </body>
+</html>

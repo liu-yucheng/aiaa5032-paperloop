@@ -1,7 +1,7 @@
 // Copyright (C) 2026 The PaperLoop Team. Released under the GNU AGPL 3.0 License.
 // GNU AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt.
 
-/** File helpers: atomic writes, JSON with comments, checksums, media checks. */
+/** File helpers: atomic writes, JSON with comments, checksums, and asset checks. */
 
 import { createHash } from "node:crypto";
 import { promises as fs } from "node:fs";
@@ -217,48 +217,300 @@ export async function validatePdf(file: string): Promise<{ valid: boolean; reaso
   }
 }
 
-export interface MediaCheck {
+/** The result of one standalone HTML page check. */
+export interface PageCheck {
+  readonly valid: boolean;
+  readonly bytes: number;
+  readonly embeddedAssets: number;
+  readonly reason: string;
+}
+
+/**
+ * Validate a standalone HTML page.
+ *
+ * A standalone page carries its figures and its animations as base64 data URIs. The check
+ * rejects a page that loads an asset from a relative path or from a remote URL, because such a
+ * page is not portable and it does not show its figure when another program reads it.
+ *
+ * @param file The HTML file.
+ * @param minimumBytes The smallest accepted size in bytes.
+ * @returns The check result, with the number of embedded assets when the page is valid.
+ */
+export async function validateHtmlPage(
+  file: string,
+  minimumBytes: number,
+  requireAsset = true,
+): Promise<PageCheck> {
+  if (!(await pathExists(file))) {
+    return { valid: false, bytes: 0, embeddedAssets: 0, reason: "The HTML page is absent." };
+  }
+  const info = await fs.stat(file);
+  if (info.size < minimumBytes) {
+    return {
+      valid: false,
+      bytes: info.size,
+      embeddedAssets: 0,
+      reason: `The HTML page holds ${info.size} bytes and is below ${minimumBytes} bytes.`,
+    };
+  }
+  const text = await fs.readFile(file, "utf8");
+  const lower = text.toLowerCase();
+  const problems: string[] = [];
+  if (!lower.includes("<html")) {
+    problems.push("it has no html element");
+  }
+  if (!lower.includes("</html>")) {
+    problems.push("it has no closing html tag");
+  }
+  if (requireAsset && !lower.includes("data:image/")) {
+    problems.push("it embeds no base64 image");
+  }
+  const referencePattern = /(?:src|href)\s*=\s*["']([^"']+)["']/gi;
+  const references = [...text.matchAll(referencePattern)].map((match) => match[1] ?? "");
+  const external = references.filter(
+    (value) => !value.startsWith("data:") && !value.startsWith("#") && !value.startsWith("mailto:"),
+  );
+  if (external.length > 0) {
+    problems.push(`it loads ${external.slice(0, 3).join(", ")} from outside the page`);
+  }
+  const embedded = (lower.match(/data:image\//g) ?? []).length;
+  return {
+    valid: problems.length === 0,
+    bytes: info.size,
+    embeddedAssets: embedded,
+    reason:
+      problems.length === 0
+        ? `The page embeds ${embedded} asset(s) and loads no external resource.`
+        : `The page is not standalone: ${problems.join("; ")}.`,
+  };
+}
+
+/** The result of one asset file check. */
+export interface AssetCheck {
   readonly valid: boolean;
   readonly format: string;
   readonly width: number;
   readonly height: number;
+  readonly frames: number;
+  readonly seconds: number;
+  readonly framesPerSecond: number;
+  readonly animation: boolean;
   readonly reason: string;
 }
 
-/** Validate a PNG or JPEG image and enforce a maximum side length. */
-export async function validateMedia(file: string, maxSide: number): Promise<MediaCheck> {
+/** The pixel, duration, and frame rate limits of one report asset. */
+export interface AssetLimits {
+  readonly maxImageWidth: number;
+  readonly maxImageHeight: number;
+  readonly maxAnimationWidth: number;
+  readonly maxAnimationHeight: number;
+  readonly maxAnimationSeconds: number;
+  readonly maxAnimationFramesPerSecond: number;
+}
+
+/** The formats that one report asset may use. */
+export const ASSET_EXTENSIONS: readonly string[] = [".png", ".jpg", ".jpeg", ".gif"];
+
+/**
+ * Validate one figure or one animation against the configured limits.
+ *
+ * A PNG file and a JPEG file are figures. A GIF file is an animation, so it must also stay
+ * inside the animation duration limit and the animation frame rate limit.
+ *
+ * @param file The asset file.
+ * @param limits The pixel, duration, and frame rate limits.
+ * @returns The check result, with the observed size when the header is valid.
+ */
+export async function validateAsset(file: string, limits: AssetLimits): Promise<AssetCheck> {
   const extension = path.extname(file).toLowerCase();
-  if (![".png", ".jpg", ".jpeg"].includes(extension)) {
+  const animation = extension === ".gif";
+  const format = animation ? "gif" : extension.replace(".", "");
+  if (!ASSET_EXTENSIONS.includes(extension)) {
     return {
       valid: false,
-      format: extension.replace(".", ""),
+      format,
       width: 0,
       height: 0,
-      reason: "The image format is not PNG or JPEG.",
+      frames: 0,
+      seconds: 0,
+      framesPerSecond: 0,
+      animation,
+      reason: "The asset format is not PNG, JPEG, or GIF.",
     };
   }
   const data = await fs.readFile(file);
+  if (animation) {
+    const info = gifInfo(data);
+    if (info === undefined) {
+      return {
+        valid: false,
+        format,
+        width: 0,
+        height: 0,
+        frames: 0,
+        seconds: 0,
+        framesPerSecond: 0,
+        animation,
+        reason: "The GIF header is invalid.",
+      };
+    }
+    const problems: string[] = [];
+    if (info.width > limits.maxAnimationWidth || info.height > limits.maxAnimationHeight) {
+      problems.push(
+        `it is ${info.width} by ${info.height} pixels and exceeds ` +
+          `${limits.maxAnimationWidth} by ${limits.maxAnimationHeight} pixels`,
+      );
+    }
+    if (info.seconds > limits.maxAnimationSeconds) {
+      problems.push(
+        `it runs ${info.seconds.toFixed(2)} seconds and exceeds ${limits.maxAnimationSeconds}`,
+      );
+    }
+    if (info.framesPerSecond > limits.maxAnimationFramesPerSecond) {
+      problems.push(
+        `it runs ${info.framesPerSecond.toFixed(2)} frames per second and exceeds ` +
+          `${limits.maxAnimationFramesPerSecond}`,
+      );
+    }
+    return {
+      valid: problems.length === 0,
+      format,
+      width: info.width,
+      height: info.height,
+      frames: info.frames,
+      seconds: roundValue(info.seconds, 3),
+      framesPerSecond: roundValue(info.framesPerSecond, 3),
+      animation,
+      reason:
+        problems.length === 0
+          ? `The animation is ${info.width} by ${info.height} pixels, ` +
+            `${info.frames} frames, ${info.seconds.toFixed(2)} seconds, ` +
+            `${info.framesPerSecond.toFixed(2)} frames per second.`
+          : `The animation is outside the limit: ${problems.join("; ")}.`,
+    };
+  }
   const dimensions = extension === ".png" ? pngSize(data) : jpegSize(data);
   if (dimensions === undefined) {
     return {
       valid: false,
-      format: extension === ".png" ? "png" : "jpeg",
+      format,
       width: 0,
       height: 0,
+      frames: 1,
+      seconds: 0,
+      framesPerSecond: 0,
+      animation,
       reason: "The image header is invalid.",
     };
   }
   const { width, height } = dimensions;
-  const withinLimit = width <= maxSide && height <= maxSide;
+  const withinLimit = width <= limits.maxImageWidth && height <= limits.maxImageHeight;
   return {
     valid: withinLimit,
-    format: extension === ".png" ? "png" : "jpeg",
+    format,
     width,
     height,
+    frames: 1,
+    seconds: 0,
+    framesPerSecond: 0,
+    animation,
     reason: withinLimit
-      ? `The image is ${width} by ${height} pixels.`
-      : `The image is ${width} by ${height} pixels and exceeds ${maxSide} pixels on a side.`,
+      ? `The figure is ${width} by ${height} pixels.`
+      : `The figure is ${width} by ${height} pixels and exceeds ${limits.maxImageWidth} by ` +
+        `${limits.maxImageHeight} pixels.`,
   };
+}
+
+/** The measured timing of one GIF animation. */
+export interface GifInfo {
+  readonly width: number;
+  readonly height: number;
+  readonly frames: number;
+  readonly seconds: number;
+  readonly framesPerSecond: number;
+}
+
+/**
+ * Measure the size, the frame count, and the duration of a GIF file.
+ *
+ * @param data The bytes of the GIF file.
+ * @returns The measured values, or undefined when the header is not a GIF header.
+ */
+export function gifInfo(data: Buffer): GifInfo | undefined {
+  if (data.length < 13) {
+    return undefined;
+  }
+  const signature = data.toString("latin1", 0, 6);
+  if (signature !== "GIF87a" && signature !== "GIF89a") {
+    return undefined;
+  }
+  const width = data.readUInt16LE(6);
+  const height = data.readUInt16LE(8);
+  const flags = data[10] ?? 0;
+  let offset = 13;
+  if ((flags & 0x80) !== 0) {
+    offset += 3 * 2 ** ((flags & 0x07) + 1);
+  }
+  let frames = 0;
+  let totalHundredths = 0;
+  let delay = 0;
+  while (offset < data.length) {
+    const block = data[offset] ?? 0;
+    if (block === 0x3b) {
+      break;
+    }
+    if (block === 0x21) {
+      const label = data[offset + 1] ?? 0;
+      offset += 2;
+      if (label === 0xf9 && (data[offset] ?? 0) >= 4) {
+        delay = data.readUInt16LE(offset + 2);
+        offset += 1 + (data[offset] ?? 0);
+      }
+      offset = skipSubBlocks(data, offset);
+      continue;
+    }
+    if (block === 0x2c) {
+      const localFlags = data[offset + 9] ?? 0;
+      offset += 10;
+      if ((localFlags & 0x80) !== 0) {
+        offset += 3 * 2 ** ((localFlags & 0x07) + 1);
+      }
+      offset = skipSubBlocks(data, offset + 1);
+      frames += 1;
+      totalHundredths += delay === 0 ? 7 : delay;
+      delay = 0;
+      continue;
+    }
+    break;
+  }
+  const seconds = totalHundredths / 100;
+  return {
+    width,
+    height,
+    frames,
+    seconds,
+    framesPerSecond: seconds > 0 ? frames / seconds : frames,
+  };
+}
+
+/** Skip the data sub-blocks of one GIF block. */
+function skipSubBlocks(data: Buffer, start: number): number {
+  let offset = start;
+  while (offset < data.length) {
+    const size = data[offset] ?? 0;
+    offset += 1;
+    if (size === 0) {
+      return offset;
+    }
+    offset += size;
+  }
+  return offset;
+}
+
+/** Round a measured value to a fixed number of decimals. */
+function roundValue(value: number, digits: number): number {
+  const factor = 10 ** digits;
+  return Math.round(value * factor) / factor;
 }
 
 function pngSize(data: Buffer): { width: number; height: number } | undefined {

@@ -11,9 +11,14 @@ import {
   HELP_COMMAND_NAME,
   SUBAGENT_NAMES,
 } from "./constants.js";
-import { answerHelpQuestion } from "./help.js";
-import { isRecord } from "./errors.js";
-import type { FeedbackItem, Split } from "./types.js";
+import {
+  HELP_TOPIC_IDS,
+  answerHelpQuestion,
+  normalizeHelpTopics,
+  renderHelpTopicFallback,
+} from "./help.js";
+import { errorMessage, isRecord } from "./errors.js";
+import type { FeedbackItem, Split, SplitItem } from "./types.js";
 import type {
   Agent,
   JsonValue,
@@ -38,7 +43,7 @@ const SPLIT_TOOL_SPEC: Readonly<Record<Split, SplitToolSpec>> = {
     name: "paperloop_forward",
     title: "PaperLoop training forward pass",
     description:
-      "Run the training split: PaperLoop stages 1 to 6 for one or more paper PDF files. " +
+      "Run the training split: PaperLoop stages 1 to 7 for one or more paper PDF files. " +
       "Each paper gets the sub-workspace <workspace>/<timestamp>_<paper_stem>_<rerun_count>/. " +
       "The same names identify the session in <app_data>/evals/pending/ and " +
       "<app_data>/evolutions/pending/. The pass uses minimal-scale smoke runs only.",
@@ -47,15 +52,16 @@ const SPLIT_TOOL_SPEC: Readonly<Record<Split, SplitToolSpec>> = {
     name: "paperloop_validate",
     title: "PaperLoop validation forward pass",
     description:
-      "Run the validation split: PaperLoop stages 1 to 6 for one or more paper PDF files, " +
+      "Run the validation split: PaperLoop stages 1 to 7 for one or more paper PDF files, " +
       "without a gradient. The plugin saves the loss to <app_data>/evals/validated/ and then " +
-      "keeps or rolls back <app_data>/configs_rw/ against the best checkpoint.",
+      "keeps or rolls back <app_data>/configs_rw/. A rollback needs three consecutive worse " +
+      "passes by default, and the settings page sets that number.",
   },
   test: {
     name: "paperloop_test",
     title: "PaperLoop test forward pass",
     description:
-      "Run the test split: PaperLoop stages 1 to 6 for one or more paper PDF files, without " +
+      "Run the test split: PaperLoop stages 1 to 7 for one or more paper PDF files, without " +
       "a gradient. The plugin saves the loss to <app_data>/evals/tested/ and reports whether " +
       "the current parameters improved.",
   },
@@ -71,6 +77,7 @@ export function registerTools(
     ctx.tools.register(splitTool(service, "validation")),
     ctx.tools.register(splitTool(service, "test")),
     ctx.tools.register(backwardTool(service)),
+    ctx.tools.register(resumeTool(service)),
     ctx.tools.register(feedbackTool(service)),
     ctx.tools.register(statusTool(service)),
     ctx.tools.register(auditTool(service)),
@@ -97,22 +104,32 @@ function splitTool(service: PaperLoopService, split: Split) {
         required: true,
         description: "One or more local paper PDF paths. Send an empty list to exit.",
       },
+      rubrics: {
+        type: "array",
+        items: { type: "string" },
+        description:
+          "Optional canonical rubric JSON paths, in the order of the papers. An empty string " +
+          "keeps the paper of that position without a rubric. The rubric is a reference and " +
+          "not an authority, and a criterion about the paper result is excluded.",
+      },
       repo: {
         type: "string",
         description:
           "Optional Git URL or local path of the original code repository. The Runtime " +
           "subagent finds the code link in the paper when this is empty.",
       },
-      language: {
-        type: "string",
-        enum: ["en", "zh"],
-        description: "The report language. Default: the value in paperloop.json.",
-      },
       app_data: {
         type: "string",
         description:
           "The app-data directory. A relative path resolves against the session workspace. " +
           "Default: the plugin setting, or ~/.dsh-aiaa5032-paperloop.",
+      },
+      language: {
+        type: "string",
+        description:
+          "Optional language and style specification of the files under the paper workspace. " +
+          "Default: the language field of paperloop.json, which names ASD-STE100 non-strict " +
+          "mode with academic US English fallback.",
       },
       force: {
         type: "boolean",
@@ -128,7 +145,37 @@ function splitTool(service: PaperLoopService, split: Split) {
           app_data: { type: "string" },
           split: { type: "string" },
           loss: { type: "number" },
-          sessions: { type: "array", items: { type: "object", additionalProperties: false } },
+          sessions: {
+            type: "array",
+            items: {
+              type: "object",
+              additionalProperties: false,
+              properties: {
+                paper: { type: "string" },
+                rubrics: { type: "string" },
+                session_id: { type: "string" },
+                workspace: { type: "string" },
+                status: { type: "string" },
+                evaluation_directory: { type: "string" },
+                evolution_directory: { type: "string" },
+                loss: { type: "number" },
+                stages: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    additionalProperties: false,
+                    properties: {
+                      stage: { type: "string" },
+                      status: { type: "string" },
+                      summary: { type: "string" },
+                    },
+                  },
+                },
+                summary: { type: "string" },
+                error: { type: "string" },
+              },
+            },
+          },
           report: { type: "object", additionalProperties: true },
           message: { type: "string" },
         },
@@ -161,15 +208,18 @@ function splitTool(service: PaperLoopService, split: Split) {
         return [text(lines.join("\n"))];
       },
     },
-    timeoutMs: 1_800_000,
+    timeoutMs: 1_200_000,
     execute: async (args: unknown, exec: ToolRunContext): Promise<unknown> => {
       const record = requireRecord(args);
       const agent = requireAgent(exec);
+      const papers = stringList(record["papers"]);
+      const rubrics = stringList(record["rubrics"]);
       const options = {
-        papers: stringList(record["papers"]),
+        papers,
+        items: pairs(papers, rubrics),
         repo: optionalString(record, "repo"),
-        language: languageArg(record, "language"),
         appData: optionalString(record, "app_data"),
+        language: optionalString(record, "language"),
         force: booleanArg(record, "force", false),
       };
       const result =
@@ -185,6 +235,7 @@ function splitTool(service: PaperLoopService, split: Split) {
         ...optionalNumber("loss", result.loss),
         sessions: result.sessions.map((session) => ({
           paper: session.paper,
+          rubrics: session.rubrics,
           session_id: session.sessionId,
           workspace: session.workspace,
           status: session.status,
@@ -243,8 +294,8 @@ function backwardTool(service: PaperLoopService) {
         properties: {
           asked: { type: "boolean" },
           app_data: { type: "string" },
-          pending: { type: "array", items: { type: "object", additionalProperties: false } },
-          sessions: { type: "array", items: { type: "object", additionalProperties: false } },
+          pending: { type: "array", items: { type: "object", additionalProperties: true } },
+          sessions: { type: "array", items: { type: "object", additionalProperties: true } },
           message: { type: "string" },
         },
       },
@@ -276,7 +327,7 @@ function backwardTool(service: PaperLoopService) {
         return [text(lines.join("\n"))];
       },
     },
-    timeoutMs: 600_000,
+    timeoutMs: 300_000,
     execute: async (args: unknown, exec: ToolRunContext): Promise<unknown> => {
       const record = requireRecord(args);
       const result = await service.backward(requireAgent(exec), {
@@ -312,6 +363,93 @@ function backwardTool(service: PaperLoopService) {
     presentCall: (args: unknown): ToolCallView | undefined => ({
       card: "generic",
       title: "PaperLoop backward pass",
+      kind: "execute",
+      rawInput: args,
+    }),
+  });
+}
+
+function resumeTool(service: PaperLoopService) {
+  return defineTool({
+    name: "paperloop_resume",
+    description:
+      "Continue one stopped PaperLoop session from the stage where it stopped. A manual " +
+      "interrupt and a network failure record no human intervention. The pass keeps every " +
+      "stage that already has an ok status and re-runs the stopped stage with a resume prompt.",
+    parameters: {
+      session_id: {
+        type: "string",
+        description:
+          "A session identifier or a 1-based session index. Send none for the latest session.",
+      },
+      stage: {
+        type: "string",
+        description:
+          "The stage to continue: runtime_setup, reproduction_code, reproduction_report, " +
+          "exploration_code, innovation_code, or innovation_report. Send none for the stage " +
+          "where the session stopped.",
+      },
+      app_data: {
+        type: "string",
+        description: "The app-data directory. Default: the plugin setting.",
+      },
+    },
+    output: {
+      schema: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          asked: { type: "boolean" },
+          app_data: { type: "string" },
+          stage: { type: "string" },
+          sessions: { type: "array", items: { type: "object", additionalProperties: true } },
+          message: { type: "string" },
+        },
+      },
+      render: (_args: unknown, value: JsonValue) => {
+        const record = asRecord(value);
+        return [text(stringArg(record, "message", "The resume pass finished."))];
+      },
+    },
+    timeoutMs: 1_200_000,
+    execute: async (args: unknown, exec: ToolRunContext): Promise<unknown> => {
+      const record = requireRecord(args);
+      const result = await service.resume(
+        requireAgent(exec),
+        {
+          sessionId: optionalString(record, "session_id"),
+          stage: optionalString(record, "stage"),
+          appData: optionalString(record, "app_data"),
+        },
+        exec.signal,
+      );
+      return {
+        asked: result.asked,
+        app_data: result.appData,
+        stage: result.stage,
+        sessions: result.sessions.map((session) => ({
+          paper: session.paper,
+          rubrics: session.rubrics,
+          session_id: session.sessionId,
+          workspace: session.workspace,
+          status: session.status,
+          evaluation_directory: session.evaluationDirectory,
+          evolution_directory: session.evolutionDirectory,
+          ...optionalNumber("loss", session.loss),
+          stages: session.stages.map((stage) => ({
+            stage: stage.id,
+            status: stage.status,
+            summary: stage.summary,
+          })),
+          summary: session.summary,
+          error: session.error,
+        })),
+        message: result.message,
+      };
+    },
+    presentCall: (args: unknown): ToolCallView | undefined => ({
+      card: "generic",
+      title: "PaperLoop resume pass",
       kind: "execute",
       rawInput: args,
     }),
@@ -361,7 +499,7 @@ function feedbackTool(service: PaperLoopService) {
           asked: { type: "boolean" },
           app_data: { type: "string" },
           loss: { type: "number" },
-          sessions: { type: "array", items: { type: "object", additionalProperties: false } },
+          sessions: { type: "array", items: { type: "object", additionalProperties: true } },
           message: { type: "string" },
         },
       },
@@ -389,7 +527,7 @@ function feedbackTool(service: PaperLoopService) {
         return [text(lines.join("\n"))];
       },
     },
-    timeoutMs: 1_800_000,
+    timeoutMs: 1_200_000,
     execute: async (args: unknown, exec: ToolRunContext): Promise<unknown> => {
       const record = requireRecord(args);
       const items: FeedbackItem[] = [];
@@ -452,7 +590,7 @@ function statusTool(service: PaperLoopService) {
         properties: {
           app_data: { type: "string" },
           workspace: { type: "string" },
-          pending: { type: "array", items: { type: "object", additionalProperties: false } },
+          pending: { type: "array", items: { type: "object", additionalProperties: true } },
           last_session: { type: "object", additionalProperties: true },
           training: { type: "object", additionalProperties: true },
           message: { type: "string" },
@@ -543,7 +681,7 @@ function auditTool(service: PaperLoopService) {
   return defineTool({
     name: "paperloop_audit",
     description:
-      "Recompute TCR, HIB, DCC, report compile rate, media validity, and output parity from the " +
+      "Recompute TCR, HIB, DCC, report render rate, asset validity, and output parity from the " +
       "files on disk. It writes scores.json and scores.md to the session evaluation directory.",
     parameters: {
       app_data: {
@@ -564,8 +702,8 @@ function auditTool(service: PaperLoopService) {
           app_data: { type: "string" },
           session_id: { type: "string" },
           report_path: { type: "string" },
-          metrics: { type: "array", items: { type: "object", additionalProperties: false } },
-          checks: { type: "array", items: { type: "object", additionalProperties: false } },
+          metrics: { type: "array", items: { type: "object", additionalProperties: true } },
+          checks: { type: "array", items: { type: "object", additionalProperties: true } },
           message: { type: "string" },
         },
       },
@@ -704,15 +842,16 @@ function helpTool(service: PaperLoopService) {
   return defineTool({
     name: HELP_COMMAND_NAME,
     description:
-      "Print the PaperLoop help manual. One question selects one topic. No question prints " +
-      "every topic and the live state of this machine. Use this tool when the /paperloop_help " +
-      "command is not available in the chat session.",
+      "Print the PaperLoop command list and the live state of this machine. With topics, a " +
+      "subagent writes a detailed page for those topics. Use this tool when the " +
+      "/paperloop_help command is not available in the chat session.",
     parameters: {
-      question: {
+      topics: {
         type: "string",
         description:
-          "One topic, such as forward, backward, validate, test, feedback, inspect, appdata, " +
-          "reset, scale, metrics, or troubleshoot. Empty: every topic.",
+          "Comma-separated topics for a detailed page: forward, backward, validate, test, " +
+          "feedback, help, clear, settings, scale, layout, exploration, evaluation, " +
+          "evolution, troubleshooting. Empty: the command list.",
       },
     },
     output: {
@@ -728,11 +867,32 @@ function helpTool(service: PaperLoopService) {
         return [text(stringArg(record, "text", ""))];
       },
     },
-    timeoutMs: 60_000,
-    execute: async (args: unknown): Promise<unknown> => {
+    timeoutMs: 240_000,
+    execute: async (args: unknown, exec: ToolRunContext): Promise<unknown> => {
       const record = requireRecord(args);
+      const raw = stringArg(record, "topics", "").trim();
       const snapshot = await service.helpSnapshot();
-      return { text: answerHelpQuestion(stringArg(record, "question", ""), snapshot) };
+      if (raw === "") {
+        return { text: answerHelpQuestion("", snapshot) };
+      }
+      const accepted = normalizeHelpTopics(raw);
+      if (accepted.topics.length === 0) {
+        return {
+          text: `No accepted topic in "${raw}". The topics are: ${HELP_TOPIC_IDS.join(", ")}.`,
+        };
+      }
+      try {
+        return {
+          text: await service.helpTopics(accepted.topics, exec.agent, exec.signal),
+        };
+      } catch (error) {
+        return {
+          text:
+            `The detailed page is unavailable: ${errorMessage(error)}
+` +
+            renderHelpTopicFallback(accepted.topics, snapshot),
+        };
+      }
     },
     presentCall: (args: unknown): ToolCallView | undefined => ({
       card: "generic",
@@ -869,18 +1029,23 @@ function numberArg(
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
 
+/**
+ * Pair each paper with the rubric of the same position.
+ *
+ * An empty rubric keeps the paper without a reference, so a caller can pass one rubric for a
+ * second paper and none for the first.
+ */
+function pairs(papers: readonly string[], rubrics: readonly string[]): SplitItem[] {
+  return papers.map((paper, index) => {
+    const rubric = rubrics[index] ?? "";
+    return rubric.trim() === "" ? { paper } : { paper, rubrics: rubric };
+  });
+}
+
 function stringList(value: unknown): string[] {
   return Array.isArray(value)
     ? value.filter((item): item is string => typeof item === "string")
     : [];
-}
-
-function languageArg(
-  record: Record<string, unknown>,
-  key: string,
-): "en" | "zh" | undefined {
-  const value = record[key];
-  return value === "en" || value === "zh" ? value : undefined;
 }
 
 function asRecord(value: JsonValue): Record<string, unknown> {

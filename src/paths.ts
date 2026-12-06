@@ -6,8 +6,29 @@
 import os from "node:os";
 import path from "node:path";
 
-import { DEFAULT_APP_DATA_DIRECTORY, SPLIT_EVAL_DIRECTORY } from "./constants.js";
+import {
+  ASSETS_DIRECTORY_NAME,
+  ASSET_INDEX_FILE_NAME,
+  DECISION_FILE_NAME,
+  DEFAULT_APP_DATA_DIRECTORY,
+  DIRECTIONS_FILE_NAME,
+  INSTRUCTIONS_DIRECTORY_NAME,
+  MAIN_SCRIPT_FILE_NAME,
+  MINIMAL_RUN_FILE_NAME,
+  PYPROJECT_FILE_NAME,
+  REPORT_HTML_FILE_NAME,
+  RUNTIME_ACTIVATION_FILE_NAMES,
+  RUNTIME_ACTIVATION_SHELLS,
+  RUNTIME_DIRECTORY_NAME,
+  RUNTIME_ENVIRONMENT_NAME,
+  RUNTIME_RECORD_FILE_NAME,
+  RUNTIME_NOTES_FILE_NAME,
+  SHARED_CACHE_DIRECTORY_NAME,
+  SPLIT_EVAL_DIRECTORY,
+  TEMPORARY_ROOT_PREFIX,
+} from "./constants.js";
 import { PaperLoopError } from "./errors.js";
+import type { RuntimeActivationShell } from "./constants.js";
 import type { Split } from "./types.js";
 
 /** The resolved paths of one paper sub-workspace and one session. */
@@ -39,23 +60,85 @@ export interface PaperLoopLayout {
   readonly history: string;
   readonly state: string;
   readonly currentRunFile: string;
+  /** The temporary root of one session. It lives in the temporary directory of the system. */
+  readonly temporaryRoot: string;
+  /**
+   * The runtime directory of one paper sub-workspace.
+   *
+   * One runtime directory serves every code directory of the paper sub-workspace. It holds the
+   * shared virtual environment, the shared dependency manifest, and the runtime record.
+   */
+  readonly runtimeDirectory: string;
+  /** The shared virtual environment of one paper sub-workspace. */
+  readonly runtimeEnvironment: string;
+  /** The shared dependency manifest of one paper sub-workspace. */
+  readonly runtimeManifest: string;
+  /** The lock file of the shared dependency manifest. */
+  readonly runtimeLockFile: string;
+  /** The machine-readable record of the shared runtime. */
+  readonly runtimeRecord: string;
+  /**
+   * The shared download cache root.
+   *
+   * The root lives in the app data, because the cache must survive one pass. One download then
+   * serves every later pass.
+   */
+  readonly sharedCache: string;
+  /** The four code directories that share the runtime environment. */
+  readonly codeDirectories: readonly string[];
   readonly originalPaper: string;
+  /** The rubric that the caller referenced for this paper, copied read-only. */
+  readonly originalRubrics: string;
   readonly originalCode: string;
   readonly originalSource: string;
+  /** The entry script of the debugged original code. */
+  readonly originalMainScript: string;
+  /** The machine-readable record of the minimal-scale run of the original code. */
+  readonly originalMinimalRun: string;
+  /** The notes of the Runtime stage. */
+  readonly originalNotes: string;
   readonly reproductionCode: string;
   readonly reproductionSource: string;
-  readonly reproductionOutput: string;
+  /** The input data of the reproduction task. */
+  readonly reproductionInputs: string;
+  /** The run output of the reproduction task. */
+  readonly reproductionOutputs: string;
   /** The documentation website of the refactored reproduction code. */
   readonly reproductionDocs: string;
   readonly reproductionReport: string;
-  readonly reproductionMedia: string;
+  /** The directory that holds the figures and the animations of the reproduction report. */
+  readonly reproductionAssets: string;
+  /** The index of the figures and the animations of the reproduction report. */
+  readonly reproductionAssetIndex: string;
+  /** The standalone HTML page of the reproduction report. */
+  readonly reproductionReportPage: string;
+  readonly explorationCode: string;
+  readonly explorationSource: string;
+  readonly explorationInputs: string;
+  readonly explorationOutputs: string;
+  /** The documentation website of the exploration code. */
+  readonly explorationDocs: string;
+  /** The direction files of the exploration loop. */
+  readonly explorationDirections: string;
+  /** The decision file of the exploration loop. */
+  readonly explorationDecision: string;
+  /** The next-round directions file of the exploration loop. */
+  readonly explorationDirectionsFile: string;
+  /** The code instructions that the Researcher writes for the Coder. */
+  readonly explorationInstructions: string;
   readonly innovationCode: string;
   readonly innovationSource: string;
-  readonly innovationOutput: string;
+  readonly innovationInputs: string;
+  readonly innovationOutputs: string;
   /** The documentation website of the refactored innovation code. */
   readonly innovationDocs: string;
   readonly innovationReport: string;
-  readonly innovationMedia: string;
+  /** The directory that holds the figures and the animations of the innovation report. */
+  readonly innovationAssets: string;
+  /** The index of the figures and the animations of the innovation report. */
+  readonly innovationAssetIndex: string;
+  /** The standalone HTML page of the innovation report. */
+  readonly innovationReportPage: string;
   readonly appReadme: string;
 }
 
@@ -118,6 +201,18 @@ export function defaultAppData(): string {
 }
 
 /**
+ * Convert one identifier to a single path segment.
+ *
+ * A session identifier holds a timestamp and a paper stem, so it may hold a character that a
+ * filesystem rejects. The function keeps a letter, a digit, a dot, a hyphen, and an underscore,
+ * and it replaces every other character with an underscore.
+ */
+export function safePathSegment(identifier: string): string {
+  const segment = identifier.replace(/[^A-Za-z0-9._-]/gu, "_").replace(/^\.+/u, "");
+  return segment === "" ? "_session" : segment;
+}
+
+/**
  * Build the full path layout for one paper sub-workspace and one session.
  *
  * A version of 0 or higher selects `configs_ro/v<N>/`. A negative version
@@ -139,6 +234,15 @@ export function buildLayout(
   const evolutions = path.join(appData, "evolutions");
   const sessions = path.join(appData, "sessions");
   const sessionDirectory = path.join(sessions, sessionId);
+  const temporaryRoot = path.join(
+    os.tmpdir(),
+    `${TEMPORARY_ROOT_PREFIX}${safePathSegment(sessionId)}`,
+  );
+  const runtimeDirectory = path.join(workspace, RUNTIME_DIRECTORY_NAME);
+  const originalCode = path.join(workspace, "original", "code");
+  const reproductionCode = path.join(workspace, "reproduction", "code");
+  const explorationCode = path.join(workspace, "exploration", "code");
+  const innovationCode = path.join(workspace, "innovation", "code");
   return {
     appData,
     workspace,
@@ -167,23 +271,86 @@ export function buildLayout(
     history: path.join(appData, "history"),
     state: sessionDirectory,
     currentRunFile: path.join(sessionDirectory, "state.json"),
+    temporaryRoot,
+    runtimeDirectory,
+    runtimeEnvironment: path.join(runtimeDirectory, RUNTIME_ENVIRONMENT_NAME),
+    runtimeManifest: path.join(runtimeDirectory, PYPROJECT_FILE_NAME),
+    runtimeLockFile: path.join(runtimeDirectory, "uv.lock"),
+    runtimeRecord: path.join(runtimeDirectory, RUNTIME_RECORD_FILE_NAME),
+    sharedCache: path.join(appData, SHARED_CACHE_DIRECTORY_NAME),
+    codeDirectories: [originalCode, reproductionCode, explorationCode, innovationCode],
     originalPaper: path.join(workspace, "original", "paper"),
-    originalCode: path.join(workspace, "original", "code"),
-    originalSource: path.join(workspace, "original", "code", "source"),
-    reproductionCode: path.join(workspace, "reproduction", "code"),
-    reproductionSource: path.join(workspace, "reproduction", "code", "source"),
-    reproductionOutput: path.join(workspace, "reproduction", "code", "output"),
-    reproductionDocs: path.join(workspace, "reproduction", "code", "docs"),
+    originalRubrics: path.join(workspace, "original", "rubrics"),
+    originalCode,
+    originalSource: path.join(originalCode, "source"),
+    originalMainScript: path.join(originalCode, MAIN_SCRIPT_FILE_NAME),
+    originalMinimalRun: path.join(originalCode, MINIMAL_RUN_FILE_NAME),
+    originalNotes: path.join(originalCode, RUNTIME_NOTES_FILE_NAME),
+    reproductionCode,
+    reproductionSource: path.join(reproductionCode, "source"),
+    reproductionInputs: path.join(reproductionCode, "inputs"),
+    reproductionOutputs: path.join(reproductionCode, "outputs"),
+    reproductionDocs: path.join(reproductionCode, "docs"),
     reproductionReport: path.join(workspace, "reproduction", "report"),
-    reproductionMedia: path.join(workspace, "reproduction", "report", "media"),
-    innovationCode: path.join(workspace, "innovation", "code"),
-    innovationSource: path.join(workspace, "innovation", "code", "source"),
-    innovationOutput: path.join(workspace, "innovation", "code", "output"),
-    innovationDocs: path.join(workspace, "innovation", "code", "docs"),
+    reproductionAssets: path.join(workspace, "reproduction", "report", ASSETS_DIRECTORY_NAME),
+    reproductionAssetIndex: path.join(
+      workspace,
+      "reproduction",
+      "report",
+      ASSETS_DIRECTORY_NAME,
+      ASSET_INDEX_FILE_NAME,
+    ),
+    reproductionReportPage: path.join(
+      workspace,
+      "reproduction",
+      "report",
+      REPORT_HTML_FILE_NAME,
+    ),
+    explorationCode,
+    explorationSource: path.join(explorationCode, "source"),
+    explorationInputs: path.join(explorationCode, "inputs"),
+    explorationOutputs: path.join(explorationCode, "outputs"),
+    explorationDocs: path.join(explorationCode, "docs"),
+    explorationDirections: path.join(workspace, "exploration", "directions"),
+    explorationDecision: path.join(workspace, "exploration", "directions", DECISION_FILE_NAME),
+    explorationDirectionsFile: path.join(workspace, "exploration", "directions", DIRECTIONS_FILE_NAME),
+    explorationInstructions: path.join(workspace, "exploration", INSTRUCTIONS_DIRECTORY_NAME),
+    innovationCode,
+    innovationSource: path.join(innovationCode, "source"),
+    innovationInputs: path.join(innovationCode, "inputs"),
+    innovationOutputs: path.join(innovationCode, "outputs"),
+    innovationDocs: path.join(innovationCode, "docs"),
     innovationReport: path.join(workspace, "innovation", "report"),
-    innovationMedia: path.join(workspace, "innovation", "report", "media"),
+    innovationAssets: path.join(workspace, "innovation", "report", ASSETS_DIRECTORY_NAME),
+    innovationAssetIndex: path.join(
+      workspace,
+      "innovation",
+      "report",
+      ASSETS_DIRECTORY_NAME,
+      ASSET_INDEX_FILE_NAME,
+    ),
+    innovationReportPage: path.join(workspace, "innovation", "report", REPORT_HTML_FILE_NAME),
     appReadme: path.join(appData, "README.md"),
   };
+}
+
+/**
+ * Resolve the activation script of the shared runtime environment for one code directory.
+ *
+ * The script lives in the code directory, because a subagent activates the environment from the
+ * directory of the code that it runs. The script itself points at the shared environment of the
+ * paper sub-workspace.
+ */
+export function runtimeActivationScript(
+  codeDirectory: string,
+  shell: RuntimeActivationShell,
+): string {
+  return path.join(codeDirectory, RUNTIME_ACTIVATION_FILE_NAMES[shell]);
+}
+
+/** Resolve the three activation scripts of the shared runtime environment for one code directory. */
+export function runtimeActivationScripts(codeDirectory: string): readonly string[] {
+  return RUNTIME_ACTIVATION_SHELLS.map((shell) => runtimeActivationScript(codeDirectory, shell));
 }
 
 /** Reject a relative path that can escape its base directory. */
@@ -211,7 +378,7 @@ export function joinInside(base: string, relativePath: string): string {
   return candidate;
 }
 
-/** Format a path for a prompt. Typst and Python both accept forward slashes. */
+/** Format a path for a prompt. A browser and Python both accept forward slashes. */
 export function toPromptPath(value: string): string {
   return path.resolve(value).replaceAll("\\", "/");
 }

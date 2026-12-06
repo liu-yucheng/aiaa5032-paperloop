@@ -1,0 +1,14 @@
+// The level-1 loss weights of this parameters version: one weight for each of the five
+// level-2 losses. The weights sum to 1.
+// The Evolver moves one weight by at most levelOneMaxStep of
+// configs_ro/v0/loss/definitions.json.
+{
+  "schemaVersion": 1,
+  "weights": {
+    "runtime": 0.15,
+    "coder": 0.3,
+    "researcher": 0.15,
+    "evaluator": 0.25,
+    "evolver": 0.15
+  }
+}

@@ -14,7 +14,13 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { DEFAULT_APP_DATA_DIRECTORY } from "./constants.js";
+import {
+  APP_DATA_HOME_DIRECTORY_NAMES,
+  DEFAULT_APP_DATA_DIRECTORY,
+  LEDGER_DIRECTORY_NAMES,
+  LEDGER_ROOT_DIRECTORY_NAMES,
+  PLACEHOLDER_FILE_NAME,
+} from "./constants.js";
 import { PaperLoopError } from "./errors.js";
 import { countFiles, ensureDir, pathExists } from "./files.js";
 import { isInside, samePath } from "./paths.js";
@@ -72,6 +78,85 @@ export function normalizeAppDataRoot(value: string): string {
 }
 
 /**
+ * The sentence that a placeholder file holds.
+ *
+ * The file exists so that a version-control system tracks the directory before the first pass
+ * writes a session. The plugin ignores the file when it lists the sessions of a split.
+ */
+const PLACEHOLDER_TEXT =
+  "This file keeps an empty ledger directory in the default app data. " +
+  "A pass adds one directory for each session and leaves this file in place.\n";
+
+/** The sentence that a placeholder file of the help tree, the session tree, or the history holds. */
+const HOME_PLACEHOLDER_TEXT =
+  "This file keeps an empty directory in the default app data. " +
+  "A pass adds one entry and leaves this file in place.\n";
+/**
+ * Create the eight ledger directories and one placeholder file in each empty directory.
+ *
+ * The tree is `evals/{pending,applied,validated,tested}/` and the same four names below
+ * `evolutions/`. A directory that already holds a session keeps every entry and gains nothing.
+ *
+ * @param appData the app-data directory.
+ * @returns the number of placeholder files that the call wrote.
+ */
+export async function ensureLedgerDirectories(appData: string): Promise<number> {
+  let written = 0;
+  for (const root of LEDGER_ROOT_DIRECTORY_NAMES) {
+    for (const name of LEDGER_DIRECTORY_NAMES) {
+      written += await writePlaceholder(path.join(appData, root, name), PLACEHOLDER_TEXT);
+    }
+  }
+  return written;
+}
+
+/**
+ * Create the three app-data directories that stay empty until the first pass needs them.
+ *
+ * The directories are `help/`, `history/`, and `sessions/`. Each one keeps a placeholder file
+ * while it holds no entry, so the seed shows the whole tree.
+ *
+ * @param appData the app-data directory.
+ * @returns the number of placeholder files that the call wrote.
+ */
+export async function ensureHomeDirectories(appData: string): Promise<number> {
+  let written = 0;
+  for (const name of APP_DATA_HOME_DIRECTORY_NAMES) {
+    written += await writePlaceholder(path.join(appData, name), HOME_PLACEHOLDER_TEXT);
+  }
+  return written;
+}
+
+/**
+ * Create every seeded directory and one placeholder file in each empty directory.
+ *
+ * The call covers the eight ledger directories and the three home directories.
+ *
+ * @param appData the app-data directory.
+ * @returns the number of placeholder files that the call wrote.
+ */
+export async function ensureSeededDirectories(appData: string): Promise<number> {
+  return (await ensureLedgerDirectories(appData)) + (await ensureHomeDirectories(appData));
+}
+
+/**
+ * Create one directory and write the placeholder when the directory holds no entry.
+ *
+ * @param directory the directory to prepare.
+ * @param text the sentence that the placeholder file holds.
+ * @returns 1 when the call wrote the file, and 0 when the directory already held an entry.
+ */
+async function writePlaceholder(directory: string, text: string): Promise<number> {
+  await ensureDir(directory);
+  const entries = await fs.readdir(directory);
+  if (entries.length > 0) {
+    return 0;
+  }
+  await fs.writeFile(path.join(directory, PLACEHOLDER_FILE_NAME), text, "utf8");
+  return 1;
+}
+
+/**
  * Copy the seed into `appData` when that directory is absent or empty.
  *
  * Existing app data is never overwritten. A non-empty directory is left as it
@@ -104,6 +189,7 @@ export async function ensureAppDataSeed(
     force: false,
     errorOnExist: false,
   });
+  await ensureSeededDirectories(appData);
   return true;
 }
 
@@ -126,6 +212,7 @@ export async function resetAppData(
     force: false,
     errorOnExist: false,
   });
+  await ensureSeededDirectories(appData);
 }
 
 /** Delete an app-data directory. The next access copies the seed again. */

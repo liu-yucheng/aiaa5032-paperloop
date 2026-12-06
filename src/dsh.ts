@@ -252,12 +252,15 @@ export interface SubagentResult {
   readonly stopReason: "completed" | "aborted" | "error" | "max-tokens" | "refusal";
 }
 
-export interface SubagentActivationSpec {
+export interface SubagentActivationSpec extends Omit<SubagentStartRequest, "label" | "signal"> {
   readonly provider: string;
   readonly label: string;
-  readonly request: Omit<SubagentStartRequest, "label" | "signal">;
   readonly signal: AbortSignal;
   readonly delivery: "parent" | "caller";
+  /** A child session identifier to create or to continue. */
+  readonly childId?: string;
+  /** A display name of the child agent. */
+  readonly name?: string;
 }
 
 export interface SubagentActivation {

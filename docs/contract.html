@@ -1,11 +1,21 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>PaperLoop subagent contract</title>
+    <title>Subagent Contract | PaperLoop</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="docs.css" />
+    <script>
+      (() => {
+        try {
+          const saved = localStorage.getItem("paperloop-lang");
+          if (saved === "zh") document.documentElement.dataset.lang = "zh";
+        } catch (error) {
+          void error;
+        }
+      })();
+    </script>
   </head>
   <body>
     <header class="site-header">
@@ -13,919 +23,347 @@
         <a class="site-title" href="index.html"
           ><img src="logo-lockup.svg" alt="PaperLoop documentation"
         /></a>
-        <nav class="site-nav" aria-label="Documentation pages">
-          <a href="index.html">API reference</a>
-          <a href="contract.html" aria-current="page">Subagent contract</a>
-          <a href="changelog.html">Changelog</a>
-          <a href="natural_language_styles.html">Natural language</a>
-          <a href="code_styles.html">Code styles</a>
-          <a href="fonts.html">Fonts</a>
-        </nav>
+        <nav class="toolbar" aria-label="Page navigation"><a class="toolbar__icon" href="index.html" title="Home page · 主页" aria-label="Home page"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 2 11h3v9h5v-6h4v6h5v-9h3z"/></svg><span class="toolbar__icon-text"><span lang="en">Home</span><span lang="zh">主页</span></span></a><a href="index.html">🏠 <span lang="en">Overview</span><span lang="zh">概览</span></a><a href="changelog.html">🗓️ <span lang="en">Changelogs</span><span lang="zh">更新日志</span></a><a href="learning.html">📉 <span lang="en">Learning Framework</span><span lang="zh">学习框架</span></a><a href="contract.html" aria-current="page">📜 <span lang="en">Subagent Contract</span><span lang="zh">子智能体契约</span></a><a href="regulations.html">⚖️ <span lang="en">Regulations</span><span lang="zh">规范</span></a><a href="api.html">🧩 <span lang="en">API Documentations</span><span lang="zh">API 文档</span></a><button class="toolbar__icon" type="button" data-search-open title="Search · 搜索 (Ctrl+K)" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"/></svg></button><button class="lang-toggle" type="button" data-lang-toggle title="Language · 语言"><span lang="en">中文</span><span lang="zh">English</span></button></nav>
       </div>
     </header>
-
     <main class="page">
-      <p class="eyebrow">PaperLoop contract</p>
-      <h1>Subagent contract</h1>
-      <p class="lede">
-        This page defines the files and directories that each PaperLoop stage
-        reads, writes, and hands to the next stage. The plugin owns the sequence.
-        A subagent owns only the files in its write column.
-      </p>
+      <p class="eyebrow"><span lang="en">PaperLoop</span><span lang="zh">PaperLoop</span></p>
+      <h1>📜 <span lang="en">Subagent Contract</span><span lang="zh">子智能体契约</span></h1>
+<section lang="en">
+  <p class="lede">
+    📜 Five subagents, eight stages, five tasks, one result contract. A subagent owns one stage and states one result.
+  </p>
 
-      <div class="callout">
-        <p>
-          <strong>Agent policy.</strong> Every AI agent that works in this
-          repository follows
-          <a href="natural_language_styles.html">natural_language_styles</a> and
-          <a href="code_styles.html">code_styles</a>. Each web page follows the
-          <a href="fonts.html">font regulation</a>. The
-          repository root holds <code>AGENTS.md</code> with the binding
-          instructions. The PaperLoop Team does not recommend an Anthropic AI
-          model or Anthropic software for work on this repository. This is a
-          recommendation, not a technical restriction.
-        </p>
-      </div>
+  <h2 id="the-five-subagents">🤖 The five subagents</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Subagent</th>
+        <th>Owns</th>
+        <th>Writes</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>🐍 <code>runtime</code></td><td>Stage 1</td><td>Dependencies in <code>runtime/pyproject.toml</code>, the environment, <code>RUNTIME_NOTES.md</code>.</td></tr>
+      <tr><td>⌨️ <code>coder</code></td><td>Stages 2, 4, and the exploration code</td><td><code>code/source/</code>, <code>code/docs/</code>, <code>code/inputs/</code>, <code>code/outputs/</code>.</td></tr>
+      <tr><td>🔬 <code>researcher</code></td><td>Stages 3 and 5</td><td><code>report/report.html</code>, <code>exploration/directions/</code>, <code>exploration/instructions/</code>.</td></tr>
+      <tr><td>📉 <code>evaluator</code></td><td>Stage 7</td><td><code>evals.json</code>, <code>evals.md</code>, <code>gradient.json</code>.</td></tr>
+      <tr><td>🧬 <code>evolver</code></td><td>Stage 8</td><td>The next <code>configs_rw/v&lt;N&gt;/</code>.</td></tr>
+    </tbody>
+  </table>
 
-      <div class="callout">
-        <p>
-          <strong>One writer rule.</strong> A path in an output column has one
-          producing stage. Every later stage opens that path read-only. A later
-          stage must not repair or rewrite an earlier output. If an earlier
-          output is wrong, the producing stage must return RETRY.
-        </p>
-      </div>
+  <h2 id="the-eight-stages">🪜 The eight stages</h2>
+  <ol>
+    <li><code>runtime_setup</code> — one shared environment.</li>
+    <li><code>reproduction_code</code> — a runnable library.</li>
+    <li><code>reproduction_report</code> — a critical report, plus up to three exploration rounds.</li>
+    <li><code>exploration_code</code> — one small experiment on the reproduction.</li>
+    <li><code>innovation_code</code> — the improvement.</li>
+    <li><code>innovation_report</code> — what the improvement did and did not show.</li>
+    <li><code>self_eval</code> — the loss and the gradient.</li>
+    <li><code>self_evolve</code> — the next parameters version.</li>
+  </ol>
+  <p><a href="contract/stages.html">🪜 Read the stage contract →</a></p>
 
-      <div class="callout">
-        <p>
-          <strong>Time budget.</strong> A forward pass must finish within 30
-          minutes. The seven stage time limits add up to 28 minutes. Stage 7
-          runs in a separate backward pass and does not count against a forward
-          pass.
-        </p>
-      </div>
+  <h2 id="the-five-tasks">🎯 The five tasks</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Task</th>
+        <th>Stages</th>
+        <th>Question</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>1 · Runtime setup</td><td><code>runtime_setup</code></td><td>Can the team run the paper at all?</td></tr>
+      <tr><td>2 · Reproduction code</td><td><code>reproduction_code</code></td><td>Does the code reproduce the claim?</td></tr>
+      <tr><td>3 · Report and exploration</td><td><code>reproduction_report</code>, <code>exploration_code</code></td><td>Does the report explain what the code shows?</td></tr>
+      <tr><td>4 · Innovation code</td><td><code>innovation_code</code></td><td>Is the improvement real and documented?</td></tr>
+      <tr><td>5 · Innovation report</td><td><code>innovation_report</code></td><td>Does the report separate evidence from hope?</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>5️⃣ <span class="term">Why five</span> — the loss averages five readings, so one broken stage cannot hide behind four good ones.</li>
+    <li>⚖️ <span class="term">Same rubric</span> — each task is scored on the same five aspects.</li>
+  </ul>
 
-      <h2>Path symbols</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>Symbol</th>
-            <th>Meaning</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><code>&lt;app-data&gt;</code></td>
-            <td>
-              The app-data root. The default is
-              <code>~/.dsh-aiaa5032-paperloop</code>. The plugin setting or the
-              <code>app_data</code> argument can select another directory. An
-              absolute path may be outside the session workspace. The plugin
-              copies the packaged <code>default_app_data</code> seed into an
-              absent or empty directory.
-            </td>
-          </tr>
-          <tr>
-            <td><code>&lt;workspace&gt;</code></td>
-            <td>
-              The current DeepSeek Harness session workspace. The plugin never
-              selects a second workspace root. The root holds one
-              <code>&lt;paper&gt;</code> directory for each pass and no other
-              plugin directory.
-            </td>
-          </tr>
-          <tr>
-            <td><code>&lt;paper&gt;</code></td>
-            <td>
-              One paper sub-workspace:
-              <code>&lt;workspace&gt;/&lt;session&gt;</code>. The sub-workspace
-              name and the session identifier are the same string. One pass
-              writes one sub-workspace, also when the pass names one paper.
-            </td>
-          </tr>
-          <tr>
-            <td><code>&lt;session&gt;</code></td>
-            <td>
-              One session identifier:
-              <code>&lt;YYYYMMDDTHHMMSS&gt;_&lt;paper_stem&gt;_&lt;rerun_count&gt;</code>.
-              <code>paper_stem</code> is the PDF file name without its
-              extension. <code>rerun_count</code> starts at <code>0</code> and
-              counts the earlier passes on the same paper in the same
-              workspace. The plugin creates the name for one paper in one split.
-            </td>
-          </tr>
-          <tr>
-            <td><code>N</code></td>
-            <td>
-              The latest read-only configuration version. The core reads
-              <code>configs_ro/vN</code>. The packaged seed starts at
-              <code>v0</code>.
-            </td>
-          </tr>
-          <tr>
-            <td><code>K</code></td>
-            <td>
-              The latest read-write configuration version. All five subagents
-              read their own <code>configs_rw/vK/&lt;subagent&gt;/config.json</code>.
-              The packaged seed starts at <code>v0</code>.
-            </td>
-          </tr>
-          <tr>
-            <td><code>K+1</code></td>
-            <td>
-              The next configuration revision. The Evolver writes
-              <code>configs_rw/v(K+1)</code>.
-            </td>
-          </tr>
-        </tbody>
-      </table>
-
-      <h2>Directory layout</h2>
-      <pre><code>&lt;workspace&gt;/
-  &lt;session&gt;/
-    original/
-      paper/&lt;paper.pdf&gt;
-      code/source/
-    reproduction/
-      code/source/
-      code/source/&lt;package_name&gt;/
-      code/docs/index.html
-      code/output/
-      report/report.typ
-      report/report.pdf
-      report/media/
-    innovation/
-      code/source/
-      code/source/&lt;package_name&gt;/
-      code/docs/index.html
-      code/output/
-      report/report.typ
-      report/report.pdf
-      report/media/
-
-&lt;app-data&gt;/
-  configs_ro/vN/{rsi.json,paperloop.json}
-  configs_rw/vK/{CHECKPOINT.json,&lt;subagent&gt;/{config.json,prompt.md}}
-  sessions/&lt;session&gt;/{input.json,session.json,state.json}
-  history/&lt;session&gt;/
-  evals/pending/&lt;session&gt;/{evals.json,evals.md,rubrics.json,gradient.json,loss.json,feedback.json,scores.json,scores.md}
-  evals/applied/&lt;session&gt;/
-  evals/validated/&lt;session&gt;/{loss.json,evals.json,rubrics.json}
-  evals/validated/decisions.json
-  evals/tested/&lt;session&gt;/{loss.json,evals.json,rubrics.json}
-  evals/tested/reports.json
-  evolutions/pending/&lt;session&gt;/{plan.json,session.json}
-  evolutions/applied/&lt;session&gt;/</code></pre>
-
-      <h2>Training loop</h2>
-      <p>
-        The plugin runs a training loop. The loop has the same parts as the
-        training loop of a neural network:
-      </p>
-      <table>
-        <thead>
-          <tr>
-            <th>Neural-network part</th>
-            <th>PaperLoop part</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>Parameters</td>
-            <td>
-              <code>configs_rw/v&lt;K&gt;/</code>. One version is one point in
-              the parameter space.
-            </td>
-          </tr>
-          <tr>
-            <td>Data item</td>
-            <td>One paper PDF file. The split names the purpose of the pass.</td>
-          </tr>
-          <tr>
-            <td>Forward pass</td>
-            <td>
-              Stages 1 to 6. The pass writes one <code>loss.json</code> for the
-              paper.
-            </td>
-          </tr>
-          <tr>
-            <td>Loss function</td>
-            <td>
-              The evaluator. The plugin reduces the five stage scores to one
-              scalar loss.
-            </td>
-          </tr>
-          <tr>
-            <td>Gradient</td>
-            <td>
-              The evolution plan in <code>evolutions/pending/</code>. The
-              backward pass applies it.
-            </td>
-          </tr>
-          <tr>
-            <td>Optimizer step</td>
-            <td>
-              Stage 7. It writes <code>configs_rw/v&lt;K+1&gt;/</code> and one
-              <code>CHECKPOINT.json</code>.
-            </td>
-          </tr>
-          <tr>
-            <td>Checkpoint</td>
-            <td>
-              <code>configs_rw/v&lt;K&gt;/CHECKPOINT.json</code>. It records the
-              parent version and both losses of that version.
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      <p>
-        The loss of one paper is <code>mean(1 - score / 5)</code> over the five
-        forward stages. A stage without a score counts as 1.0. The loss stays
-        between 0 and 1. A lower loss is better. The plugin writes the loss. A
-        subagent must not write <code>loss.json</code>.
-      </p>
-
-      <h2>The loop and the roles</h2>
-      <figure class="figure">
-        <img
-          src="self-improvement-loop.svg"
-          alt="Eight boxes in a loop. Papers enter the training forward pass, which writes a loss and a gradient. The backward pass turns the gradient into the next parameters version. The validation pass keeps or rolls back that version. The test pass reports the direction of the loss. A dashed feedback box edits one pending loss and gradient."
-          width="980"
-          height="700"
-        />
-        <figcaption>
-          Figure 1. One epoch. Each pass writes to its own split directory. Only
-          the backward pass writes a parameters version. Human feedback enters
-          the loss and the gradient of one pending session.
-        </figcaption>
-      </figure>
-      <figure class="figure">
-        <img
-          src="subagent-stage-map.svg"
-          alt="Seven stage cards. Stage 1 runtime setup runs the runtime subagent. Stage 2 reproduction refactoring and stage 4 innovation experiment run the coder. Stage 3 reproduction analysis and stage 5 innovation analysis run the researcher. Stage 6 self-evaluation runs the evaluator. Stage 7 evolution planning runs the evolver."
-          width="980"
-          height="470"
-        />
-        <figcaption>
-          Figure 2. The subagent of each stage and the artifact that the stage
-          must write. Stage 7 writes the next parameters version, and the next
-          epoch starts again at stage 1.
-        </figcaption>
-      </figure>
-
-      <h2>Training forward pass</h2>
-      <p>
-        The command <code>/paperloop_forward</code> asks for one or more paper
-        PDF files. The plugin validates each file, then repeats these steps for
-        each paper:
-      </p>
-      <ol>
-        <li>
-          Create <code>&lt;paper&gt;</code> and copy the PDF to
-          <code>&lt;paper&gt;/original/paper/</code>.
-        </li>
-        <li>
-          Create the session directories and write
-          <code>&lt;app-data&gt;/sessions/&lt;session&gt;/input.json</code>.
-        </li>
-        <li>Run stages 1 to 6 in order.</li>
-        <li>
-          Audit the session and write <code>scores.json</code> and
-          <code>scores.md</code> into the evaluation directory.
-        </li>
-        <li>
-          Keep <code>evals/pending/&lt;session&gt;/</code> and copy
-          <code>gradient.json</code> to
-          <code>evolutions/pending/&lt;session&gt;/plan.json</code>.
-        </li>
-      </ol>
-      <p>
-        A forward pass never edits <code>configs_rw</code>. A self-evolution
-        plan waits in <code>evolutions/pending/</code> until a backward pass
-        applies it.
-      </p>
-
-      <h2>Stage contract</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>Stage</th>
-            <th>Subagent</th>
-            <th>Writes</th>
-            <th>Limit</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>1</td>
-            <td><code>runtime_setup</code></td>
-            <td>Runtime</td>
-            <td>
-              <code>original/code/source/</code>,
-              <code>RUNTIME_NOTES.md</code>,
-              <code>minimal_run.json</code>
-            </td>
-            <td>300 s</td>
-          </tr>
-          <tr>
-            <td>2</td>
-            <td><code>reproduction_code</code></td>
-            <td>Coder</td>
-            <td>
-              <code>reproduction/code/source/</code> with the library
-              <code>source/&lt;package_name&gt;/</code>,
-              <code>reproduction/code/docs/index.html</code>,
-              <code>run_manifest.json</code>,
-              <code>reproduction/code/output/</code>
-            </td>
-            <td>300 s</td>
-          </tr>
-          <tr>
-            <td>3</td>
-            <td><code>reproduction_report</code></td>
-            <td>Researcher</td>
-            <td>
-              <code>reproduction/report/report.typ</code>,
-              <code>report.pdf</code>, <code>media/</code>
-            </td>
-            <td>300 s</td>
-          </tr>
-          <tr>
-            <td>4</td>
-            <td><code>innovation_code</code></td>
-            <td>Coder</td>
-            <td>
-              <code>innovation/code/source/</code> with the library
-              <code>source/&lt;package_name&gt;/</code>,
-              <code>innovation/code/docs/index.html</code>,
-              <code>run_manifest.json</code>,
-              <code>innovation/code/output/</code>
-            </td>
-            <td>240 s</td>
-          </tr>
-          <tr>
-            <td>5</td>
-            <td><code>innovation_report</code></td>
-            <td>Researcher</td>
-            <td>
-              <code>innovation/report/report.typ</code>,
-              <code>report.pdf</code>, <code>media/</code>
-            </td>
-            <td>240 s</td>
-          </tr>
-          <tr>
-            <td>6</td>
-            <td><code>self_eval</code></td>
-            <td>Evaluator</td>
-            <td>
-              <code>evals.json</code>, <code>evals.md</code>,
-              <code>rubrics.json</code>, <code>gradient.json</code> in
-              <code>evals/pending/&lt;session&gt;/</code>
-            </td>
-            <td>180 s</td>
-          </tr>
-          <tr>
-            <td>7</td>
-            <td><code>self_evolve</code></td>
-            <td>Evolver</td>
-            <td>
-              <code>configs_rw/v(K+1)/</code> with five
-              <code>{config.json,prompt.md}</code> pairs and
-              <code>EVOLUTION.md</code>
-            </td>
-            <td>120 s</td>
-          </tr>
-        </tbody>
-      </table>
-
-      <h2>Measurement scale policy</h2>
-      <p>
-        Runtime and Coder do not produce a computational result. They prove that
-        the code runs without a bug. A minimal setup must finish in 30 seconds or
-        less. Runtime and Coder never start a reduced-scale or a full-scale
-        experiment.
-      </p>
-      <table>
-        <thead>
-          <tr>
-            <th>Flag</th>
-            <th>Limit</th>
-            <th>Who runs it</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><code>--minimal-scale</code></td>
-            <td>30 s or less</td>
-            <td>The default of the main script and of every subagent.</td>
-          </tr>
-          <tr>
-            <td><code>--reduced-scale</code></td>
-            <td>5 minutes or less</td>
-            <td>A human user, after the session ends.</td>
-          </tr>
-          <tr>
-            <td><code>--full-scale</code></td>
-            <td>No time limit</td>
-            <td>A human user, after the session ends.</td>
-          </tr>
-        </tbody>
-      </table>
-      <p>
-        The main entry script accepts exactly one scale flag:
-        <code>&lt;main_script&gt; [--minimal-scale | --reduced-scale | --full-scale]</code>.
-        The script writes the selected scale and the measured seconds to
-        <code>run_manifest.json</code>. The entry script uses the language of the
-        refactored code. When that language cannot read a command-line flag,
-        <code>main.py</code> is a thin launcher that passes the scale to the
-        language entry point.
-      </p>
-
-      <h2>Coder scope</h2>
-      <p>
-        The Coder writes code in Python, C, C++, R, MATLAB, Fortran, TypeScript,
-        JavaScript, or SQL. These nine languages cover more than 93 percent of
-        the academic papers that publish a code repository. The Coder keeps the
-        language of the original repository and changes it only when the original
-        code cannot run in this environment.
-      </p>
-      <p>
-        The Coder refactors each reusable part into a library at
-        <code>code/source/&lt;package_name&gt;/</code>. One module has one
-        responsibility and one public function or class for one task. The module
-        index file exports the public names: <code>__init__.py</code> for Python,
-        <code>index.ts</code> for TypeScript, <code>index.js</code> for
-        JavaScript, <code>NAMESPACE</code> for R, and
-        <code>+&lt;package_name&gt;/</code> for MATLAB. The entry script calls the
-        library and does not repeat its logic.
-      </p>
-      <p>
-        The Coder generates a documentation website for the library. The website
-        of a reproduction task is <code>reproduction/code/docs/index.html</code>.
-        The website of an innovation task is
-        <code>innovation/code/docs/index.html</code>. A documentation generator
-        writes the pages:
-      </p>
-      <table>
-        <thead>
-          <tr>
-            <th>Language</th>
-            <th>Documentation generator</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td>Python</td><td><code>pdoc</code> or MkDocs with <code>mkdocstrings</code></td></tr>
-          <tr><td>C, C++, MATLAB</td><td>Doxygen</td></tr>
-          <tr><td>Fortran</td><td>FORD or Doxygen</td></tr>
-          <tr><td>R</td><td><code>pkgdown</code></td></tr>
-          <tr><td>TypeScript</td><td>TypeDoc</td></tr>
-          <tr><td>JavaScript</td><td>JSDoc</td></tr>
-          <tr><td>SQL</td><td>SchemaSpy or <code>tbls</code></td></tr>
-        </tbody>
-      </table>
-      <p>
-        The Coder hand-writes a page only when the generator is absent or it
-        fails on the project, and then states the reason in
-        <code>run_manifest.json</code>.
-      </p>
-
-      <h2>Stage artifacts</h2>
-      <h3>1. Runtime: <code>RUNTIME_NOTES.md</code> and <code>minimal_run.json</code></h3>
-      <p>
-        The Runtime subagent finds the code link in the paper when the input has
-        no repository. It copies the source into
-        <code>original/code/source/</code>, creates one environment, and runs
-        the smallest command that imports the code and starts it.
-        <code>minimal_run.json</code> holds:
-      </p>
-      <pre><code>{
-  "scale": "minimal",
-  "seconds": 12.4,
-  "command": "uv run python -c 'import package'",
-  "device": "cpu",
+  <h2 id="the-result-contract">📤 The result contract</h2>
+  <pre><code>{
   "status": "ok",
-  "modifications": []
+  "summary": "One sentence that states the outcome.",
+  "artifacts": ["reproduction/code/source/model.py"],
+  "notes": ["The minimal run used 30 seconds."],
+  "retry_reason": "",
+  "setup_seconds": 0
 }</code></pre>
+  <ul>
+    <li>✅ <span class="term"><code>ok</code></span> — the stage did its work; the artifacts exist.</li>
+    <li>🔁 <span class="term"><code>retry</code></span> — the stage knows why it failed and states <code>retry_reason</code>.</li>
+    <li>⛔ <span class="term"><code>blocked</code></span> — a human must decide. The session stops and records one intervention.</li>
+    <li>🧾 <span class="term"><code>setup_seconds</code></span> — the seconds spent on a dependency download or an install. Not charged to the limit.</li>
+  </ul>
+  <p><a href="contract/results.html">📤 Read the result contract →</a></p>
 
-      <h3>2. Reproduction code: the library, the entry script, and the documentation</h3>
-      <p>
-        The Coder writes one main entry script with the three scale flags. The
-        default is <code>--minimal-scale</code>. It refactors the reusable parts
-        into <code>reproduction/code/source/&lt;package_name&gt;/</code> and
-        generates the documentation website at
-        <code>reproduction/code/docs/index.html</code>. It runs only the minimal
-        flag and writes <code>run_manifest.json</code>:
-      </p>
-      <pre><code>{
-  "scale": "minimal",
-  "seconds": 21.0,
-  "command": "python main.py --minimal-scale",
-  "main_script": "main.py",
-  "supports_scales": ["minimal", "reduced", "full"],
-  "language": "Python",
-  "library": "source/paperloop_reproduction",
-  "documentation": {
-    "generator": "pdoc",
-    "command": "pdoc source/paperloop_reproduction -o docs",
-    "index": "docs/index.html"
-  },
-  "seed": 0,
-  "device": "cpu",
-  "outputs": ["output/metrics.json"]
+  <h2 id="where-a-subagent-writes">🗂️ Where a subagent writes</h2>
+  <ul>
+    <li>📁 <span class="term">Four roots</span> — the DSH workspace, the paper sub-workspace, the app data, and the system temporary directory.</li>
+    <li>🚫 <span class="term">No fifth root</span> — a user profile path, a home directory path, and a global cache path are out of bounds.</li>
+    <li>🧹 <span class="term">Hygiene</span> — a temporary entry starts with a dot; the plugin deletes it after each stage.</li>
+  </ul>
+  <p><a href="contract/workspace.html">🗂️ Read the workspace contract →</a></p>
+
+  <h2 id="the-referenced-rubric">📚 The referenced rubric</h2>
+  <ul>
+    <li>🧾 <span class="term">Grammar</span> — <code>/paperloop_forward --paper=&lt;pdf&gt; [--rubrics=&lt;json&gt;]</code> repeats the pair for each paper. The same grammar serves <code>/paperloop_validate</code> and <code>/paperloop_test</code>. A bare path is a paper without a rubric, so an earlier command keeps its meaning.</li>
+    <li>📎 <span class="term">Pairing</span> — a <code>--rubrics</code> value belongs to the <code>--paper</code> that the caller wrote just before it. A rubric before any paper is an error, and a second rubric for one paper is an error.</li>
+    <li>🗂️ <span class="term">Copy</span> — the plugin copies the file to <code>&lt;workspace&gt;/original/rubrics/&lt;name&gt;.json</code> before the stage clock starts, so a later change to the caller file cannot change a finished record. Session <code>input.json</code> and the tool result state the relative path in the <code>rubrics</code> field.</li>
+    <li>🎯 <span class="term">Selection</span> — a stage reads the criteria of its own task only. The two evaluation stages read every remaining criterion, because they report the maturity of the whole pass.</li>
+    <li>🚫 <span class="term">Exclusion</span> — a benchmark criterion of the category <code>Result Analysis</code> asks whether the reproduced result is correct. The plugin counts it, names it in the prompt, and never hands the criterion to a subagent.</li>
+    <li>🪶 <span class="term">Not an authority</span> — the rubric is a reference. It does not replace the stage contract, it scores nothing, and the plugin grades no subagent against it. A criterion about the paper result is absent, because the agentic system cannot verify the result of the foundation model.</li>
+  </ul>
+
+  <h2 id="where-the-results-land">💾 Where the results land</h2>
+  <ul>
+    <li>📉 <span class="term">Evaluator</span> — writes <code>evals.json</code> and <code>gradient.json</code>.</li>
+    <li>🔧 <span class="term">Plugin</span> — writes <code>loss.json</code> and <code>CHECKPOINT.json</code>.</li>
+    <li>🧬 <span class="term">Evolver</span> — writes <code>plan.json</code>, the next <code>configs_rw/v&lt;N&gt;</code>, the appended <code>prompts.json</code>, and the moved loss weights.</li>
+    <li>📜 <span class="term">Append-only</span> — a revision appends a statement to <code>prompts.json</code>. It never removes, reorders, or rewrites one.</li>
+  </ul>
+  <p><a href="contract/data.html">💾 Read the app data contract →</a></p>
+
+  <h2 id="what-a-subagent-may-change">🧭 What a subagent may change</h2>
+  <ul>
+    <li>🔒 <span class="term">Never</span> — <code>configs_ro/</code>, the loss definitions, <code>loss.json</code>, and <code>CHECKPOINT.json</code>.</li>
+    <li>✍️ <span class="term">Append only</span> — the statements of <code>configs_rw/v&lt;N&gt;/&lt;subagent&gt;/prompts.json</code>, up to <code>maxPromptAppendCount</code>.</li>
+    <li>🎛️ <span class="term">Inside a step</span> — one sampling value, one level-2 weight, one level-1 weight, each by no more than its step in the read tree.</li>
+  </ul>
+  <p><a href="contract/constitution.html">🧭 Read the constitution →</a></p>
+
+  <h2 id="integrity-rules">🛡️ Integrity rules</h2>
+  <ul>
+    <li>🚫 <span class="term">Frozen policy</span> — <code>configs_ro/</code> is read-only. A stage never edits it.</li>
+    <li>✅ <span class="term">Evidence only</span> — a score needs a reason and an existing evidence file.</li>
+    <li>🛡️ <span class="term">No cheating</span> — the constitution forbids faking an evidence file, editing <code>evals.json</code>, or writing <code>loss.json</code>. The audit reads the record after the run.</li>
+    <li>🖊️ <span class="term">Final evidence only</span> — a stage scores the file that it leaves behind, not an earlier draft.</li>
+    <li>❓ <span class="term">One missing input</span> — ask for it. Never invent a credential, a dataset, or a result.</li>
+    <li>🤝 <span class="term">Human intervention</span> — the plugin records it with a weight, and the weight enters the human intervention burden.</li>
+  </ul>
+
+  <h2 id="evaluator-one-shot-policy-and-update-record">Evaluator one-shot policy and update record</h2>
+  <p>
+    Set <code>evaluatorOneShotEnabled: true</code> in the plugin configuration to select the one-shot policy.
+    The default is false.
+    Only <code>self_eval</code> and <code>self_evolve</code> receive the extra policy.
+    The native 0.22.0 maturity measures and read-only weight schedule stay unchanged.
+    The removal of model-scored metrics is already part of 0.22.0, not an addition of this policy.
+  </p>
+  <table>
+    <thead><tr><th>Area</th><th>Default self_eval</th><th>One-shot policy or shared fix</th></tr></thead>
+    <tbody>
+      <tr><td>Suggestion</td><td>Use the current task instructions.</td>
+        <td>A concrete refinement of a broad duty is valid; earlier novelty-only wording cannot veto it.</td></tr>
+      <tr><td>Acceptance</td><td>Use the current evolution policy.</td>
+        <td>Default-accept a well-formed in-scope proposal; preserve every structural constraint.</td></tr>
+      <tr><td>Evidence</td><td>Read recorded task outputs.</td>
+        <td>Read an existing explanation before calling a mismatch an error; request no extra paper run.</td></tr>
+      <tr><td>Record parity</td><td>JSON and Markdown must agree.</td>
+        <td>Both modes compare task-scoped numeric values, ignoring equivalent decimal notation.</td></tr>
+      <tr><td>Native audit</td><td>Measure the final evaluation files.</td>
+        <td>Use schema-3 quality fields and the same evidence resolver as the validation gate.</td></tr>
+    </tbody>
+  </table>
+  <p>
+    After a validated backward update, the plugin writes <code>prompt-updates.json</code> beside
+    <code>evals.json</code> and moves both to <code>evals/applied/&lt;session&gt;/</code>.
+    The record names the parent and accepted versions, proposal count, and actual added statements of each subagent.
+    The Evaluator and the Evolver do not write this file.
+    The plugin preserves the pre-update evaluation and loss; an append is not a measured later task gain.
+  </p>
+  <p>
+    The local TDGNN evidence in <code>test/fixtures/evaluator-oneshot/inputs/recorded-update.json</code>
+    reports an older 0.20.4 warm-start debug run, with one evaluation repair and a backward continuation.
+    It records three proposals and three accepted statements for Runtime, Coder, and Researcher.
+    Evaluator itself gained no statement; prompt assembly was checked, and no later task was executed.
+    The 0.23.0 release carries separate contract, policy, and application-record tests.
+  </p>
+</section>
+
+<section lang="zh">
+  <p class="lede">📜 五个子智能体、八个阶段、五个任务、一份结果契约。一个子智能体管一个阶段，报一个结果。</p>
+
+  <h2 id="zh-五个子智能体">🤖 五个子智能体</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>子智能体</th>
+        <th>负责</th>
+        <th>写出</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>🐍 <code>runtime</code></td><td>阶段 1</td><td><code>runtime/pyproject.toml</code> 中的依赖、环境、<code>RUNTIME_NOTES.md</code>。</td></tr>
+      <tr><td>⌨️ <code>coder</code></td><td>阶段 2、4 与探索代码</td><td><code>code/source/</code>、<code>code/docs/</code>、<code>code/inputs/</code>、<code>code/outputs/</code>。</td></tr>
+      <tr><td>🔬 <code>researcher</code></td><td>阶段 3 与 5</td><td><code>report/report.html</code>、<code>exploration/directions/</code>、<code>exploration/instructions/</code>。</td></tr>
+      <tr><td>📉 <code>evaluator</code></td><td>阶段 7</td><td><code>evals.json</code>、<code>evals.md</code>、<code>gradient.json</code>。</td></tr>
+      <tr><td>🧬 <code>evolver</code></td><td>阶段 8</td><td>下一个 <code>configs_rw/v&lt;N&gt;/</code>。</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="zh-八个阶段">🪜 八个阶段</h2>
+  <ol>
+    <li><code>runtime_setup</code> —— 一个共享环境。</li>
+    <li><code>reproduction_code</code> —— 一个可运行的库。</li>
+    <li><code>reproduction_report</code> —— 批判性报告，外加最多三轮探索。</li>
+    <li><code>exploration_code</code> —— 在复现上做一个小实验。</li>
+    <li><code>innovation_code</code> —— 改进本身。</li>
+    <li><code>innovation_report</code> —— 改进证明了什么、没证明什么。</li>
+    <li><code>self_eval</code> —— 损失与梯度。</li>
+    <li><code>self_evolve</code> —— 下一个参数版本。</li>
+  </ol>
+  <p><a href="contract/stages.html">🪜 阅读阶段契约 →</a></p>
+
+  <h2 id="zh-五个任务">🎯 五个任务</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>任务</th>
+        <th>阶段</th>
+        <th>问题</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>1 · 运行时准备</td><td><code>runtime_setup</code></td><td>团队能跑起这篇论文吗？</td></tr>
+      <tr><td>2 · 复现代码</td><td><code>reproduction_code</code></td><td>代码复现了主张吗？</td></tr>
+      <tr><td>3 · 报告与探索</td><td><code>reproduction_report</code>、<code>exploration_code</code></td><td>报告解释了代码显示的东西吗？</td></tr>
+      <tr><td>4 · 创新代码</td><td><code>innovation_code</code></td><td>改进真实且有文档吗？</td></tr>
+      <tr><td>5 · 创新报告</td><td><code>innovation_report</code></td><td>报告把证据与期望分开了吗？</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li>5️⃣ <span class="term">为何五个</span> —— 损失平均五个读数，一个崩掉的阶段无法躲在四个好阶段后面。</li>
+    <li>⚖️ <span class="term">同一量表</span> —— 每个任务都按同样的五个方面打分。</li>
+  </ul>
+
+  <h2 id="zh-结果契约">📤 结果契约</h2>
+  <pre><code>{
+  "status": "ok",
+  "summary": "One sentence that states the outcome.",
+  "artifacts": ["reproduction/code/source/model.py"],
+  "notes": ["The minimal run used 30 seconds."],
+  "retry_reason": "",
+  "setup_seconds": 0
 }</code></pre>
+  <ul>
+    <li>✅ <span class="term"><code>ok</code></span> —— 阶段完成工作，产物存在。</li>
+    <li>🔁 <span class="term"><code>retry</code></span> —— 阶段知道自己为何失败，并在 <code>retry_reason</code> 中说明。</li>
+    <li>⛔ <span class="term"><code>blocked</code></span> —— 需要人决定。会话停止并记录一次干预。</li>
+    <li>🧾 <span class="term"><code>setup_seconds</code></span> —— 用于依赖下载或安装的秒数，不计入限制。</li>
+  </ul>
+  <p><a href="contract/results.html">📤 阅读结果契约 →</a></p>
 
-      <h3>3. Reproduction report and the innovation direction</h3>
-      <p>
-        The Researcher writes <code>reproduction/report/report.typ</code> and
-        compiles <code>report.pdf</code>. The report states which claims the
-        minimal run supports and which claims it does not test. It then adds one
-        section with the heading <strong>Innovation direction</strong>. That
-        section derives one direction from the limitations and the future work
-        in the original paper. The heading and the direction are the handoff to
-        stage 4.
-      </p>
+  <h2 id="zh-子智能体写到哪里">🗂️ 子智能体写到哪里</h2>
+  <ul>
+    <li>📁 <span class="term">四个根</span> —— DSH 工作区、论文子工作区、应用数据、系统临时目录。</li>
+    <li>🚫 <span class="term">没有第五个根</span> —— 用户配置路径、家目录路径、全局缓存路径都在边界外。</li>
+    <li>🧹 <span class="term">卫生</span> —— 以点开头的条目是临时的，插件在每个阶段后删除。</li>
+  </ul>
+  <p><a href="contract/workspace.html">🗂️ 阅读工作区契约 →</a></p>
 
-      <h3>4. Innovation code</h3>
-      <p>
-        The Coder reads the <strong>Innovation direction</strong> section in
-        <code>reproduction/report/report.typ</code>. It writes one main entry
-        script with the same three scale flags and runs the minimal flag only. It
-        refactors the reusable parts into
-        <code>innovation/code/source/&lt;package_name&gt;/</code> and generates
-        the documentation website at
-        <code>innovation/code/docs/index.html</code>. Its
-        <code>run_manifest.json</code> adds <code>innovation_direction</code> and
-        <code>hypothesis</code>, and records the same
-        <code>language</code>, <code>library</code>, and
-        <code>documentation</code> fields.
-      </p>
+  <h2 id="zh-被引用的评分表">📚 被引用的评分表</h2>
+  <ul>
+    <li>🧾 <span class="term">语法</span> —— <code>/paperloop_forward --paper=&lt;pdf&gt; [--rubrics=&lt;json&gt;]</code> 按论文逐个重复。同一语法适用于 <code>/paperloop_validate</code> 与 <code>/paperloop_test</code>。只写路径表示该论文没有评分表，因此旧命令的含义保持不变。</li>
+    <li>📎 <span class="term">配对</span> —— 一个 <code>--rubrics</code> 值属于紧挨在它前面的那个 <code>--paper</code>。评分表出现在任何论文之前是错误，同一论文写两份评分表也是错误。</li>
+    <li>🗂️ <span class="term">副本</span> —— 插件在阶段计时开始前把文件复制到 <code>&lt;workspace&gt;/original/rubrics/&lt;name&gt;.json</code>，因此事后改动调用方文件不会改动已完成的记录。会话的 <code>input.json</code> 与工具结果都在 <code>rubrics</code> 字段里写明相对路径。</li>
+    <li>🎯 <span class="term">选取</span> —— 一个阶段只读它自己那条任务的判据。两个评估阶段读其余全部判据，因为它们报告整趟运行的成熟度。</li>
+    <li>🚫 <span class="term">排除</span> —— 属 <code>Result Analysis</code> 类的基准判据要判断复现结果是否正确。插件统计它、在提示词里点名它，但从不把该判据交给任何子智能体。</li>
+    <li>🪶 <span class="term">不是权威</span> —— 评分表只是参考。它不替代阶段契约，不打分，插件也不据它给任何子智能体评分。关于论文结果的判据不在列表里，因为智能体系统无法验证基础模型给出的结果。</li>
+  </ul>
 
-      <h3>5. Innovation report</h3>
-      <p>
-        The Researcher writes <code>innovation/report/report.typ</code> and
-        <code>report.pdf</code>. The report states the hypothesis, the change,
-        the minimal smoke evidence, and the remaining full-scale experiment.
-      </p>
+  <h2 id="zh-结果落在哪里">💾 结果落在哪里</h2>
+  <ul>
+    <li>📉 <span class="term">评估器</span> —— 写 <code>evals.json</code> 与 <code>gradient.json</code>。</li>
+    <li>🔧 <span class="term">插件</span> —— 写 <code>loss.json</code> 与 <code>CHECKPOINT.json</code>。</li>
+    <li>🧬 <span class="term">进化器</span> —— 写 <code>plan.json</code>、下一个 <code>configs_rw/v&lt;N&gt;</code>、追加的 <code>prompts.json</code> 与移动后的损失权重。</li>
+    <li>📜 <span class="term">只追加</span> —— 修订只往 <code>prompts.json</code> 追加语句，永不删除、重排或改写。</li>
+  </ul>
+  <p><a href="contract/data.html">💾 阅读应用数据契约 →</a></p>
 
-      <h3>6. Self-evaluation and gradient</h3>
-      <p>
-        The Evaluator writes four files into the evaluation directory. The
-        <code>evals.json</code> file holds one pair for each of the five forward
-        stages. The file has schema version 1, the session ID, and a one-sentence
-        scope. A pair has the agent, the stage, the rubric ID, the criterion,
-        the verdict, the score, the reason, the uncertainty flag, and at least
-        one evidence reference. The plugin checks every reference against an
-        existing file in the paper workspace or the app data. A supported
-        verdict scores 5, a contradicted verdict scores 1, and an insufficient
-        verdict has a null score and the uncertainty flag. The stage 6 attempt
-        fails when a score, a reason, or an evidence reference does not match
-        the record.
-      </p>
-      <p>
-        The <code>rubrics.json</code> file holds the rubric entries. Each entry
-        has a fixed score map. The plugin keeps every entry from the newest
-        applied rubric. A new entry is appended only for a new task class. The
-        plugin rejects a changed or removed entry. The <code>evals.md</code>
-        file must name each stage, each rubric ID, and each numeric score as
-        <code>N/5</code>.
-      </p>
-      <p>
-        The <code>tokenCostEfficiency</code> field counts completed pairs per
-        one million billed tokens. A completed pair has a score of 3 or more.
-        The plugin recomputes the value from the history attempts and rejects a
-        mismatch. If an attempt has no token count, the status is
-        <code>partial</code> and the value is null.
-      </p>
-      <p>
-        The <code>gradient.json</code> file is the proposal for stage 7:
-      </p>
-      <pre><code>{
-  "session_id": "20261112T201500_attention",
-  "topic": "attention",
-  "evidence_summary": "Two stages retried once.",
-  "weakness": "The reproduction report does not name a testable claim.",
-  "proposed_changes": [
-    {
-      "subagent": "researcher",
-      "change": "Name one testable claim in the reproduction report.",
-      "reason": "The claim list was absent.",
-      "expected_effect": "A shorter review."
-    }
-  ],
-  "risks": ["The report becomes longer."],
-  "feedback": [
-    {
-      "feedback_id": "fb001",
-      "change": "Name the baseline table in the reproduction report."
-    }
-  ],
-  "decision": "apply"
-}</code></pre>
-      <p>
-        The <code>feedback</code> array holds one entry for each human feedback
-        record that the session received. The section "Feedback pass" below
-        describes the record.
-      </p>
+  <h2 id="zh-子智能体可以改什么">🧭 子智能体可以改什么</h2>
+  <ul>
+    <li>🔒 <span class="term">永不可改</span> —— <code>configs_ro/</code>、损失定义、<code>loss.json</code>、<code>CHECKPOINT.json</code>。</li>
+    <li>✍️ <span class="term">只可追加</span> —— <code>configs_rw/v&lt;N&gt;/&lt;subagent&gt;/prompts.json</code> 的语句，上限 <code>maxPromptAppendCount</code>。</li>
+    <li>🎛️ <span class="term">步长之内</span> —— 一个采样值、一个第二层权重、一个第一层权重，均不超过只读树里的步长。</li>
+  </ul>
+  <p><a href="contract/constitution.html">🧭 阅读宪法 →</a></p>
 
-      <h3>7. Self-evolution</h3>
-      <p>
-        A backward pass reads
-        <code>evolutions/pending/&lt;session&gt;/plan.json</code>. The Evolver
-        writes the next configuration revision. It must not change a stage time
-        limit, a measurement scale limit, an evaluation target, an integrity
-        rule, or an existing rubric entry. A successful pass moves the plan to
-        <code>evolutions/applied/</code> and the evaluation to
-        <code>evals/applied/</code>.
-      </p>
+  <h2 id="zh-完整性规则">🛡️ 完整性规则</h2>
+  <ul>
+    <li>🚫 <span class="term">冻结策略</span> —— <code>configs_ro/</code> 只读，阶段绝不修改。</li>
+    <li>✅ <span class="term">只要证据</span> —— 分数需要理由和一个存在的证据文件。</li>
+    <li>🖊️ <span class="term">只要最终证据</span> —— 阶段给留下的文件打分，不给早先草稿打分。</li>
+    <li>❓ <span class="term">缺一个输入</span> —— 只索取它。绝不编造凭证、数据集或结果。</li>
+    <li>🤝 <span class="term">人工干预</span> —— 插件按权重记录，权重进入人工干预负担。</li>
+  </ul>
 
-      <h2>Training backward pass</h2>
-      <p>
-        The command <code>/paperloop_backward</code> lists every session with a
-        pending plan. The user selects one or more sessions, or selects none to
-        exit without a change. The plugin runs stage 7 for each selected
-        session. A backward pass is the only action that writes a new parameters
-        version from a gradient. It writes
-        <code>configs_rw/v&lt;K+1&gt;/CHECKPOINT.json</code> with the parent
-        version and the training loss.
-      </p>
-
-      <h2>Validation pass</h2>
-      <p>
-        The command <code>/paperloop_validate</code> runs stages 1 to 6 for each
-        paper and writes no gradient. The plugin writes the loss of each paper to
-        <code>evals/validated/&lt;session&gt;/loss.json</code>. It then compares
-        the mean loss of the pass with the best validation loss in the
-        checkpoint history:
-      </p>
-      <ul>
-        <li>
-          A pass without an earlier validation loss sets the first loss. The
-          decision is <code>baseline</code>.
-        </li>
-        <li>
-          A loss that is not worse than the best loss by more than the tolerance
-          keeps the parameters. The decision is <code>keep</code>.
-        </li>
-        <li>
-          A loss that is worse than the best loss by more than the tolerance
-          copies the best version to a new version number. The decision is
-          <code>rollback</code>. The plugin never deletes a version.
-        </li>
-      </ul>
-      <p>
-        The plugin appends one record to
-        <code>evals/validated/decisions.json</code>. The record names the
-        version, the run loss, the best version, the best loss, and the decision.
-      </p>
-
-      <h2>Test pass</h2>
-      <p>
-        The command <code>/paperloop_test</code> runs stages 1 to 6 for each
-        paper and writes no gradient and no parameter. The plugin writes the loss
-        of each paper to
-        <code>evals/tested/&lt;session&gt;/loss.json</code>. It then compares the
-        mean test loss with the test loss of the last pass at the same or an
-        earlier version. The verdict is <code>improved</code>,
-        <code>unchanged</code>, <code>regressed</code>, or
-        <code>baseline</code>. The plugin appends one record to
-        <code>evals/tested/reports.json</code>.
-      </p>
-
-      <h2>Feedback pass</h2>
-      <p>
-        The command <code>/paperloop_feedback</code> injects human feedback into
-        one or more pending sessions:
-      </p>
-      <pre><code>/paperloop_feedback --session=&lt;session_id&gt; --feedback=&lt;text&gt;   [--session=&lt;session_id&gt; --feedback=&lt;text&gt; ...]</code></pre>
-      <p>
-        The pass repeats these steps for each pair of options:
-      </p>
-      <ol>
-        <li>
-          The plugin appends one record to
-          <code>evals/pending/&lt;session&gt;/feedback.json</code>. The record
-          has an identifier <code>fb001</code>, <code>fb002</code>, and so on,
-          the session ID, the text, and the time.
-        </li>
-        <li>
-          The plugin runs stage 6 again with the feedback text in the prompt.
-          The Evaluator reads every record.
-        </li>
-        <li>
-          The Evaluator lowers a score only when the evidence supports the
-          feedback. It never raises a score because the user asked. It writes
-          one entry in the <code>feedback</code> array of
-          <code>gradient.json</code> for each record. The stage fails when one
-          identifier is absent.
-        </li>
-        <li>
-          The plugin recomputes <code>loss.json</code> and rewrites the plan in
-          <code>evolutions/pending/&lt;session&gt;/plan.json</code>.
-        </li>
-      </ol>
-      <p>
-        The pass changes no parameters version and no applied record. The next
-        backward pass applies the changed gradient. A session without a pending
-        evaluation record is an error, and the plugin names the training pass
-        that the user must run first.
-      </p>
-
-      <h2>Tools and commands</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Purpose</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><code>/paperloop forward</code></td>
-            <td>Run the training split for one or more paper PDF files.</td>
-          </tr>
-          <tr>
-            <td><code>/paperloop validate</code></td>
-            <td>Run the validation split and keep or roll back the parameters.</td>
-          </tr>
-          <tr>
-            <td><code>/paperloop test</code></td>
-            <td>Run the test split and report the direction of the loss.</td>
-          </tr>
-          <tr>
-            <td><code>/paperloop backward</code></td>
-            <td>
-              List pending gradients and run stage 7 for the selected sessions.
-            </td>
-          </tr>
-          <tr>
-            <td><code>/paperloop_forward</code></td>
-            <td>The shortcut of the training split.</td>
-          </tr>
-          <tr>
-            <td><code>/paperloop_validate</code></td>
-            <td>The shortcut of the validation split.</td>
-          </tr>
-          <tr>
-            <td><code>/paperloop_test</code></td>
-            <td>The shortcut of the test split.</td>
-          </tr>
-          <tr>
-            <td><code>/paperloop_feedback</code></td>
-            <td>The shortcut of the feedback pass.</td>
-          </tr>
-          <tr>
-            <td><code>/paperloop_backward</code></td>
-            <td>The shortcut of the backward pass.</td>
-          </tr>
-          <tr>
-            <td><code>/paperloop_help</code></td>
-            <td>The shortcut of the help manual.</td>
-          </tr>
-          <tr>
-            <td><code>/paperloop_clear_appdata</code></td>
-            <td>The shortcut of the factory reset.</td>
-          </tr>
-          <tr>
-            <td><code>paperloop_forward</code></td>
-            <td>The tool form of the training split.</td>
-          </tr>
-          <tr>
-            <td><code>paperloop_validate</code></td>
-            <td>The tool form of the validation split.</td>
-          </tr>
-          <tr>
-            <td><code>paperloop_test</code></td>
-            <td>The tool form of the test split.</td>
-          </tr>
-          <tr>
-            <td><code>paperloop_feedback</code></td>
-            <td>
-              The tool form of the feedback pass. Each item names one session
-              and one feedback text.
-            </td>
-          </tr>
-          <tr>
-            <td><code>paperloop_backward</code></td>
-            <td>The tool form of the backward pass.</td>
-          </tr>
-          <tr>
-            <td><code>paperloop_status</code></td>
-            <td>
-              Show the parameters version, the best validation loss, the latest
-              loss of each split, the pending gradients, and the latest session.
-            </td>
-          </tr>
-          <tr>
-            <td><code>paperloop_audit</code></td>
-            <td>Recompute the scorecard from the files on disk.</td>
-          </tr>
-          <tr>
-            <td><code>paperloop_config</code></td>
-            <td>Show, validate, list, or write one subagent configuration.</td>
-          </tr>
-          <tr>
-            <td><code>paperloop_help</code></td>
-            <td>
-              Print the help manual with the live state, or answer one question.
-            </td>
-          </tr>
-          <tr>
-            <td><code>paperloop_clear_appdata</code></td>
-            <td>
-              List what a reset deletes, or delete the app data when the call
-              confirms it.
-            </td>
-          </tr>
-        </tbody>
-      </table>
-
-      <h2>Chat interface</h2>
-      <p>
-        A user starts a PaperLoop action in four ways. Each way runs the same
-        handler and writes the same records:
-      </p>
-      <ul>
-        <li>
-          The line <code>/paperloop_forward &lt;paper.pdf ...&gt;</code> in the
-          composer. The plugin registers its own <code>/</code> input source for
-          the eight PaperLoop names, so the line runs in every chat session,
-          including a new empty session.
-        </li>
-        <li>
-          The same line with the paper attached to the command. The plugin
-          converts each attached file into its host path.
-        </li>
-        <li>
-          Ordinary chat text, such as
-          <code>run the training split on this paper</code>. The model calls the
-          matching tool.
-        </li>
-        <li>
-          The tool call <code>paperloop_forward</code> with one or more paper
-          paths.
-        </li>
-      </ul>
-      <p>
-        The plugin removes one leading <code>@</code> from each argument, because
-        the composer writes a file reference in that form. A relative path
-        resolves against the session workspace.
-      </p>
-      <p>
-        A command writes one command row in the transcript. The row carries the
-        state, the elapsed time, the loss, one row for each session with the
-        session identifier and the workspace path, and the app data path. The
-        first PaperLoop command of a session that has no turn starts the first
-        turn, so the row, the context line, and the sidebar entry appear at once.
-        A command in a session that already has a turn appends one notice of at
-        most 120 characters. The plugin writes that notice only when the session
-        already holds the protected first surface head.
-      </p>
-      <p>
-        The first PaperLoop command of a session writes the title
-        <code>PaperLoop: &lt;command&gt; &lt;paper stem&gt;</code> once, and
-        later commands keep it.
-      </p>
-
-      <h2>PaperLoop view</h2>
-      <p>
-        The plugin registers one <code>PaperLoop</code> tab next to Chat,
-        Trajectory, and Git Graph. The tab reads one projection from the
-        read-only route
-        <code>GET /api/dsh-aiaa5032-paperloop-settings/state</code> and shows the
-        parameters version, the loss of each split, the checkpoint table, the
-        rubric heatmap, and the sessions with the artifact paths.
-      </p>
-      <p>
-        The view is read-only. It names each file, and one button copies a path
-        to the clipboard. A browser does not open a <code>file:</code> address
-        from the Harness page, so the view does not offer a link.
-      </p>
-      <p>
-        The projection reports only what the files on disk support. An absent
-        loss is <code>null</code>, and the view never shows an unverified
-        result.
-      </p>
-
-      <h2>Scorecard</h2>
-      <p>
-        The deterministic audit computes task completion rate (TCR), human
-        intervention burden (HIB), delegation completion cost (DCC) in minutes,
-        output parity, report compile rate, media validity rate, and rubric
-        agreement. Rubric agreement is the share of the five forward pairs that
-        has a rubric record. Output parity compares a minimal run only with
-        itself. A minimal run claims no computational result, so its parity
-        target is 100 percent by definition.
-      </p>
-
-      <h2>Integrity rules</h2>
-      <ul>
-        <li>Never edit <code>configs_ro/vN/rsi.json</code> to make a metric pass.</li>
-        <li>Never change a time limit, a scale limit, or an evaluation target.</li>
-        <li>Never report a result that the output files do not support.</li>
-        <li>A minimal run proves that the code runs. It does not prove the paper.</li>
-        <li>If a required input is absent, ask for that one input. Do not invent a credential, a dataset, or a result.</li>
-      </ul>
+  <h2 id="zh-evaluator-单轮策略与更新记录">Evaluator 单轮策略与更新记录</h2>
+  <p>
+    在插件配置中设置 <code>evaluatorOneShotEnabled: true</code> 可启用单轮策略，默认关闭。
+    只有 <code>self_eval</code> 和 <code>self_evolve</code> 收到附加提示。
+    沿用 0.22.0 已有的成熟度测量和只读权重日程，不新增另一套损失公式。
+    移除模型自评指标已经是 0.22.0 的功能，不计为这项策略的新贡献。
+  </p>
+  <table>
+    <thead><tr><th>项目</th><th>原有 self_eval</th><th>单轮策略或共享修复</th></tr></thead>
+    <tbody>
+      <tr><td>建议</td><td>按现有任务提示执行。</td>
+        <td>允许细化已有职责，旧提示中仅允许全新行为的要求不否决具体化建议。</td></tr>
+      <tr><td>接受</td><td>按现有演化策略执行。</td>
+        <td>默认接受结构有效且范围内的建议，保留只读、追加式和步长约束。</td></tr>
+      <tr><td>证据</td><td>读取已有产物。</td>
+        <td>先读取已有映射或解释，再将差异称为错误；不要求重新复现论文。</td></tr>
+      <tr><td>记录一致性</td><td>JSON 与 Markdown 一致。</td>
+        <td>两种模式都按任务比较数值，接受等值的小数格式，不借用其他任务的数字。</td></tr>
+      <tr><td>原生审计</td><td>测量最终评价记录。</td>
+        <td>读取 schema-3 的 quality 字段，与入口校验共用证据路径解析。</td></tr>
+    </tbody>
+  </table>
+  <p>
+    backward 校验通过后，插件在 <code>evals.json</code> 旁写入 <code>prompt-updates.json</code>，
+    随后一起移动至 <code>evals/applied/&lt;session&gt;/</code>。
+    记录父版本、接受版本、建议数量及各子代理实际追加的语句。
+    Evaluator 和 Evolver 不写这份记录；插件不覆盖更新前的评价和损失。
+    追加语句不等于已经测量到下一任务的收益。
+  </p>
+  <p>
+    <code>test/fixtures/evaluator-oneshot/inputs/recorded-update.json</code> 保存的是旧版 0.20.4
+    本地调试实验摘要，使用热启动，并经历一次评价修复和 backward 续跑。
+    三条建议已分别追加至 Runtime、Coder、Researcher；Evaluator 自身新增零条。
+    只核对了提示组装，没有执行下一任务。
+    0.23.0 发布单独给出接口、策略与应用记录测试。
+  </p>
+</section>
     </main>
+    <footer class="site-footer">
+      <p>
+        <span lang="en">PaperLoop documentation · the reader toggles the language on the top toolbar.</span><span lang="zh">PaperLoop 文档 · 读者可在顶部工具栏切换语言。</span>
+      </p>
+    </footer>
+    <div class="search" data-search hidden>
+      <div class="search__panel" role="dialog" aria-modal="true" aria-label="Search">
+        <input
+          class="search__input"
+          type="search"
+          data-search-input
+          placeholder="Search · 搜索"
+          autocomplete="off"
+        />
+        <ul class="search__results" data-search-results></ul>
+        <p class="search__hint">
+          <span lang="en">Type to filter · Enter opens the first result · Esc closes</span><span lang="zh">输入以筛选 · Enter 打开第一项 · Esc 关闭</span>
+        </p>
+      </div>
+    </div>
+    <script src="search.js" defer></script>
+    <script src="lang.js" defer></script>
   </body>
 </html>

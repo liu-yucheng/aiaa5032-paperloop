@@ -1,21 +1,41 @@
 import type { Agent, PluginContext } from "./dsh.js";
-import type { AppDataInventory, AuditResult, BackwardOptions, FeedbackOptions, FeedbackResult, BackwardResult, HelpSnapshot, ConfigResult, ForwardOptions, ForwardResult, SettingsInfo, StageId, StatusResult, TestResult, ValidationResult } from "./types.js";
+import type { SpeedProfileInput } from "./speedProfile.js";
+import type { AppDataInventory, AuditResult, BackwardOptions, FeedbackOptions, FeedbackResult, BackwardResult, HelpSnapshot, ConfigResult, ForwardOptions, ForwardResult, ResumeOptions, ResumeResult, SettingsInfo, StageId, StatusResult, TestResult, ValidationResult } from "./types.js";
 export declare class PaperLoopService {
+    private readonly readEvaluatorOneShotEnabled;
     private readonly ctx;
     private readonly readConfiguredRoot;
     private readonly readTimeLimits;
-    constructor(ctx: PluginContext, readConfiguredRoot?: () => string, readTimeLimits?: () => Partial<Record<StageId, number>>);
-    /** Run the training split: stages 1 to 6, one loss, and one gradient. */
+    private readonly readRollbackStreak;
+    private readonly readSpeedProfile;
+    constructor(ctx: PluginContext, readConfiguredRoot?: () => string, readTimeLimits?: () => Partial<Record<StageId, number>>, readRollbackStreak?: () => number, readSpeedProfile?: () => SpeedProfileInput, readEvaluatorOneShotEnabled?: () => boolean);
+    /** Run the training split: stages 1 to 7, one loss, and one gradient. */
     forward(agent: Agent, options: ForwardOptions, signal: AbortSignal): Promise<ForwardResult>;
     /**
      * Run the validation split and keep or roll back the parameters.
      *
      * The pass writes no gradient. The plugin compares the mean validation loss
-     * against the best validation loss in the checkpoint history. A loss that is
-     * worse than the best loss by more than the tolerance triggers a rollback to
-     * the best version, as a new version number.
+     * with the loss of the earlier validation passes. A loss that grows worse for
+     * the configured number of consecutive passes triggers a rollback to the best
+     * version, as a new version number. The settings page sets that number, and
+     * the default is three passes.
      */
     validate(agent: Agent, options: ForwardOptions, signal: AbortSignal): Promise<ValidationResult>;
+    /**
+     * Return the streak threshold of the next validation pass.
+     *
+     * Precedence: the settings page, then the read-only paperloop.json, then the
+     * built-in default of three passes.
+     */
+    private rollbackStreak;
+    /**
+     * Build the chronological validation loss series and end it with this pass.
+     *
+     * The records of `evals/validated/decisions.json` are the source. When that
+     * history holds no scored pass, the scored checkpoints are the fallback, so
+     * an app-data directory from an earlier release still compares.
+     */
+    private validationPoints;
     /**
      * Run the test split and report whether the current parameters improved.
      *
@@ -33,6 +53,15 @@ export declare class PaperLoopService {
      * rewrites the plan in `evolutions/pending`. The pass changes no parameter.
      */
     feedback(agent: Agent, options: FeedbackOptions, signal: AbortSignal): Promise<FeedbackResult>;
+    /**
+     * Continue one stopped session from the stage where it stopped.
+     *
+     * A manual interrupt and a network failure record no human intervention. The pass keeps
+     * every stage that already has an ok status, and it runs the target stage again with a
+     * resume prompt that names the earlier subagent session. The pass writes no gradient unless
+     * it is a training session that ends with an ok status.
+     */
+    resume(agent: Agent, options: ResumeOptions, signal: AbortSignal): Promise<ResumeResult>;
     /** Report the pending evolutions and the latest session. */
     status(agent: Agent, appDataInput: string): Promise<StatusResult>;
     /** Recompute the deterministic audit of one session. */
@@ -41,7 +70,7 @@ export declare class PaperLoopService {
     config(agent: Agent, action: string, appDataInput: string, subagentInput: string, valueJson: string): Promise<ConfigResult>;
     /** Return the effective app-data directory as one host path. The browser panels read it. */
     appDataRootPath(): string;
-    /** Return the app-data roots and the stage time limits for the settings page. */
+    /** Return the app-data roots, the time limits, and the rollback policy for the settings page. */
     settingsInfo(): Promise<SettingsInfo>;
     /** Create the app-data directory from the seed when it is absent or empty. */
     seedConfiguredAppData(): Promise<void>;
@@ -55,6 +84,17 @@ export declare class PaperLoopService {
     factoryResetAppData(): Promise<AppDataInventory>;
     /** Return the live facts that the help manual reports. */
     helpSnapshot(): Promise<HelpSnapshot>;
+    /**
+     * Return the detailed help page of one topic list.
+     *
+     * The plugin caches the page in `<app_data>/help/<key>.md`. A cached page is returned without a
+     * subagent. A new page comes from a subagent, so the content follows the facts of this machine.
+     *
+     * @param topics The accepted topic identifiers. An empty list means every topic.
+     * @param agent The chat agent that the subagent runs under.
+     * @param signal The cancellation signal of the command.
+     */
+    helpTopics(topics: readonly string[], agent: Agent | undefined, signal: AbortSignal): Promise<string>;
     /** Run one split on every paper and return the mean loss. */
     private runSplit;
     /**
@@ -65,8 +105,54 @@ export declare class PaperLoopService {
      * the same file name stem never share one identifier.
      */
     private runSplitOne;
-    /** Reduce the evaluation record to one scalar loss and write it. */
+    /**
+     * Delete the session temporary root and each leftover temporary path of the paper sub-workspace.
+     *
+     * The pass keeps its stage results when the deletion fails, so the function records the failure
+     * in the session notes instead of raising an error. The plugin never deletes a path outside the
+     * temporary root of the session and the paper sub-workspace.
+     */
+    private releaseSession;
+    /**
+     * Delete the temporary paths of one session when the state is out of scope.
+     *
+     * A failure of the deletion never hides the original error, so the function discards its own
+     * error.
+     */
+    private discardSessionTemporaryPaths;
+    /**
+     * Record the plan that a backward pass applied and the metric that it targets.
+     *
+     * The record holds the value of each target metric before the change. The next pass of
+     * the same split measures the value after the change, so the table states whether the
+     * change worked instead of asserting it.
+     */
+    private recordAppliedPlan;
+    /**
+     * Prepare the shared runtime of the paper sub-workspace before the pass clock starts.
+     *
+     * One runtime serves every code directory and every later pass, so the preparation happens once
+     * and outside every stage time limit. The function records each note in the session state, so a
+     * reader can tell a fresh runtime from a reused one.
+     */
+    private prepareRuntime;
+    /**
+     * Reduce the evaluation record to one scalar loss and write it.
+     *
+     * The loss uses the aspect weights of the read-only configuration, so two parameters
+     * versions produce comparable numbers. A task that carries no score counts as the worst
+     * score. A pass that wrote no evaluation record counts as the worst result, so a failed
+     * pass moves the ledger instead of leaving it empty.
+     */
     private recordLoss;
+    /**
+     * Rewrite the split ledger after a resumed pass.
+     *
+     * The first call of a pass writes the report with the loss it knew. A resumed pass
+     * replaces that report with the loss of the completed run, so the validation decision
+     * and the test verdict always see a number.
+     */
+    private recordSplitLedger;
     /**
      * Append one feedback record and re-run the evaluator for one session.
      *
@@ -96,6 +182,27 @@ export declare class PaperLoopService {
     private lastSession;
     private requireSession;
     private layoutForSession;
+    /**
+     * Build the papers of one pass from the caller options.
+     *
+     * The item list wins when the caller names one, because it pairs each paper with its rubric. A
+     * bare paper list keeps the behaviour of an earlier release.
+     */
+    private splitItems;
+    /**
+     * Resolve the rubric file that the caller referenced.
+     *
+     * The file must exist and it must be a JSON object. A missing file is an error, because a silent
+     * drop would run the pass without the reference that the caller asked for.
+     */
+    private requireRubric;
+    /**
+     * Read the rubric that the first attempt of a session recorded.
+     *
+     * A resumed session must judge the same reference as the attempt that it continues. A record
+     * without a rubric, or a copy that a reader removed, yields no reference.
+     */
+    private storedRubric;
     private requirePaper;
     private resolveRepository;
     /**

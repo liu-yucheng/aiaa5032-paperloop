@@ -1,27 +1,55 @@
+// The read-only policy of the PaperLoop loop.
+// The plugin reads this file and never writes it.
+// Do not edit it to make a metric pass.
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "self_evaluation_enabled": true,
   "self_evolution_enabled": true,
   "maxRetries": 2,
+  "maxExplorationRounds": 3,
+  "explorationBudgetSeconds": 240,
   "minimalScaleSeconds": 30,
-  "reducedScaleSeconds": 300,
+  "reducedScaleSeconds": 120,
   "fullScaleSeconds": 0,
   "stageTimeLimitSeconds": {
-    "runtime_setup": 300,
-    "reproduction_code": 300,
-    "reproduction_report": 300,
-    "innovation_code": 240,
-    "innovation_report": 240,
+    "runtime_setup": 240,
+    "reproduction_code": 360,
+    "reproduction_report": 180,
+    "exploration_code": 150,
+    "innovation_code": 300,
+    "innovation_report": 150,
     "self_eval": 180,
     "self_evolve": 120
+  },
+  "timeLimits": {
+    "latencyAnchorMilliseconds": 15,
+    "tokensPerSecondAnchor": 200,
+    "latencySensitivity": 0.5,
+    "tokensPerSecondSensitivity": 0.5,
+    "setupCreditSeconds": 600,
+    "minimumFactor": 0.5,
+    "maximumFactor": 4
   },
   "evaluation": {
     "paperCount": 6,
     "sessionCount": 3,
-    "taskCompletionRateTarget": 0.667,
-    "reportCompileRateTarget": 0.95,
-    "mediaValidityRateTarget": 0.95,
+    "maturityTarget": 0.9,
+    "reportRenderRateTarget": 0.95,
+    "assetValidityRateTarget": 0.95,
     "outputParityTargetPercent": 100,
-    "rubricAgreementTarget": 0.75
+    "maxWeightStep": 0.05,
+    "aspectWeights": {
+      "completion": 0.2,
+      "correctness": 0.2,
+      "depth": 0.2,
+      "presentation": 0.2,
+      "reproducibility": 0.2,
+      "weakest": 0.4
+    },
+    "stallStreakLimit": 2,
+    "learningPriorItems": 2,
+    "learningNoiseFloor": 0.05,
+    "learningMinimumPairs": 2,
+    "learningConfidenceQuantile": 1.96
   }
 }

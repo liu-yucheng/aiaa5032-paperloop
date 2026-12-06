@@ -2,369 +2,213 @@
 // GNU AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt.
 
 /**
- * The help manual of the PaperLoop plugin.
+ * The compact help page of the PaperLoop plugin.
  *
- * The manual is deterministic. The catalog below holds the guidance, and a keyword score
- * selects the topics that match a question. The live app-data state comes from the service,
- * so an answer always states the next step for this machine.
+ * The page holds the usage line of every command, the topic identifiers, and the live state of
+ * this machine. A detailed page for one or more topics comes from a subagent through
+ * `/paperloop_help --topics <topics>`; the plugin caches it in the app data.
  */
 
-import type { HelpSnapshot, HelpTopic } from "./types.js";
-import { STAGE_IDS } from "./constants.js";
-import { splitArguments, splitFlags } from "./arguments.js";
+import path from "node:path";
 
-/** The manual topics in display order. */
-export const HELP_TOPICS: readonly HelpTopic[] = [
+import {
+  FORWARD_STAGE_IDS,
+  HELP_DIRECTORY_NAME,
+  MAX_EXPLORATION_ROUND_TEXT,
+  SCALE_FLAGS,
+  STAGE_BY_ID,
+  STAGE_IDS,
+  TASKS,
+  DEFAULT_SCALE_SECONDS,
+  FORWARD_PASS_SECONDS,
+  ASSET_ANIMATION_MAX_FPS,
+  ASSET_ANIMATION_MAX_HEIGHT,
+  ASSET_ANIMATION_MAX_SECONDS,
+  ASSET_ANIMATION_MAX_WIDTH,
+  ASSET_IMAGE_MAX_HEIGHT,
+  ASSET_IMAGE_MAX_WIDTH,
+} from "./constants.js";
+import { extractTopicNames, splitArguments, splitFlags } from "./arguments.js";
+import type { HelpSnapshot } from "./types.js";
+
+/** One command line of the compact page. */
+export interface HelpCommandLine {
+  readonly command: string;
+  readonly usage: string;
+  readonly note: string;
+}
+
+/** The commands of the compact page, in display order. */
+export const HELP_COMMANDS: readonly HelpCommandLine[] = [
   {
-    id: "start",
-    title: "Start a PaperLoop run",
-    question: "How do I run PaperLoop for the first time?",
-    keywords: ["start", "begin", "first", "quickstart", "install", "tutorial", "paper", "pdf",
-      "开始", "入门", "怎么用", "第一次", "论文"],
-    related: ["forward", "appdata", "backward"],
-    lines: [
-      "PaperLoop runs seven stages on one paper. A forward pass runs stages 1 to 6.",
-      "",
-      "1. Put one or more paper PDF files on this machine.",
-      "2. Run the training pass:",
-      "     /paperloop_forward ./papers/attention.pdf",
-      "3. The plugin writes one loss to `evals/pending/<session_id>/loss.json` and one",
-      "   gradient to `evolutions/pending/<session_id>/`.",
-      "4. List the pending gradients:",
-      "     /paperloop_backward",
-      "5. Apply every pending gradient:",
-      "     /paperloop_backward --all",
-      "",
-      "The plugin creates the app data on the first command. The default root is",
-      "`~/.dsh-aiaa5032-paperloop`. Set another root on the plugin settings page.",
-      "Each paper pass gets the sub-workspace",
-      "`<workspace>/<timestamp>_<paper_stem>_<rerun_count>/`. The same name identifies the",
-      "session in the app data. A rerun of one paper in one workspace counts up: 0, 1, 2.",
-      "The workspace root holds one sub-workspace for each pass and no other plugin",
-      "directory.",
-      "",
-      "Ask this manual a question at any time: `/paperloop_help <question>`.",
-    ],
+    command: "/paperloop_train",
+    usage: "/paperloop_train <paper.pdf> [<paper.pdf> ...] [--language <spec>]",
+    note:
+      "Run each training forward and its own backward in order. Open the " +
+      "Researcher learning report of the session to inspect the paired trials.",
   },
   {
-    id: "forward",
-    title: "Training pass",
-    question: "How do I train on a paper?",
-    keywords: ["forward", "train", "training", "stages", "训练", "前向", "跑一遍"],
-    related: ["start", "backward", "scale"],
-    lines: [
-      "Command: `/paperloop_forward <paper.pdf> [<paper.pdf> ...]`",
-      "Alias: `/paperloop f <paper.pdf>`.",
-      "",
-      "The command runs stages 1 to 6 for each paper:",
-      "  1 runtime setup, 2 reproduction code, 3 reproduction report,",
-      "  4 innovation code, 5 innovation report, 6 self-evaluation.",
-      "",
-      "Output: one loss in `evals/pending/<session_id>/` and one gradient in",
-      "`evolutions/pending/<session_id>/plan.json`.",
-      "",
-      "The Runtime and Coder subagents run a minimal experiment only. That experiment",
-      "stops in 30 seconds or less and claims no computational result. A human user runs",
-      "the main script with `--full-scale` when the result must be real.",
-      "",
-      "The Coder writes in Python, C, C++, R, MATLAB, Fortran, TypeScript, JavaScript, or",
-      "SQL. It refactors the reusable parts into a library under `code/source/` and",
-      "generates a documentation website with an `index.html` entry under `code/docs/`.",
-      "",
-      "A stage returns OK, RETRY, or BLOCKED. The plugin retries a RETRY stage two times.",
-      "A BLOCKED stage stops the session and records one human intervention.",
-      "Use `--force` to rerun a stage that already has an OK status.",
-    ],
+    command: "/paperloop_forward",
+    usage:
+      "/paperloop_forward <paper.pdf> [<paper.pdf> ...] [--force] " +
+      "[--paper=<paper.pdf> [--rubrics=<rubric.json>] ...] [--language <spec>]",
+    note: "Run stages 1 to 7, then write one loss and one gradient.",
   },
   {
-    id: "backward",
-    title: "Apply one gradient",
-    question: "How do I update the parameters of PaperLoop?",
-    keywords: ["backward", "gradient", "apply", "parameters", "evolve", "update", "回退", "梯度",
-      "参数", "更新"],
-    related: ["forward", "inspect", "reset"],
-    lines: [
-      "Command: `/paperloop_backward [<index|session_id> ... | --all]`",
-      "",
-      "With no argument the command lists the sessions that have a pending gradient and",
-      "changes nothing. A selector is a 1-based session index or a session identifier.",
-      "With one or more selectors the command runs stage 7 and writes the next parameter",
-      "version to `configs_rw/v<N>/` with one `CHECKPOINT.json`.",
-      "",
-      "The Evolver writes the next version. It must not change the scale limits, the stage",
-      "time limits, the evaluation targets, the integrity rules, or an existing rubric entry.",
-      "",
-      "After a pass, the plugin moves the plan to `evolutions/applied/` and the loss to",
-      "`evals/applied/`. The command prints the new version number.",
-    ],
+    command: "/paperloop_backward",
+    usage: "/paperloop_backward [<index|session_id> ... | --all]",
+    note: "Run stage 8 and write the next parameters version.",
   },
   {
-    id: "validate",
-    title: "Validation pass",
-    question: "How do I validate a paper without training?",
-    keywords: ["validate", "validation", "holdout", "验证", "检验"],
-    related: ["forward", "test", "backward"],
-    lines: [
-      "Command: `/paperloop_validate <paper.pdf> [<paper.pdf> ...]`",
-      "Alias: `/paperloop v <paper.pdf>`.",
-      "",
-      "The command runs stages 1 to 6 and writes one loss per paper to `evals/validated/`",
-      "and one decision to `evals/validated/decisions.json`. It writes no gradient.",
-      "",
-      "A validation loss that is worse than the best validation loss by more than the",
-      "tolerance copies the best version to a new version. Read the decision file to see",
-      "the result of the comparison.",
-    ],
+    command: "/paperloop_validate",
+    usage:
+      "/paperloop_validate [--paper=<paper.pdf> [--rubrics=<rubric.json>] ...] " +
+      "[--language <spec>]",
+    note:
+      "Run stages 1 to 7 and keep or roll back the parameters. A rollback needs three " +
+      "consecutive worse passes by default. No gradient.",
   },
   {
-    id: "test",
-    title: "Test pass",
-    question: "How do I run the final test?",
-    keywords: ["test", "final", "measure", "report", "测试", "终测"],
-    related: ["validate", "forward", "metrics"],
-    lines: [
-      "Command: `/paperloop_test <paper.pdf> [<paper.pdf> ...]`",
-      "Alias: `/paperloop t <paper.pdf>`.",
-      "",
-      "The command runs stages 1 to 6 and writes one loss per paper to `evals/tested/`",
-      "and one report to `evals/tested/reports.json`. It changes no parameter.",
-      "",
-      "Use the test split after the validation split. A test pass on a paper that training",
-      "already used is not a clean measurement.",
-    ],
+    command: "/paperloop_test",
+    usage:
+      "/paperloop_test [--paper=<paper.pdf> [--rubrics=<rubric.json>] ...] " +
+      "[--language <spec>]",
+    note: "Run stages 1 to 7 and report whether the loss improved. No gradient.",
   },
   {
-    id: "feedback",
-    title: "Human feedback",
-    question: "How do I correct a pass that I do not accept?",
-    keywords: ["feedback", "correct", "human", "review", "reject", "反馈", "纠正", "人工"],
-    related: ["backward", "metrics", "troubleshoot"],
-    lines: [
-      "Command: `/paperloop_feedback --session=<index|session_id> --feedback=<text>`",
-      "",
-      "Repeat the pair to send several items in one command.",
-      "",
-      "The command appends the feedback to `evals/pending/<session_id>/feedback.json`,",
-      "runs the evaluator again, and rewrites the pending gradient. It changes no parameter.",
-      "Apply the gradient afterwards with `/paperloop_backward <index|session_id>`.",
-      "",
-      "Write one concrete instruction in each item. State the stage and the artifact.",
-      "Example: `--feedback=\"Stage 3 report omits the loss curve. Add the figure.\"`",
-    ],
+    command: "/paperloop_resume",
+    usage: "/paperloop_resume [<index|session_id>] [--stage <stage_id>]",
+    note:
+      "Continue one stopped session from the stage where it stopped. A manual interrupt and " +
+      "a network failure record no human intervention.",
   },
   {
-    id: "inspect",
-    title: "Inspect the state",
-    question: "How do I see the status, the audit, and the configuration?",
-    keywords: ["status", "audit", "config", "configuration", "inspect", "tool", "状态", "审计",
-      "配置", "查看"],
-    related: ["appdata", "metrics", "backward"],
-    lines: [
-      "Three tools report the state. Ask the agent to call them, or use the plugin settings",
-      "page for the time limits.",
-      "",
-      "- `paperloop_status` lists the pending gradients, the last session, and the",
-      "  training state of the selected app data.",
-      "- `paperloop_audit` recomputes the metrics from the files on disk. It writes",
-      "  `scores.json` and `scores.md` to the session evaluation directory.",
-      "- `paperloop_config` runs the actions `show`, `validate`, `list`, and `write`.",
-      "  `write` creates the next configuration version for one subagent.",
-      "",
-      "The audit is the authority. A value in a report is true only when the output files",
-      "support it.",
-    ],
+    command: "/paperloop_feedback",
+    usage: "/paperloop_feedback --session=<index|session_id> --feedback=<text>",
+    note: "Add human feedback to one pending session and rewrite its plan.",
   },
   {
-    id: "appdata",
-    title: "App data and layout",
-    question: "Where does PaperLoop keep its state?",
-    keywords: ["appdata", "app", "data", "directory", "layout", "root", "path", "folder",
-      "state", "数据", "目录", "路径", "位置"],
-    related: ["reset", "inspect", "start"],
-    lines: [
-      "The default app-data directory is `~/.dsh-aiaa5032-paperloop`. Set another root on",
-      "the plugin settings page. A relative path resolves against the session workspace.",
-      "",
-      "Layout:",
-      "  `sessions/<session_id>/`  the input, the state, and the session record",
-      "  `evals/<split>/`          pending, applied, validated, and tested losses",
-      "  `evolutions/<split>/`     pending and applied gradients",
-      "  `configs_ro/v<N>/`        the read-only policy, targets, and time limits",
-      "  `configs_rw/v<N>/`        the parameter versions and one checkpoint each",
-      "  `history/`                the stage history",
-      "  `README.md`               the layout and control summary of this directory",
-      "",
-      "`configs_ro/v<N>/rsi.json` is read-only by policy. The plugin reads the latest",
-      "version. Change a read-only file only when you intend to change the evaluation.",
-    ],
+    command: "/paperloop_help",
+    usage: "/paperloop_help [--topics <topics>]",
+    note: "Print this page. With topics, a subagent writes a detailed page.",
   },
   {
-    id: "reset",
-    title: "Factory reset",
-    question: "How do I start again with an empty app data?",
-    keywords: ["reset", "clear", "erase", "delete", "fresh", "empty", "factory", "clean",
-      "start again", "from scratch", "wipe", "重置", "清空", "删除", "重来", "恢复", "从头"],
-    related: ["appdata", "start"],
-    lines: [
-      "Command: `/paperloop_clear_appdata`",
-      "",
-      "With no option the command prints what a reset would delete and changes nothing.",
-      "Confirm the reset with `--yes`:",
-      "     /paperloop_clear_appdata --yes",
-      "",
-      "The reset deletes the whole app-data directory and copies the packaged seed back",
-      "into it. The result is one version 0 configuration set and no session, loss,",
-      "gradient, or parameter history. Papers and sub-workspaces stay in place.",
-      "",
-      "A reset cannot be undone. Copy the directory first when you want to keep the",
-      "trained parameters.",
-    ],
-  },
-  {
-    id: "scale",
-    title: "Scale and time limits",
-    question: "How long does a run take and which scale does it use?",
-    keywords: ["scale", "time", "limit", "timeout", "minutes", "duration", "fast", "slow",
-      "尺度", "时限", "超时", "时间", "多久"],
-    related: ["forward", "troubleshoot", "appdata"],
-    lines: [
-      "Each main script accepts `--minimal-scale`, `--reduced-scale`, and `--full-scale`.",
-      "The plugin uses `--minimal-scale` by default. A human can run another scale.",
-      "",
-      "  minimal  30 seconds or less per script; the default",
-      "  reduced  at most 300 seconds per script",
-      "  full     no limit; a human starts this scale",
-      "",
-      "Default stage time limits, in seconds:",
-      "  runtime_setup 300, reproduction_code 300, reproduction_report 300,",
-      "  innovation_code 240, innovation_report 240, self_eval 180, self_evolve 120.",
-      "The seven limits sum to 28 minutes, and the whole pass caps at 30 minutes.",
-      "The `Now` block of this answer shows the limits that are in effect.",
-      "",
-      "The plugin settings page can override one stage limit. A value of 0 uses the limit",
-      "in the read-only configuration. A stage that reaches its limit stops the session.",
-    ],
-  },
-  {
-    id: "metrics",
-    title: "Loss and metrics",
-    question: "What do the numbers mean?",
-    keywords: ["loss", "metric", "score", "rubric", "tcr", "hib", "dcc", "parity", "损失", "指标",
-      "评分"],
-    related: ["inspect", "feedback", "backward"],
-    lines: [
-      "The loss of one pass is the mean of `1 - score / 5` over the five evaluation",
-      "stages. A lower loss is better.",
-      "",
-      "The default rubric has six entries:",
-      "  `tcr`  task completion rate, target 0.667",
-      "  `hib`  human intervention burden, target 0",
-      "  `dcc`  delegation completion cost, target 30 minutes per event",
-      "  `report_compile`  compiled reports divided by expected reports, target 0.95",
-      "  `media_validity`  valid media divided by all media, target 0.95",
-      "  `output_parity`  percent gap from the paper result, target 10",
-      "",
-      "A minimal run claims no computational result, so `output_parity` keeps its default",
-      "value of 100 percent. Run `paperloop_audit` to recompute every value from the files.",
-    ],
-  },
-  {
-    id: "chat",
-    title: "Two ways to start an action",
-    question: "How do I start a PaperLoop action in a chat session?",
-    keywords: ["chat", "session", "slash", "command", "type", "attach", "attachment", "at",
-      "对话", "聊天", "命令", "输入", "附件"],
-    related: ["start", "troubleshoot", "inspect"],
-    lines: [
-      "A chat session accepts two input styles. Both run the same pass.",
-      "",
-      "1. A typed slash command. Type `/paperloop_forward` and press Enter. The `/` list of",
-      "   this plugin offers every command name, and the composer shows the argument hint.",
-      "2. A chat request. Write the action in your own words, or paste a command line into",
-      "   the chat. The assistant runs the matching tool: `paperloop_forward`,",
-      "   `paperloop_validate`, `paperloop_test`, `paperloop_backward`,",
-      "   `paperloop_feedback`, `paperloop_help`, or `paperloop_clear_appdata`.",
-      "",
-      "Give the paper file in one of two ways:",
-      "- Attach the PDF to the command or to the chat message.",
-      "- Type the path. One leading `@` is accepted: `@./papers/attention.pdf`.",
-      "",
-      "This manual answers a chat request too. Ask for one topic in your own words.",
-    ],
-  },
-  {
-    id: "troubleshoot",
-    title: "Fix a problem",
-    question: "Why did my run stop or fail?",
-    keywords: ["error", "problem", "fail", "stop", "stopped", "crash", "blocked", "missing",
-      "wrong", "bug", "why did", "not finish", "报错", "失败", "卡住", "问题", "中断"],
-    related: ["scale", "feedback", "reset"],
-    lines: [
-      "Read the stage status first. The session record in `sessions/<session_id>/` holds",
-      "the status of each stage and the error text.",
-      "",
-      "- `BLOCKED` stops the session. The stage needs one input that only a human can give,",
-      "  such as a data set, a credential, or a permission. Supply the input and run",
-      "  `/paperloop_forward` again with `--force`.",
-      "- A stage timeout stops the session. Raise the limit on the plugin settings page,",
-      "  or reduce the work of the stage.",
-      "- A missing PDF or an unreadable path fails before stage 1. Pass one existing local",
-      "  PDF file per paper.",
-      "- A failed report compile means the tool chain is absent. Install Typst, or let the",
-      "  plugin call `uvx --from typst typst`.",
-      "- A missing subagent route fails the stage with `SUBAGENT_UNAVAILABLE`. Configure",
-      "  the model route in the subagent configuration.",
-      "- A repeated failure after two retries stops the session. Read the last error text,",
-      "  then send the correction with `/paperloop_feedback`.",
-      "",
-      "When the state itself is wrong, run `/paperloop_clear_appdata --yes` and start",
-      "again with one paper.",
-    ],
+    command: "/paperloop_clear_appdata",
+    usage: "/paperloop_clear_appdata [--yes]",
+    note: "Delete the app data and copy the packaged seed. Without --yes it previews.",
   },
 ];
 
-/** The topic that `/paperloop_help` prints when the input names no topic. */
-export const HELP_INDEX_TOPIC_ID = "start";
+/** The tool names that have no command. */
+export const HELP_TOOL_ONLY_NAMES: readonly string[] = [
+  "paperloop_status",
+  "paperloop_audit",
+  "paperloop_config",
+];
 
-/** Return the topic with this identifier, or undefined when no topic has it. */
-export function findHelpTopic(id: string): HelpTopic | undefined {
+/** One topic that `--topics` accepts. */
+export interface HelpTopicSpec {
+  readonly id: string;
+  readonly summary: string;
+}
+
+/** The detailed topics in display order. */
+export const HELP_TOPICS: readonly HelpTopicSpec[] = [
+  { id: "forward", summary: "The forward pass, its stages, its output, and the retry rule." },
+  { id: "backward", summary: "The backward pass and the parameters version that it writes." },
+  { id: "validate", summary: "The validation pass and the keep-or-roll-back decision." },
+  { id: "test", summary: "The test pass and the improvement report." },
+  { id: "feedback", summary: "Human feedback on one pending session." },
+  { id: "help", summary: "This help page, its topics, and the cache of the detailed pages." },
+  { id: "clear", summary: "Clearing or resetting the app data." },
+  {
+    id: "settings",
+    summary: "The plugin settings page, the app-data root, the stage limits, and the rollback threshold.",
+  },
+  { id: "scale", summary: "The three scale modes and the run count of each Coder stage." },
+  { id: "layout", summary: "The workspace layout, the code layout, and the app-data layout." },
+  { id: "exploration", summary: "The exploration loop, the decision file, and the instruction file." },
+  { id: "evaluation", summary: "The five tasks, the quality score, the loss, and the metrics." },
+  { id: "evolution", summary: "The evolution plan, the gradient, and the parameters version." },
+  { id: "troubleshooting", summary: "A blocked stage, a timeout, and a missing artifact." },
+];
+
+/** The topic identifiers that `--topics` accepts. */
+export const HELP_TOPIC_IDS: readonly string[] = HELP_TOPICS.map((topic) => topic.id);
+
+/** The compact page topic line. */
+export const HELP_TOPICS_LINE = HELP_TOPIC_IDS.join(", ");
+
+/** The usage line of the help command. */
+export const HELP_COMMAND_USAGE =
+  "Usage: `/paperloop_help [--topics <topic>[,<topic>...]]`. No option prints the command " +
+  "list. The option asks a subagent for a detailed page.";
+
+/** The usage line of the factory-reset command. */
+export const CLEAR_APPDATA_COMMAND_USAGE =
+  "Usage: `/paperloop_clear_appdata [--yes]`. No option prints what a reset would delete.";
+
+/** Return the topic specification with this identifier. */
+export function findHelpTopic(id: string): HelpTopicSpec | undefined {
   const wanted = id.trim().toLowerCase();
   return HELP_TOPICS.find((topic) => topic.id === wanted);
 }
 
-/** Return the titles of the topics with these identifiers. */
-function relatedTitles(topic: HelpTopic): string {
-  const parts: string[] = [];
-  for (const id of topic.related) {
-    const related = findHelpTopic(id);
-    if (related !== undefined) {
-      parts.push(`${related.id} (${related.title})`);
+/** Split one `--topics` value into accepted identifiers. */
+export function normalizeHelpTopics(raw: string): { topics: string[]; unknown: string[] } {
+  const topics: string[] = [];
+  const unknown: string[] = [];
+  for (const name of extractTopicNames(raw)) {
+    const topic = findHelpTopic(name);
+    if (topic === undefined) {
+      if (!unknown.includes(name)) {
+        unknown.push(name);
+      }
+      continue;
+    }
+    if (!topics.includes(topic.id)) {
+      topics.push(topic.id);
     }
   }
-  return parts.join(", ");
+  return { topics, unknown };
 }
 
-/** Return the state lines that an answer appends. */
+/** Return the cache key of one detailed page. */
+export function helpCacheKey(topics: readonly string[]): string {
+  return [...topics].sort().join("-");
+}
+
+/** Return the cache file of one detailed page. */
+export function helpCacheFile(appData: string, topics: readonly string[]): string {
+  return path.join(appData, HELP_DIRECTORY_NAME, `${helpCacheKey(topics)}.md`);
+}
+
+/** Return the live state lines of the page. */
 export function renderHelpState(snapshot: HelpSnapshot): string {
   const status = snapshot.initialized ? "ready" : "not created";
   const limits = STAGE_IDS.map((id) => snapshot.stageTimeLimitSeconds[id] ?? 0);
-  const total = limits.reduce((sum, value) => sum + value, 0);
+  const forwardStages = FORWARD_STAGE_IDS.map(
+    (id) => snapshot.stageTimeLimitSeconds[id] ?? 0,
+  );
+  const stageTotal = forwardStages.reduce((sum, value) => sum + value, 0);
   const lines = [
     "Now",
     `  App data: ${snapshot.appData} (${status}, parameters v${snapshot.parameterVersion})`,
     `  Sessions: ${snapshot.sessions}   Pending gradients: ${snapshot.pendingEvolutions}`,
-    `  Stage limits: ${limits.join(" ")} seconds (${total} seconds in total)`,
+    `  Stage reference limits: ${limits.join(" ")} seconds`,
+    `  Forward reference wall clock: ${stageTotal} seconds of stages plus the exploration budget`,
+    `  Last session: ${
+      snapshot.lastSessionId === ""
+        ? "none"
+        : `${snapshot.lastSessionId} (${snapshot.lastSessionStatus})`
+    }`,
   ];
-  if (snapshot.lastSessionId !== "") {
-    lines.push(`  Last session: ${snapshot.lastSessionId} (${snapshot.lastSessionStatus})`);
-  } else {
-    lines.push("  Last session: none");
-  }
   if (!snapshot.initialized) {
     lines.push("  Next: `/paperloop_forward <paper.pdf>` creates the app data and the first pass.");
   } else if (snapshot.pendingEvolutions > 0) {
     lines.push(
-      `  Next: \`/paperloop_backward --all\` applies ${snapshot.pendingEvolutions} pending gradient(s).`,
+      `  Next: \`/paperloop_backward --all\` applies ` +
+        `${snapshot.pendingEvolutions} pending gradient(s).`,
     );
   } else {
     lines.push("  Next: `/paperloop_forward <paper.pdf>` starts the next training pass.");
@@ -372,125 +216,242 @@ export function renderHelpState(snapshot: HelpSnapshot): string {
   return lines.join("\n");
 }
 
-/** Render the topic list with the live state. */
+/** Render the compact page. */
 export function renderHelpIndex(snapshot: HelpSnapshot, note = ""): string {
   const lines = ["PaperLoop help", ""];
   if (note !== "") {
     lines.push(note, "");
   }
+  lines.push("Commands");
+  for (const entry of HELP_COMMANDS) {
+    lines.push(`  ${entry.usage}`, `      ${entry.note}`);
+  }
+  lines.push(`  Tools without a command: ${HELP_TOOL_ONLY_NAMES.join(", ")}`);
   lines.push(
-    "PaperLoop runs one paper through seven stages. A forward pass runs stages 1 to 6.",
-    "A backward pass runs stage 7 and writes the next parameter version.",
     "",
-    "Ask one question:",
-    "  /paperloop_help how do I validate a paper",
-    "  /paperloop_help reset",
+    "Details",
+    `  /paperloop_help --topics <topics>   A subagent writes a detailed page.`,
+    `  Topics: ${HELP_TOPICS_LINE}`,
     "",
-    "Topics",
+    renderHelpState(snapshot),
+    "",
   );
-  for (const topic of HELP_TOPICS) {
-    lines.push(`  ${topic.id.padEnd(12)} ${topic.question}`);
-  }
-  lines.push("", renderHelpState(snapshot), "");
   return lines.join("\n");
-}
-
-/** Render one topic with its body and its related topics. */
-export function renderHelpTopic(topic: HelpTopic, snapshot: HelpSnapshot): string {
-  const lines = [`PaperLoop help: ${topic.title}`, ""];
-  lines.push(...topic.lines);
-  const related = relatedTitles(topic);
-  if (related !== "") {
-    lines.push("", `Related topics: ${related}.`);
-  }
-  lines.push("", renderHelpState(snapshot), "");
-  return lines.join("\n");
-}
-
-/** Escape the characters that a regular expression treats as syntax. */
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-/**
- * Return true when the question contains the keyword.
- *
- * An ASCII keyword matches a whole word only. A keyword that holds a non-ASCII character
- * matches a substring, because Chinese text has no word separator.
- */
-function matchesKeyword(question: string, keyword: string): boolean {
-  if (!/^[a-z0-9 ]+$/.test(keyword)) {
-    return question.includes(keyword);
-  }
-  const pattern = new RegExp(`(?:^|[^a-z0-9])${escapeRegExp(keyword)}(?:[^a-z0-9]|$)`);
-  return pattern.test(question);
-}
-
-/** Normalize a question for the keyword score. */
-function normalizeQuestion(text: string): string {
-  return text.toLowerCase().replaceAll("_", " ").replace(/\s+/g, " ").trim();
-}
-
-/** Return the topics that match the question, best first. */
-export function rankHelpTopics(question: string): HelpTopic[] {
-  const normalized = normalizeQuestion(question);
-  if (normalized === "") {
-    return [];
-  }
-  const scored = HELP_TOPICS.map((topic) => {
-    let score = 0;
-    for (const keyword of topic.keywords) {
-      if (matchesKeyword(normalized, keyword)) {
-        score += keyword.includes(" ") ? 3 : 2;
-      }
-    }
-    if (matchesKeyword(normalized, topic.id)) {
-      score += 1;
-    }
-    return { topic, score };
-  });
-  const best = scored.reduce((top, item) => Math.max(top, item.score), 0);
-  if (best === 0) {
-    return [];
-  }
-  const floor = Math.max(2, best * 0.6);
-  return scored
-    .filter((item) => item.score > 0 && item.score >= floor)
-    .sort((left, right) => right.score - left.score)
-    .slice(0, 2)
-    .map((item) => item.topic);
 }
 
 /**
  * Answer one help command input.
  *
- * The input holds optional question words. No word, `?`, or `help` prints the topic list.
- * A question word that matches no topic prints the topic list with a short note.
+ * An input without `--topics` prints the compact page. A topic word that is not a `--topics`
+ * value prints the compact page with a note, because the detailed text comes from a subagent.
  */
 export function answerHelpQuestion(rawInput: string, snapshot: HelpSnapshot): string {
   const { words } = splitFlags(splitArguments(rawInput));
   const question = words.join(" ").trim();
-  if (question === "" || question === "?" || normalizeQuestion(question) === "help") {
+  if (question === "" || question === "?" || question === "help") {
     return renderHelpIndex(snapshot);
   }
-  const direct = findHelpTopic(question);
-  if (direct !== undefined) {
-    return renderHelpTopic(direct, snapshot);
-  }
-  const topics = rankHelpTopics(question);
-  if (topics.length === 0) {
-    return renderHelpIndex(
-      snapshot,
-      `No topic matches "${question}". The list below holds every topic.`,
-    );
-  }
-  return topics.map((topic) => renderHelpTopic(topic, snapshot)).join("\n");
+  return renderHelpIndex(
+    snapshot,
+    `A detailed page needs \`--topics\`. For example: \`/paperloop_help --topics ${
+      normalizeHelpTopics(question).topics.join(",") || "forward"
+    }\`.`,
+  );
 }
 
-/** The short usage line of the help command. */
-export const HELP_COMMAND_USAGE =
-  "Usage: `/paperloop_help [<question> ... | <topic_id>]`. No argument prints every topic.";
+/** Render the static page of one topic, when no subagent is available. */
+export function renderHelpTopicFallback(
+  topics: readonly string[],
+  snapshot: HelpSnapshot,
+): string {
+  const lines = ["PaperLoop help: static summary", ""];
+  for (const id of topics) {
+    const topic = findHelpTopic(id);
+    const command = HELP_COMMANDS.find((entry) =>
+      entry.command.includes(id === "clear" ? "clear_appdata" : id),
+    );
+    lines.push(`## ${id}`, `  ${topic?.summary ?? "No summary."}`);
+    if (command !== undefined) {
+      lines.push(`  ${command.usage}`, `      ${command.note}`);
+    }
+    lines.push("");
+  }
+  lines.push(renderHelpState(snapshot), "");
+  return lines.join("\n");
+}
 
-/** The short usage line of the factory-reset command. */
-export const CLEAR_APPDATA_COMMAND_USAGE =
-  "Usage: `/paperloop_clear_appdata [--yes]`. No option prints what a reset would delete.";
+/** Return the facts that a detailed page must use. */
+export function helpFacts(snapshot: HelpSnapshot): string {
+  const lines = ["Facts"];
+  lines.push("Commands");
+  for (const entry of HELP_COMMANDS) {
+    lines.push(`  ${entry.usage}`);
+    lines.push(`    ${entry.note}`);
+  }
+  lines.push(`  Tools without a command: ${HELP_TOOL_ONLY_NAMES.join(", ")}.`);
+  lines.push("Stages");
+  for (const id of STAGE_IDS) {
+    const stage = STAGE_BY_ID[id];
+    const softSeconds = snapshot.stageTimeLimitSeconds[id] ?? stage.timeLimitSeconds;
+    lines.push(
+      `  ${stage.number}. ${id} runs the ${stage.subagent} subagent, and its reference time ` +
+        `limit is ${softSeconds} seconds. No limit stops a stage. A stage that passes the ` +
+        `reference limit keeps its result, and you interrupt a stage that runs for too long.`,
+    );
+  }
+  lines.push("Tasks");
+  for (const task of TASKS) {
+    lines.push(`  Task ${task.number} (${task.title}) owns ${task.stages.join(", ")}.`);
+  }
+  lines.push("Scale policy");
+  lines.push(
+    `  Each main script accepts ${Object.values(SCALE_FLAGS).join(", ")} and uses ` +
+      `${SCALE_FLAGS.minimal} by default.`,
+  );
+  lines.push(
+    `  The Runtime subagent runs ${SCALE_FLAGS.minimal} once and finishes within ` +
+      `${DEFAULT_SCALE_SECONDS.minimal} seconds.`,
+  );
+  lines.push(
+    `  The Coder runs the reproduction code and the innovation code twice, and both runs use ` +
+      `${SCALE_FLAGS.minimal}.`,
+  );
+  lines.push(
+    `  Every subagent runs experiment code at ${SCALE_FLAGS.minimal} only, because the ` +
+      `reference wall clock of a pass is ${FORWARD_PASS_SECONDS} seconds.`,
+  );
+  lines.push(
+    `  ${SCALE_FLAGS.reduced} finishes within ${DEFAULT_SCALE_SECONDS.reduced} seconds and ` +
+      `${SCALE_FLAGS.full} is a reference to the paper scale. No subagent runs either one.`,
+  );
+  lines.push("Exploration loop");
+  lines.push(
+    `  The Researcher writes the analysis at the end of the reproduction report and writes ` +
+      `${MAX_EXPLORATION_ROUND_TEXT} rounds at most.`,
+  );
+  lines.push(
+    "  A round runs the Coder exploration stage and then the Researcher stage again. The " +
+      "Researcher delegates the code with an instruction page in " +
+      "`exploration/instructions/round_<n>.html`.",
+  );
+  lines.push("Workspace layout");
+  lines.push("  One pass has the sub-workspace <workspace>/<timestamp>_<paper_stem>_<rerun>.");
+  lines.push("  Every code task has <task>/code/{source,docs,inputs,outputs}.");
+  lines.push(
+    "  A report sits in <task>/report with one standalone report.html page and assets/.",
+  );
+  lines.push("Evaluation");
+  lines.push(
+    "  The Evaluator scores five quality aspects of each task from 0 to 5: completion, " +
+      "correctness, depth, presentation, and reproducibility. It estimates the human hours " +
+      "of each task. The score weights live in the Evaluator configuration under " +
+      "`configs_rw`. The loss of one task is `1 - score / 5`, and the loss is the mean task " +
+      "loss over the five tasks.",
+  );
+  lines.push(
+    "  The scorecard reports the prompt maturity and the configuration maturity of the " +
+      "subagents, the output parity, the report render rate, and the asset validity rate. It " +
+      "reports no metric that a model scores, because a model never grades itself here.",
+  );
+  lines.push("Report assets");
+  lines.push(
+    `  A report holds one or more figure or animation files in assets/. A figure is a PNG ` +
+      `or a JPEG image at or below ${ASSET_IMAGE_MAX_WIDTH} by ${ASSET_IMAGE_MAX_HEIGHT} ` +
+      `pixels.`,
+  );
+  lines.push(
+    `  An animation is an animated GIF at or below ${ASSET_ANIMATION_MAX_WIDTH} by ` +
+      `${ASSET_ANIMATION_MAX_HEIGHT} pixels, at or below ${ASSET_ANIMATION_MAX_SECONDS} ` +
+      `seconds, and at or below ${ASSET_ANIMATION_MAX_FPS} frames per second.`,
+  );
+  lines.push(
+    "  Every asset file has one entry in assets/assets.json with a title and a frontpage " +
+      "flag. The page holds each title, each file name, and one base64 data URI per asset.",
+  );
+  lines.push(
+    "  The page uses Cambria for text, Cascadia Mono for code, XITS for mathematics, and " +
+      "KaTeX for each formula. The page loads no external file.",
+  );
+  lines.push("Write boundary");
+  lines.push(
+    "  A pass writes only under four roots: the current DSH workspace, the paper " +
+      "sub-workspace, the app data directory, and the temporary directory of the system.",
+  );
+  lines.push(
+    "  One session keeps one short temporary root in the temporary directory of the system. " +
+      "The root holds the virtual environment and each tool cache, so a Python environment " +
+      "never appears in a code directory and never appears in the user profile.",
+  );
+  lines.push(
+    "  The plugin deletes the temporary root and each leftover temporary path of the paper " +
+      "sub-workspace after the stage sequence of a pass.",
+  );
+  lines.push("Host command policy");
+  lines.push(
+    "  Every stage prompt states the host command policy. A subagent deletes one explicit " +
+      "path per command and never uses a forced recursive delete, a find delete, a git " +
+      "reset, or a secret file read, so the host policy rarely blocks a command.",
+  );
+  lines.push(
+    "  A subagent that meets a blocked command reports the command in the stage result and " +
+      "continues with the other work. It does not retry the command.",
+  );
+  lines.push("Evolution");
+  lines.push(
+    "  The Evolver writes configs_rw/v<N+1>/ with one config.json and one prompt.md for each " +
+      "subagent, and one EVOLUTION.md.",
+  );
+  lines.push(
+    "  The Evolver may adjust the score weights in configs_rw/v<N>/evaluator/config.json. One " +
+      "weight changes by at most evaluation.maxWeightStep of configs_ro/v<N>/rsi.json in one " +
+      "version.",
+  );
+  lines.push("Settings");
+  lines.push(
+    "  The plugin settings page holds the app-data root, one time limit per stage, and the "
+    + "validation rollback threshold.",
+  );
+  lines.push(
+    `  The app data of this machine is ${snapshot.appData}, and its state is ` +
+      `${snapshot.initialized ? "ready" : "not created"}.`,
+  );
+  lines.push(
+    `  The parameters version is v${snapshot.parameterVersion}, the session count is ` +
+      `${snapshot.sessions}, and the pending gradient count is ${snapshot.pendingEvolutions}.`,
+  );
+  lines.push("Language");
+  lines.push(
+    "  A file under the paper workspace uses the non-strict mode of ASD-STE100 with academic " +
+      "US English fallback, unless the pass sets --language.",
+  );
+  lines.push(
+    "  A file under the app data uses the non-strict mode of ASD-STE100 with academic US " +
+      "English fallback, without exception.",
+  );
+  return lines.join("\n");
+}
+
+/** Build the prompt of one detailed page. */
+export function buildHelpPrompt(topics: readonly string[], snapshot: HelpSnapshot): string {
+  const names = topics.join(", ");
+  const lines = [
+    "# PaperLoop help writer",
+    "",
+    `Write a detailed help page for these topics: ${names}.`,
+    "",
+    "Rules",
+    "- Write Markdown. Start with one heading that names the topics.",
+    "- Use one section for each topic, and use a heading for each section.",
+    "- Write at most 120 lines.",
+    "- State each command with its full usage line, and give one example for each command.",
+    "- State every number, path, and setting exactly as the facts state it.",
+    "- Do not invent a command, a tool, a path, a setting, a stage, or a number.",
+    "- Write every sentence in the non-strict mode of ASD-STE100 with academic US English " +
+      "fallback.",
+    "- Use one term for one concept. Use short sentences in the active voice.",
+    "- Do not write an introduction about yourself. Start with the heading.",
+    "",
+    helpFacts(snapshot),
+  ];
+  return lines.join("\n");
+}

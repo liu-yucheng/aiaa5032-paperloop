@@ -4,9 +4,9 @@
 /**
  * DeepSeek Harness entry point for the AIAA5032 PaperLoop plugin.
  *
- * The plugin adds eight tools, a short system-prompt section, and the
- * `/paperloop` command family with eight commands. Cordis needs every host service that the plugin reads
- * to appear in `inject`.
+ * The plugin adds nine tools, a short system-prompt section, and the
+ * `/paperloop` command family with nine commands. Cordis needs every host service that the
+ * plugin reads to appear in `inject`.
  */
 
 import path from "node:path";
@@ -19,6 +19,7 @@ import {
   COMMAND_NAME,
   FEEDBACK_COMMAND_NAME,
   HELP_COMMAND_NAME,
+  RESUME_COMMAND_NAME,
   CORE_PROMPT,
   PLUGIN_NAME,
   PLUGIN_VERSION,
@@ -36,17 +37,28 @@ import type {
   PluginContext,
   SessionTitleService,
 } from "./dsh.js";
-import type { AppDataInventory, FeedbackItem, Split } from "./types.js";
+import type { AppDataInventory, FeedbackItem, ForwardOptions, Split } from "./types.js";
 import { PaperLoopError, isRecord } from "./errors.js";
-import { splitCommandArguments, splitFlags } from "./arguments.js";
+import {
+  extractLanguageSpecification,
+  parseSplitArguments,
+  extractTopicsArgument,
+  splitCommandArguments,
+  splitFlags,
+} from "./arguments.js";
 import {
   CLEAR_APPDATA_COMMAND_USAGE,
+  HELP_COMMAND_USAGE,
+  HELP_TOPIC_IDS,
   answerHelpQuestion,
+  normalizeHelpTopics,
   renderHelpIndex,
+  renderHelpTopicFallback,
 } from "./help.js";
 import { PaperLoopService } from "./service.js";
 import { registerSettingsBridge } from "./settingsBridge.js";
-import { readStageTimeLimitOverrides } from "./timeLimits.js";
+import { readSpeedProfileInput, readStageTimeLimitOverrides } from "./timeLimits.js";
+import { readRollbackStreakOverride } from "./rollbackPolicy.js";
 import { registerTools } from "./tools.js";
 
 /** The Cordis plugin name. */
@@ -57,18 +69,30 @@ export const name = PLUGIN_NAME;
  *
  * An empty `appDataRoot` selects `~/.dsh-aiaa5032-paperloop`. Each stage
  * time-limit field is a float in seconds. A value of 0 selects the default
- * from `configs_ro/v<N>/rsi.json`. The settings page and the host settings
- * service own every volatile field.
+ * from `configs_ro/v<N>/rsi.json`. `validationRollbackStreak` is a whole
+ * number of consecutive worse validation passes. A value of 0 selects the
+ * default from `configs_ro/v<N>/paperloop.json`. `latencyMilliseconds` and
+ * `tokensPerSecond` describe the machine of this session: the plugin scales
+ * each soft time limit by the ratio of these values to the anchor of 15
+ * milliseconds and 200 tokens per second. A value of 0 selects the anchor.
+ * Set `evaluatorOneShotEnabled` to true to accept scoped prompt refinements in a one-shot pass.
+ * This opt-in policy preserves the native loss schedule and the read-only constitution.
+ * The settings page and the host settings service own every volatile field.
  */
 export const Config = z.object({
   appDataRoot: z.string().default("").volatile(),
   stageRuntimeSetupSeconds: z.number().default(0).volatile(),
   stageReproductionCodeSeconds: z.number().default(0).volatile(),
   stageReproductionReportSeconds: z.number().default(0).volatile(),
+  stageExplorationCodeSeconds: z.number().default(0).volatile(),
   stageInnovationCodeSeconds: z.number().default(0).volatile(),
   stageInnovationReportSeconds: z.number().default(0).volatile(),
   stageSelfEvaluationSeconds: z.number().default(0).volatile(),
   stageSelfEvolutionSeconds: z.number().default(0).volatile(),
+  validationRollbackStreak: z.number().default(0).volatile(),
+  latencyMilliseconds: z.number().default(0).volatile(),
+  tokensPerSecond: z.number().default(0).volatile(),
+  evaluatorOneShotEnabled: z.boolean().default(false),
 });
 
 /** Host services that the plugin reads. Cordis requires them in `inject`. */
@@ -86,6 +110,9 @@ export function apply(ctx: PluginContext, config?: unknown): void {
     ctx,
     () => readAppDataRoot(config),
     () => readStageTimeLimitOverrides(config),
+    () => readRollbackStreakOverride(config),
+    () => readSpeedProfileInput(config),
+    () => readEvaluatorOneShotEnabled(config),
   );
 
   ctx.effect(() => {
@@ -118,10 +145,12 @@ export function apply(ctx: PluginContext, config?: unknown): void {
           name: COMMAND_NAME,
           description:
             "Run a PaperLoop pass. Usage: /paperloop forward|validate|test <paper.pdf ...>, " +
-            "/paperloop feedback --session=<id> --feedback=<text>, or " +
-            "/paperloop backward [session ...].",
+            "/paperloop feedback --session=<id> --feedback=<text>, " +
+            "/paperloop backward [session ...], or /paperloop resume [session].",
           input: {
-            hint: "forward|validate|test <pdf ...> | feedback ... | backward [session ...]",
+            hint:
+              "forward|validate|test <pdf ...> | feedback ... | backward [session ...] | " +
+              "resume [session]",
             attachments: true,
           },
           handler: (invocation: CommandInvocation) =>
@@ -136,6 +165,12 @@ export function apply(ctx: PluginContext, config?: unknown): void {
               handleSplit(service, ctx, split, invocation.rawInput, invocation),
           }),
         ),
+        commands.register({
+          name: "paperloop_train",
+          description: "Train on each paper and apply its measured changes before the next paper.",
+          input: {hint:"<paper.pdf ...>",attachments:true},
+          handler: (invocation: CommandInvocation) => handleTrain(service,ctx,invocation.rawInput,invocation),
+        }),
         commands.register({
           name: FEEDBACK_COMMAND_NAME,
           description:
@@ -156,11 +191,21 @@ export function apply(ctx: PluginContext, config?: unknown): void {
             handleBackward(service, ctx, invocation.rawInput, invocation),
         }),
         commands.register({
+          name: RESUME_COMMAND_NAME,
+          description:
+            "Continue one stopped session from the stage where it stopped. A manual interrupt " +
+            "and a network failure record no human intervention. The pass keeps every stage " +
+            "that already has an ok status.",
+          input: { hint: "[<index|session_id>] [--stage <stage_id>]" },
+          handler: (invocation: CommandInvocation) =>
+            handleResume(service, ctx, invocation.rawInput, invocation),
+        }),
+        commands.register({
           name: HELP_COMMAND_NAME,
           description:
-            "Print the PaperLoop help manual. Pass a question or a topic identifier for one " +
-            "answer. The answer states the live app-data state and the next step.",
-          input: { hint: "[<question> ... | <topic_id>]" },
+            "Print the PaperLoop command list with the live app-data state. Add --topics to " +
+            "ask a subagent for a detailed page on those topics.",
+          input: { hint: "[--topics <topic>[,<topic>...]]" },
           handler: (invocation: CommandInvocation) =>
             handleHelp(service, ctx, invocation.rawInput, invocation),
         }),
@@ -202,12 +247,16 @@ async function handleMainCommand(
   const tokens = splitCommandArguments(invocation.rawInput);
   const action = tokens[0] ?? "";
   const rest = tokens.slice(1);
+  if (action === "train") return handleTrain(service, ctx, rest.join(" "), invocation);
   const split = MAIN_ACTION[action];
   if (split !== undefined) {
     return handleSplit(service, ctx, split, rest.join(" "), invocation);
   }
   if (action === "backward" || action === "b") {
     return handleBackward(service, ctx, rest.join(" "), invocation);
+  }
+  if (action === "resume" || action === "r") {
+    return handleResume(service, ctx, rest.join(" "), invocation);
   }
   if (action === "feedback" || action === "fb") {
     return handleFeedback(service, ctx, rest.join(" "), invocation);
@@ -224,9 +273,47 @@ async function handleMainCommand(
       `Unknown action: ${action}. Use "/paperloop forward <paper.pdf ...>", ` +
       `"/paperloop validate <paper.pdf ...>", "/paperloop test <paper.pdf ...>", ` +
       `"/paperloop feedback --session=<id> --feedback=<text>", ` +
-      `"/paperloop backward [session ...]", "/paperloop help [<question>]", or ` +
-      `"/paperloop clear [--yes]".`,
+      `"/paperloop backward [session ...]", "/paperloop resume [session] [--stage <id>]", ` +
+      `"/paperloop help [<question>]", or "/paperloop clear [--yes]".`,
   };
+}
+
+/** Execute a forward and its own backward for each paper, in the order supplied by the caller. */
+async function handleTrain(service: PaperLoopService, ctx: PluginContext, raw: string,
+  invocation: CommandInvocation): Promise<CommandResult> {
+  try {
+    const parsed = parseSplitArguments(splitCommandArguments(raw));
+    const attached = attachedHostPaths(ctx, invocation).map((paper) => ({paper}));
+    const items = [...parsed.items, ...attached];
+    if (parsed.problems.length) {
+      return {kind:"error", text:parsed.problems.join(String.fromCharCode(10))};
+    }
+    const language = parsed.language;
+    if (!items.length) return {kind:"success", text:"/paperloop_train <paper.pdf ...>"};
+    const messages: string[] = [];
+    for (const item of items) {
+      if (invocation.signal.aborted) {
+        return {kind:"error", text:[...messages, "Training cancelled."].join("\n")};
+      }
+      const papers = [item.paper];
+      const pass = await service.forward(
+        invocation.agent,{papers,items:[item],language}, invocation.signal);
+      messages.push(pass.message);
+      const completed = pass.sessions.filter(s => s.status === "ok").map(s => s.sessionId);
+      if (!completed.length) {
+        const failures = pass.sessions.map(s => s.error || s.summary);
+        return {kind:"error", text:[...messages, ...failures].join("\n")};
+      }
+      const backward = await service.backward(
+        invocation.agent, {sessionIds:completed, appData:pass.appData}, invocation.signal);
+      messages.push(backward.message);
+      if (!backward.sessions.length || backward.sessions.some(s => s.status !== "ok")) {
+        const failures = backward.sessions.map(s => s.error || s.summary);
+        return {kind:"error", text:[...messages, ...failures].join("\n")};
+      }
+    }
+    return await titled(ctx,invocation,"/paperloop_train",raw,{kind:"success",text:messages.join("\n")});
+  } catch (error) { return {kind:"error",text:errorMessage(error)}; }
 }
 
 /** The main-command action of each split. An empty action selects the training split. */
@@ -256,14 +343,19 @@ async function handleSplit(
   invocation: CommandInvocation,
 ): Promise<CommandResult> {
   try {
-    const papers = [
-      ...splitCommandArguments(rawInput),
-      ...attachedHostPaths(ctx, invocation),
-    ];
-    if (papers.length === 0) {
+    const parsed = parseSplitArguments(splitCommandArguments(rawInput));
+    if (parsed.problems.length > 0) {
+      return { kind: "error", text: parsed.problems.join(String.fromCharCode(10)) };
+    }
+    const attached = attachedHostPaths(ctx, invocation).map((paper) => ({ paper }));
+    const items = [...parsed.items, ...attached];
+    if (items.length === 0) {
       return { kind: "success", text: splitUsage(split) };
     }
-    const options = { papers };
+    const papers = items.map((item) => item.paper);
+    const options: ForwardOptions = parsed.language === undefined
+      ? { papers, items }
+      : { papers, items, language: parsed.language };
     const startedAt = Date.now();
     const result =
       split === "train"
@@ -335,6 +427,66 @@ async function handleBackward(
       }
     }
     return await titled(ctx, invocation, BACKWARD_COMMAND_NAME, rawInput, {
+      kind: "success",
+      text: lines.join("\n"),
+    });
+  } catch (error) {
+    return { kind: "error", text: errorMessage(error) };
+  }
+}
+
+/**
+ * Run one manual resume.
+ *
+ * The arguments are an optional session selector and an optional `--stage` value. The command
+ * reports the stage that it continued and the status of the pass.
+ */
+async function handleResume(
+  service: PaperLoopService,
+  ctx: PluginContext,
+  rawInput: string,
+  invocation: CommandInvocation,
+): Promise<CommandResult> {
+  const refused = refuseAttachments(invocation, RESUME_COMMAND_NAME);
+  if (refused !== undefined) {
+    return { kind: "error", text: refused };
+  }
+  const tokens = splitCommandArguments(rawInput);
+  let stage = "";
+  const plain: string[] = [];
+  for (let index = 0; index < tokens.length; index += 1) {
+    const token = tokens[index] ?? "";
+    if (token === "--stage") {
+      stage = tokens[index + 1] ?? "";
+      index += 1;
+      continue;
+    }
+    if (token.startsWith("--stage=")) {
+      stage = token.slice("--stage=".length);
+      continue;
+    }
+    plain.push(token);
+  }
+  const sessionId = plain.join(" ").trim();
+  try {
+    const startedAt = Date.now();
+    const result = await service.resume(
+      invocation.agent,
+      { sessionId, stage },
+      invocation.signal,
+    );
+    const lines: string[] = [result.message];
+    lines.push(elapsedLine(startedAt));
+    for (const session of result.sessions) {
+      lines.push(
+        `${session.sessionId}: ${session.status} at ${result.stage || "(no stage)"}.`,
+      );
+      if (session.error !== "") {
+        lines.push(`Error: ${session.error}`);
+      }
+    }
+    lines.push(`App data: ${result.appData}`);
+    return await titled(ctx, invocation, RESUME_COMMAND_NAME, rawInput, {
       kind: "success",
       text: lines.join("\n"),
     });
@@ -641,7 +793,9 @@ function splitUsage(split: Split): string {
   const name = SPLIT_COMMAND_SPEC[split].name;
   return (
     `/${name} needs one or more paper PDF files. Attach a PDF to the command, ` +
-    `or type the path: /${name} <paper.pdf ...>`
+    `or type the path: /${name} <paper.pdf ...>. ` +
+    "Name a canonical rubric for one paper with `--paper=<paper.pdf>` followed by " +
+    "`--rubrics=<rubric.json>`, so each paper keeps its own reference."
   );
 }
 
@@ -731,11 +885,40 @@ async function handleHelp(
     return { kind: "error", text: refused };
   }
   try {
-    const snapshot = await service.helpSnapshot();
-    return await titled(ctx, invocation, HELP_COMMAND_NAME, rawInput, {
-      kind: "success",
-      text: answerHelpQuestion(rawInput, snapshot),
-    });
+    const { topics, words } = extractTopicsArgument(splitCommandArguments(rawInput));
+    if (topics === undefined) {
+      const snapshot = await service.helpSnapshot();
+      return await titled(ctx, invocation, HELP_COMMAND_NAME, rawInput, {
+        kind: "success",
+        text: answerHelpQuestion(words.join(" "), snapshot),
+      });
+    }
+    const accepted = normalizeHelpTopics(topics);
+    if (accepted.topics.length === 0) {
+      return await titled(ctx, invocation, HELP_COMMAND_NAME, rawInput, {
+        kind: "error",
+        text:
+          `No accepted topic in "${topics}". The topics are: ${HELP_TOPIC_IDS.join(", ")}.`,
+      });
+    }
+    const signal = invocation?.signal ?? new AbortController().signal;
+    try {
+      const text = await service.helpTopics(accepted.topics, invocation?.agent, signal);
+      return await titled(ctx, invocation, HELP_COMMAND_NAME, rawInput, {
+        kind: "success",
+        text,
+      });
+    } catch (error) {
+      const snapshot = await service.helpSnapshot();
+      const note =
+        `The detailed page is unavailable: ${errorMessage(error)}
+` +
+        renderHelpTopicFallback(accepted.topics, snapshot);
+      return await titled(ctx, invocation, HELP_COMMAND_NAME, rawInput, {
+        kind: "success",
+        text: note,
+      });
+    }
   } catch (error) {
     return { kind: "error", text: errorMessage(error) };
   }
@@ -832,4 +1015,9 @@ function readAppDataRoot(config: unknown): string {
     return typeof value === "string" ? value : "";
   }
   return "";
+}
+
+/** Read the explicit one-shot flag. A missing value preserves the default policy. */
+function readEvaluatorOneShotEnabled(config: unknown): boolean {
+  return isRecord(config) && config["evaluatorOneShotEnabled"] === true;
 }

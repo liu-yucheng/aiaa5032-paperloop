@@ -5,7 +5,8 @@
  * Browser half of dsh-aiaa5032-paperloop.
  *
  * The module owns four features:
- * - a settings page for the effective app-data directory and the stage time limit overrides;
+ * - a settings page for the effective app-data directory, the stage time limit overrides, and
+ *   the validation rollback threshold;
  * - a `/` input source for the PaperLoop slash commands;
  * - a result panel below the composer that keeps the outcome of each run; and
  * - a card for each stored PaperLoop command row, keyed by the command name.
@@ -302,10 +303,19 @@ window.__ModuleLoader__.load({
         align-items: center;
       }
       .dshpl-strip-seg {
+        position: relative;
         width: 18px;
         height: 5px;
         border-radius: 2px;
         background: var(--dsw-alias-border-l2);
+        overflow: hidden;
+      }
+      .dshpl-strip-fill {
+        position: absolute;
+        top: 0;
+        left: 0;
+        height: 100%;
+        background: var(--dsw-alias-label-primary);
       }
       .dshpl-strip-ok {
         background: var(--dsw-alias-state-success-primary);
@@ -364,7 +374,26 @@ window.__ModuleLoader__.load({
         line-height: 14px;
       }
       /* The PaperLoop tab fills the conversation column exactly like the top toolbar: the
-         same horizontal padding, the full column width, and its own vertical scroll. */
+         same horizontal padding, the full column width, and its own vertical scroll.
+
+         The host gives the view column a definite height only when the view root declares
+         the attribute data-conversation-composer-overlay. This frame declares it, so the host
+         makes the
+         view area a flex item that fills the column, and the page below owns the wheel. When
+         the host ignores the attribute, the frame keeps an automatic height, the page grows
+         with its content, and the host scroll body keeps the wheel. Both paths scroll. */
+      .dshpl-view {
+        box-sizing: border-box;
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        width: 100%;
+        max-width: 100%;
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+        padding-bottom: calc(var(--dsh-composer-height, 152px) + 8px);
+      }
       .dshpl-dash.dshpl-dash-page {
         box-sizing: border-box;
         display: flex;
@@ -478,6 +507,78 @@ window.__ModuleLoader__.load({
         color: var(--dsw-alias-label-secondary);
         font-size: 11px;
       }
+      .dshpl-now {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 6px 8px;
+        border: 1px solid var(--dsw-alias-border-l1);
+        border-radius: 8px;
+        background: var(--dsw-alias-bg-layer-1);
+      }
+      .dshpl-now-head {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        font-size: 11px;
+      }
+      .dshpl-now-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .dshpl-bar {
+        position: relative;
+        flex: 1;
+        height: 6px;
+        border-radius: 3px;
+        background: var(--dsw-alias-border-l2);
+        overflow: hidden;
+      }
+      .dshpl-bar-fill {
+        position: absolute;
+        top: 0;
+        left: 0;
+        height: 100%;
+        border-radius: 3px;
+        background: var(--dsw-alias-label-primary);
+        transition: width 500ms linear;
+      }
+      .dshpl-bar-ok {
+        background: var(--dsw-alias-state-success-primary);
+      }
+      .dshpl-bar-warn {
+        background: var(--dsw-alias-state-error-primary);
+      }
+      .dshpl-bar-row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        font-size: 11px;
+      }
+      .dshpl-bar-label {
+        width: 88px;
+        color: var(--dsw-alias-label-secondary);
+      }
+      .dshpl-bar-value {
+        min-width: 104px;
+        font-family: "Cascadia Mono", ui-monospace, monospace;
+        font-size: 11px;
+        text-align: right;
+      }
+      .dshpl-changes {
+        margin: 0;
+        padding-left: 14px;
+        color: var(--dsw-alias-label-secondary);
+        font-size: 11px;
+      }
+      .dshpl-effect-ok {
+        color: var(--dsw-alias-state-success-primary);
+      }
+      .dshpl-effect-miss {
+        color: var(--dsw-alias-state-error-primary);
+      }
     `;
 
     function installStyles() {
@@ -520,6 +621,12 @@ window.__ModuleLoader__.load({
       return drafts;
     }
 
+    /** Return the draft text of the rollback streak field. */
+    function streakDraftFrom(value) {
+      const streak = value.rollback ? value.rollback.overrideStreak : 0;
+      return streak > 0 ? String(streak) : "";
+    }
+
     function SettingsPage(props) {
       const page = props.view === "page" || props.page === true;
       const [state, setState] = React.useState({
@@ -527,6 +634,7 @@ window.__ModuleLoader__.load({
         value: undefined,
         draft: "",
         limitDrafts: {},
+        streakDraft: "",
         message: "",
         error: "",
         busy: false,
@@ -542,6 +650,7 @@ window.__ModuleLoader__.load({
             value,
             draft: value.configuredRoot || "",
             limitDrafts: limitDraftsFrom(value),
+            streakDraft: streakDraftFrom(value),
             error: "",
           }));
         } catch (error) {
@@ -571,6 +680,7 @@ window.__ModuleLoader__.load({
             value,
             draft: value.configuredRoot || "",
             limitDrafts: limitDraftsFrom(value),
+            streakDraft: streakDraftFrom(value),
             message:
               action === "save"
                 ? "The app data location is saved."
@@ -578,9 +688,13 @@ window.__ModuleLoader__.load({
                   ? "The stage time limits are saved."
                   : action === "limits-reset"
                     ? "The stage time limits use the read-only configuration."
-                    : action === "clear"
-                      ? "The app data is cleared. The next access copies the seed."
-                      : "The app data is reset from default_app_data.",
+                    : action === "rollback"
+                      ? payload && payload.streak > 0
+                        ? "The validation rollback threshold is saved."
+                        : "The validation rollback threshold uses the read-only configuration."
+                      : action === "clear"
+                        ? "The app data is cleared. The next access copies the seed."
+                        : "The app data is reset from default_app_data.",
             error: "",
             confirm: "",
           }));
@@ -634,6 +748,27 @@ window.__ModuleLoader__.load({
         }
         void run("limits", { stageTimeLimits });
       };
+
+      const saveStreak = () => {
+        const raw = (state.streakDraft || "").trim();
+        if (raw === "") {
+          void run("rollback", { streak: 0 });
+          return;
+        }
+        const parsed = Number(raw);
+        if (!Number.isInteger(parsed) || parsed < 1 || parsed > 10) {
+          setState((current) => ({
+            ...current,
+            error:
+              "Enter a whole number of passes from 1 through 10, or leave the field empty to " +
+              "use the read-only configuration.",
+          }));
+          return;
+        }
+        void run("rollback", { streak: parsed });
+      };
+
+      const rollback = value.rollback || {};
 
       return h(
         "div",
@@ -729,9 +864,26 @@ window.__ModuleLoader__.load({
           h(
             "p",
             {},
-            "Each stage has one explicit time limit in seconds. Leave a field empty, or " +
+            "Each stage has one reference time limit in seconds. Leave a field empty, or " +
               "enter 0, to use the value in configs_ro/v<N>/rsi.json. A float value is " +
-              "accepted.",
+              "accepted. No limit stops a stage, because a subagent may run as long as it " +
+              "needs to. Interrupt a subagent that runs for too long.",
+          ),
+          h(
+            "p",
+            { className: "dshpl-note" },
+            value.budget
+              ? `Reference wall clock: ${value.budget.forwardSeconds} s for a forward pass. ` +
+                `Stages 1 to 7: ${value.budget.stageTotalSeconds} s. Exploration rounds: ` +
+                `${value.budget.explorationSeconds} s. Validation pass: ` +
+                `${value.budget.validationSeconds} s. Test pass: ${value.budget.testSeconds} s.`
+              : "",
+          ),
+          h(
+            "p",
+            { className: "dshpl-note" },
+            "These figures describe the plan of one pass. No figure stops a subagent, so a " +
+              "stage that passes its reference limit keeps its result.",
           ),
           ...(value.timeLimits || []).map((item) =>
             h(
@@ -785,6 +937,65 @@ window.__ModuleLoader__.load({
                 onClick: () => void run("limits-reset", {}),
               },
               "Reset time limits",
+            ),
+          ),
+        ),
+        h(
+          "div",
+          { className: "dshpl-panel" },
+          h("h3", {}, "Validation rollback"),
+          h(
+            "p",
+            {},
+            "A validation pass rolls the parameters back to the best version when the mean " +
+              "validation loss grows worse for this number of consecutive passes. Leave the " +
+              "field empty, or enter 0, to use the value in paperloop.json.",
+          ),
+          h(
+            "div",
+            { className: "dshpl-field" },
+            h("label", { htmlFor: "dshpl-rollback-streak" }, "Consecutive worse passes"),
+            h("input", {
+              id: "dshpl-rollback-streak",
+              type: "number",
+              min: "1",
+              max: "10",
+              step: "1",
+              value: state.streakDraft,
+              placeholder: String(rollback.defaultStreak || 3),
+              disabled: state.busy,
+              onChange: (event) =>
+                setState((current) => ({ ...current, streakDraft: event.target.value })),
+            }),
+            h(
+              "div",
+              { className: "dshpl-note" },
+              `Default from paperloop.json: ${rollback.defaultStreak}. ` +
+                `Effective: ${rollback.effectiveStreak}.`,
+            ),
+          ),
+          h(
+            Row,
+            {},
+            h(
+              "button",
+              {
+                className: "dshpl-button primary",
+                type: "button",
+                disabled: state.busy,
+                onClick: saveStreak,
+              },
+              "Save rollback threshold",
+            ),
+            h(
+              "button",
+              {
+                className: "dshpl-button",
+                type: "button",
+                disabled: state.busy,
+                onClick: () => void run("rollback", { streak: 0 }),
+              },
+              "Reset rollback threshold",
             ),
           ),
         ),
@@ -871,19 +1082,19 @@ window.__ModuleLoader__.load({
       },
       {
         name: "paperloop_forward",
-        description: "Training split: stages 1 to 6, one loss, one gradient.",
+        description: "Training split: stages 1 to 7, one loss, one gradient.",
         hint: "<paper.pdf ...>",
         attachments: true,
       },
       {
         name: "paperloop_validate",
-        description: "Validation split: stages 1 to 6, then keep or roll back the parameters.",
+        description: "Validation split: stages 1 to 7, then keep or roll back the parameters.",
         hint: "<paper.pdf ...>",
         attachments: true,
       },
       {
         name: "paperloop_test",
-        description: "Test split: stages 1 to 6, then report whether the test loss improved.",
+        description: "Test split: stages 1 to 7, then report whether the test loss improved.",
         hint: "<paper.pdf ...>",
         attachments: true,
       },
@@ -1368,28 +1579,46 @@ window.__ModuleLoader__.load({
     }
 
     const STATE_ROUTE = ROUTE + "/state";
-    const STATE_POLL_MS = 3000;
+    /** The preferred poll interval. The host state also names its own interval. */
+    const STATE_POLL_MS = 5000;
+    /** The slowest poll interval. The panels never wait longer than this, so a pass stays visible. */
+    const STATE_POLL_CEILING_MS = 30000;
+    /** The fastest poll interval, so a mistaken host value cannot overload the host. */
+    const STATE_POLL_FLOOR_MS = 1000;
     const METRIC_ORDER = [
-      "task_completion_rate",
-      "human_intervention_burden",
-      "delegation_completion_cost_minutes",
+      "research_verified_comparison_rate",
+      "prompt_maturity",
+      "configs_maturity",
       "output_parity_percent",
-      "report_compile_rate",
-      "media_validity_rate",
-      "rubric_agreement",
+      "report_render_rate",
+      "asset_validity_rate",
+      "soft_limit_overruns",
     ];
     const METRIC_LABELS = {
-      task_completion_rate: "TCR",
-      human_intervention_burden: "HIB",
-      delegation_completion_cost_minutes: "DCC min",
+      research_verified_comparison_rate: "Researcher comparison",
+      prompt_maturity: "prompt",
+      configs_maturity: "configs",
       output_parity_percent: "parity",
-      report_compile_rate: "compile",
-      media_validity_rate: "media",
-      rubric_agreement: "rubric",
+      report_render_rate: "render",
+      asset_validity_rate: "assets",
+      soft_limit_overruns: "overrun",
     };
 
     const STATE = { value: null, error: "", busy: false, timer: null };
     const STATE_LISTENERS = new Set();
+
+    /** Return the poll delay that the host state asks for, within the allowed bounds. */
+    function pollDelayMs(value) {
+      const seconds =
+        value !== null && typeof value === "object" && typeof value.refreshSeconds === "number"
+          ? value.refreshSeconds
+          : STATE_POLL_MS / 1000;
+      const milliseconds = seconds * 1000;
+      if (!Number.isFinite(milliseconds)) {
+        return STATE_POLL_MS;
+      }
+      return Math.min(STATE_POLL_CEILING_MS, Math.max(STATE_POLL_FLOOR_MS, milliseconds));
+    }
 
     /** Notify every mounted panel that the shared state changed. */
     function publishState() {
@@ -1426,26 +1655,36 @@ window.__ModuleLoader__.load({
       }
     }
 
-    /** Start the poll timer. The timer pauses while the document is hidden. */
+    /** Start the poll loop. The loop pauses the fetch while the document is hidden. */
     function startStatePolling() {
       if (STATE.timer !== null) {
         return;
       }
       fetchState();
-      STATE.timer = setInterval(() => {
-        if (typeof document !== "undefined" && document.hidden === true) {
-          return;
-        }
-        fetchState();
-      }, STATE_POLL_MS);
+      schedulePoll();
     }
 
-    /** Stop the poll timer. */
+    /** Schedule one poll. Each fetch chooses the next delay from the host state. */
+    function schedulePoll() {
+      STATE.timer = setTimeout(() => {
+        if (typeof document !== "undefined" && document.hidden === true) {
+          schedulePoll();
+          return;
+        }
+        void fetchState().finally(() => {
+          if (STATE.timer !== null) {
+            schedulePoll();
+          }
+        });
+      }, pollDelayMs(STATE.value));
+    }
+
+    /** Stop the poll loop. */
     function stopStatePolling() {
       if (STATE.timer === null) {
         return;
       }
-      clearInterval(STATE.timer);
+      clearTimeout(STATE.timer);
       STATE.timer = null;
     }
 
@@ -1472,7 +1711,8 @@ window.__ModuleLoader__.load({
       React.useEffect(() => {
         const read = () => ({ value: STATE.value, error: STATE.error });
         const unsubscribe = subscribeState(() => setSnapshot(read()));
-        const timer = setInterval(() => setSnapshot(read()), 2000);
+        // The timer moves the elapsed clocks of a running pass between two host fetches.
+        const timer = setInterval(() => setSnapshot(read()), 1000);
         return () => {
           unsubscribe();
           clearInterval(timer);
@@ -1501,6 +1741,15 @@ window.__ModuleLoader__.load({
     function shortSessionId(value) {
       const text = String(value || "");
       return text.length <= 12 ? text : text.slice(0, 12);
+    }
+
+    /** Format a loss change with its sign, so a fall is visible at a glance. */
+    function formatSignedLoss(value) {
+      const number = Number(value);
+      if (!Number.isFinite(number)) {
+        return "—";
+      }
+      return (number > 0 ? "+" : "") + number.toFixed(4);
     }
 
     /** Read the loss points of one split from the host state. */
@@ -1578,7 +1827,7 @@ window.__ModuleLoader__.load({
       );
     }
 
-    /** Draw the rubric heatmap: one row for each metric, one column for each scorecard. */
+    /** Draw the metric heatmap: one row for each metric, one column for each scorecard. */
     function Heatmap(props) {
       const scorecards = (props.scorecards || []).slice(-6);
       if (scorecards.length === 0) {
@@ -1690,7 +1939,7 @@ window.__ModuleLoader__.load({
       );
     }
 
-    /** Draw the stage sequence of the running session. */
+    /** Draw the stage sequence of the running session. One segment shows one stage. */
     function StageStrip(props) {
       const stages = props.stages || [];
       if (stages.length === 0) {
@@ -1702,6 +1951,7 @@ window.__ModuleLoader__.load({
         stages.map((stage) => {
           const className =
             "dshpl-strip-seg dshpl-strip-" + (stage.status === "pending" ? "wait" : stage.status);
+          const progress = progressOf(stage.seconds, stage.limitSeconds);
           const title =
             stage.label +
             " · " +
@@ -1710,12 +1960,386 @@ window.__ModuleLoader__.load({
             stage.seconds +
             "s" +
             (stage.limitSeconds > 0 ? " / " + stage.limitSeconds + "s" : "");
-          return h("span", { key: stage.id, className, title });
+          return h(
+            "span",
+            { key: stage.id, className, title },
+            h("span", {
+              className: "dshpl-strip-fill",
+              style: { width: Math.round(progress * 100) + "%" },
+            }),
+          );
         }),
       );
     }
 
-    /** Draw the PaperLoop View: versions, losses, checkpoints, heatmap, and sessions. */
+    /** Return the seconds of the pass since the host built the state. */
+    function stateAgeSeconds(state) {
+      const at = state === null || state === undefined ? "" : String(state.generatedAt || "");
+      const then = Date.parse(at);
+      if (Number.isNaN(then)) {
+        return 0;
+      }
+      return Math.max(0, Math.round((Date.now() - then) / 1000));
+    }
+
+    /** Return a share from zero to one. A zero total returns zero. */
+    function progressOf(value, total) {
+      if (!Number.isFinite(value) || !Number.isFinite(total) || total <= 0) {
+        return 0;
+      }
+      return Math.min(1, Math.max(0, value / total));
+    }
+
+    /** Format one duration in seconds as minutes and seconds. */
+    function formatSeconds(value) {
+      const seconds = Math.max(0, Math.round(Number(value) || 0));
+      const minutes = Math.floor(seconds / 60);
+      return minutes === 0 ? seconds + "s" : minutes + "m " + (seconds % 60) + "s";
+    }
+
+    /** Draw one labelled progress bar. The bar turns red when it passes its limit. */
+    function ProgressRow(props) {
+      const progress = progressOf(props.value, props.total);
+      const className =
+        "dshpl-bar-fill" + (progress >= 1 ? " dshpl-bar-warn" : props.tone === "ok" ? " dshpl-bar-ok" : "");
+      return h(
+        "div",
+        { className: "dshpl-bar-row" },
+        h("span", { className: "dshpl-bar-label" }, props.label),
+        h("span", { className: "dshpl-bar" }, h("span", { className: className, style: { width: Math.round(progress * 100) + "%" } })),
+        h(
+          "span",
+          { className: "dshpl-bar-value" },
+          formatSeconds(props.value) + " / " + (props.total > 0 ? formatSeconds(props.total) : "—"),
+        ),
+      );
+    }
+
+    /** Draw one running or waiting pass with its stage clock and its pass clock. */
+    function LivePassCard(props) {
+      const pass = props.pass;
+      const age = props.ageSeconds || 0;
+      const stageSeconds = pass.stageSeconds + (pass.status === "running" ? age : 0);
+      const elapsed = pass.elapsedSeconds + (pass.status === "running" ? age : 0);
+      const stageProgress = progressOf(stageSeconds, pass.stageLimitSeconds);
+      const passProgress = progressOf(elapsed, pass.deadlineSeconds);
+      return h(
+        "div",
+        { className: "dshpl-now" },
+        h(
+          "div",
+          { className: "dshpl-now-head" },
+          h("strong", null, shortSessionId(pass.sessionId)),
+          h("span", { className: "dshpl-pill dshpl-pill-" + sessionCardState(pass.status) }, pass.status),
+          h("span", { className: "dshpl-metric" }, pass.split),
+          h("span", { className: "dshpl-metric" }, pass.currentStageLabel || "waiting"),
+        ),
+        h(ProgressRow, { label: "stage", value: stageSeconds, total: pass.stageLimitSeconds }),
+        h(ProgressRow, {
+          label: "pass",
+          value: elapsed,
+          total: pass.deadlineSeconds,
+          tone: stageProgress >= 1 || passProgress >= 1 ? "warn" : "ok",
+        }),
+      );
+    }
+
+    /** Draw every pass that runs now or waits for a resume. */
+    function LivePanel(props) {
+      const passes = props.live || [];
+      if (passes.length === 0) {
+        return h(
+          "p",
+          { className: "dshpl-empty" },
+          "No pass runs now. The panels keep polling, so a pass appears here when it starts.",
+        );
+      }
+      const age = props.ageSeconds || 0;
+      return h(
+        "div",
+        { className: "dshpl-now-list" },
+        passes.map((pass) => h(LivePassCard, { key: pass.sessionId, pass, ageSeconds: age })),
+      );
+    }
+
+    /** Draw the loss of the last pass, one row for each scored task. */
+    function BreakdownPanel(props) {
+      const breakdown = props.breakdown;
+      if (breakdown === undefined || breakdown === null) {
+        return h("p", { className: "dshpl-empty" }, "No per-task loss record exists yet.");
+      }
+      const tasks = breakdown.tasks || [];
+      return h(
+        "div",
+        { className: "dshpl-splits" },
+        h(
+          "div",
+          { className: "dshpl-bar-row" },
+          h("span", { className: "dshpl-bar-label" }, "loss"),
+          h("span", { className: "dshpl-metric" }, formatLossValue(breakdown.loss)),
+          h("span", { className: "dshpl-metric" }, "spread " + formatLossValue(breakdown.spread)),
+          h(
+            "span",
+            { className: "dshpl-metric" },
+            breakdown.scoredTasks + "/" + tasks.length + " tasks scored",
+          ),
+        ),
+        tasks.map((task) =>
+          h(
+            "div",
+            { className: "dshpl-split-row", key: String(task.task) },
+            h("span", { className: "dshpl-metric" }, "task " + task.task),
+            h(
+              "span",
+              { className: "dshpl-bar" },
+              h("span", {
+                className: "dshpl-bar-fill" + (task.unsupported ? " dshpl-bar-warn" : ""),
+                style: { width: Math.round(progressOf(task.loss, 1) * 100) + "%" },
+              }),
+            ),
+            h("span", { className: "dshpl-metric" }, formatLossValue(task.loss)),
+            h(
+              "span",
+              { className: "dshpl-metric" },
+              task.unsupported ? "not scored" : "scored",
+            ),
+          ),
+        ),
+        h(
+          "div",
+          { className: "dshpl-bar-row" },
+          h("span", { className: "dshpl-metric" }, "aspects"),
+          h(
+            "span",
+            { className: "dshpl-metric" },
+            Object.entries(breakdown.aspectMeans || {})
+              .map((entry) => entry[0] + " " + Number(entry[1]).toFixed(2))
+              .join("  "),
+          ),
+        ),
+      );
+    }
+
+    /**
+     * Draw the three loss levels of the latest pass.
+     *
+     * Level 1 is the loss of the whole agentic system. Level 2 is the loss of one subagent. The
+     * short-run columns state the two losses that the blend mixes and the weight of the short-run
+     * term. The weight falls after each shot, so a rising short-run weight against a falling
+     * short-run loss is the visible sign of learning in a one-shot or a few-shot run. The prompt
+     * growth column states how many statements each subagent appended over its whole life,
+     * because a subagent that learns also states more about its job.
+     *
+     * @param props the level reading of the latest pass.
+     * @returns the level panel.
+     */
+    function LevelsPanel(props) {
+      const level = props.level;
+      if (level === undefined || level === null) {
+        return h(
+          "p",
+          { className: "dshpl-empty" },
+          "No three-level loss record exists yet. The levels appear after the next pass that scores a session.",
+        );
+      }
+      const rows = level.levelTwo || [];
+      const growth = level.promptGrowth || {};
+      return h(
+        "div",
+        { className: "dshpl-splits" },
+        h(
+          "div",
+          { className: "dshpl-bar-row" },
+          h("span", { className: "dshpl-bar-label" }, "level 1"),
+          h("span", { className: "dshpl-metric" }, formatLossValue(level.levelOne)),
+          h(
+            "span",
+            { className: "dshpl-metric" },
+            level.delta === undefined
+              ? "no reference"
+              : "change " + formatSignedLoss(level.delta),
+          ),
+          h("span", { className: "dshpl-metric" }, level.verdict || "provisional"),
+          h(
+            "span",
+            { className: "dshpl-metric" },
+            "v" + level.configVersion + " " + level.split + " · shot " + String(level.shots || 1),
+          ),
+        ),
+        rows.map((row) =>
+          h(
+            "div",
+            { className: "dshpl-split-row", key: row.subagent },
+            h("span", { className: "dshpl-bar-label" }, row.subagent),
+            h(
+              "span",
+              { className: "dshpl-bar" },
+              h("span", {
+                className: "dshpl-bar-fill",
+                style: { width: Math.round(progressOf(row.loss, 1) * 100) + "%" },
+              }),
+            ),
+            h("span", { className: "dshpl-metric" }, formatLossValue(row.loss)),
+            h(
+              "span",
+              { className: "dshpl-metric" },
+              row.delta === undefined ? "—" : formatSignedLoss(row.delta),
+            ),
+            h(
+              "span",
+              { className: "dshpl-metric" },
+              "+" + String(growth[row.subagent] || 0) + " statements",
+            ),
+            h(
+              "span",
+              { className: "dshpl-metric" },
+              row.shortRunLoss === undefined
+                ? "short —"
+                : "short " +
+                    formatLossValue(row.shortRunLoss) +
+                    " @ w " +
+                    String(Math.round((row.shortRunWeight || 0) * 100) / 100),
+            ),
+            h(
+              "span",
+              { className: "dshpl-metric" },
+              row.longRunLoss === undefined ? "long —" : "long " + formatLossValue(row.longRunLoss),
+            ),
+          ),
+        ),
+      );
+    }
+
+    /** Draw the backward passes: each version that a gradient produced and what it changed. */
+    function BackwardPanel(props) {
+      const passes = (props.passes || []).slice(-6).reverse();
+      if (passes.length === 0) {
+        return h(
+          "p",
+          { className: "dshpl-empty" },
+          "No backward pass has run yet. Run /paperloop_backward to turn a gradient into the next version.",
+        );
+      }
+      return h(
+        "div",
+        { className: "dshpl-splits" },
+        passes.map((pass) =>
+          h(
+            "div",
+            { className: "dshpl-dash-session", key: pass.toVersion + pass.sessionId },
+            h(
+              "div",
+              { className: "dshpl-bar-row" },
+              h("span", { className: "dshpl-metric" }, shortSessionId(pass.sessionId)),
+              h(
+                "span",
+                { className: "dshpl-metric" },
+                "v" + String(pass.fromVersion === null ? "—" : pass.fromVersion) + " → v" + pass.toVersion,
+              ),
+              h("span", { className: "dshpl-metric" }, "train " + formatLossValue(pass.trainingLoss)),
+              h(
+                "span",
+                { className: "dshpl-metric" },
+                String(pass.at || "").replace("T", " ").slice(0, 19),
+              ),
+            ),
+            (pass.changes || []).length === 0
+              ? null
+              : h(
+                  "ul",
+                  { className: "dshpl-changes" },
+                  pass.changes.map((change) =>
+                    h("li", { key: change }, change),
+                  ),
+                ),
+          ),
+        ),
+      );
+    }
+
+    /** Draw the measured effect of each applied change. */
+    function EffectPanel(props) {
+      const effects = (props.effects || []).slice(-8).reverse();
+      if (effects.length === 0) {
+        return h(
+          "p",
+          { className: "dshpl-empty" },
+          "No change has a measured effect yet. A change needs one target metric and one expected direction.",
+        );
+      }
+      return h(
+        "table",
+        { className: "dshpl-heat" },
+        h(
+          "thead",
+          null,
+          h(
+            "tr",
+            null,
+            h("th", { key: "metric" }, "metric"),
+            h("th", { key: "target" }, "target"),
+            h("th", { key: "before" }, "before"),
+            h("th", { key: "after" }, "after"),
+            h("th", { key: "delta" }, "delta"),
+            h("th", { key: "matched" }, "effect"),
+          ),
+        ),
+        h(
+          "tbody",
+          null,
+          effects.map((effect) =>
+            h(
+              "tr",
+              { key: effect.sessionId + effect.targetMetric + effect.at },
+              h("th", { title: effect.subagent }, METRIC_LABELS[effect.targetMetric] || effect.targetMetric),
+              h("td", null, effect.expectedDirection + " " + String(effect.expectedChange)),
+              h("td", null, effectNumber(effect.before, "—")),
+              h("td", null, effectNumber(effect.after, "pending")),
+              h("td", null, effectNumber(effect.delta, "—", formatDelta)),
+              h(
+                "td",
+                {
+                  className: isEffectValue(effect.after)
+                    ? effect.matched
+                      ? "dshpl-effect-ok"
+                      : "dshpl-effect-miss"
+                    : "",
+                },
+                isEffectValue(effect.after) ? (effect.matched ? "met" : "missed") : "waiting",
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    /** Tell whether one measured effect value is a number. */
+    function isEffectValue(value) {
+      return typeof value === "number" && Number.isFinite(value);
+    }
+
+    /**
+     * Format one measured effect value.
+     *
+     * @param value - the recorded value of the effect record.
+     * @param fallback - the text that an absent value shows.
+     * @param format - an optional formatter for a present value.
+     * @returns the text of the value.
+     */
+    function effectNumber(value, fallback, format) {
+      if (!isEffectValue(value)) {
+        return fallback;
+      }
+      return format === undefined ? String(Math.round(value * 100) / 100) : format(value);
+    }
+
+    /** Format one signed difference. */
+    function formatDelta(value) {
+      const signed = Number(value) || 0;
+      return (signed >= 0 ? "+" : "") + String(Math.round(signed * 10000) / 10000);
+    }
+
+    /** Draw the PaperLoop View: live passes, losses, backward passes, effects, and sessions. */
     function Dashboard() {
       const snapshot = usePluginState();
       const state = snapshot.value;
@@ -1736,6 +2360,11 @@ window.__ModuleLoader__.load({
         );
       }
       const sessions = (state.sessions || []).slice(0, 4);
+      const age = stateAgeSeconds(state);
+      const breakdowns = state.breakdowns || [];
+      const latestBreakdown = breakdowns.length === 0 ? undefined : breakdowns[breakdowns.length - 1];
+      const levelReadings = state.levels || [];
+      const latestLevel = levelReadings.length === 0 ? undefined : levelReadings[levelReadings.length - 1];
       return h(
         "div",
         { className: "dshpl-dash dshpl-dash-page" },
@@ -1749,12 +2378,17 @@ window.__ModuleLoader__.load({
             "updated " + String(state.generatedAt || "").replace("T", " ").slice(0, 19),
           ),
           h(
+            "span",
+            { className: "dshpl-metric" },
+            "refresh " + String(Math.round(pollDelayMs(state) / 1000)) + "s",
+          ),
+          h(
             "button",
             {
               type: "button",
               className: "dshpl-chip",
               onClick: () => {
-                fetchState();
+                void fetchState();
               },
             },
             "Refresh",
@@ -1787,9 +2421,20 @@ window.__ModuleLoader__.load({
               state.splits.tested,
           ),
           h("span", { className: "dshpl-metric" }, "pending gradients " + (state.pending || []).length),
+          h("span", { className: "dshpl-metric" }, "stall limit " + String(state.stallLimit)),
         ),
+        h("h4", { className: "dshpl-dash-title" }, "Live passes"),
+        h(LivePanel, { live: state.live, ageSeconds: age }),
         h("h4", { className: "dshpl-dash-title" }, "Loss"),
         h(LossRows, { state }),
+        h("h4", { className: "dshpl-dash-title" }, "Loss levels"),
+        h(LevelsPanel, { level: latestLevel }),
+        h("h4", { className: "dshpl-dash-title" }, "Task loss"),
+        h(BreakdownPanel, { breakdown: latestBreakdown }),
+        h("h4", { className: "dshpl-dash-title" }, "Backward passes"),
+        h(BackwardPanel, { passes: state.backwardPasses }),
+        h("h4", { className: "dshpl-dash-title" }, "Measured effects"),
+        h(EffectPanel, { effects: state.effects }),
         h("h4", { className: "dshpl-dash-title" }, "Parameters versions"),
         h(CheckpointTable, { checkpoints: state.checkpoints }),
         h("h4", { className: "dshpl-dash-title" }, "Rubric heatmap"),
@@ -1825,6 +2470,23 @@ window.__ModuleLoader__.load({
                 ),
               ),
             ),
+      );
+    }
+
+    /**
+     * Draw the slot root of the PaperLoop tab.
+     *
+     * The root carries `data-conversation-composer-overlay`, which tells the host that this
+     * view owns its own vertical scroll. The host then gives the view area a definite height,
+     * and the mouse wheel scrolls the page instead of a hidden parent box.
+     *
+     * @returns the view frame with the dashboard inside it.
+     */
+    function PaperLoopView() {
+      return h(
+        "div",
+        { className: "dshpl-view", "data-conversation-composer-overlay": "" },
+        h(Dashboard, null),
       );
     }
 
@@ -1877,7 +2539,7 @@ window.__ModuleLoader__.load({
       ctx.slots.inject("conversation.view", () =>
         ctx.slots.register(
           { name: "conversation.view", id: "paperloop", label: "PaperLoop", order: 50 },
-          Dashboard,
+          PaperLoopView,
         ),
       );
       ctx.slots.inject("conversation.chat.commandview", () => {

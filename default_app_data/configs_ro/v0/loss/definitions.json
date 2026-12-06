@@ -1,0 +1,122 @@
+// The definition of the three loss levels.
+// Level 1 is the loss of the whole agentic system, a weighted sum of the five level-2 losses.
+// Level 2 is the loss of one subagent, a weighted sum of its level-3 aspects.
+// Level 3 is one measured aspect of the work of one subagent.
+// levelOneMaxStep is the largest accepted change of one level-1 weight in one parameters version.
+// The plugin measures every aspect from a file of the session, not from an opinion.
+{
+  "schemaVersion": 1,
+  "levelOneMaxStep": 0.025,
+  "levelThree": {
+    "runtime": [
+      {
+        "id": "runtime_manifest",
+        "statement": "The shared runtime manifest declares the dependencies that the three code tasks need.",
+        "measurement": "runtime_manifest"
+      },
+      {
+        "id": "runtime_environment",
+        "statement": "The shared runtime virtual environment exists and serves every code directory.",
+        "measurement": "runtime_environment"
+      },
+      {
+        "id": "runtime_scripts",
+        "statement": "Every code directory holds the three activation scripts of the runtime.",
+        "measurement": "runtime_scripts"
+      },
+      {
+        "id": "runtime_minimal_run",
+        "statement": "The minimal-scale run of the original code is present and complete.",
+        "measurement": "runtime_minimal_run"
+      }
+    ],
+    "coder": [
+      {
+        "id": "code_runs",
+        "statement": "Each code task holds a main script that accepts the three scale flags.",
+        "measurement": "code_runs"
+      },
+      {
+        "id": "code_library",
+        "statement": "Each code task holds a reusable library under its `source/` directory.",
+        "measurement": "code_library"
+      },
+      {
+        "id": "code_docs",
+        "statement": "Each code task holds a generated documentation entry page.",
+        "measurement": "code_docs"
+      },
+      {
+        "id": "code_figures",
+        "statement": "Each report asset file exists, holds pixels, and is named by the report.",
+        "measurement": "code_figures"
+      }
+    ],
+    "researcher": [
+      {
+        "id": "research_decision",
+        "statement": "The exploration decision names a direction and one reason for it.",
+        "measurement": "research_decision"
+      },
+      {
+        "id": "research_directions",
+        "statement": "The directions list holds at least two directions with one reason each.",
+        "measurement": "research_directions"
+      },
+      {
+        "id": "research_instructions",
+        "statement": "The exploration instructions name the code work of the round that the Coder must finish.",
+        "measurement": "research_instructions"
+      },
+      {
+        "id": "research_probes",
+        "statement": "The exploration round holds at least one probe script that the Coder ran at the minimal scale.",
+        "measurement": "research_probes"
+      }
+    ],
+    "evaluator": [
+      {
+        "id": "evaluation_evidence",
+        "statement": "Every scored task cites an evidence file that exists.",
+        "measurement": "evaluation_evidence"
+      },
+      {
+        "id": "evaluation_parity",
+        "statement": "`evals.md` reports the same task scores as `evals.json`, within the parity tolerance.",
+        "measurement": "evaluation_parity"
+      },
+      {
+        "id": "evaluation_gradient",
+        "statement": "The gradient names each weakness with a target metric, a direction, and an expected size.",
+        "measurement": "evaluation_gradient"
+      },
+      {
+        "id": "evaluation_consistency",
+        "statement": "The scored tasks stay inside the consistency tolerance of the weighted score.",
+        "measurement": "evaluation_consistency"
+      }
+    ],
+    "evolver": [
+      {
+        "id": "evolution_revision",
+        "statement": "A later parameters version exists and holds all five subagents.",
+        "measurement": "evolution_revision"
+      },
+      {
+        "id": "evolution_prompt_appends",
+        "statement": "Each subagent gained at least one appended statement, or reached its append limit.",
+        "measurement": "evolution_prompt_appends"
+      },
+      {
+        "id": "evolution_weight_steps",
+        "statement": "Each weight change stays inside the step size of its constitution.",
+        "measurement": "evolution_weight_steps"
+      },
+      {
+        "id": "evolution_depth",
+        "statement": "The evolution report states the plan, the change, the reason, the expectation, and the rollback condition.",
+        "measurement": "evolution_depth"
+      }
+    ]
+  }
+}

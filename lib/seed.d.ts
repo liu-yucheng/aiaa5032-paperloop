@@ -11,6 +11,35 @@ export declare function defaultSeedDirectory(): string;
  */
 export declare function normalizeAppDataRoot(value: string): string;
 /**
+ * Create the eight ledger directories and one placeholder file in each empty directory.
+ *
+ * The tree is `evals/{pending,applied,validated,tested}/` and the same four names below
+ * `evolutions/`. A directory that already holds a session keeps every entry and gains nothing.
+ *
+ * @param appData the app-data directory.
+ * @returns the number of placeholder files that the call wrote.
+ */
+export declare function ensureLedgerDirectories(appData: string): Promise<number>;
+/**
+ * Create the three app-data directories that stay empty until the first pass needs them.
+ *
+ * The directories are `help/`, `history/`, and `sessions/`. Each one keeps a placeholder file
+ * while it holds no entry, so the seed shows the whole tree.
+ *
+ * @param appData the app-data directory.
+ * @returns the number of placeholder files that the call wrote.
+ */
+export declare function ensureHomeDirectories(appData: string): Promise<number>;
+/**
+ * Create every seeded directory and one placeholder file in each empty directory.
+ *
+ * The call covers the eight ledger directories and the three home directories.
+ *
+ * @param appData the app-data directory.
+ * @returns the number of placeholder files that the call wrote.
+ */
+export declare function ensureSeededDirectories(appData: string): Promise<number>;
+/**
  * Copy the seed into `appData` when that directory is absent or empty.
  *
  * Existing app data is never overwritten. A non-empty directory is left as it
