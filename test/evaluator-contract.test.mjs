@@ -76,7 +76,8 @@ test("a correct score elsewhere cannot hide two swapped task scores", async (con
   const problems = await validateSelfEvaluation(layout);
   assert.ok(problems.some((problem) => problem.includes("task 1")));
   assert.ok(problems.some((problem) => problem.includes("task 2")));
-  assert.equal(measured.evaluation_parity.quality, 0.8);
+  // The statement names the task scores only, so two swapped scores read three of five tasks.
+  assert.equal(measured.evaluation_parity.quality, 0.6);
 });
 
 test("example text, comments, and a wrong denominator do not supply a task score", () => {

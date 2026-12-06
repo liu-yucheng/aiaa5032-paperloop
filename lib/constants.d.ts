@@ -1,7 +1,7 @@
 /** Aggregate of identifiers, defaults, and prompt fragments. */
 import type { InterventionKind, ScaleMode, Split, PaperLoopConfig, PromptStatement, RsiConfig, SamplingLimits, SamplingParameters, StageDefinition, StageId, SubagentConfig, SubagentName, TaskDefinition } from "./types.js";
 export declare const PLUGIN_NAME = "dsh-aiaa5032-paperloop";
-export declare const PLUGIN_VERSION = "0.24.4";
+export declare const PLUGIN_VERSION = "0.24.5";
 export declare const CONFIG_SCHEMA_VERSION = 3;
 export declare const STATE_SCHEMA_VERSION = 3;
 /** The schema version of one loss record. */
@@ -126,6 +126,8 @@ export declare const EVALS_FILE_NAME = "evals.json";
 export declare const EVALS_MARKDOWN_FILE_NAME = "evals.md";
 /** The file that states the evolution of one parameters version. */
 export declare const EVOLUTION_NOTES_FILE_NAME = "EVOLUTION.md";
+/** The file name of the evolution plan that one session publishes. */
+export declare const EVOLUTION_PLAN_FILE_NAME = "plan.json";
 /** The file that holds the read-only constitution of one subagent. */
 export declare const CONSTITUTION_FILE_NAME = "constitution.json";
 /** The directory of the read-only loss definition. */
