@@ -1,5 +1,5 @@
-<!DOCTYPE html><html class="default" lang="zh" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>LearningRecord | PaperLoop - v0.24.2</title><meta name="description" content="Documentation for PaperLoop"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><link rel="stylesheet" href="../assets/custom.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
-<div class="tsd-toolbar-contents container"><a class="api-upper-level" href="../../../api.html" title="Upper level · 上一级" aria-label="Upper level"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5 4 13h4v6h8v-6h4z"/></svg></a><a class="api-lang" href="../../interfaces/types.LearningRecord.html" lang="en" title="English" aria-label="English">English</a><a href="../index.html" class="title">PaperLoop - v0.24.2</a>
+<!DOCTYPE html><html class="default" lang="zh" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>LearningRecord | PaperLoop - v0.24.3</title><meta name="description" content="Documentation for PaperLoop"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><link rel="stylesheet" href="../assets/custom.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a class="api-upper-level" href="../../../api.html" title="Upper level · 上一级" aria-label="Upper level"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5 4 13h4v6h8v-6h4z"/></svg></a><a class="api-lang" href="../../interfaces/types.LearningRecord.html" lang="en" title="English" aria-label="English">English</a><a href="../index.html" class="title">PaperLoop - v0.24.3</a>
 <div id="tsd-toolbar-links"></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="搜索"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="搜索"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="搜索文档" maxLength="100"/>
 <ul role="listbox" id="tsd-search-results"></ul>
 <div id="tsd-search-status" aria-live="polite" aria-atomic="true">
@@ -16,7 +16,7 @@
 </div></section>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">LearningRecord</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#schemaversion">schemaVersion</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#capability">capability</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="types.LearningCapabilityEntry.html" class="tsd-signature-type tsd-kind-interface">LearningCapabilityEntry</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#capabilitydistance">capabilityDistance</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#paired">paired</a><span class="tsd-signature-symbol">:</span> <a href="types.LearningPairedRecord.html" class="tsd-signature-type tsd-kind-interface">LearningPairedRecord</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#noise">noise</a><span class="tsd-signature-symbol">:</span> <a href="types.LearningNoiseRecord.html" class="tsd-signature-type tsd-kind-interface">LearningNoiseRecord</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#standarderror">standardError</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#standarderrorofdelta">standardErrorOfDelta</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#confidence">confidence</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#verdict">verdict</a><span class="tsd-signature-symbol">:</span> <a href="../types/types.LearningVerdict.html" class="tsd-signature-type tsd-kind-type-alias">LearningVerdict</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#weightshash">weightsHash</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#rubrichash">rubricHash</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#recalibrated">recalibrated</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#rubricloss">rubricLoss</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#samples">samples</a><span class="tsd-signature-symbol">:</span> <a href="types.LearningSamples.html" class="tsd-signature-type tsd-kind-interface">LearningSamples</a><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/types.ts#L578">types.ts:578</a></li></ul></aside>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/314a52ab28baec21104c42063dc06139ee9914de/src/types.ts#L582">types.ts:582</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -46,90 +46,90 @@
 <h3 class="tsd-anchor-link" id="schemaversion"><code class="tsd-tag">只读</code><span>schema<wbr/>Version</span><a href="#schemaversion" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">schemaVersion</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/types.ts#L579">types.ts:579</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/314a52ab28baec21104c42063dc06139ee9914de/src/types.ts#L583">types.ts:583</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="capability"><code class="tsd-tag">只读</code><span>capability</span><a href="#capability" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">capability</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="types.LearningCapabilityEntry.html" class="tsd-signature-type tsd-kind-interface">LearningCapabilityEntry</a><span class="tsd-signature-symbol">[]</span></div>
 <div class="tsd-comment tsd-typography"><p>The capability vector. It is the representation of what the agent can do.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/types.ts#L581">types.ts:581</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/314a52ab28baec21104c42063dc06139ee9914de/src/types.ts#L585">types.ts:585</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="capabilitydistance"><code class="tsd-tag">只读</code><span>capability<wbr/>Distance</span><a href="#capabilitydistance" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">capabilityDistance</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>The weighted distance of the capability vector from a perfect vector.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/types.ts#L583">types.ts:583</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/314a52ab28baec21104c42063dc06139ee9914de/src/types.ts#L587">types.ts:587</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="paired"><code class="tsd-tag">只读</code><span>paired</span><a href="#paired" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">paired</span><span class="tsd-signature-symbol">:</span> <a href="types.LearningPairedRecord.html" class="tsd-signature-type tsd-kind-interface">LearningPairedRecord</a></div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/types.ts#L584">types.ts:584</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/314a52ab28baec21104c42063dc06139ee9914de/src/types.ts#L588">types.ts:588</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="noise"><code class="tsd-tag">只读</code><span>noise</span><a href="#noise" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">noise</span><span class="tsd-signature-symbol">:</span> <a href="types.LearningNoiseRecord.html" class="tsd-signature-type tsd-kind-interface">LearningNoiseRecord</a></div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/types.ts#L585">types.ts:585</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/314a52ab28baec21104c42063dc06139ee9914de/src/types.ts#L589">types.ts:589</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="standarderror"><code class="tsd-tag">只读</code><span>standard<wbr/>Error</span><a href="#standarderror" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">standardError</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>The standard error of one reading.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/types.ts#L587">types.ts:587</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/314a52ab28baec21104c42063dc06139ee9914de/src/types.ts#L591">types.ts:591</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="standarderrorofdelta"><code class="tsd-tag">只读</code><span>standard<wbr/>Error<wbr/>Of<wbr/>Delta</span><a href="#standarderrorofdelta" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">standardErrorOfDelta</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>The standard error of the paired change.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/types.ts#L589">types.ts:589</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/314a52ab28baec21104c42063dc06139ee9914de/src/types.ts#L593">types.ts:593</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="confidence"><code class="tsd-tag">只读</code><span>confidence</span><a href="#confidence" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">confidence</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>The two-sided confidence level of the verdict, from zero to one.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/types.ts#L591">types.ts:591</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/314a52ab28baec21104c42063dc06139ee9914de/src/types.ts#L595">types.ts:595</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="verdict"><code class="tsd-tag">只读</code><span>verdict</span><a href="#verdict" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">verdict</span><span class="tsd-signature-symbol">:</span> <a href="../types/types.LearningVerdict.html" class="tsd-signature-type tsd-kind-type-alias">LearningVerdict</a></div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/types.ts#L592">types.ts:592</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/314a52ab28baec21104c42063dc06139ee9914de/src/types.ts#L596">types.ts:596</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="weightshash"><code class="tsd-tag">只读</code><span>weights<wbr/>Hash</span><a href="#weightshash" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">weightsHash</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div>
 <div class="tsd-comment tsd-typography"><p>The digest of the score weights that produced this reading.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/types.ts#L594">types.ts:594</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/314a52ab28baec21104c42063dc06139ee9914de/src/types.ts#L598">types.ts:598</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="rubrichash"><code class="tsd-tag">只读</code><span>rubric<wbr/>Hash</span><a href="#rubrichash" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">rubricHash</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div>
 <div class="tsd-comment tsd-typography"><p>The digest of the rubric that produced this reading.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/types.ts#L596">types.ts:596</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/314a52ab28baec21104c42063dc06139ee9914de/src/types.ts#L600">types.ts:600</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="recalibrated"><code class="tsd-tag">只读</code><span>recalibrated</span><a href="#recalibrated" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">recalibrated</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span></div>
 <div class="tsd-comment tsd-typography"><p>True when the reference reading was rescored under the current weights.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/types.ts#L598">types.ts:598</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/314a52ab28baec21104c42063dc06139ee9914de/src/types.ts#L602">types.ts:602</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="rubricloss"><code class="tsd-tag">只读</code><span>rubric<wbr/>Loss</span><a href="#rubricloss" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">rubricLoss</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>The mean rubric loss of this reading, from zero to one.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/types.ts#L600">types.ts:600</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/314a52ab28baec21104c42063dc06139ee9914de/src/types.ts#L604">types.ts:604</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="samples"><code class="tsd-tag">只读</code><span>samples</span><a href="#samples" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">samples</span><span class="tsd-signature-symbol">:</span> <a href="types.LearningSamples.html" class="tsd-signature-type tsd-kind-interface">LearningSamples</a></div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/types.ts#L601">types.ts:601</a></li></ul></aside></section></section></details></div>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/314a52ab28baec21104c42063dc06139ee9914de/src/types.ts#L605">types.ts:605</a></li></ul></aside></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
@@ -147,7 +147,7 @@
 <details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-属性"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>属性</summary>
 <div><a href="#schemaversion"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>schema<wbr/>Version</span></a><a href="#capability"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>capability</span></a><a href="#capabilitydistance"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>capability<wbr/>Distance</span></a><a href="#paired"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>paired</span></a><a href="#noise"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>noise</span></a><a href="#standarderror"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>standard<wbr/>Error</span></a><a href="#standarderrorofdelta"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>standard<wbr/>Error<wbr/>Of<wbr/>Delta</span></a><a href="#confidence"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>confidence</span></a><a href="#verdict"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>verdict</span></a><a href="#weightshash"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>weights<wbr/>Hash</span></a><a href="#rubrichash"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>rubric<wbr/>Hash</span></a><a href="#recalibrated"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>recalibrated</span></a><a href="#rubricloss"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>rubric<wbr/>Loss</span></a><a href="#samples"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="属性"><use href="../assets/icons.svg#icon-1024"></use></svg><span>samples</span></a></div></details></div></details></div>
 <div class="site-menu">
-<nav class="tsd-navigation"><a href="../modules.html">PaperLoop - v0.24.2</a>
+<nav class="tsd-navigation"><a href="../modules.html">PaperLoop - v0.24.3</a>
 <ul class="tsd-small-nested-navigation" id="tsd-nav-container">
 <li>加载中……</li></ul></nav></div></div></div><footer>
 <p class="tsd-generator">使用 <a href="https://typedoc.org/" target="_blank">TypeDoc</a> 生成</p></footer>

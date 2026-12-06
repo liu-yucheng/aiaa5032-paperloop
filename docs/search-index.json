@@ -133,7 +133,15 @@
     "lang": "en",
     "page": "Changelogs",
     "heading": "",
-    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.24.2 . 0.24.2 · 4 December 2026 Removes every hard time limit. A subagent may run as long as it needs to, and a human interrupts a subagent that runs for too long. The design of the agentic system does not change, and the loss gains no new item. ✋ No hard limit — the plugin never stops a stage at a clock, so a stage"
+    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.24.3 . 0.24.3 · 6 December 2026 Repairs four measurements of the loss. A correct artifact now receives its true quality, so a measured loss moves for the reason that the record states. The design of the agentic system does not change, and the loss gains no new item. 📂 Library below a package — code_library and code"
+  },
+  {
+    "url": "changelog.html",
+    "id": "0-24-3-6-december-2026",
+    "lang": "en",
+    "page": "Changelogs",
+    "heading": "0.24.3 · 6 December 2026",
+    "text": "0.24.3 · 6 December 2026 Repairs four measurements of the loss. A correct artifact now receives its true quality, so a measured loss moves for the reason that the record states. The design of the agentic system does not change, and the loss gains no new item. 📂 Library below a package — code_library and code_docs scan source/ and docs/ below each code task, so a library that sits in a package cou"
   },
   {
     "url": "changelog.html",
@@ -293,7 +301,15 @@
     "lang": "zh",
     "page": "更新日志",
     "heading": "",
-    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.24.2 。 0.24.2 · 2026 年 12 月 4 日 取消全部硬性时间限制。子代理可以运行多久都行，运行过久的子代理由人工中断。智能体系统的设计不变，损失也不新增项目。 ✋ 无硬限制 —— 插件不再在时钟处停止阶段，阶段无论多久都保留结果。原先为软限制两倍的硬限制成为该阶段的唯一参考限制。 📈 默认值翻倍 —— 每个出厂默认就是原先的硬限制： runtime_setup 240 s 、 reproduction_code 360 s 、 reproduction_report 180 s 、 exploration_code 150 s 、 innovation_code 300 s 、 innovation_report 150 s 、 self_eval 180 s 、 self_evolve 120 s 。"
+    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.24.3 。 0.24.3 · 2026 年 12 月 6 日 修复损失的四处度量。正确的产物现在得到它真实的分数，因此损失只按记录写明的理由变化。 智能体系统的设计不变，损失也不新增项目。 📂 包内的库 —— code_library 与 code_docs 递归扫描每个代码任务下的 source/ 与 docs/ ，因此放在包里的库也计入。修复前下一层的包目录不可见，凡是写出包的会话该分数都是 0。 🧾 一条运行记录 —— runtime_minimal_run 接受一条扁平 运行记录，并计作一次运行。修复前只有列表或 runs 数组计入，完整的最小运行记录 也因此度量为 0。 🔎 嵌套的探针产物 —— research_probes 读取 outputs/ 下任意深度的文件。修复前它把尺度目录当作一个条目，读到的"
+  },
+  {
+    "url": "changelog.html",
+    "id": "zh-0-24-3-2026-年-12-月-6-日",
+    "lang": "zh",
+    "page": "更新日志",
+    "heading": "0.24.3 · 2026 年 12 月 6 日",
+    "text": "0.24.3 · 2026 年 12 月 6 日 修复损失的四处度量。正确的产物现在得到它真实的分数，因此损失只按记录写明的理由变化。 智能体系统的设计不变，损失也不新增项目。 📂 包内的库 —— code_library 与 code_docs 递归扫描每个代码任务下的 source/ 与 docs/ ，因此放在包里的库也计入。修复前下一层的包目录不可见，凡是写出包的会话该分数都是 0。 🧾 一条运行记录 —— runtime_minimal_run 接受一条扁平 运行记录，并计作一次运行。修复前只有列表或 runs 数组计入，完整的最小运行记录 也因此度量为 0。 🔎 嵌套的探针产物 —— research_probes 读取 outputs/ 下任意深度的文件。修复前它把尺度目录当作一个条目，读到的字节为 0。 🪜 高出种子的修订 —— evolution_revision "
   },
   {
     "url": "changelog.html",
@@ -1097,6 +1113,14 @@
   },
   {
     "url": "learning/loss.html",
+    "id": "how-one-aspect-is-measured",
+    "lang": "en",
+    "page": "Loss Record",
+    "heading": "🔬 How one aspect is measured",
+    "text": "🔬 How one aspect is measured 📂 Recursive directory reads — the coder aspect code_library reads source/ below each code task, and code_docs reads docs/ . The researcher aspect research_probes reads outputs/ below the exploration task. A package directory one level down counts, because a library sits in a package and not in the task root. 🛑 Bounded scan — one scan stops at depth 8 and at 4000 fil"
+  },
+  {
+    "url": "learning/loss.html",
     "id": "what-the-record-does-not-claim",
     "lang": "en",
     "page": "Loss Record",
@@ -1182,6 +1206,14 @@
     "page": "损失记录",
     "heading": "📄 记录示例",
     "text": "📄 记录示例 { \"schemaVersion\": 5, \"sessionId\": \"20261121T054601_1_2021_Desai-Etal_TimeVAE_0\", \"split\": \"train\", \"configVersion\": 2, \"paperKey\": \"1 2021 desai etal timevae\", \"loss\": 0.276, \"scoredTasks\": 5, \"unsupportedTasks\": 0, \"learning\": { \"schemaVersion\": 5, \"capability\": [ { \"axis\": \"completion\", \"score\": 0.8, \"weight\": 0.2, \"delta\": 0.0 }, { \"axis\": \"correctness\", \"score\": 0.8, \"weight\": 0.2, \"d"
+  },
+  {
+    "url": "learning/loss.html",
+    "id": "zh-一个项目如何度量",
+    "lang": "zh",
+    "page": "损失记录",
+    "heading": "🔬 一个项目如何度量",
+    "text": "🔬 一个项目如何度量 📂 目录递归读取 —— 编码器的 code_library 读取每个代码任务下的 source/ ， code_docs 读取 docs/ 。研究员的 research_probes 读取探索任务下的 outputs/ 。下一层的包目录也计入， 因为库放在包里，不放在任务根目录。 🛑 有界扫描 —— 一次扫描止于第 8 层与 4000 个文件，并跳过 __pycache__ 、 build 、 dist 、 node_modules 、 site-packages 、 target 、 venv 以及所有以点开头的名字。 🧾 三种运行记录形状 —— 运行环境的 runtime_minimal_run 读取列表、含 runs 或 records 的对象， 或一条扁平运行记录。一条扁平记录就算一次运行，因为运行环境提示词只要求一次记录在案的运行。 🪜 距种子的距"
   },
   {
     "url": "learning/loss.html",

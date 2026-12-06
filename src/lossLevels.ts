@@ -61,6 +61,18 @@ import type {
   SubagentName,
 } from "./types.js";
 
+/** The part of the run state that one level-3 measurement reads. */
+export interface MeasuredRunState extends Pick<RunState, "configVersion"> {
+  /**
+   * The highest read-write version that the Evolver measurement may read.
+   *
+   * A recalculation sets this value to the version of the session, because a version that a later
+   * session writes cannot change the loss of an earlier session. The forward and backward passes
+   * leave the value undefined, so the measurement reads every stored version.
+   */
+  readonly configVersionCap?: number;
+}
+
 /** The largest number of bytes that one measurement reads from one text file. */
 const MAX_READ_BYTES = 262_144;
 
@@ -125,6 +137,132 @@ async function listEntries(directory: string): Promise<string[]> {
 
 
 /**
+ * Return the size of one file in bytes, or zero when the file is absent.
+ *
+ * A measurement counts the stored bytes of an artifact. It does not count the characters that a
+ * text decoder returns, because one binary artifact such as a figure holds more bytes than its
+ * decoded text.
+ *
+ * @param candidate The path.
+ * @returns The size in bytes.
+ */
+async function sizeOf(candidate: string): Promise<number> {
+  try {
+    return (await stat(candidate)).size;
+  } catch {
+    return 0;
+  }
+}
+
+/** One file that a recursive scan found. */
+interface ScannedFile {
+  /** The path of the file. */
+  readonly path: string;
+  /** The size of the file in bytes. */
+  readonly size: number;
+}
+
+/**
+ * The directory names that a recursive scan skips.
+ *
+ * A subagent lays out its library as packages below the source directory, never as one flat
+ * directory. A scan therefore enters every level. It skips a directory that holds generated or
+ * installed files, because those files are not the library of the paper.
+ */
+const SKIPPED_DIRECTORY_NAMES: ReadonlySet<string> = new Set([
+  "__pycache__",
+  "build",
+  "dist",
+  "node_modules",
+  "site-packages",
+  "target",
+  "venv",
+]);
+
+/** The largest number of directory levels that a recursive scan enters. */
+const MAX_SCAN_DEPTH = 8;
+
+/** The largest number of files that a recursive scan returns. */
+const MAX_SCAN_FILES = 4_000;
+
+/** The pattern of a file name that holds a library source. */
+const SOURCE_FILE_PATTERN = /\.(py|m|r|c|cc|cpp|h|hpp|f90|ts|js|sql)$/iu;
+
+/**
+ * List the files below one directory, at every level.
+ *
+ * The scan skips a dot entry and a generated directory. It does not follow a symbolic link,
+ * because one link can point to a directory that holds the same file twice.
+ *
+ * @param directory The directory.
+ * @param accept The test of one file name. The default test accepts every file.
+ * @param depth The number of directory levels above this directory.
+ * @returns The files, in name order.
+ */
+async function collectFiles(
+  directory: string,
+  accept: (fileName: string) => boolean = () => true,
+  depth = 0,
+): Promise<ScannedFile[]> {
+  if (depth > MAX_SCAN_DEPTH) {
+    return [];
+  }
+  const entries = await readdir(directory, { withFileTypes: true }).catch(() => []);
+  if (entries.length === 0) {
+    return [];
+  }
+  const files: ScannedFile[] = [];
+  const ordered = [...entries].sort((left, right) => left.name.localeCompare(right.name));
+  for (const entry of ordered) {
+    if (entry.name.startsWith(".")) {
+      continue;
+    }
+    const child = path.join(directory, entry.name);
+    if (entry.isDirectory()) {
+      if (SKIPPED_DIRECTORY_NAMES.has(entry.name.toLowerCase())) {
+        continue;
+      }
+      files.push(...(await collectFiles(child, accept, depth + 1)));
+    } else if (entry.isFile() && accept(entry.name)) {
+      files.push({ path: child, size: await sizeOf(child) });
+    }
+    if (files.length >= MAX_SCAN_FILES) {
+      break;
+    }
+  }
+  return files.slice(0, MAX_SCAN_FILES);
+}
+
+/**
+ * Count the run records that one manifest holds.
+ *
+ * The plugin accepts the three shapes that a run record takes. A manifest holds either an array
+ * of runs, or an object with a `runs` array, or one flat run record, as the runtime prompt
+ * states for `minimal_run.json`. A flat record counts as one run, so a completed minimal-scale
+ * run is not reported as zero records.
+ *
+ * @param value The parsed manifest.
+ * @returns The number of run records.
+ */
+function countRunRecords(value: unknown): number {
+  if (Array.isArray(value)) {
+    return value.length;
+  }
+  if (value === null || typeof value !== "object") {
+    return 0;
+  }
+  const record = value as Record<string, unknown>;
+  for (const key of ["runs", "records"]) {
+    const nested = record[key];
+    if (Array.isArray(nested)) {
+      return nested.length;
+    }
+  }
+  const markers = ["exitCode", "scale", "command", "seconds"];
+  return markers.some((marker) => record[marker] !== undefined) ? 1 : 0;
+}
+
+/**
  * Read the run records of one manifest.
  *
  * @param file The path of the manifest.
@@ -136,12 +274,7 @@ async function runRecordCount(file: string): Promise<{ records: number; bytes: n
   if (value === undefined) {
     return { records: 0, bytes: text.length };
   }
-  const records = Array.isArray(value)
-    ? value
-    : value !== null && typeof value === "object" && Array.isArray((value as Record<string, unknown>)["runs"])
-      ? ((value as Record<string, unknown>)["runs"] as unknown[])
-      : [];
-  return { records: records.length, bytes: text.length };
+  return { records: countRunRecords(value), bytes: text.length };
 }
 
 /**
@@ -243,21 +376,32 @@ async function measureCoder(layout: PaperLoopLayout): Promise<LevelThreeReading[
   ];
   let runQuality = 0;
   let libraryQuality = 0;
+  let libraryFiles = 0;
+  let libraryBytes = 0;
   let docsQuality = 0;
+  let docsPages = 0;
+  let docsBytes = 0;
   const details: string[] = [];
   for (const task of tasks) {
     const manifest = await runRecordCount(path.join(task.code, RUN_MANIFEST_FILE_NAME));
     runQuality += reach(manifest.records, task.expected);
-    const sources = (await listEntries(task.source)).filter((entry) =>
-      /\.(py|m|r|c|cpp|f90|ts|js|sql)$/u.test(entry),
-    );
+    const sources = await collectFiles(task.source, (fileName) => SOURCE_FILE_PATTERN.test(fileName));
     let sourceBytes = 0;
     for (const source of sources) {
-      sourceBytes += (await readText(path.join(task.source, source))).length;
+      sourceBytes += source.size;
     }
+    libraryFiles += sources.length;
+    libraryBytes += sourceBytes;
     libraryQuality += mix(reach(sources.length, 4), reach(sourceBytes, 8_000));
-    const docsText = await readText(path.join(task.docs, DOCS_ENTRY_FILE_NAME));
-    docsQuality += reach(docsText.length, 20_000);
+    const pages = await collectFiles(task.docs, (fileName) => /\.(html|css|js|json|md)$/iu.test(fileName));
+    let pageBytes = 0;
+    for (const page of pages) {
+      pageBytes += page.size;
+    }
+    docsPages += pages.length;
+    docsBytes += pageBytes;
+    const entryPresent = (await sizeOf(path.join(task.docs, DOCS_ENTRY_FILE_NAME))) > 0;
+    docsQuality += entryPresent ? reach(pageBytes, 20_000) : 0;
     details.push(`${path.basename(path.dirname(task.code))} runs ${manifest.records}`);
   }
   const taskTotal = tasks.length;
@@ -282,12 +426,12 @@ async function measureCoder(layout: PaperLoopLayout): Promise<LevelThreeReading[
     reading(
       "code_library",
       libraryQuality / taskTotal,
-      "the source directories hold the library files and their text",
+      `the source directories hold ${libraryFiles} library files in ${libraryBytes} bytes`,
     ),
     reading(
       "code_docs",
       docsQuality / taskTotal,
-      "the documentation entry pages hold their text",
+      `the documentation directories hold ${docsPages} pages in ${docsBytes} bytes`,
     ),
     reading(
       "code_figures",
@@ -331,10 +475,10 @@ async function measureResearcher(layout: PaperLoopLayout): Promise<LevelThreeRea
   }
   const instructionQuality = mix(reach(instructions.length, 3), reach(instructionBytes, 3_000));
 
-  const probes = (await listEntries(layout.explorationOutputs)).filter((entry) => !entry.startsWith("."));
+  const probes = await collectFiles(layout.explorationOutputs);
   let probeBytes = 0;
-  for (const entry of probes) {
-    probeBytes += (await readText(path.join(layout.explorationOutputs, entry))).length;
+  for (const probe of probes) {
+    probeBytes += probe.size;
   }
   const probeQuality = mix(reach(probes.length, 3), reach(probeBytes, 2_000));
   return [
@@ -356,7 +500,7 @@ async function measureResearcher(layout: PaperLoopLayout): Promise<LevelThreeRea
     reading(
       "research_probes",
       probeQuality,
-      `the exploration output holds ${probes.length} entries in ${probeBytes} bytes`,
+      `the exploration output holds ${probes.length} files in ${probeBytes} bytes`,
     ),
   ];
 }
@@ -481,12 +625,13 @@ async function measureEvaluator(layout: PaperLoopLayout): Promise<LevelThreeRead
  */
 async function measureEvolver(
   layout: PaperLoopLayout,
-  state: RunState,
+  state: MeasuredRunState,
 ): Promise<LevelThreeReading[]> {
   const versions = (await listEntries(layout.configsReadWrite))
     .map((entry) => /^v(\d+)$/u.exec(entry))
     .filter((match): match is RegExpExecArray => match !== null)
-    .map((match) => Number(match[1]));
+    .map((match) => Number(match[1]))
+    .filter((version) => state.configVersionCap === undefined || version <= state.configVersionCap);
   const latest = versions.length === 0 ? 0 : Math.max(...versions);
   const parent = Math.max(0, latest - 1);
   let configurations = 0;
@@ -548,11 +693,14 @@ async function measureEvolver(
     }
   }
   const stepQuality = reach(checkedSteps, SUBAGENT_NAMES.length) * (1 - overshoot / Math.max(1, checkedSteps));
+  const seed = Math.max(0, layout.configsReadOnlyVersion);
+  const advanced = Math.max(0, latest - seed);
   return [
     reading(
       "evolution_revision",
-      mix(reach(configurations, SUBAGENT_NAMES.length), reach(latest - state.configVersion, 2)),
-      `v${latest} holds ${configurations} of ${SUBAGENT_NAMES.length} subagent configurations`,
+      mix(reach(configurations, SUBAGENT_NAMES.length), reach(advanced, 2)),
+      `v${latest} holds ${configurations} of ${SUBAGENT_NAMES.length} subagent configurations; ` +
+        `the seed is v${seed} and this pass runs on v${state.configVersion}`,
     ),
     reading(
       "evolution_prompt_appends",
@@ -574,7 +722,7 @@ async function measureEvolver(
 
 /** The measurement table of the five subagents. */
 const MEASUREMENTS: Readonly<
-  Record<SubagentName, (layout: PaperLoopLayout, state: RunState) => Promise<LevelThreeReading[]>>
+  Record<SubagentName, (layout: PaperLoopLayout, state: MeasuredRunState) => Promise<LevelThreeReading[]>>
 > = {
   runtime: (layout) => measureRuntime(layout),
   coder: (layout) => measureCoder(layout),
@@ -594,7 +742,7 @@ const MEASUREMENTS: Readonly<
  */
 export async function measureSubagent(
   layout: PaperLoopLayout,
-  state: RunState,
+  state: MeasuredRunState,
   name: SubagentName,
   definitions: LevelThreeDefinitions,
 ): Promise<LevelThreeReading[]> {
@@ -798,6 +946,160 @@ export async function buildLevelsRecord(input: LevelRecordInput): Promise<LossLe
     levelTwo: withDelta,
     promptGrowth: { ...input.promptGrowth },
     at: input.at,
+  };
+}
+
+/**
+ * The inputs of one recalculation of the level record of a stored session.
+ *
+ * A recalculation keeps the inputs of the stored reading. It measures the level-3 aspects of the
+ * current code again, and it carries the stored short-run loss, the stored short-run weight, the
+ * stored weights, and the stored prompt growth. A repaired measurement therefore changes the
+ * aspect that the repair touches, and it does not move the other aspects of the same reading.
+ */
+export interface LevelRebuildInput {
+  readonly layout: PaperLoopLayout;
+  readonly state: MeasuredRunState;
+  readonly definitions: LevelThreeDefinitions;
+  /** The stored record of the same session. */
+  readonly recorded: LossLevelsRecord;
+  /** The level-1 loss of the reference session, when the stored record names one. */
+  readonly referenceLoss?: number;
+  /** The evaluation policy, which holds the noise floor and the confidence quantile. */
+  readonly policy: EvaluationConfig;
+  /** The aspect count that the loss uses, for the paired standard error. */
+  readonly papers: number;
+  readonly at: string;
+}
+
+/**
+ * Measure the level-3 aspects of a stored session again and rebuild its three levels.
+ *
+ * The function reads the artifacts of the session with the measurement code of this release. It
+ * keeps every input that the stored reading recorded, so a repaired measurement corrects the
+ * aspect that the repair covers instead of replacing the record of a pass with a new pass.
+ *
+ * @param input The inputs of the recalculation.
+ * @returns The rebuilt record.
+ */
+export async function rebuildLevelsRecord(input: LevelRebuildInput): Promise<LossLevelsRecord> {
+  const recordedByName = new Map(input.recorded.levelTwo.map((entry) => [entry.subagent, entry]));
+  const levelTwo: LevelTwoReading[] = [];
+  for (const name of SUBAGENT_NAMES) {
+    const recorded = recordedByName.get(name);
+    const aspects = await measureSubagent(input.layout, input.state, name, input.definitions);
+    const weights = recorded?.weights ?? {};
+    const longRunLoss = levelTwoLoss(aspects, weights);
+    const shortRunLoss = recorded?.shortRunLoss ?? 0;
+    const weight = recorded?.shortRunWeight ?? 0;
+    levelTwo.push({
+      subagent: name,
+      loss: blendSubagentLoss(shortRunLoss, longRunLoss, weight),
+      shortRunWeight: weight,
+      shortRunLoss,
+      longRunLoss,
+      shortRunAspects: recorded?.shortRunAspects ?? [],
+      weights,
+      aspects,
+    });
+  }
+  const current = levelOneLoss(levelTwo, input.recorded.levelOne.weights);
+  const levelOne = levelOneReading(
+    current,
+    input.recorded.levelOne.weights,
+    input.recorded.levelOne.referenceVersion,
+    input.recorded.levelOne.referenceVersion >= 0 ? input.referenceLoss : undefined,
+    input.policy,
+    input.papers,
+  );
+  return {
+    schemaVersion: input.recorded.schemaVersion,
+    shots: input.recorded.shots,
+    levelOne,
+    levelTwo,
+    promptGrowth: { ...input.recorded.promptGrowth },
+    at: input.at,
+  };
+}
+
+/**
+ * Build the level-1 reading of one loss value.
+ *
+ * The function holds the one place that turns a loss and a reference loss into the paired change,
+ * so a live pass and a recalculation report the same change and the same verdict.
+ *
+ * @param loss The level-1 loss.
+ * @param weights The level-1 weights.
+ * @param referenceVersion The parameters version that the comparison uses, or -1.
+ * @param referenceLoss The level-1 loss of the reference session, when it exists.
+ * @param policy The evaluation policy.
+ * @param papers The aspect count of the study, for the paired standard error.
+ * @returns The level-1 reading.
+ */
+export function levelOneReading(
+  loss: number,
+  weights: LossWeightMap,
+  referenceVersion: number,
+  referenceLoss: number | undefined,
+  policy: EvaluationConfig,
+  papers: number,
+): LevelOneReading {
+  const change = referenceLoss === undefined ? undefined : loss - referenceLoss;
+  const items = Math.max(1, papers);
+  const shrunk =
+    change === undefined ? undefined : shrinkDelta(change, items, policy.learningPriorItems);
+  return {
+    loss,
+    weights: { ...weights },
+    referenceVersion,
+    ...(change === undefined || shrunk === undefined
+      ? {}
+      : {
+          delta: round(change),
+          shrunkDelta: round(shrunk),
+          standardError: round(policy.learningNoiseFloor / Math.sqrt(items)),
+          verdict: stabilityVerdict(
+            shrunk,
+            (policy.learningNoiseFloor * Math.SQRT2) / Math.sqrt(items),
+            items,
+            policy,
+          ).verdict,
+        }),
+  };
+}
+
+/**
+ * Replace the level-1 reading of a stored record with one that names a reference loss.
+ *
+ * A recalculation measures every session before it knows the corrected loss of the reference
+ * session. The function applies that value afterwards, so the stored change agrees with the
+ * stored losses of both sessions.
+ *
+ * @param record The stored record.
+ * @param referenceLoss The corrected level-1 loss of the reference session.
+ * @param policy The evaluation policy.
+ * @param papers The aspect count of the study, for the paired standard error.
+ * @returns The record with the corrected change.
+ */
+export function applyReferenceLoss(
+  record: LossLevelsRecord,
+  referenceLoss: number,
+  policy: EvaluationConfig,
+  papers: number,
+): LossLevelsRecord {
+  if (record.levelOne.referenceVersion < 0) {
+    return record;
+  }
+  return {
+    ...record,
+    levelOne: levelOneReading(
+      record.levelOne.loss,
+      record.levelOne.weights,
+      record.levelOne.referenceVersion,
+      referenceLoss,
+      policy,
+      papers,
+    ),
   };
 }
 
