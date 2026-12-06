@@ -162,6 +162,9 @@ them.
   corrected loss records. The flag `--dry-run` reports the change and writes nothing. The flag
   `--workspace-root` names the workspace of a delivered app-data copy, and the flag `--aspects`
   names the aspects to measure again.
+- `npm run effort` prints the active running time of each subagent and the human hours that the
+  self-evaluation estimates for the same tasks. The flag `--write` rebuilds the effort record of a
+  session from its history files.
 
 ## The PaperLoop Team
 

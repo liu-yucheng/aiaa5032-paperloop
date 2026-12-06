@@ -133,7 +133,15 @@
     "lang": "en",
     "page": "Changelogs",
     "heading": "",
-    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.24.5 . 0.24.5 · 6 December 2026 Aligns every level-3 measurement with the statement that the loss definition holds. An aspect now measures the product of this session against the words of its statement, so a correct artifact earns the whole quality and a session cannot read the work of another session. 🖼️ Named fig"
+    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.24.6 . 0.24.6 · 6 December 2026 Stores the active running time of each subagent for each session, and reports it next to the human-hour estimate of the same session. The plugin already recorded the duration of one stage attempt in the history file. No file held the sum of one subagent, so nobody could compare the tw"
+  },
+  {
+    "url": "changelog.html",
+    "id": "0-24-6-6-december-2026",
+    "lang": "en",
+    "page": "Changelogs",
+    "heading": "0.24.6 · 6 December 2026",
+    "text": "0.24.6 · 6 December 2026 Stores the active running time of each subagent for each session, and reports it next to the human-hour estimate of the same session. The plugin already recorded the duration of one stage attempt in the history file. No file held the sum of one subagent, so nobody could compare the two figures. ⏱️ Effort record — the runner writes sessions/&lt;session ID&gt;/effort.json af"
   },
   {
     "url": "changelog.html",
@@ -317,7 +325,15 @@
     "lang": "zh",
     "page": "更新日志",
     "heading": "",
-    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.24.5 。 0.24.5 · 2026 年 12 月 6 日 让每一处三级度量与损失定义中的陈述对齐。每个项目现在按陈述的措辞度量本会话的产物，因此正确 的产物得到完整分数，会话也不会读到另一个会话的工作。 🖼️ 索引命名的图 —— code_figures 统计被索引命名且有 字节的资产。原先的第三项在索引文件中查找 assets.json 这段文字，而任何索引都 不含它，因此该项目不可能超过满量程的一半。 🧬 本会话的计划 —— evolution_prompt_appends 与 evolution_depth 先读本会话的 plan.json ，再读参数版本的笔记。 由另一个会话写出的版本不会抬高本会话的读数，首轮发布了计划的会话也不再读到 0。 📏 步长取自宪法 —— evolution_weight_st"
+    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.24.6 。 0.24.6 · 2026 年 12 月 6 日 为每个会话存储每个子代理的实际运行时间，并与同一会话的人工小时估算并列报告。插件此前只在历史 文件中记录一次阶段尝试的时长，没有任何文件保存单个子代理的合计，因此无人能比较这两个数字。 ⏱️ 工作量记录 — 每次阶段尝试结束后，运行器写入 sessions/&lt;会话 ID&gt;/effort.json 。记录为每个子代理的每次尝试保存一行，含 实际秒数、准备秒数、状态和起止时间。重试与修复轮各有独立一行，因此子代理的实际时间是它全部 工作的真实合计。 🧾 人工对照 — npm run effort 为每个会话打印一张表： 尝试次数、实际分钟、准备分钟、人工小时和每实际分钟对应的人工分钟数。小时数取自 evals.json ，其中逐任务估算，而任务的阶段决"
+  },
+  {
+    "url": "changelog.html",
+    "id": "zh-0-24-6-2026-年-12-月-6-日",
+    "lang": "zh",
+    "page": "更新日志",
+    "heading": "0.24.6 · 2026 年 12 月 6 日",
+    "text": "0.24.6 · 2026 年 12 月 6 日 为每个会话存储每个子代理的实际运行时间，并与同一会话的人工小时估算并列报告。插件此前只在历史 文件中记录一次阶段尝试的时长，没有任何文件保存单个子代理的合计，因此无人能比较这两个数字。 ⏱️ 工作量记录 — 每次阶段尝试结束后，运行器写入 sessions/&lt;会话 ID&gt;/effort.json 。记录为每个子代理的每次尝试保存一行，含 实际秒数、准备秒数、状态和起止时间。重试与修复轮各有独立一行，因此子代理的实际时间是它全部 工作的真实合计。 🧾 人工对照 — npm run effort 为每个会话打印一张表： 尝试次数、实际分钟、准备分钟、人工小时和每实际分钟对应的人工分钟数。小时数取自 evals.json ，其中逐任务估算，而任务的阶段决定其子代理。没有估算的子代理报告无 比值。 📊 审计小节 — scores.m"
   },
   {
     "url": "changelog.html",

@@ -42,6 +42,7 @@ import {
   writeJsonFile,
   writeTextFile,
 } from "./files.js";
+import { compareEffort, formatMinutes, readEffort, readHumanHours } from "./effort.js";
 import type { PaperLoopLayout } from "./paths.js";
 import { runtimeActivationScript, toPromptPath } from "./paths.js";
 import { externalEnvironmentProblems } from "./environment.js";
@@ -375,6 +376,10 @@ export async function runAudit(
       "Fraction of supported exploration reviews with a correct measured comparison or justified abstention."));
   }
   const learning = await readLearningRecord(layout.evaluationDirectory);
+  const sessionId = run?.sessionId ?? layout.sessionId;
+  const effort = await readEffort(layout, sessionId);
+  const humanHours = await readHumanHours(layout);
+  const comparisons = effort === undefined ? [] : compareEffort(effort, humanHours);
   const ok =
     checks.every((check) => check.ok) &&
     renderRate >= rsi.evaluation.reportRenderRateTarget &&
@@ -386,6 +391,7 @@ export async function runAudit(
     metrics,
     artifacts: checks,
     ...(learning === undefined ? {} : { learning }),
+    ...(comparisons.length === 0 ? {} : { effort: comparisons }),
   };
   const reportPath = path.join(layout.evaluationDirectory, "scores.json");
   if (options.writeScorecard !== false) {
@@ -431,6 +437,33 @@ export function renderAuditMarkdown(scorecard: Scorecard): string {
     )
     .join("\n");
   const learning = scorecard.learning;
+  const effort = scorecard.effort ?? [];
+  const effortRows = effort
+    .map(
+      (entry) =>
+        `| ${entry.subagent} | ${entry.attempts} | ${formatMinutes(entry.activeSeconds)} | ` +
+        `${formatMinutes(entry.setupSeconds)} | ${entry.humanHours.toFixed(1)} | ` +
+        `${entry.ratio === null ? "no value" : entry.ratio.toFixed(1)} |`,
+    )
+    .join("\n");
+  const activeSeconds = effort.reduce((sum, entry) => sum + entry.activeSeconds, 0);
+  const humanHours = effort.reduce((sum, entry) => sum + entry.humanHours, 0);
+  const effortSection =
+    effort.length === 0
+      ? []
+      : [
+          "## Active running time",
+          "",
+          "| Subagent | Attempts | Active minutes | Setup minutes | " +
+            "Human hours (estimate) | Human minutes per active minute |",
+          "| --- | --- | --- | --- | --- | --- |",
+          effortRows,
+          "",
+          "The five subagents ran for " +
+            `${formatMinutes(activeSeconds)} active minutes, and the self-evaluation estimates ` +
+            `${humanHours.toFixed(1)} human hours for the same tasks.`,
+          "",
+        ];
   return [
     `# Deterministic audit: ${scorecard.sessionId}`,
     "",
@@ -448,6 +481,7 @@ export function renderAuditMarkdown(scorecard: Scorecard): string {
     "| --- | --- | --- |",
     rows,
     "",
+    ...effortSection,
   ].join("\n");
 }
 
