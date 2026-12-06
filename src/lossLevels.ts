@@ -969,7 +969,40 @@ export interface LevelRebuildInput {
   readonly policy: EvaluationConfig;
   /** The aspect count that the loss uses, for the paired standard error. */
   readonly papers: number;
+  /** The aspects to measure again. The default is every aspect. */
+  readonly aspects?: readonly string[];
   readonly at: string;
+}
+
+/**
+ * Keep the stored reading of every aspect that a recalculation does not correct.
+ *
+ * A delivered session holds the artifacts that the delivery keeps. An artifact that the delivery
+ * prunes, such as an environment directory, cannot be measured again, and a fresh reading of it
+ * would be a zero that the original session did not have. A recalculation therefore corrects the
+ * named aspects and keeps every other stored reading.
+ *
+ * @param measured The readings of this release.
+ * @param recorded The level-2 entry of the stored record, when it exists.
+ * @param aspects The aspects to correct, or undefined to correct every aspect.
+ * @returns The readings to use.
+ */
+function keepReadings(
+  measured: readonly LevelThreeReading[],
+  recorded: LevelTwoReading | undefined,
+  aspects: readonly string[] | undefined,
+): LevelThreeReading[] {
+  if (aspects === undefined) {
+    return [...measured];
+  }
+  const wanted = new Set(aspects);
+  const stored = new Map((recorded?.aspects ?? []).map((entry) => [entry.aspect, entry]));
+  const kept: LevelThreeReading[] = [];
+  for (const entry of measured) {
+    const previous = stored.get(entry.aspect);
+    kept.push(wanted.has(entry.aspect) || previous === undefined ? entry : previous);
+  }
+  return kept;
 }
 
 /**
@@ -987,7 +1020,8 @@ export async function rebuildLevelsRecord(input: LevelRebuildInput): Promise<Los
   const levelTwo: LevelTwoReading[] = [];
   for (const name of SUBAGENT_NAMES) {
     const recorded = recordedByName.get(name);
-    const aspects = await measureSubagent(input.layout, input.state, name, input.definitions);
+    const measured = await measureSubagent(input.layout, input.state, name, input.definitions);
+    const aspects = keepReadings(measured, recorded, input.aspects);
     const weights = recorded?.weights ?? {};
     const longRunLoss = levelTwoLoss(aspects, weights);
     const shortRunLoss = recorded?.shortRunLoss ?? 0;

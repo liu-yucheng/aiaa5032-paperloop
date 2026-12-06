@@ -11,11 +11,14 @@
  * Usage:
  *
  * ```text
- * node scripts/recompute-losses.mjs [--app-data DIRECTORY] [--session ID ...] [--dry-run]
+ * node scripts/recompute-losses.mjs [--app-data DIRECTORY] [--workspace-root DIRECTORY]
+ *                                    [--session ID ...] [--aspects NAME ...] [--dry-run]
  * ```
  *
  * The default app-data directory is `~/.dsh-aiaa5032-paperloop`. The default session set is every
- * stored session. A dry run reports the change and writes no record.
+ * stored session. A dry run reports the change and writes no record. The option `--workspace-root`
+ * names the directory that holds the workspace of each session as `<root>/<session ID>`. Use it
+ * when the delivered app data records the workspace of another machine.
  */
 
 import os from "node:os";
@@ -30,28 +33,41 @@ const DEFAULT_APP_DATA = path.join(os.homedir(), ".dsh-aiaa5032-paperloop");
  * Read the command line.
  *
  * @param {readonly string[]} argv The arguments after the script name.
- * @returns {{appData: string, sessionIds: string[], dryRun: boolean}} The options.
+ * @returns {{appData: string, aspects: string[], sessionIds: string[], workspaceRoot: string,
+ *   dryRun: boolean}} The options.
  */
 function readOptions(argv) {
   let appData = DEFAULT_APP_DATA;
   const sessionIds = [];
+  let workspaceRoot = "";
+  const aspects = [];
   let dryRun = false;
   for (let index = 0; index < argv.length; index += 1) {
     const item = argv[index];
     if (item === "--app-data") {
       index += 1;
       appData = argv[index] ?? appData;
+    } else if (item === "--workspace-root") {
+      index += 1;
+      workspaceRoot = argv[index] ?? workspaceRoot;
     } else if (item === "--session") {
       index += 1;
       const value = argv[index];
       if (value !== undefined) {
         sessionIds.push(value);
       }
+    } else if (item === "--aspects") {
+      index += 1;
+      while (index < argv.length && !argv[index].startsWith("--")) {
+        aspects.push(argv[index]);
+        index += 1;
+      }
+      index -= 1;
     } else if (item === "--dry-run") {
       dryRun = true;
     }
   }
-  return { appData, sessionIds, dryRun };
+  return { appData, aspects, sessionIds, workspaceRoot, dryRun };
 }
 
 /**
@@ -71,6 +87,11 @@ function formatLoss(value) {
  * @returns {void}
  */
 function printOutcome(outcome) {
+  if (outcome.status !== "recomputed") {
+    const recorded = outcome.recorded === undefined ? "" : ` at ${outcome.recorded}`;
+    console.log(`${outcome.split.padEnd(10)} ${outcome.sessionId}  skipped: ${outcome.status}${recorded}`);
+    return;
+  }
   const delta = outcome.after - outcome.before;
   const sign = delta >= 0 ? "+" : "";
   console.log(
@@ -95,13 +116,17 @@ async function main() {
   const outcomes = await recomputeLosses({
     appData: options.appData,
     ...(options.sessionIds.length === 0 ? {} : { sessionIds: options.sessionIds }),
+    ...(options.workspaceRoot === "" ? {} : { workspaceRoot: options.workspaceRoot }),
+    ...(options.aspects.length === 0 ? {} : { aspects: options.aspects }),
     dryRun: options.dryRun,
   });
   for (const outcome of outcomes) {
     printOutcome(outcome);
   }
+  const done = outcomes.filter((outcome) => outcome.status === "recomputed").length;
+  const left = outcomes.length - done;
   const verb = options.dryRun === true ? "Would recalculate" : "Recalculated";
-  console.log(`${verb} ${outcomes.length} session records.`);
+  console.log(`${verb} ${done} session records and skipped ${left}.`);
 }
 
 await main();

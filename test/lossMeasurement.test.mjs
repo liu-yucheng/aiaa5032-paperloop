@@ -349,9 +349,119 @@ test("a recalculation rebuilds a stored record from the artifacts of the session
   }
 });
 
+test("a recalculation resolves a workspace that moved with the delivery", async () => {
+  const fixture = await buildFixture();
+  try {
+    const definitions = defaultLossDefinitions().levelThree;
+    const state = { configVersion: 0, paper: "p.pdf", paperFileName: "p.pdf", sessionId: SESSION_ID };
+    for (const codeDirectory of [
+      fixture.layout.reproductionCode,
+      fixture.layout.explorationCode,
+      fixture.layout.innovationCode,
+    ]) {
+      const packageDirectory = path.join(codeDirectory, "source", "timevae");
+      await fs.mkdir(packageDirectory, { recursive: true });
+      for (let index = 0; index < 8; index += 1) {
+        await fs.writeFile(
+          path.join(packageDirectory, `module_${index}.py`),
+          "value = 1\n".repeat(40),
+          "utf8",
+        );
+      }
+    }
+    const at = "2026-01-03T00:00:00.000Z";
+    const stored = await buildStoredRecord(fixture.layout, 0, at);
+    for (const entry of stored.levelTwo) {
+      for (const aspect of entry.aspects) {
+        if (aspect.aspect === "code_library") {
+          aspect.quality = 0;
+          aspect.loss = 1;
+        }
+      }
+    }
+    const directory = await writeStoredRecord(fixture.appData, fixture.layout, stored, at);
+
+    const movedRoot = path.join(fixture.root, "delivery");
+    const moved = path.join(movedRoot, SESSION_ID);
+    await fs.mkdir(movedRoot, { recursive: true });
+    await fs.rename(fixture.layout.workspace, moved);
+    await fs.writeFile(
+      path.join(fixture.appData, "sessions", SESSION_ID, "state.json"),
+      JSON.stringify({ configVersion: 0, workspace: "<workspace>/" + SESSION_ID }),
+      "utf8",
+    );
+
+    const outcomes = await recomputeLosses({
+      appData: fixture.appData,
+      at: "2026-01-04T00:00:00.000Z",
+      workspaceRoot: movedRoot,
+    });
+    assert.equal(outcomes[0].status, "recomputed", "the moved workspace resolves");
+    assert.equal(outcomes[0].workspace, moved);
+    const written = JSON.parse(await fs.readFile(levelsPath(directory), "utf8"));
+    const coder = written.levelTwo.find((entry) => entry.subagent === "coder");
+    const library = coder.aspects.find((entry) => entry.aspect === "code_library");
+    assert.ok(library.quality > 0, "the library of the moved workspace is measured");
+  } finally {
+    await fs.rm(fixture.root, { force: true, recursive: true });
+  }
+});
+
+test("a recalculation keeps an aspect that a delivery cannot measure", async () => {
+  const fixture = await buildFixture();
+  try {
+    const environment = fixture.layout.runtimeEnvironment;
+    await fs.mkdir(path.join(environment, "Lib", "site-packages"), { recursive: true });
+    for (let index = 0; index < 14; index += 1) {
+      await fs.mkdir(path.join(environment, "Lib", "site-packages", `package_${index}.dist-info`));
+    }
+    await fs.writeFile(
+      path.join(environment, "pyvenv.cfg"),
+      "home = /usr/bin\n".repeat(20),
+      "utf8",
+    );
+    const at = "2026-01-03T00:00:00.000Z";
+    const stored = await buildStoredRecord(fixture.layout, 0, at);
+    const directory = await writeStoredRecord(fixture.appData, fixture.layout, stored, at);
+    const measured = stored.levelTwo
+      .find((entry) => entry.subagent === "runtime")
+      .aspects.find((entry) => entry.aspect === "runtime_environment");
+    assert.equal(measured.quality, 1, "the fixture holds a complete environment");
+
+    await fs.rm(environment, { force: true, recursive: true });
+    await recomputeLosses({ appData: fixture.appData, at: "2026-01-04T00:00:00.000Z" });
+    const written = JSON.parse(await fs.readFile(levelsPath(directory), "utf8"));
+    const kept = written.levelTwo
+      .find((entry) => entry.subagent === "runtime")
+      .aspects.find((entry) => entry.aspect === "runtime_environment");
+    assert.equal(kept.quality, 1, "a pruned environment keeps the stored reading");
+  } finally {
+    await fs.rm(fixture.root, { force: true, recursive: true });
+  }
+});
+
+test("a recalculation reports a session without a workspace and writes nothing", async () => {
+  const fixture = await buildFixture();
+  try {
+    const at = "2026-01-03T00:00:00.000Z";
+    const stored = await buildStoredRecord(fixture.layout, 0, at);
+    const directory = await writeStoredRecord(fixture.appData, fixture.layout, stored, at);
+    await fs.rm(fixture.layout.workspace, { force: true, recursive: true });
+
+    const outcomes = await recomputeLosses({ appData: fixture.appData, at });
+    assert.equal(outcomes[0].status, "no-workspace");
+    assert.equal(outcomes[0].before, outcomes[0].after, "the loss does not move");
+    const record = JSON.parse(await fs.readFile(path.join(directory, "loss.json"), "utf8"));
+    assert.equal(record.measurementRevision, undefined, "a skipped session writes no record");
+  } finally {
+    await fs.rm(fixture.root, { force: true, recursive: true });
+  }
+});
+
 test("a recalculation reads only the versions that the record could see", async () => {
   const fixture = await buildFixture();
   try {
+    await fs.mkdir(fixture.layout.workspace, { recursive: true });
     const next = path.join(fixture.appData, "configs_rw", "v1");
     for (const name of SUBAGENT_NAMES) {
       await fs.cp(
