@@ -269,6 +269,33 @@
   }
 }</code></pre>
 
+  <h2 id="how-one-aspect-is-measured">🔬 How one aspect is measured</h2>
+  <ul>
+    <li>📂 <span class="term">Recursive directory reads</span> — the coder aspect <code>code_library</code>
+      reads <code>source/</code> below each code task, and <code>code_docs</code> reads
+      <code>docs/</code>. The researcher aspect <code>research_probes</code> reads
+      <code>outputs/</code> below the exploration task. A package directory one level down counts,
+      because a library sits in a package and not in the task root.</li>
+    <li>🛑 <span class="term">Bounded scan</span> — one scan stops at depth 8 and at 4000 files. It
+      skips <code>__pycache__</code>, <code>build</code>, <code>dist</code>, <code>node_modules</code>,
+      <code>site-packages</code>, <code>target</code>, <code>venv</code>, and every name that starts
+      with a dot.</li>
+    <li>🧾 <span class="term">Three run-record shapes</span> — the runtime aspect
+      <code>runtime_minimal_run</code> reads a list, an object that holds <code>runs</code> or
+      <code>records</code>, or one flat run record. One flat record counts as one run, because the
+      runtime prompt asks for exactly one recorded run.</li>
+    <li>🪜 <span class="term">Distance from the seed</span> — the evolver aspect
+      <code>evolution_revision</code> measures how far the read-write tree stands above the seed
+      version, so the value rises with each accepted version: <code>0.5</code> at the seed,
+      <code>0.75</code> at <code>v1</code>, <code>1.0</code> at <code>v2</code>.</li>
+    <li>♻️ <span class="term">Recalculation</span> — <code>npm run recompute</code> measures a stored
+      session again from its artifacts, keeps the short-run reading, writes
+      <code>measurementRevision</code>, and refreshes the training loss of the checkpoint. The run
+      reads only the parameters versions that existed when the record was written.
+      <code>node scripts/recompute-losses.mjs --dry-run</code> reports the change and writes
+      nothing.</li>
+  </ul>
+
   <h2 id="what-the-record-does-not-claim">🚫 What the record does not claim</h2>
   <ul>
     <li>🙅 <span class="term">No causal proof</span> — a paired change states that two readings differ. It does not prove that one prompt caused the difference.</li>
@@ -488,6 +515,27 @@
     "samples": { "papers": 1, "repeats": 1 }
   }
 }</code></pre>
+
+  <h2 id="zh-一个项目如何度量">🔬 一个项目如何度量</h2>
+  <ul>
+    <li>📂 <span class="term">目录递归读取</span> —— 编码器的 <code>code_library</code> 读取每个代码任务下的
+      <code>source/</code>，<code>code_docs</code> 读取 <code>docs/</code>。研究员的
+      <code>research_probes</code> 读取探索任务下的 <code>outputs/</code>。下一层的包目录也计入，
+      因为库放在包里，不放在任务根目录。</li>
+    <li>🛑 <span class="term">有界扫描</span> —— 一次扫描止于第 8 层与 4000 个文件，并跳过
+      <code>__pycache__</code>、<code>build</code>、<code>dist</code>、<code>node_modules</code>、
+      <code>site-packages</code>、<code>target</code>、<code>venv</code> 以及所有以点开头的名字。</li>
+    <li>🧾 <span class="term">三种运行记录形状</span> —— 运行环境的
+      <code>runtime_minimal_run</code> 读取列表、含 <code>runs</code> 或 <code>records</code> 的对象，
+      或一条扁平运行记录。一条扁平记录就算一次运行，因为运行环境提示词只要求一次记录在案的运行。</li>
+    <li>🪜 <span class="term">距种子的距离</span> —— 演化器的 <code>evolution_revision</code>
+      度量读写树高出种子版本多少，因此每接受一个版本该值就上升：种子 <code>0.5</code>、
+      <code>v1</code> 为 <code>0.75</code>、<code>v2</code> 为 <code>1.0</code>。</li>
+    <li>♻️ <span class="term">重算</span> —— <code>npm run recompute</code> 按产物重新度量已存会话，
+      保留短程读数，写入 <code>measurementRevision</code>，并刷新检查点的训练损失。该运行只读取
+      记录写入时已存在的参数版本。<code>node scripts/recompute-losses.mjs --dry-run</code>
+      只报告变化，不写任何文件。</li>
+  </ul>
 
   <h2 id="zh-记录不主张什么">🚫 记录不主张什么</h2>
   <ul>

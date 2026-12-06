@@ -1,0 +1,379 @@
+// Copyright (C) 2026 The PaperLoop Team. Released under the GNU AGPL 3.0 License.
+// GNU AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt.
+
+/**
+ * Tests for the measurement of the level-3 aspects and for the recalculation of a stored record.
+ *
+ * The tests use the built files in `lib/`. Each test builds a temporary app-data directory and a
+ * temporary session workspace, so the measurement reads only files that the test writes.
+ */
+
+import assert from "node:assert/strict";
+import { promises as fs } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+
+import { DEFAULT_RSI_CONFIG, SUBAGENT_CONFIG_FILE_NAME, SUBAGENT_NAMES } from "../lib/constants.js";
+import {
+  defaultConstitution,
+  defaultLevelOneWeights,
+  defaultLevelTwoWeights,
+} from "../lib/constitution.js";
+import { PLUGIN_VERSION } from "../lib/constants.js";
+import { defaultLossDefinitions } from "../lib/constitution.js";
+import {
+  buildLevelsRecord,
+  levelsPath,
+  measureSubagent,
+} from "../lib/lossLevels.js";
+import { buildLayout } from "../lib/paths.js";
+import { recomputeLosses } from "../lib/recompute.js";
+import { ensureAppDataSeed } from "../lib/seed.js";
+
+/** The session identifier that each test uses. */
+const SESSION_ID = "session_measure";
+
+/** The papers that each test names, which sets the paired standard error. */
+const PAPERS = 1;
+
+/**
+ * Build a temporary app data directory, a session workspace, and the layout of the session.
+ *
+ * @returns {Promise<{root: string, appData: string, layout: object}>} The fixture.
+ */
+async function buildFixture() {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "paperloop-measure-"));
+  const appData = path.join(root, "app-data");
+  await ensureAppDataSeed(appData);
+  const workspace = path.join(root, "workspace");
+  const layout = buildLayout(appData, workspace, 0, SESSION_ID);
+  return { root, appData, layout };
+}
+
+/**
+ * Write one complete flat minimal-run record.
+ *
+ * @param file The target file.
+ * @param seconds The duration of the recorded run.
+ * @returns {Promise<void>} A promise that resolves when the file is written.
+ */
+async function writeMinimalRun(file, seconds) {
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  await fs.writeFile(
+    file,
+    JSON.stringify(
+      {
+        command: "uv run main.py",
+        device: "cpu",
+        deviceSupport: { centralProcessingUnit: true, graphicsProcessingUnit: false },
+        exitCode: 0,
+        modifications: [],
+        scale: "minimal",
+        seconds,
+        status: "ok",
+        uv: "0.5.0",
+      },
+      null,
+      2,
+    ),
+    "utf8",
+  );
+}
+
+/**
+ * Read the quality of one aspect from a list of readings.
+ *
+ * @param readings The readings.
+ * @param aspect The aspect identifier.
+ * @returns The quality, or 0 when the aspect is absent.
+ */
+function qualityOf(readings, aspect) {
+  return readings.find((entry) => entry.aspect === aspect)?.quality ?? 0;
+}
+
+/**
+ * Build a stored record for the fixture.
+ *
+ * @param layout The layout of the session.
+ * @param configVersion The parameters version of the reading.
+ * @param at The time of the reading.
+ * @returns {Promise<object>} The record.
+ */
+async function buildStoredRecord(layout, configVersion, at) {
+  const definitions = defaultLossDefinitions().levelThree;
+  const state = {
+    configVersion,
+    paper: "p.pdf",
+    paperFileName: "p.pdf",
+    sessionId: SESSION_ID,
+  };
+  const levelTwoWeights = {};
+  const shortRunSchedules = {};
+  const promptGrowth = {};
+  for (const name of SUBAGENT_NAMES) {
+    const aspectReadings = await measureSubagent(layout, state, name, definitions);
+    levelTwoWeights[name] = defaultLevelTwoWeights(aspectReadings.map((entry) => entry.aspect));
+    shortRunSchedules[name] = defaultConstitution(name, name).shortRunLoss;
+    promptGrowth[name] = 0;
+  }
+  return buildLevelsRecord({
+    at,
+    configVersion,
+    definitions,
+    history: [],
+    layout,
+    levelOneWeights: defaultLevelOneWeights(),
+    levelTwoWeights,
+    papers: PAPERS,
+    paperKey: "p",
+    policy: DEFAULT_RSI_CONFIG.evaluation,
+    promptGrowth,
+    shots: 0,
+    shortRunSchedules,
+    state,
+  });
+}
+
+/**
+ * Write a stored record and its state file into the app data directory.
+ *
+ * @param appData The app data directory.
+ * @param layout The layout of the session.
+ * @param record The record.
+ * @param at The time of the record.
+ * @returns {Promise<string>} The evaluation directory of the record.
+ */
+async function writeStoredRecord(appData, layout, record, at) {
+  const sessionDirectory = path.join(appData, "sessions", SESSION_ID);
+  await fs.mkdir(sessionDirectory, { recursive: true });
+  await fs.writeFile(
+    path.join(sessionDirectory, "state.json"),
+    JSON.stringify({ configVersion: 0, workspace: layout.workspace }),
+    "utf8",
+  );
+  const directory = path.join(appData, "evals", "pending", SESSION_ID);
+  await fs.mkdir(directory, { recursive: true });
+  await fs.writeFile(levelsPath(directory), JSON.stringify(record, null, 2), "utf8");
+  await fs.writeFile(
+    path.join(directory, "loss.json"),
+    JSON.stringify(
+      {
+        at,
+        configVersion: 0,
+        levelOne: record.levelOne.loss,
+        loss: record.levelOne.loss,
+        paperKey: "p",
+        schemaVersion: 5,
+        scoredTasks: 0,
+        sessionId: SESSION_ID,
+        split: "train",
+        tasks: [],
+        unsupportedTasks: 0,
+      },
+      null,
+      2,
+    ),
+    "utf8",
+  );
+  return directory;
+}
+
+test("a flat minimal-run record counts as one recorded run", async () => {
+  const fixture = await buildFixture();
+  try {
+    const definitions = defaultLossDefinitions().levelThree;
+    const state = { configVersion: 0, paper: "p.pdf", paperFileName: "p.pdf", sessionId: SESSION_ID };
+    const before = await measureSubagent(fixture.layout, state, "runtime", definitions);
+    assert.equal(qualityOf(before, "runtime_minimal_run"), 0);
+
+    await writeMinimalRun(fixture.layout.originalMinimalRun, 12.73);
+    const after = await measureSubagent(fixture.layout, state, "runtime", definitions);
+    assert.equal(qualityOf(after, "runtime_minimal_run"), 1, "a complete flat record is one run");
+  } finally {
+    await fs.rm(fixture.root, { force: true, recursive: true });
+  }
+});
+
+test("a code library below a package directory is measured", async () => {
+  const fixture = await buildFixture();
+  try {
+    const definitions = defaultLossDefinitions().levelThree;
+    const state = { configVersion: 0, paper: "p.pdf", paperFileName: "p.pdf", sessionId: SESSION_ID };
+    const before = await measureSubagent(fixture.layout, state, "coder", definitions);
+    assert.equal(qualityOf(before, "code_library"), 0);
+
+    for (const codeDirectory of [
+      fixture.layout.reproductionCode,
+      fixture.layout.explorationCode,
+      fixture.layout.innovationCode,
+    ]) {
+      const packageDirectory = path.join(codeDirectory, "source", "timevae");
+      await fs.mkdir(packageDirectory, { recursive: true });
+      for (let index = 0; index < 6; index += 1) {
+        await fs.writeFile(
+          path.join(packageDirectory, `module_${index}.py`),
+          "value = 1\n".repeat(160),
+          "utf8",
+        );
+      }
+    }
+    const after = await measureSubagent(fixture.layout, state, "coder", definitions);
+    assert.equal(qualityOf(after, "code_library"), 1, "a package below source is a library");
+  } finally {
+    await fs.rm(fixture.root, { force: true, recursive: true });
+  }
+});
+
+test("a probe file below the output directory is read", async () => {
+  const fixture = await buildFixture();
+  try {
+    const definitions = defaultLossDefinitions().levelThree;
+    const state = { configVersion: 0, paper: "p.pdf", paperFileName: "p.pdf", sessionId: SESSION_ID };
+    const before = await measureSubagent(fixture.layout, state, "researcher", definitions);
+    assert.equal(qualityOf(before, "research_probes"), 0);
+
+    const scaleDirectory = path.join(fixture.layout.explorationOutputs, "minimal");
+    await fs.mkdir(scaleDirectory, { recursive: true });
+    await fs.writeFile(path.join(scaleDirectory, "run_record.json"), "{}\n", "utf8");
+    await fs.writeFile(
+      path.join(scaleDirectory, "metrics.json"),
+      JSON.stringify(
+        { accuracy: 0.91, samples: Array.from({ length: 300 }, (_, index) => index) },
+        null,
+        2,
+      ),
+      "utf8",
+    );
+    await fs.writeFile(path.join(scaleDirectory, "spectrum.json"), "[1, 2, 3]\n", "utf8");
+    const after = await measureSubagent(fixture.layout, state, "researcher", definitions);
+    assert.equal(qualityOf(after, "research_probes"), 1, "a nested probe set is measured");
+  } finally {
+    await fs.rm(fixture.root, { force: true, recursive: true });
+  }
+});
+
+test("the evolution revision follows the versions above the seed", async () => {
+  const fixture = await buildFixture();
+  try {
+    const definitions = defaultLossDefinitions().levelThree;
+    const state = { configVersion: 0, paper: "p.pdf", paperFileName: "p.pdf", sessionId: SESSION_ID };
+    const seed = await measureSubagent(fixture.layout, state, "evolver", definitions);
+    assert.equal(qualityOf(seed, "evolution_revision"), 0.5, "the seed holds no revision");
+
+    const next = path.join(fixture.appData, "configs_rw", "v1");
+    for (const name of SUBAGENT_NAMES) {
+      const from = path.join(fixture.appData, "configs_rw", "v0", name);
+      const to = path.join(next, name);
+      await fs.cp(from, to, { recursive: true });
+      assert.ok(
+        await fs.stat(path.join(to, SUBAGENT_CONFIG_FILE_NAME)).then(() => true, () => false),
+        `v1 holds the configuration of ${name}`,
+      );
+    }
+    await fs.writeFile(
+      path.join(next, "CHECKPOINT.json"),
+      JSON.stringify({ at: "2026-01-02T00:00:00.000Z", kind: "gradient", version: 1 }, null, 2),
+      "utf8",
+    );
+    const advanced = await measureSubagent(fixture.layout, state, "evolver", definitions);
+    assert.equal(qualityOf(advanced, "evolution_revision"), 0.75, "one version above the seed");
+
+    const capped = await measureSubagent(
+      fixture.layout,
+      { ...state, configVersionCap: 0 },
+      "evolver",
+      definitions,
+    );
+    assert.equal(qualityOf(capped, "evolution_revision"), 0.5, "the cap hides the later version");
+  } finally {
+    await fs.rm(fixture.root, { force: true, recursive: true });
+  }
+});
+
+test("a recalculation rebuilds a stored record from the artifacts of the session", async () => {
+  const fixture = await buildFixture();
+  try {
+    await writeMinimalRun(fixture.layout.originalMinimalRun, 12.73);
+    const packageDirectory = path.join(fixture.layout.reproductionCode, "source", "timevae");
+    await fs.mkdir(packageDirectory, { recursive: true });
+    for (let index = 0; index < 8; index += 1) {
+      await fs.writeFile(
+        path.join(packageDirectory, `module_${index}.py`),
+        "value = 1\n".repeat(40),
+        "utf8",
+      );
+    }
+    const at = "2026-01-03T00:00:00.000Z";
+    const stored = await buildStoredRecord(fixture.layout, 0, at);
+    for (const entry of stored.levelTwo) {
+      for (const aspect of entry.aspects) {
+        if (aspect.aspect === "runtime_minimal_run" || aspect.aspect === "code_library") {
+          aspect.quality = 0;
+          aspect.loss = 1;
+        }
+      }
+    }
+    stored.levelOne.loss = 1;
+    for (const entry of stored.levelTwo) {
+      entry.loss = 1;
+    }
+    const directory = await writeStoredRecord(fixture.appData, fixture.layout, stored, at);
+
+    const dry = await recomputeLosses({ appData: fixture.appData, dryRun: true });
+    assert.equal(dry.length, 1);
+    const dryStored = JSON.parse(await fs.readFile(path.join(directory, "loss.json"), "utf8"));
+    assert.equal(dryStored.measurementRevision, undefined, "a dry run writes nothing");
+
+    const outcomes = await recomputeLosses({ appData: fixture.appData, at: "2026-01-04T00:00:00.000Z" });
+    assert.equal(outcomes.length, 1);
+    const outcome = outcomes[0];
+    assert.ok(outcome.after < outcome.before, "a correct artifact lowers the loss");
+    const names = outcome.changed.map((change) => `${change.subagent}.${change.aspect}`);
+    assert.ok(names.includes("runtime.runtime_minimal_run"));
+    assert.ok(names.includes("coder.code_library"));
+
+    const written = JSON.parse(await fs.readFile(levelsPath(directory), "utf8"));
+    const record = JSON.parse(await fs.readFile(path.join(directory, "loss.json"), "utf8"));
+    assert.equal(record.measurementRevision, PLUGIN_VERSION);
+    assert.equal(record.loss, written.levelOne.loss);
+    const runtimeStored = stored.levelTwo.find((entry) => entry.subagent === "runtime");
+    const runtimeWritten = written.levelTwo.find((entry) => entry.subagent === "runtime");
+    assert.equal(
+      runtimeWritten.shortRunLoss,
+      runtimeStored.shortRunLoss,
+      "a recalculation keeps the short-run reading",
+    );
+  } finally {
+    await fs.rm(fixture.root, { force: true, recursive: true });
+  }
+});
+
+test("a recalculation reads only the versions that the record could see", async () => {
+  const fixture = await buildFixture();
+  try {
+    const next = path.join(fixture.appData, "configs_rw", "v1");
+    for (const name of SUBAGENT_NAMES) {
+      await fs.cp(
+        path.join(fixture.appData, "configs_rw", "v0", name),
+        path.join(next, name),
+        { recursive: true },
+      );
+    }
+    await fs.writeFile(
+      path.join(next, "CHECKPOINT.json"),
+      JSON.stringify({ at: "2026-02-01T00:00:00.000Z", kind: "gradient", version: 1 }, null, 2),
+      "utf8",
+    );
+    const at = "2026-01-03T00:00:00.000Z";
+    const stored = await buildStoredRecord(fixture.layout, 0, at);
+    await writeStoredRecord(fixture.appData, fixture.layout, stored, at);
+    const outcomes = await recomputeLosses({ appData: fixture.appData, at });
+    const revision = outcomes[0].aspects.find(
+      (change) => change.aspect === "evolution_revision",
+    );
+    assert.equal(revision.after, 0.5, "a version that the record precedes stays invisible");
+  } finally {
+    await fs.rm(fixture.root, { force: true, recursive: true });
+  }
+});
