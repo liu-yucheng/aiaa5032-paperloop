@@ -3938,10 +3938,13 @@ test("a better artifact lowers the level-3 loss of the subagent that wrote it", 
     }
     const longer = await measureSubagent(layout, state, "coder", definitions);
     const longerQuality = longer.find((entry) => entry.aspect === "code_docs")?.quality ?? 0;
-    assert.ok(
-      Math.abs(longerQuality - docsQuality * 2) < 0.001,
-      "a doubled document size doubles the measured quality",
-    );
+    assert.ok(longerQuality > docsQuality, "a longer document raises the measured quality");
+    for (const docs of [layout.reproductionDocs, layout.explorationDocs, layout.innovationDocs]) {
+      await fs.writeFile(path.join(docs, "index.html"), "x".repeat(2_000), "utf8");
+    }
+    const whole = await measureSubagent(layout, state, "coder", definitions);
+    const wholeQuality = whole.find((entry) => entry.aspect === "code_docs")?.quality ?? 0;
+    assert.equal(wholeQuality, 1, "a full entry page earns the whole aspect");
   } finally {
     await fs.rm(root, { recursive: true, force: true });
   }

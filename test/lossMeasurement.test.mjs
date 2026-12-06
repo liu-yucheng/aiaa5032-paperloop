@@ -28,6 +28,7 @@ import {
   measureSubagent,
 } from "../lib/lossLevels.js";
 import { buildLayout } from "../lib/paths.js";
+import { reach } from "../lib/measurement.js";
 import { recomputeLosses } from "../lib/recompute.js";
 import { ensureAppDataSeed } from "../lib/seed.js";
 
@@ -483,6 +484,125 @@ test("a recalculation reads only the versions that the record could see", async 
       (change) => change.aspect === "evolution_revision",
     );
     assert.equal(revision.after, 0.5, "a version that the record precedes stays invisible");
+  } finally {
+    await fs.rm(fixture.root, { force: true, recursive: true });
+  }
+});
+
+/**
+ * Write one report asset and its index.
+ *
+ * @param assets The asset directory.
+ * @param index The index file.
+ * @param names The asset file names that the index states.
+ * @returns {Promise<void>} A promise that resolves when the files are written.
+ */
+async function writeAssets(assets, index, names) {
+  await fs.mkdir(assets, { recursive: true });
+  for (const name of names) {
+    await fs.writeFile(path.join(assets, name), "x".repeat(256), "utf8");
+  }
+  const items = names.map((name) => ({ file: name, title: `figure ${name}` }));
+  await fs.writeFile(index, JSON.stringify({ schemaVersion: 1, items }, null, 2), "utf8");
+}
+
+test("an asset that the report index names earns the figure aspect", async () => {
+  const fixture = await buildFixture();
+  try {
+    const definitions = defaultLossDefinitions().levelThree;
+    const state = { configVersion: 0, paper: "p.pdf", paperFileName: "p.pdf", sessionId: SESSION_ID };
+    const names = ["figure-1.png", "figure-2.png"];
+    await writeAssets(fixture.layout.reproductionAssets, fixture.layout.reproductionAssetIndex, names);
+    await writeAssets(fixture.layout.innovationAssets, fixture.layout.innovationAssetIndex, names);
+
+    const whole = await measureSubagent(fixture.layout, state, "coder", definitions);
+    assert.equal(qualityOf(whole, "code_figures"), 1, "two drawn assets that the index names");
+
+    for (const index of [
+      fixture.layout.reproductionAssetIndex,
+      fixture.layout.innovationAssetIndex,
+    ]) {
+      await fs.writeFile(
+        index,
+        JSON.stringify({ schemaVersion: 1, items: [{ file: names[0] }] }, null, 2),
+        "utf8",
+      );
+    }
+    const partial = await measureSubagent(fixture.layout, state, "coder", definitions);
+    assert.equal(qualityOf(partial, "code_figures"), 0.75, "one of two assets is not named");
+  } finally {
+    await fs.rm(fixture.root, { force: true, recursive: true });
+  }
+});
+
+test("an empty set cannot lack an item", () => {
+  assert.equal(reach(0, 0), 1, "a target of zero holds nothing to lack");
+  assert.equal(reach(0, 4), 0, "a positive target with no count reads zero");
+  assert.equal(reach(4, 4), 1, "a full set reads one");
+});
+
+test("the evolution aspects read the plan of this session", async () => {
+  const fixture = await buildFixture();
+  try {
+    const definitions = defaultLossDefinitions().levelThree;
+    const state = { configVersion: 0, paper: "p.pdf", paperFileName: "p.pdf", sessionId: SESSION_ID };
+    const empty = await measureSubagent(fixture.layout, state, "evolver", definitions);
+    assert.equal(qualityOf(empty, "evolution_depth"), 0, "a session without a plan states no point");
+
+    const directory = fixture.layout.evolutionDirectory;
+    await fs.mkdir(directory, { recursive: true });
+    const plan = {
+      schemaVersion: 3,
+      sessionId: SESSION_ID,
+      plan: {
+        session_id: SESSION_ID,
+        topic: "p1",
+        evidence_summary: "The exploration output is empty, so the probe aspect reads zero.",
+        weakness: "The direction names no candidate metric record, so the round score is unmeasured.",
+        proposed_changes: [
+          {
+            subagent: "coder",
+            change: "Append to prompt.md: name the candidate arm and the metric key of every figure.",
+            reason: "The report states no gap size, because no figure carries the benchmark value.",
+            expected_effect: "The report states one gap size per figure, so the figure aspect rises.",
+            target_metric: "output_parity_percent",
+            expected_direction: "up",
+            expected_change: 5,
+          },
+        ],
+        risks: [],
+        decision: "apply",
+      },
+    };
+    await fs.writeFile(
+      path.join(directory, "plan.json"),
+      JSON.stringify(plan, null, 2),
+      "utf8",
+    );
+    const published = await measureSubagent(fixture.layout, state, "evolver", definitions);
+    assert.ok(
+      qualityOf(published, "evolution_prompt_appends") > 0.25,
+      "the plan names one appended statement",
+    );
+    assert.ok(qualityOf(published, "evolution_depth") > 0.5, "the plan states four of five points");
+
+    const next = path.join(fixture.appData, "configs_rw", "v1");
+    await fs.mkdir(next, { recursive: true });
+    await fs.writeFile(
+      path.join(next, "EVOLUTION.md"),
+      "# Evolution v1\n\nSession identifier: `another_session`.\n\nRollback: keep v0.\n",
+      "utf8",
+    );
+    const foreign = await measureSubagent(
+      fixture.layout,
+      { ...state, configVersion: 1 },
+      "evolver",
+      definitions,
+    );
+    assert.ok(
+      qualityOf(foreign, "evolution_depth") < 1,
+      "a version report of another session cannot state the rollback of this one",
+    );
   } finally {
     await fs.rm(fixture.root, { force: true, recursive: true });
   }
