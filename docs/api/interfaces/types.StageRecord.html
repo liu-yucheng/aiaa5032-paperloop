@@ -1,5 +1,5 @@
-<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>StageRecord | PaperLoop - v0.24.2</title><meta name="description" content="Documentation for PaperLoop"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><link rel="stylesheet" href="../assets/custom.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
-<div class="tsd-toolbar-contents container"><a class="api-upper-level" href="../../api.html" title="Upper level · 上一级" aria-label="Upper level"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5 4 13h4v6h8v-6h4z"/></svg></a><a class="api-lang" href="../zh/interfaces/types.StageRecord.html" lang="zh" title="中文" aria-label="中文">中文</a><a href="../index.html" class="title">PaperLoop - v0.24.2</a>
+<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>StageRecord | PaperLoop - v0.24.3</title><meta name="description" content="Documentation for PaperLoop"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><link rel="stylesheet" href="../assets/custom.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a class="api-upper-level" href="../../api.html" title="Upper level · 上一级" aria-label="Upper level"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5 4 13h4v6h8v-6h4z"/></svg></a><a class="api-lang" href="../zh/interfaces/types.StageRecord.html" lang="zh" title="中文" aria-label="中文">中文</a><a href="../index.html" class="title">PaperLoop - v0.24.3</a>
 <div id="tsd-toolbar-links"></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
 <ul role="listbox" id="tsd-search-results"></ul>
 <div id="tsd-search-status" aria-live="polite" aria-atomic="true">
@@ -13,7 +13,7 @@
 <h1>Interface StageRecord</h1></div>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">StageRecord</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#id">id</a><span class="tsd-signature-symbol">:</span> <a href="../types/types.StageId.html" class="tsd-signature-type tsd-kind-type-alias">StageId</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#status">status</a><span class="tsd-signature-symbol">:</span> <a href="../types/types.StageStatus.html" class="tsd-signature-type tsd-kind-type-alias">StageStatus</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#attempts">attempts</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#startedat">startedAt</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#finishedat">finishedAt</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#summary">summary</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#error">error</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#artifacts">artifacts</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#childid">childId</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#provider">provider</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#interruption">interruption</a><span class="tsd-signature-symbol">:</span> <a href="../types/types.StageInterruption.html" class="tsd-signature-type tsd-kind-type-alias">StageInterruption</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#resumes">resumes</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#repairs">repairs</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#overrunseconds">overrunSeconds</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/types.ts#L262">types.ts:262</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/314a52ab28baec21104c42063dc06139ee9914de/src/types.ts#L262">types.ts:262</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -43,56 +43,56 @@
 <h3 class="tsd-anchor-link" id="id"><code class="tsd-tag">Readonly</code><span>id</span><a href="#id" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">id</span><span class="tsd-signature-symbol">:</span> <a href="../types/types.StageId.html" class="tsd-signature-type tsd-kind-type-alias">StageId</a></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/types.ts#L263">types.ts:263</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/314a52ab28baec21104c42063dc06139ee9914de/src/types.ts#L263">types.ts:263</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="status"><span>status</span><a href="#status" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">status</span><span class="tsd-signature-symbol">:</span> <a href="../types/types.StageStatus.html" class="tsd-signature-type tsd-kind-type-alias">StageStatus</a></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/types.ts#L264">types.ts:264</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/314a52ab28baec21104c42063dc06139ee9914de/src/types.ts#L264">types.ts:264</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="attempts"><span>attempts</span><a href="#attempts" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">attempts</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/types.ts#L265">types.ts:265</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/314a52ab28baec21104c42063dc06139ee9914de/src/types.ts#L265">types.ts:265</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="startedat"><span>started<wbr/>At</span><a href="#startedat" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">startedAt</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/types.ts#L266">types.ts:266</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/314a52ab28baec21104c42063dc06139ee9914de/src/types.ts#L266">types.ts:266</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="finishedat"><span>finished<wbr/>At</span><a href="#finishedat" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">finishedAt</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/types.ts#L267">types.ts:267</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/314a52ab28baec21104c42063dc06139ee9914de/src/types.ts#L267">types.ts:267</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="summary"><span>summary</span><a href="#summary" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">summary</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/types.ts#L268">types.ts:268</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/314a52ab28baec21104c42063dc06139ee9914de/src/types.ts#L268">types.ts:268</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="error"><span>error</span><a href="#error" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">error</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/types.ts#L269">types.ts:269</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/314a52ab28baec21104c42063dc06139ee9914de/src/types.ts#L269">types.ts:269</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="artifacts"><span>artifacts</span><a href="#artifacts" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">artifacts</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">[]</span></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/types.ts#L270">types.ts:270</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/314a52ab28baec21104c42063dc06139ee9914de/src/types.ts#L270">types.ts:270</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="childid"><span>child<wbr/>Id</span><a href="#childid" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">childId</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div>
 <div class="tsd-comment tsd-typography"><p>The subagent session of the last attempt. An empty string means no attempt yet.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/types.ts#L272">types.ts:272</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/314a52ab28baec21104c42063dc06139ee9914de/src/types.ts#L272">types.ts:272</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="provider"><span>provider</span><a href="#provider" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">provider</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div>
 <div class="tsd-comment tsd-typography"><p>The subagent provider of the last attempt. An empty string means no attempt yet.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/types.ts#L274">types.ts:274</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/314a52ab28baec21104c42063dc06139ee9914de/src/types.ts#L274">types.ts:274</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="interruption"><span>interruption</span><a href="#interruption" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">interruption</span><span class="tsd-signature-symbol">:</span> <a href="../types/types.StageInterruption.html" class="tsd-signature-type tsd-kind-type-alias">StageInterruption</a></div>
@@ -101,14 +101,14 @@
 stop is an agent failure, a program failure, or a time limit, and it records one.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/types.ts#L281">types.ts:281</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/314a52ab28baec21104c42063dc06139ee9914de/src/types.ts#L281">types.ts:281</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="resumes"><span>resumes</span><a href="#resumes" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">resumes</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>The number of manual resumes that this stage received.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/types.ts#L283">types.ts:283</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/314a52ab28baec21104c42063dc06139ee9914de/src/types.ts#L283">types.ts:283</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="repairs"><span>repairs</span><a href="#repairs" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">repairs</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
@@ -117,14 +117,14 @@ stop is an agent failure, a program failure, or a time limit, and it records one
 repair pass is not an attempt and not a retry.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/types.ts#L290">types.ts:290</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/314a52ab28baec21104c42063dc06139ee9914de/src/types.ts#L290">types.ts:290</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="overrunseconds"><span>overrun<wbr/>Seconds</span><a href="#overrunseconds" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">overrunSeconds</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>The seconds that the last attempt spent after the soft time limit. Zero means none.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/e64233ad6514fefda4cc2882d62a1d0043d96579/src/types.ts#L292">types.ts:292</a></li></ul></aside></section></section></details></div>
+<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/314a52ab28baec21104c42063dc06139ee9914de/src/types.ts#L292">types.ts:292</a></li></ul></aside></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
@@ -142,7 +142,7 @@ repair pass is not an attempt and not a retry.</p>
 <details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Properties</summary>
 <div><a href="#id"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>id</span></a><a href="#status"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>status</span></a><a href="#attempts"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>attempts</span></a><a href="#startedat"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>started<wbr/>At</span></a><a href="#finishedat"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>finished<wbr/>At</span></a><a href="#summary"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>summary</span></a><a href="#error"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>error</span></a><a href="#artifacts"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>artifacts</span></a><a href="#childid"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>child<wbr/>Id</span></a><a href="#provider"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>provider</span></a><a href="#interruption"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>interruption</span></a><a href="#resumes"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>resumes</span></a><a href="#repairs"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>repairs</span></a><a href="#overrunseconds"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Property"><use href="../assets/icons.svg#icon-1024"></use></svg><span>overrun<wbr/>Seconds</span></a></div></details></div></details></div>
 <div class="site-menu">
-<nav class="tsd-navigation"><a href="../modules.html">PaperLoop - v0.24.2</a>
+<nav class="tsd-navigation"><a href="../modules.html">PaperLoop - v0.24.3</a>
 <ul class="tsd-small-nested-navigation" id="tsd-nav-container">
 <li>Loading...</li></ul></nav></div></div></div><footer>
 <p class="tsd-generator">Generated using <a href="https://typedoc.org/" target="_blank">TypeDoc</a></p></footer>

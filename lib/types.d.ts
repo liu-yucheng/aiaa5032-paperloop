@@ -447,6 +447,10 @@ export interface LossRecord {
     /** The three levels of the loss of the same reading. */
     readonly levels?: LossLevelsRecord;
     readonly at: string;
+    /** The release that measured a record that the plugin rebuilt from the stored artifacts. */
+    readonly measurementRevision?: string;
+    /** The time of the rebuild of such a record. */
+    readonly recomputedAt?: string;
 }
 /** The identifier of one capability axis of the learning representation. */
 export type LearningCapabilityAxisId = "completion" | "correctness" | "depth" | "presentation" | "reproducibility";
