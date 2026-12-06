@@ -1,6 +1,6 @@
 {
   "name": "dsh-aiaa5032-paperloop",
-  "version": "0.24.5",
+  "version": "0.24.6",
   "description": "DeepSeek Harness plugin for PaperLoop: autonomous paper reproduction, critical analysis, self-evaluation, and self-evolution.",
   "type": "module",
   "main": "lib/index.js",
@@ -29,6 +29,7 @@
     "test": "npm run build && node --test test/*.test.mjs",
     "smoke": "npm run build && node scripts/smoke.mjs",
     "recompute": "node scripts/recompute-losses.mjs",
+    "effort": "node scripts/effort-report.mjs",
     "docs": "bash generate-docs.bash",
     "seed": "npm run build && node scripts/make-seed.mjs"
   },

@@ -1,5 +1,6 @@
 /** Shared domain types for the PaperLoop plugin. */
 import type { TokenUsage } from "./dsh.js";
+import type { EffortComparison } from "./effort.js";
 import type { PaperLoopLayout } from "./paths.js";
 import type { EvaluatorWeights } from "./weights.js";
 /** One stage of the PaperLoop workflow. */
@@ -807,6 +808,8 @@ export interface Scorecard {
     readonly artifacts: readonly ArtifactCheck[];
     /** The learning record of this session, when the pass wrote one. */
     readonly learning?: LearningRecord;
+    /** The active running time of each subagent and the human-hour estimate. */
+    readonly effort?: readonly EffortComparison[];
 }
 /** The result of an audit. */
 export interface AuditResult {

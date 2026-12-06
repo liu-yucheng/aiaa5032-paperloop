@@ -54,6 +54,7 @@ import {
 } from "./config.js";
 import type { Agent, PluginContext } from "./dsh.js";
 import { DEFAULT_EVALUATOR_WEIGHTS, weightStepProblems } from "./weights.js";
+import { recordEffort } from "./effort.js";
 import { validateSelfEvaluation } from "./evaluation.js";
 import { externalEnvironmentProblems } from "./environment.js";
 import { workspaceHygieneProblems } from "./hygiene.js";
@@ -1366,6 +1367,17 @@ export class PaperLoopRunner {
       ...attempt,
     });
     await writeJsonFile(file, entries);
+    await recordEffort(this.options.layout, this.options.state.sessionId, {
+      stage: stage.id,
+      subagent: stage.subagent,
+      round: isRoundStage(stage.id) ? this.explorationRound : undefined,
+      attempt: attempt.attempt,
+      status: attempt.status,
+      activeSeconds: attempt.measuredSeconds ?? attempt.durationSeconds,
+      setupSeconds: attempt.setupSeconds ?? 0,
+      startedAt: attempt.startedAt,
+      endedAt: attempt.endedAt,
+    });
   }
 
   private log(message: string): void {
