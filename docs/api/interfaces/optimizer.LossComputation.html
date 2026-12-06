@@ -16,7 +16,7 @@
 </div></section>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">LossComputation</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#loss">loss</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#scoredtasks">scoredTasks</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#unsupportedtasks">unsupportedTasks</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#tasks">tasks</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="types.LossTaskRecord.html" class="tsd-signature-type tsd-kind-interface">LossTaskRecord</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#aspectmeans">aspectMeans</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Readonly</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#spread">spread</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/optimizer.ts#L51">optimizer.ts:51</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0612eb0370002cbed91a653cf63722b741807fdb/src/optimizer.ts#L51">optimizer.ts:51</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -40,42 +40,42 @@
 <div class="tsd-comment tsd-typography"><p>The mean task loss. Zero is perfect and one is the worst result.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/optimizer.ts#L53">optimizer.ts:53</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0612eb0370002cbed91a653cf63722b741807fdb/src/optimizer.ts#L53">optimizer.ts:53</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="scoredtasks"><code class="tsd-tag">Readonly</code><span>scored<wbr/>Tasks</span><a href="#scoredtasks" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">scoredTasks</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>The number of the five tasks that carry a score.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/optimizer.ts#L55">optimizer.ts:55</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0612eb0370002cbed91a653cf63722b741807fdb/src/optimizer.ts#L55">optimizer.ts:55</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="unsupportedtasks"><code class="tsd-tag">Readonly</code><span>unsupported<wbr/>Tasks</span><a href="#unsupportedtasks" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">unsupportedTasks</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">[]</span></div>
 <div class="tsd-comment tsd-typography"><p>The task numbers that carry no score. One unsupported task adds one loss.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/optimizer.ts#L57">optimizer.ts:57</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0612eb0370002cbed91a653cf63722b741807fdb/src/optimizer.ts#L57">optimizer.ts:57</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="tasks"><code class="tsd-tag">Readonly</code><span>tasks</span><a href="#tasks" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">tasks</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="types.LossTaskRecord.html" class="tsd-signature-type tsd-kind-interface">LossTaskRecord</a><span class="tsd-signature-symbol">[]</span></div>
 <div class="tsd-comment tsd-typography"><p>The per-task loss and per-task aspect scores, ordered by task number.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/optimizer.ts#L59">optimizer.ts:59</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0612eb0370002cbed91a653cf63722b741807fdb/src/optimizer.ts#L59">optimizer.ts:59</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="aspectmeans"><code class="tsd-tag">Readonly</code><span>aspect<wbr/>Means</span><a href="#aspectmeans" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">aspectMeans</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Readonly</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span></div>
 <div class="tsd-comment tsd-typography"><p>The mean score of each aspect over the scored tasks, from zero to five.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/optimizer.ts#L61">optimizer.ts:61</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0612eb0370002cbed91a653cf63722b741807fdb/src/optimizer.ts#L61">optimizer.ts:61</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="spread"><code class="tsd-tag">Readonly</code><span>spread</span><a href="#spread" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">spread</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">number</span></div>
 <div class="tsd-comment tsd-typography"><p>The difference between the worst task loss and the best task loss.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/optimizer.ts#L63">optimizer.ts:63</a></li></ul></aside></section></section></details></div>
+<li>Defined in <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0612eb0370002cbed91a653cf63722b741807fdb/src/optimizer.ts#L63">optimizer.ts:63</a></li></ul></aside></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

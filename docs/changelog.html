@@ -51,7 +51,7 @@
       for each session: the attempts, the active minutes, the setup minutes, the human hours, and
       the human minutes per active minute. The hours come from <code>evals.json</code>, which
       estimates each task, and the stage of a task names its subagent. A subagent without an
-      estimate reports no ratio.</li>
+      estimate reports no ratio. The report ends with one summary for every reported session.</li>
     <li>📊 <span class="term">Audit section</span> — <code>scores.md</code> gains a section
       "Active running time" with the same table and a sentence that states both totals.</li>
     <li>🕰️ <span class="term">Backfill</span> — <code>node scripts/effort-report.mjs --write</code>
@@ -739,7 +739,7 @@
     <li>🧾 <span class="term">人工对照</span> — <code>npm run effort</code> 为每个会话打印一张表：
       尝试次数、实际分钟、准备分钟、人工小时和每实际分钟对应的人工分钟数。小时数取自
       <code>evals.json</code>，其中逐任务估算，而任务的阶段决定其子代理。没有估算的子代理报告无
-      比值。</li>
+      比值。报告末尾给出全部已报告会话的合计。</li>
     <li>📊 <span class="term">审计小节</span> — <code>scores.md</code> 新增小节「Active running
       time」，含同一张表以及同时给出两个总量的句子。</li>
     <li>🕰️ <span class="term">回溯</span> — <code>node scripts/effort-report.mjs --write</code>

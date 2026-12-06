@@ -162,6 +162,16 @@ async function readEvaluationDocument(appData, sessionId) {
 }
 
 /**
+ * Print the column header of a report table.
+ */
+function printHeader() {
+  console.log(
+    "  " + "subagent".padEnd(11) + "attempts".padStart(9) + "active min".padStart(12) +
+      "setup min".padStart(11) + "human h".padStart(9) + "ratio".padStart(8),
+  );
+}
+
+/**
  * Print one report block.
  *
  * @param {string} sessionId The session identifier.
@@ -170,10 +180,7 @@ async function readEvaluationDocument(appData, sessionId) {
  */
 function printSession(sessionId, record, comparisons) {
   console.log(`Session ${sessionId}`);
-  console.log(
-    "  " + "subagent".padEnd(11) + "attempts".padStart(9) + "active min".padStart(12) +
-      "setup min".padStart(11) + "human h".padStart(9) + "ratio".padStart(8),
-  );
+  printHeader();
   for (const entry of comparisons) {
     console.log(
       "  " +
@@ -182,9 +189,7 @@ function printSession(sessionId, record, comparisons) {
         formatMinutes(entry.activeSeconds).padStart(12) +
         formatMinutes(entry.setupSeconds).padStart(11) +
         entry.humanHours.toFixed(1).padStart(9) +
-        (entry.ratio === null ? "no value" : entry.ratio.toFixed(1)).padStart(
-          entry.ratio === null ? 10 : 8,
-        ),
+        (entry.ratio === null ? "no value" : entry.ratio.toFixed(1)).padStart(10),
     );
   }
   const activeSeconds = comparisons.reduce((sum, entry) => sum + entry.activeSeconds, 0);
@@ -196,11 +201,49 @@ function printSession(sessionId, record, comparisons) {
   console.log("");
 }
 
+/**
+ * Print the totals of every reported session, grouped by subagent.
+ *
+ * @param {object[]} rows The comparison rows of every reported session.
+ */
+function printSummary(rows) {
+  const names = [...new Set(rows.map((entry) => entry.subagent))].sort();
+  console.log("All reported sessions");
+  printHeader();
+  for (const name of names) {
+    const mine = rows.filter((entry) => entry.subagent === name);
+    const activeSeconds = mine.reduce((sum, entry) => sum + entry.activeSeconds, 0);
+    const setupSeconds = mine.reduce((sum, entry) => sum + entry.setupSeconds, 0);
+    const humanHours = mine.reduce((sum, entry) => sum + entry.humanHours, 0);
+    const activeMinutes = activeSeconds / 60;
+    console.log(
+      "  " +
+        name.padEnd(11) +
+        String(mine.length).padStart(9) +
+        formatMinutes(activeSeconds).padStart(12) +
+        formatMinutes(setupSeconds).padStart(11) +
+        humanHours.toFixed(1).padStart(9) +
+        (activeMinutes === 0 || humanHours === 0
+          ? "no value"
+          : ((humanHours * 60) / activeMinutes).toFixed(1)
+        ).padStart(10),
+    );
+  }
+  const activeSeconds = rows.reduce((sum, entry) => sum + entry.activeSeconds, 0);
+  const humanHours = rows.reduce((sum, entry) => sum + entry.humanHours, 0);
+  console.log(
+    `  total: ${rows.length} subagent lines, ${formatMinutes(activeSeconds)} active minutes, ` +
+      `${humanHours.toFixed(1)} human hours`,
+  );
+  console.log("");
+}
+
 const options = readOptions(process.argv.slice(2));
 const sessions =
   options.sessionIds.length > 0 ? options.sessionIds : await listSessions(options.appData);
 let reported = 0;
 let written = 0;
+const allRows = [];
 for (const sessionId of sessions) {
   const samples = await readHistorySamples(options.appData, sessionId);
   if (samples.length === 0) {
@@ -222,7 +265,16 @@ for (const sessionId of sessions) {
     written += 1;
   }
   const document = await readEvaluationDocument(options.appData, sessionId);
-  printSession(sessionId, record, compareEffort(record, humanHoursFromDocument(document)));
+  const comparisons = compareEffort(record, humanHoursFromDocument(document));
+  printSession(sessionId, record, comparisons);
+  for (const entry of comparisons) {
+    if (entry.attempts > 0) {
+      allRows.push(entry);
+    }
+  }
   reported += 1;
+}
+if (reported > 1) {
+  printSummary(allRows);
 }
 console.log(`Reported ${reported} session records and wrote ${written}.`);
