@@ -24,7 +24,8 @@ export declare function quality(value: number): number;
  * Return the fraction of one target that one count reaches.
  *
  * The function grows one unit at a time and saturates at one, so it is continuous and monotone in
- * the count.
+ * the count. A target of zero names a set that cannot be lacking, so it reads one: an empty task
+ * list and an empty evidence list must not score zero, because they hold no missing item.
  *
  * @param count The measured count.
  * @param target The count that earns the whole fraction.
