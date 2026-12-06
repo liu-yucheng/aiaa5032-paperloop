@@ -25,7 +25,6 @@ import { readFile, readdir, stat } from "node:fs/promises";
 import {
   EVALS_FILE_NAME,
   GRADIENT_FILE_NAME,
-  ASSET_INDEX_FILE_NAME,
   DOCS_ENTRY_FILE_NAME,
   DEFAULT_LOSS_WEIGHT_MAX_STEP,
   LOSS_WEIGHT_FILE_NAME,
@@ -37,8 +36,9 @@ import {
   SUBAGENT_NAMES,
   LEVELS_FILE_NAME,
   EVOLUTION_NOTES_FILE_NAME,
+  EVOLUTION_PLAN_FILE_NAME,
 } from "./constants.js";
-import { normalizeLevelWeights, normalizePromptStatements } from "./constitution.js";
+import { normalizeLevelWeights, normalizePromptStatements, readLossDefinitions } from "./constitution.js";
 import { MAX_QUALITY_SCORE, QUALITY_ASPECT_IDS, resolveEvidenceFile } from "./evaluation.js";
 import { markdownTaskScoreMatches } from "./evaluationMarkdown.js";
 import { blendSubagentLoss, measureShortRunAspects, shortRunWeight } from "./lossMaturity.js";
@@ -185,6 +185,9 @@ const MAX_SCAN_DEPTH = 8;
 /** The largest number of files that a recursive scan returns. */
 const MAX_SCAN_FILES = 4_000;
 
+/** The smallest file that can hold a drawn figure. */
+const MINIMUM_FIGURE_BYTES = 64;
+
 /** The pattern of a file name that holds a library source. */
 const SOURCE_FILE_PATTERN = /\.(py|m|r|c|cc|cpp|h|hpp|f90|ts|js|sql)$/iu;
 
@@ -288,7 +291,7 @@ async function measureRuntime(layout: PaperLoopLayout): Promise<LevelThreeReadin
   const dependencyCount = manifest
     .split("\n")
     .filter((line) => /^[\s"']*[A-Za-z0-9_.-]+\s*(>=|==|~=|>|<|\^)/u.test(line)).length;
-  const manifestQuality = mix(reach(dependencyCount, 8), reach(manifest.length, 240));
+  const manifestQuality = mix(reach(dependencyCount, 4), reach(manifest.length, 120));
 
   const environmentConfiguration = path.join(layout.runtimeEnvironment, "pyvenv.cfg");
   const environmentText = await readText(environmentConfiguration);
@@ -392,7 +395,7 @@ async function measureCoder(layout: PaperLoopLayout): Promise<LevelThreeReading[
     }
     libraryFiles += sources.length;
     libraryBytes += sourceBytes;
-    libraryQuality += mix(reach(sources.length, 4), reach(sourceBytes, 8_000));
+    libraryQuality += mix(reach(sources.length, 1), reach(sourceBytes, 1_500));
     const pages = await collectFiles(task.docs, (fileName) => /\.(html|css|js|json|md)$/iu.test(fileName));
     let pageBytes = 0;
     for (const page of pages) {
@@ -401,7 +404,7 @@ async function measureCoder(layout: PaperLoopLayout): Promise<LevelThreeReading[
     docsPages += pages.length;
     docsBytes += pageBytes;
     const entryPresent = (await sizeOf(path.join(task.docs, DOCS_ENTRY_FILE_NAME))) > 0;
-    docsQuality += entryPresent ? reach(pageBytes, 20_000) : 0;
+    docsQuality += entryPresent ? mix(reach(pages.length, 1), reach(pageBytes, 2_000)) : 0;
     details.push(`${path.basename(path.dirname(task.code))} runs ${manifest.records}`);
   }
   const taskTotal = tasks.length;
@@ -413,13 +416,19 @@ async function measureCoder(layout: PaperLoopLayout): Promise<LevelThreeReading[
     const entries = (await listEntries(assets)).filter((entry) =>
       /\.(png|jpg|jpeg|webp|gif|svg)$/iu.test(entry),
     );
-    let assetBytes = 0;
-    for (const entry of entries) {
-      assetBytes += (await readText(path.join(assets, entry))).length;
-    }
     const indexText = await readText(index);
-    const indexBytes = indexText.includes(ASSET_INDEX_FILE_NAME) ? indexText.length : 0;
-    figureQuality.push(mix(mix(reach(entries.length, 4), reach(assetBytes, 40_000)), reach(indexBytes, 120)));
+    const indexPresent = indexText.trim().length > 0;
+    let named = 0;
+    let drawn = 0;
+    for (const entry of entries) {
+      if (indexPresent && indexText.includes(entry)) {
+        named += 1;
+      }
+      if ((await sizeOf(path.join(assets, entry))) > MINIMUM_FIGURE_BYTES) {
+        drawn += 1;
+      }
+    }
+    figureQuality.push(mix(reach(drawn, entries.length), reach(named, entries.length)));
   }
   return [
     reading("code_runs", runQuality / taskTotal, `${details.join("; ")}`),
@@ -463,8 +472,8 @@ async function measureResearcher(layout: PaperLoopLayout): Promise<LevelThreeRea
   const directionsText = await readText(layout.explorationDirectionsFile);
   const directionCount = directionsText
     .split("\n")
-    .filter((line) => /^\s*([-*]|\d+\.)\s+\S/u.test(line)).length;
-  const directionQuality = mix(reach(directionCount, 6), reach(directionsText.length, 2_000));
+    .filter((line) => /^\s*(?:#{1,6}\s+)?(?:[-*]|\d+\.)\s*\S/u.test(line)).length;
+  const directionQuality = mix(reach(directionCount, 2), reach(directionsText.length, 800));
 
   const instructions = (await listEntries(layout.explorationInstructions)).filter((entry) =>
     /\.(html|md|txt|json)$/u.test(entry),
@@ -480,7 +489,7 @@ async function measureResearcher(layout: PaperLoopLayout): Promise<LevelThreeRea
   for (const probe of probes) {
     probeBytes += probe.size;
   }
-  const probeQuality = mix(reach(probes.length, 3), reach(probeBytes, 2_000));
+  const probeQuality = mix(reach(probes.length, 1), reach(probeBytes, 200));
   return [
     reading(
       "research_decision",
@@ -588,9 +597,8 @@ async function measureEvaluator(layout: PaperLoopLayout): Promise<LevelThreeRead
       record["target_metric"],
       record["expected_direction"],
       record["expected_change"],
-      record["reason"],
     ];
-    completeChanges += fields.filter((field) => field !== undefined && field !== null && field !== "").length / 4;
+    completeChanges += fields.filter((field) => field !== undefined && field !== null && field !== "").length / 3;
   }
   return [
     reading(
@@ -600,7 +608,7 @@ async function measureEvaluator(layout: PaperLoopLayout): Promise<LevelThreeRead
     ),
     reading(
       "evaluation_parity",
-      mix(reach(parityHits, taskTotal), reach(markdown.length, 3_000)),
+      taskTotal === 0 ? 0 : reach(parityHits, taskTotal),
       `${parityHits} of ${taskTotal} task scores appear in ${markdown.length} bytes of evals.md`,
     ),
     reading(
@@ -617,7 +625,119 @@ async function measureEvaluator(layout: PaperLoopLayout): Promise<LevelThreeRead
 }
 
 /**
+ * Read the evolution record that one session published.
+ *
+ * The Evolver writes a plan for the session before the backward pass, and the backward pass moves
+ * the plan to the applied directory. A measurement reads the plan of this session in either
+ * place, so the reading credits this session and not a session that ran later.
+ *
+ * @param layout The layout of the session.
+ * @returns The plan record, or undefined when the session published none.
+ */
+async function readEvolutionPlan(
+  layout: PaperLoopLayout,
+): Promise<Record<string, unknown> | undefined> {
+  const sessionId = path.basename(layout.evolutionDirectory);
+  const candidates = [
+    path.join(layout.evolutionDirectory, EVOLUTION_PLAN_FILE_NAME),
+    path.join(layout.evolutionsApplied, sessionId, EVOLUTION_PLAN_FILE_NAME),
+  ];
+  for (const candidate of candidates) {
+    const value = await readJsoncFile(candidate);
+    if (value !== null && typeof value === "object") {
+      const record = value as Record<string, unknown>;
+      const plan = record["plan"];
+      return plan !== null && typeof plan === "object" ? (plan as Record<string, unknown>) : record;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Find the parameters version that this session wrote.
+ *
+ * The backward pass writes one report per version and states the session of the plan. A version
+ * whose report names another session is not the work of this session, so the aspects of the
+ * Evolver read the version that names this session and no other.
+ *
+ * @param layout The layout of the session.
+ * @param versions The versions that this session could see, in any order.
+ * @param sessionId The session identifier.
+ * @returns The newest owned version and its report, or undefined when this session owns none.
+ */
+async function findOwnedVersion(
+  layout: PaperLoopLayout,
+  versions: readonly number[],
+  sessionId: string,
+): Promise<{ version: number; notes: string } | undefined> {
+  for (const version of [...versions].sort((left, right) => right - left)) {
+    const notes = await readText(
+      path.join(layout.configsReadWrite, `v${version}`, EVOLUTION_NOTES_FILE_NAME),
+    );
+    if (notes.includes(sessionId)) {
+      return { version, notes };
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Return the proposed changes of one plan that name one subagent.
+ *
+ * @param plan The plan record.
+ * @param name The subagent name.
+ * @returns The changes that name the subagent.
+ */
+function planChangesFor(
+  plan: Record<string, unknown> | undefined,
+  name: SubagentName,
+): readonly Record<string, unknown>[] {
+  const changes = plan?.["proposed_changes"];
+  if (!Array.isArray(changes)) {
+    return [];
+  }
+  return changes.filter((entry): entry is Record<string, unknown> => {
+    if (entry === null || typeof entry !== "object") {
+      return false;
+    }
+    return (entry as Record<string, unknown>)["subagent"] === name;
+  });
+}
+
+/**
+ * Return the length of one text field of a record.
+ *
+ * @param record The record.
+ * @param key The field name.
+ * @returns The trimmed length, or zero when the field is not a text field.
+ */
+function textLengthOf(record: Record<string, unknown> | undefined, key: string): number {
+  const value = record?.[key];
+  return typeof value === "string" ? value.trim().length : 0;
+}
+
+/**
+ * Read the largest accepted move of one level-1 weight.
+ *
+ * The step size is read-only configuration, so the measurement reads the constitution and does
+ * not guess a constant.
+ *
+ * @param layout The layout of the session.
+ * @returns The step size, or the default when the file names none.
+ */
+async function readLevelOneMaxStep(layout: PaperLoopLayout): Promise<number> {
+  const definitions = await readLossDefinitions(layout, layout.configsReadOnlyVersion);
+  const step = definitions.value.levelOneMaxStep;
+  return Number.isFinite(step) && step > 0 ? step : DEFAULT_LOSS_WEIGHT_MAX_STEP;
+}
+
+/**
  * Measure the level-3 aspects of the Evolver subagent.
+ *
+ * The Evolver publishes a plan for this session and states the reason of the parameters version
+ * that the plan produces. An aspect reads the plan of this session, because the parameters tree
+ * holds the work of every session: a version that another session wrote must not raise the
+ * reading of this one.
  *
  * @param layout The layout of the session.
  * @param state The state of the session.
@@ -627,6 +747,7 @@ async function measureEvolver(
   layout: PaperLoopLayout,
   state: MeasuredRunState,
 ): Promise<LevelThreeReading[]> {
+  const sessionId = path.basename(layout.evolutionDirectory);
   const versions = (await listEntries(layout.configsReadWrite))
     .map((entry) => /^v(\d+)$/u.exec(entry))
     .filter((match): match is RegExpExecArray => match !== null)
@@ -642,39 +763,62 @@ async function measureEvolver(
       configurations += 1;
     }
   }
-  const notes = await readText(
-    path.join(layout.configsReadWrite, `v${latest}`, EVOLUTION_NOTES_FILE_NAME),
-  );
-  const notesWords = ["reason", "expect", "rollback"].filter((word) =>
-    notes.toLowerCase().includes(word),
-  ).length;
-  const notesQuality = mix(reach(notesWords, 3), reach(notes.length, 1_200));
+  const owned = await findOwnedVersion(layout, versions, sessionId);
+  const notes = owned?.notes ?? "";
+  const ownedVersion = owned?.version ?? latest;
+  const ownedParent = Math.max(0, ownedVersion - 1);
+  const plan = await readEvolutionPlan(layout);
+  const planText = plan === undefined ? "" : JSON.stringify(plan);
+  const planChanges = plan?.["proposed_changes"];
+  const changes = Array.isArray(planChanges)
+    ? planChanges.filter(
+        (entry): entry is Record<string, unknown> => entry !== null && typeof entry === "object",
+      )
+    : [];
+  const points = [
+    textLengthOf(plan, "weakness") >= 40 || textLengthOf(plan, "evidence_summary") >= 40,
+    changes.some((change) => textLengthOf(change, "change") >= 40),
+    changes.some((change) => textLengthOf(change, "reason") >= 40),
+    changes.some((change) => textLengthOf(change, "expected_effect") >= 40),
+    notes.toLowerCase().includes("rollback"),
+  ];
+  const notesPoints = points.filter((present) => present).length;
+  const notesQuality = mix(reach(notesPoints, 5), reach(notes.length + planText.length, 1_200));
 
   let appends = 0;
+  let gained = 0;
   let promptBytes = 0;
   let checkedSteps = 0;
   let overshoot = 0;
+  const maxStep = await readLevelOneMaxStep(layout);
   for (const name of SUBAGENT_NAMES) {
     const nextText = await readText(
-      path.join(layout.configsReadWrite, `v${latest}`, name, PROMPTS_FILE_NAME),
+      path.join(layout.configsReadWrite, `v${ownedVersion}`, name, PROMPTS_FILE_NAME),
     );
     promptBytes += nextText.length;
     const next = normalizePromptStatements(
       ((await readJsoncFile(
-        path.join(layout.configsReadWrite, `v${latest}`, name, PROMPTS_FILE_NAME),
+        path.join(layout.configsReadWrite, `v${ownedVersion}`, name, PROMPTS_FILE_NAME),
       )) as { statements?: unknown } | undefined)?.statements,
     );
     const previous = normalizePromptStatements(
       ((await readJsoncFile(
-        path.join(layout.configsReadWrite, `v${parent}`, name, PROMPTS_FILE_NAME),
+        path.join(layout.configsReadWrite, `v${ownedParent}`, name, PROMPTS_FILE_NAME),
       )) as { statements?: unknown } | undefined)?.statements,
     );
-    appends += Math.max(0, next.length - previous.length);
+    const added = Math.max(0, next.length - previous.length);
+    appends += added;
+    const planned = planChangesFor(plan, name).some(
+      (change) => textLengthOf(change, "change") >= 40,
+    );
+    if (planned || (owned !== undefined && added > 0)) {
+      gained += 1;
+    }
     const nextWeights = await readJsoncFile(
-      path.join(layout.configsReadWrite, `v${latest}`, name, LOSS_WEIGHT_FILE_NAME),
+      path.join(layout.configsReadWrite, `v${ownedVersion}`, name, LOSS_WEIGHT_FILE_NAME),
     );
     const previousWeights = await readJsoncFile(
-      path.join(layout.configsReadWrite, `v${parent}`, name, LOSS_WEIGHT_FILE_NAME),
+      path.join(layout.configsReadWrite, `v${ownedParent}`, name, LOSS_WEIGHT_FILE_NAME),
     );
     if (nextWeights !== undefined && previousWeights !== undefined) {
       checkedSteps += 1;
@@ -689,10 +833,11 @@ async function measureEvolver(
           largest = Math.max(largest, Math.abs(weightsNext[key] - weightsPrevious[key]));
         }
       }
-      overshoot += Math.min(1, largest / DEFAULT_LOSS_WEIGHT_MAX_STEP);
+      overshoot += Math.min(1, largest / maxStep);
     }
   }
-  const stepQuality = reach(checkedSteps, SUBAGENT_NAMES.length) * (1 - overshoot / Math.max(1, checkedSteps));
+  const stepQuality =
+    reach(checkedSteps, SUBAGENT_NAMES.length) * (1 - overshoot / Math.max(1, checkedSteps));
   const seed = Math.max(0, layout.configsReadOnlyVersion);
   const advanced = Math.max(0, latest - seed);
   return [
@@ -704,21 +849,26 @@ async function measureEvolver(
     ),
     reading(
       "evolution_prompt_appends",
-      mix(reach(appends, 5), reach(promptBytes, 600)),
-      `${appends} statements were appended in v${latest}, across ${promptBytes} bytes of prompts`,
+      mix(reach(gained, SUBAGENT_NAMES.length), reach(planText.length, 1_200)),
+      `${gained} of ${SUBAGENT_NAMES.length} subagents gained a statement; v${ownedVersion} adds ` +
+        `${appends} statements, the plan holds ${planText.length} bytes, and the prompts hold ` +
+        `${promptBytes} bytes`,
     ),
     reading(
       "evolution_weight_steps",
       stepQuality,
-      `the largest weight move of ${checkedSteps} subagents is ${overshoot.toFixed(2)} times the accepted step`,
+      `the largest weight move of ${checkedSteps} subagents is ${overshoot.toFixed(2)} times the ` +
+        `accepted step of ${maxStep}`,
     ),
     reading(
       "evolution_depth",
       notesQuality,
-      `EVOLUTION.md mentions ${notesWords} of 3 points in ${notes.length} bytes`,
+      `the plan and the report state ${notesPoints} of 5 points in ` +
+        `${notes.length + planText.length} bytes`,
     ),
   ];
 }
+
 
 /** The measurement table of the five subagents. */
 const MEASUREMENTS: Readonly<

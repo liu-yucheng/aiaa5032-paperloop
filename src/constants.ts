@@ -20,7 +20,7 @@ import type {
 } from "./types.js";
 import { DEFAULT_EVALUATOR_WEIGHTS, DEFAULT_MAX_WEIGHT_STEP } from "./weights.js";
 export const PLUGIN_NAME = "dsh-aiaa5032-paperloop";
-export const PLUGIN_VERSION = "0.24.4";
+export const PLUGIN_VERSION = "0.24.5";
 export const CONFIG_SCHEMA_VERSION = 3;
 export const STATE_SCHEMA_VERSION = 3;
 /** The schema version of one loss record. */
@@ -186,6 +186,8 @@ export const EVALS_MARKDOWN_FILE_NAME = "evals.md";
 
 /** The file that states the evolution of one parameters version. */
 export const EVOLUTION_NOTES_FILE_NAME = "EVOLUTION.md";
+/** The file name of the evolution plan that one session publishes. */
+export const EVOLUTION_PLAN_FILE_NAME = "plan.json";
 
 /** The file that holds the read-only constitution of one subagent. */
 export const CONSTITUTION_FILE_NAME = "constitution.json";

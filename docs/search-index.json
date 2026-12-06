@@ -133,7 +133,15 @@
     "lang": "en",
     "page": "Changelogs",
     "heading": "",
-    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.24.4 . 0.24.4 · 6 December 2026 Extends the recalculation so that it reads a delivered session. A delivered app-data directory names the workspace of another machine, and the delivery prunes an artifact that a fresh reading would count as zero. The recalculation now resolves the workspace of the copy, and it correct"
+    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.24.5 . 0.24.5 · 6 December 2026 Aligns every level-3 measurement with the statement that the loss definition holds. An aspect now measures the product of this session against the words of its statement, so a correct artifact earns the whole quality and a session cannot read the work of another session. 🖼️ Named fig"
+  },
+  {
+    "url": "changelog.html",
+    "id": "0-24-5-6-december-2026",
+    "lang": "en",
+    "page": "Changelogs",
+    "heading": "0.24.5 · 6 December 2026",
+    "text": "0.24.5 · 6 December 2026 Aligns every level-3 measurement with the statement that the loss definition holds. An aspect now measures the product of this session against the words of its statement, so a correct artifact earns the whole quality and a session cannot read the work of another session. 🖼️ Named figures — code_figures counts an asset that the index names and that holds bytes. Its former "
   },
   {
     "url": "changelog.html",
@@ -309,7 +317,15 @@
     "lang": "zh",
     "page": "更新日志",
     "heading": "",
-    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.24.4 。 0.24.4 · 2026 年 12 月 6 日 扩展重算，使其能读取交付的会话。交付的 app-data 目录写的是另一台机器上的工作区，而交付会 裁掉某些产物，重新读取会把它计为 0。重算现在解析交付副本的工作区，并只修正本版本修复的 项目。 🧭 解析工作区 —— 重算依次尝试选项 --workspace-root 、记录中的路径、该路径相对 app-data 目录的解析结果，以及在该目录及其父目录下的搜索。 没有工作区的会话以状态 no-workspace 报告，本次运行不为它写任何记录。 🛡️ 保留原有读数 —— 重算修正 code_library 、 code_docs 、 runtime_minimal_run 、 research_probes 与 evolution_revision ，其余"
+    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.24.5 。 0.24.5 · 2026 年 12 月 6 日 让每一处三级度量与损失定义中的陈述对齐。每个项目现在按陈述的措辞度量本会话的产物，因此正确 的产物得到完整分数，会话也不会读到另一个会话的工作。 🖼️ 索引命名的图 —— code_figures 统计被索引命名且有 字节的资产。原先的第三项在索引文件中查找 assets.json 这段文字，而任何索引都 不含它，因此该项目不可能超过满量程的一半。 🧬 本会话的计划 —— evolution_prompt_appends 与 evolution_depth 先读本会话的 plan.json ，再读参数版本的笔记。 由另一个会话写出的版本不会抬高本会话的读数，首轮发布了计划的会话也不再读到 0。 📏 步长取自宪法 —— evolution_weight_st"
+  },
+  {
+    "url": "changelog.html",
+    "id": "zh-0-24-5-2026-年-12-月-6-日",
+    "lang": "zh",
+    "page": "更新日志",
+    "heading": "0.24.5 · 2026 年 12 月 6 日",
+    "text": "0.24.5 · 2026 年 12 月 6 日 让每一处三级度量与损失定义中的陈述对齐。每个项目现在按陈述的措辞度量本会话的产物，因此正确 的产物得到完整分数，会话也不会读到另一个会话的工作。 🖼️ 索引命名的图 —— code_figures 统计被索引命名且有 字节的资产。原先的第三项在索引文件中查找 assets.json 这段文字，而任何索引都 不含它，因此该项目不可能超过满量程的一半。 🧬 本会话的计划 —— evolution_prompt_appends 与 evolution_depth 先读本会话的 plan.json ，再读参数版本的笔记。 由另一个会话写出的版本不会抬高本会话的读数，首轮发布了计划的会话也不再读到 0。 📏 步长取自宪法 —— evolution_weight_steps 除以只读 定义中的 levelOneMaxStep ，而不是一个常量。 "
   },
   {
     "url": "changelog.html",

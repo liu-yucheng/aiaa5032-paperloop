@@ -1,10 +1,11 @@
 import type { Split } from "./types.js";
 /**
- * The aspects that the 0.24.3 release corrected, and that a recalculation measures again.
+ * The aspects that the 0.24.3 and 0.24.5 releases corrected, and that a recalculation measures again.
  *
  * The recalculation of a delivered session corrects these aspects only. A delivered copy may prune
  * an artifact, such as an environment directory, and a fresh reading of a pruned artifact would be
- * a zero that the original session did not have.
+ * a zero that the original session did not have. A recalculation measures an aspect here again
+ * when it changes in a release, and it keeps every other stored reading.
  */
 export declare const RECALCULATED_ASPECTS: readonly string[];
 /** How a recalculation ended for one stored session. */

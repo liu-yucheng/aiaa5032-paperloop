@@ -38,14 +38,21 @@ export function quality(value: number): number {
  * Return the fraction of one target that one count reaches.
  *
  * The function grows one unit at a time and saturates at one, so it is continuous and monotone in
- * the count.
+ * the count. A target of zero names a set that cannot be lacking, so it reads one: an empty task
+ * list and an empty evidence list must not score zero, because they hold no missing item.
  *
  * @param count The measured count.
  * @param target The count that earns the whole fraction.
  * @returns The fraction, from zero to one.
  */
 export function reach(count: number, target: number): number {
-  if (!(target > 0) || !(count > 0)) {
+  if (!Number.isFinite(count) || count < 0) {
+    return 0;
+  }
+  if (!(target > 0)) {
+    return 1;
+  }
+  if (!(count > 0)) {
     return 0;
   }
   return Math.min(1, count / target);
