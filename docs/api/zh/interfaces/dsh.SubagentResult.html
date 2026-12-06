@@ -13,7 +13,7 @@
 <h1>接口 SubagentResult</h1></div><div class="api-zh-note" lang="zh"><p><strong>接口</strong> · 接口，属于模块 dsh。宿主 SDK 的类型声明，说明子智能体、设置、命令、网页服务的接口。</p><p class="api-zh-note__hint">代码标识符、签名与参数名保持英文，因为它们指代代码本身；本页的中文说明用于判断这一页是否要读。</p></div>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">SubagentResult</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#output">output</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="../types/dsh.ContentBlock.html" class="tsd-signature-type tsd-kind-type-alias">ContentBlock</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#structured">structured</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">unknown</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#diagnostic">diagnostic</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#stopreason">stopReason</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;completed&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;aborted&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;error&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;max-tokens&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;refusal&quot;</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/dsh.ts#L248">dsh.ts:248</a></li></ul></aside>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0612eb0370002cbed91a653cf63722b741807fdb/src/dsh.ts#L248">dsh.ts:248</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -33,22 +33,22 @@
 <h3 class="tsd-anchor-link" id="output"><code class="tsd-tag">只读</code><span>output</span><a href="#output" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">output</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-keyword">readonly</span> <a href="../types/dsh.ContentBlock.html" class="tsd-signature-type tsd-kind-type-alias">ContentBlock</a><span class="tsd-signature-symbol">[]</span></div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/dsh.ts#L249">dsh.ts:249</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0612eb0370002cbed91a653cf63722b741807fdb/src/dsh.ts#L249">dsh.ts:249</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="structured"><code class="tsd-tag">可选</code> <code class="tsd-tag">只读</code><span>structured</span><a href="#structured" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">structured</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">unknown</span></div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/dsh.ts#L250">dsh.ts:250</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0612eb0370002cbed91a653cf63722b741807fdb/src/dsh.ts#L250">dsh.ts:250</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="diagnostic"><code class="tsd-tag">可选</code> <code class="tsd-tag">只读</code><span>diagnostic</span><a href="#diagnostic" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">diagnostic</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">string</span></div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/dsh.ts#L251">dsh.ts:251</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0612eb0370002cbed91a653cf63722b741807fdb/src/dsh.ts#L251">dsh.ts:251</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="stopreason"><code class="tsd-tag">只读</code><span>stop<wbr/>Reason</span><a href="#stopreason" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">stopReason</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">&quot;completed&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;aborted&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;error&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;max-tokens&quot;</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">&quot;refusal&quot;</span></div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/dsh.ts#L252">dsh.ts:252</a></li></ul></aside></section></section></details></div>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0612eb0370002cbed91a653cf63722b741807fdb/src/dsh.ts#L252">dsh.ts:252</a></li></ul></aside></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">

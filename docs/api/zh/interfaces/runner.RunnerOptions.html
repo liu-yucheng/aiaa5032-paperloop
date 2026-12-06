@@ -13,7 +13,7 @@
 <h1>接口 RunnerOptions</h1></div><div class="api-zh-note" lang="zh"><p><strong>接口</strong> · 接口，属于模块 runner。运行一次前进或反向传递：阶段循环、时限预算、重试、修复与恢复。</p><p class="api-zh-note__hint">代码标识符、签名与参数名保持英文，因为它们指代代码本身；本页的中文说明用于判断这一页是否要读。</p></div>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">RunnerOptions</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#evaluatoroneshotenabled">evaluatorOneShotEnabled</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#rubric">rubric</a><span class="tsd-signature-symbol">?:</span> <a href="rubrics.ReferencedRubric.html" class="tsd-signature-type tsd-kind-interface">ReferencedRubric</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#ctx">ctx</a><span class="tsd-signature-symbol">:</span> <a href="dsh.PluginContext.html" class="tsd-signature-type tsd-kind-interface">PluginContext</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#agent">agent</a><span class="tsd-signature-symbol">:</span> <a href="dsh.Agent.html" class="tsd-signature-type tsd-kind-interface">Agent</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#layout">layout</a><span class="tsd-signature-symbol">:</span> <a href="paths.PaperLoopLayout.html" class="tsd-signature-type tsd-kind-interface">PaperLoopLayout</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#rsi">rsi</a><span class="tsd-signature-symbol">:</span> <a href="types.RsiConfig.html" class="tsd-signature-type tsd-kind-interface">RsiConfig</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#paperloop">paperloop</a><span class="tsd-signature-symbol">:</span> <a href="types.PaperLoopConfig.html" class="tsd-signature-type tsd-kind-interface">PaperLoopConfig</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#state">state</a><span class="tsd-signature-symbol">:</span> <a href="types.RunState.html" class="tsd-signature-type tsd-kind-interface">RunState</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#signal">signal</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">AbortSignal</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#force">force</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#timelimitoverrides">timeLimitOverrides</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">Partial</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><a href="../types/types.StageId.html" class="tsd-signature-type tsd-kind-type-alias">StageId</a><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#speedprofileinput">speedProfileInput</a><span class="tsd-signature-symbol">?:</span> <a href="speedProfile.SpeedProfileInput.html" class="tsd-signature-type tsd-kind-interface">SpeedProfileInput</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#feedback">feedback</a><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-keyword">readonly</span> <a href="types.FeedbackRecord.html" class="tsd-signature-type tsd-kind-interface">FeedbackRecord</a><span class="tsd-signature-symbol">[]</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#resumefrom">resumeFrom</a><span class="tsd-signature-symbol">?:</span> <a href="runner.ResumePoint.html" class="tsd-signature-type tsd-kind-interface">ResumePoint</a><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/runner.ts#L121">runner.ts:121</a></li></ul></aside>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0612eb0370002cbed91a653cf63722b741807fdb/src/runner.ts#L121">runner.ts:121</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -45,61 +45,61 @@
 <div class="tsd-comment tsd-typography"><p>Select the caller one-shot policy without changing the native loss schedule.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/runner.ts#L123">runner.ts:123</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0612eb0370002cbed91a653cf63722b741807fdb/src/runner.ts#L123">runner.ts:123</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="rubric"><code class="tsd-tag">可选</code> <code class="tsd-tag">只读</code><span>rubric</span><a href="#rubric" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">rubric</span><span class="tsd-signature-symbol">?:</span> <a href="rubrics.ReferencedRubric.html" class="tsd-signature-type tsd-kind-interface">ReferencedRubric</a></div>
 <div class="tsd-comment tsd-typography"><p>The rubric that the caller referenced for this paper. Absent when the caller names none.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/runner.ts#L125">runner.ts:125</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0612eb0370002cbed91a653cf63722b741807fdb/src/runner.ts#L125">runner.ts:125</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="ctx"><code class="tsd-tag">只读</code><span>ctx</span><a href="#ctx" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">ctx</span><span class="tsd-signature-symbol">:</span> <a href="dsh.PluginContext.html" class="tsd-signature-type tsd-kind-interface">PluginContext</a></div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/runner.ts#L126">runner.ts:126</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0612eb0370002cbed91a653cf63722b741807fdb/src/runner.ts#L126">runner.ts:126</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="agent"><code class="tsd-tag">只读</code><span>agent</span><a href="#agent" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">agent</span><span class="tsd-signature-symbol">:</span> <a href="dsh.Agent.html" class="tsd-signature-type tsd-kind-interface">Agent</a></div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/runner.ts#L127">runner.ts:127</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0612eb0370002cbed91a653cf63722b741807fdb/src/runner.ts#L127">runner.ts:127</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="layout"><code class="tsd-tag">只读</code><span>layout</span><a href="#layout" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">layout</span><span class="tsd-signature-symbol">:</span> <a href="paths.PaperLoopLayout.html" class="tsd-signature-type tsd-kind-interface">PaperLoopLayout</a></div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/runner.ts#L128">runner.ts:128</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0612eb0370002cbed91a653cf63722b741807fdb/src/runner.ts#L128">runner.ts:128</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="rsi"><code class="tsd-tag">只读</code><span>rsi</span><a href="#rsi" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">rsi</span><span class="tsd-signature-symbol">:</span> <a href="types.RsiConfig.html" class="tsd-signature-type tsd-kind-interface">RsiConfig</a></div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/runner.ts#L129">runner.ts:129</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0612eb0370002cbed91a653cf63722b741807fdb/src/runner.ts#L129">runner.ts:129</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="paperloop"><code class="tsd-tag">只读</code><span>paperloop</span><a href="#paperloop" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">paperloop</span><span class="tsd-signature-symbol">:</span> <a href="types.PaperLoopConfig.html" class="tsd-signature-type tsd-kind-interface">PaperLoopConfig</a></div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/runner.ts#L130">runner.ts:130</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0612eb0370002cbed91a653cf63722b741807fdb/src/runner.ts#L130">runner.ts:130</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="state"><code class="tsd-tag">只读</code><span>state</span><a href="#state" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">state</span><span class="tsd-signature-symbol">:</span> <a href="types.RunState.html" class="tsd-signature-type tsd-kind-interface">RunState</a></div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/runner.ts#L131">runner.ts:131</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0612eb0370002cbed91a653cf63722b741807fdb/src/runner.ts#L131">runner.ts:131</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="signal"><code class="tsd-tag">只读</code><span>signal</span><a href="#signal" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">signal</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">AbortSignal</span></div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/runner.ts#L132">runner.ts:132</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0612eb0370002cbed91a653cf63722b741807fdb/src/runner.ts#L132">runner.ts:132</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="force"><code class="tsd-tag">只读</code><span>force</span><a href="#force" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">force</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">boolean</span></div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/runner.ts#L133">runner.ts:133</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0612eb0370002cbed91a653cf63722b741807fdb/src/runner.ts#L133">runner.ts:133</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="timelimitoverrides"><code class="tsd-tag">可选</code> <code class="tsd-tag">只读</code><span>time<wbr/>Limit<wbr/>Overrides</span><a href="#timelimitoverrides" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">timeLimitOverrides</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-type">Partial</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">Record</span><span class="tsd-signature-symbol">&lt;</span><a href="../types/types.StageId.html" class="tsd-signature-type tsd-kind-type-alias">StageId</a><span class="tsd-signature-symbol">,</span> <span class="tsd-signature-type">number</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">&gt;</span></div>
 <div class="tsd-comment tsd-typography"><p>Settings overrides for the stage time limits, in seconds.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/runner.ts#L135">runner.ts:135</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0612eb0370002cbed91a653cf63722b741807fdb/src/runner.ts#L135">runner.ts:135</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="speedprofileinput"><code class="tsd-tag">可选</code> <code class="tsd-tag">只读</code><span>speed<wbr/>Profile<wbr/>Input</span><a href="#speedprofileinput" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">speedProfileInput</span><span class="tsd-signature-symbol">?:</span> <a href="speedProfile.SpeedProfileInput.html" class="tsd-signature-type tsd-kind-interface">SpeedProfileInput</a></div>
@@ -108,14 +108,14 @@
 session records the resolved profile in its state, so a reader can tell which limits applied.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/runner.ts#L142">runner.ts:142</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0612eb0370002cbed91a653cf63722b741807fdb/src/runner.ts#L142">runner.ts:142</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="feedback"><code class="tsd-tag">可选</code> <code class="tsd-tag">只读</code><span>feedback</span><a href="#feedback" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">feedback</span><span class="tsd-signature-symbol">?:</span> <span class="tsd-signature-keyword">readonly</span> <a href="types.FeedbackRecord.html" class="tsd-signature-type tsd-kind-interface">FeedbackRecord</a><span class="tsd-signature-symbol">[]</span></div>
 <div class="tsd-comment tsd-typography"><p>Human feedback that the evaluator must address in this pass.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/runner.ts#L144">runner.ts:144</a></li></ul></aside></section>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0612eb0370002cbed91a653cf63722b741807fdb/src/runner.ts#L144">runner.ts:144</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="resumefrom"><code class="tsd-tag">可选</code> <code class="tsd-tag">只读</code><span>resume<wbr/>From</span><a href="#resumefrom" aria-label="永久链接" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">resumeFrom</span><span class="tsd-signature-symbol">?:</span> <a href="runner.ResumePoint.html" class="tsd-signature-type tsd-kind-interface">ResumePoint</a></div>
@@ -124,7 +124,7 @@ session records the resolved profile in its state, so a reader can tell which li
 session of the earlier attempt to the provider. Every later stage runs as usual.</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0881a5da2766e8f55d2b0117a0f8c6fca4334b0f/src/runner.ts#L151">runner.ts:151</a></li></ul></aside></section></section></details></div>
+<li>定义于 <a href="https://github.com/liu-yucheng/aiaa5032-paperloop/blob/0612eb0370002cbed91a653cf63722b741807fdb/src/runner.ts#L151">runner.ts:151</a></li></ul></aside></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
