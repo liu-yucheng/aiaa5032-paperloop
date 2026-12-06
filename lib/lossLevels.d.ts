@@ -95,6 +95,8 @@ export interface LevelRebuildInput {
     readonly policy: EvaluationConfig;
     /** The aspect count that the loss uses, for the paired standard error. */
     readonly papers: number;
+    /** The aspects to measure again. The default is every aspect. */
+    readonly aspects?: readonly string[];
     readonly at: string;
 }
 /**
