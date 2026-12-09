@@ -335,7 +335,7 @@ export function helpFacts(snapshot: HelpSnapshot): string {
       "`exploration/instructions/round_<n>.html`.",
   );
   lines.push("Workspace layout");
-  lines.push("  One pass has the sub-workspace <workspace>/<timestamp>_<paper_stem>_<rerun>.");
+  lines.push("  One pass has the paper workspace <workspace>/<timestamp>_<paper_stem>_<rerun>.");
   lines.push("  Every code task has <task>/code/{source,docs,inputs,outputs}.");
   lines.push(
     "  A report sits in <task>/report with one standalone report.html page and assets/.",
@@ -375,7 +375,7 @@ export function helpFacts(snapshot: HelpSnapshot): string {
   lines.push("Write boundary");
   lines.push(
     "  The stage prompt names three roots as the best-effort place of each file write: the " +
-      "app data directory, the current DSH workspace, and the paper sub-workspace of the " +
+      "app data directory, the current workspace, and the paper workspace of the " +
       "session. The rule also covers a file that a command writes.",
   );
   lines.push(
@@ -390,7 +390,7 @@ export function helpFacts(snapshot: HelpSnapshot): string {
   );
   lines.push(
     "  The plugin deletes the temporary root and each leftover temporary path of the paper " +
-      "sub-workspace after the stage sequence of a pass.",
+      "workspace after the stage sequence of a pass.",
   );
   lines.push("Host command policy");
   lines.push(

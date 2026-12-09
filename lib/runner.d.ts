@@ -148,7 +148,7 @@ export declare class PaperLoopRunner {
     private resumePointFor;
     private validateStage;
     /**
-     * Record each advisory write boundary note of the paper sub-workspace.
+     * Record each advisory write boundary note of the paper workspace.
      *
      * A write outside the three roots does not fail a stage, because a task can need one. The
      * runner keeps one note for each distinct escape, so the state and the audit report the

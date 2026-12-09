@@ -1,6 +1,6 @@
 import type { RuntimeActivationShell } from "./constants.js";
 import type { Split } from "./types.js";
-/** The resolved paths of one paper sub-workspace and one session. */
+/** The resolved paths of one paper workspace and one session. */
 export interface PaperLoopLayout {
     readonly appData: string;
     readonly workspace: string;
@@ -32,15 +32,15 @@ export interface PaperLoopLayout {
     /** The temporary root of one session. It lives in the temporary directory of the system. */
     readonly temporaryRoot: string;
     /**
-     * The runtime directory of one paper sub-workspace.
+     * The runtime directory of one paper workspace.
      *
-     * One runtime directory serves every code directory of the paper sub-workspace. It holds the
+     * One runtime directory serves every code directory of the paper workspace. It holds the
      * shared virtual environment, the shared dependency manifest, and the runtime record.
      */
     readonly runtimeDirectory: string;
-    /** The shared virtual environment of one paper sub-workspace. */
+    /** The shared virtual environment of one paper workspace. */
     readonly runtimeEnvironment: string;
-    /** The shared dependency manifest of one paper sub-workspace. */
+    /** The shared dependency manifest of one paper workspace. */
     readonly runtimeManifest: string;
     /** The lock file of the shared dependency manifest. */
     readonly runtimeLockFile: string;
@@ -133,7 +133,7 @@ export declare function defaultAppData(): string;
  */
 export declare function safePathSegment(identifier: string): string;
 /**
- * Build the full path layout for one paper sub-workspace and one session.
+ * Build the full path layout for one paper workspace and one session.
  *
  * A version of 0 or higher selects `configs_ro/v<N>/`. A negative version
  * selects the legacy `configs_ro/` root.
@@ -144,7 +144,7 @@ export declare function buildLayout(appData: string, workspace: string, configsR
  *
  * The script lives in the code directory, because a subagent activates the environment from the
  * directory of the code that it runs. The script itself points at the shared environment of the
- * paper sub-workspace.
+ * paper workspace.
  */
 export declare function runtimeActivationScript(codeDirectory: string, shell: RuntimeActivationShell): string;
 /** Resolve the three activation scripts of the shared runtime environment for one code directory. */

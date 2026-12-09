@@ -21,6 +21,7 @@ import { validateJsonSchemaValue } from "@deepseek-ai/dsh-tools";
 
 import {
   BACKWARD_PASS_SECONDS,
+  CORE_PROMPT,
   CODER_LANGUAGES,
   CODER_SOURCE_EXTENSIONS,
   DEFAULT_PAPERLOOP_CONFIG,
@@ -31,6 +32,7 @@ import {
   STAGE_IDS,
   STAGES,
   TEMPORARY_FILE_RULES,
+  WRITE_BOUNDARY_RULES,
   defaultSubagentConfig,
   isCoderSourcePath,
 } from "../lib/constants.js";
@@ -446,7 +448,7 @@ test("the forward tool copies the rubric that the caller referenced", async () =
   assert.equal(
     await exists(path.join(workspace, session.rubrics)),
     true,
-    "the recorded rubric path does not resolve from the paper sub-workspace",
+    "the recorded rubric path does not resolve from the paper workspace",
   );
   const input = path.join(
     base, ".paperloop", "sessions", session.session_id, "input.json");
@@ -1622,7 +1624,7 @@ test("a forward pass without paper files asks and changes nothing", async () => 
   await assert.rejects(fs.stat(path.join(base, ".paperloop")));
 });
 
-test("a forward pass creates the paper sub-workspace and records a failure", async () => {
+test("a forward pass creates the paper workspace and records a failure", async () => {
   const base = await temporaryDirectory();
   const { ctx, tools } = fakeContext(base);
   apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
@@ -1753,7 +1755,7 @@ test("a repeated pass on one paper counts the rerun count up", async () => {
   assert.equal(await exists(path.join(first.app_data, "sessions", secondId)), true);
 });
 
-test("one paper pass leaves one sub-workspace in the workspace root", async () => {
+test("one paper pass leaves one paper workspace in the workspace root", async () => {
   const base = await temporaryDirectory();
   const { ctx, tools } = fakeContext(base);
   const appData = path.join(base, ".paperloop");
@@ -3558,13 +3560,21 @@ test("the stage prompt states the write boundary and the exports", async () => {
   assert.match(text, /## Write boundary/u);
   assert.match(text, /export UV_PROJECT_ENVIRONMENT=/u);
   assert.match(text, /Session temporary root/u);
-  assert.match(text, /write_boundary|four write roots/u);
+  assert.match(text, /- Current workspace: /u);
+  assert.match(text, /- Paper workspace: /u);
+  assert.match(text, /write_boundary/u);
 });
 
 test("the write boundary stays a best-effort instruction and an advisory audit row", () => {
   const rule = stageRequirements("runtime_setup").find((entry) => entry.id === "write_boundary");
   assert.ok(rule !== undefined);
   assert.match(rule.statement, /best-effort/u);
+  const prompt = `${WRITE_BOUNDARY_RULES}
+${CORE_PROMPT}`;
+  assert.match(prompt, /~\/\.dsh-aiaa5032-paperloop/u);
+  assert.match(prompt, /current workspace is the workspace of the session/u);
+  assert.match(prompt, /paper workspace is the subdirectory of the current workspace/u);
+  assert.match(prompt, /<timestamp>_<paper_stem>_<rerun_count>/u);
   const text = renderAuditMarkdown({
     sessionId: "session-a",
     generatedAt: "2026-12-09T00:00:00.000Z",

@@ -96,7 +96,7 @@ The shortcuts are `/paperloop_train`, `/paperloop_forward`, `/paperloop_validate
 The forward, validation, and test commands accept a canonical rubric beside each paper:
 `/paperloop_forward --paper=<paper.pdf> [--rubrics=<rubric.json>]`, repeated for each paper.
 The rubric is a reference and not an authority.
-The plugin copies it to `original/rubrics/` in the paper sub-workspace and shows the criteria of one
+The plugin copies it to `original/rubrics/` in the paper workspace and shows the criteria of one
 task to the stage that owns the task.
 A benchmark criterion of the category `Result Analysis` asks whether the reproduced result is
 correct, which the agentic system cannot verify, so the plugin excludes it from every subagent.
@@ -139,10 +139,16 @@ projection from the read-only route
 `GET /api/dsh-aiaa5032-paperloop-settings/state`, and it reports only what the files on disk
 support.
 
-Each paper pass uses the sub-workspace `<workspace>/<timestamp>_<paper_stem>_<rerun_count>/`.
+The plugin uses three names for its file locations.
+App data is the app data directory of this plugin, and the default is `~/.dsh-aiaa5032-paperloop`.
+The current workspace is the workspace of the session that invokes the plugin.
+The paper workspace is the subdirectory of the current workspace for one paper pass, and its base
+name is `<timestamp>_<paper_stem>_<rerun_count>`.
+
+Each paper pass uses the paper workspace `<workspace>/<timestamp>_<paper_stem>_<rerun_count>/`.
 The same name is the session identifier in the app data.
 The rerun count starts at `0` and counts the earlier passes on the same paper and workspace.
-The workspace root holds one sub-workspace for each pass and no other plugin directory.
+The workspace root holds one paper workspace for each pass and no other plugin directory.
 The app data holds the sessions, evaluations, evolution plans, and configuration revisions.
 
 ## Develop

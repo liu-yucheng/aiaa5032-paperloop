@@ -98,9 +98,9 @@ export declare const DEFAULT_LANGUAGE_SPEC = "ASD-STE100 non-strict mode with ac
 export declare const APP_DATA_LANGUAGE_SPEC = "ASD-STE100 non-strict mode with academic US English fallback";
 /** The dependency manifest of a Python project. */
 export declare const PYPROJECT_FILE_NAME = "pyproject.toml";
-/** The directory that holds the one Python environment of a paper sub-workspace. */
+/** The directory that holds the one Python environment of a paper workspace. */
 export declare const RUNTIME_DIRECTORY_NAME = "runtime";
-/** The name of the one shared virtual environment of a paper sub-workspace. */
+/** The name of the one shared virtual environment of a paper workspace. */
 export declare const RUNTIME_ENVIRONMENT_NAME = ".venv";
 /** The machine-readable record of one runtime preparation. */
 export declare const RUNTIME_RECORD_FILE_NAME = "runtime.json";
@@ -364,11 +364,11 @@ export declare const RESEARCH_TREE_RULES: string;
  * The best-effort write boundary of a subagent.
  *
  * The plugin names three roots as the default place of each file write: the app data directory,
- * the current DSH workspace, and the paper sub-workspace of the session. The session temporary
- * root is the one accepted exception, because a virtual environment and a tool cache must leave
- * the paper workspace. The plugin does not block a write outside the roots. A subagent keeps a
- * write inside the roots by default, and it reports each deliberate exception, so a human can
- * review the exception after the pass.
+ * the current workspace, and the paper workspace of the pass. The session temporary root is the
+ * one accepted exception, because a virtual environment and a tool cache must leave the paper
+ * workspace. The plugin does not block a write outside the roots. A subagent keeps a write
+ * inside the roots by default, and it reports each deliberate exception, so a human can review
+ * the exception after the pass.
  */
 export declare const WRITE_BOUNDARY_RULES: string;
 export declare const TEMPORARY_FILE_RULES: string;

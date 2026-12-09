@@ -133,7 +133,15 @@
     "lang": "en",
     "page": "Changelogs",
     "heading": "",
-    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.24.8 . 0.24.8 · 9 December 2026 States the write boundary as a best-effort instruction instead of a hard restriction. Three roots hold each file write by default: the app data directory, the current DSH workspace, and the paper sub-workspace. The session temporary root is the one accepted exception. 📝 Best-effort p"
+    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.24.9 . 0.24.9 · 9 December 2026 Names the three locations of one pass and states what each one holds. The stage prompt, the requirement text, the help manual, and this site use one term for each place. 📦 App data — the app data directory of the plugin. The default is ~/.dsh-aiaa5032-paperloop . 🗂️ Current workspac"
+  },
+  {
+    "url": "changelog.html",
+    "id": "0-24-9-9-december-2026",
+    "lang": "en",
+    "page": "Changelogs",
+    "heading": "0.24.9 · 9 December 2026",
+    "text": "0.24.9 · 9 December 2026 Names the three locations of one pass and states what each one holds. The stage prompt, the requirement text, the help manual, and this site use one term for each place. 📦 App data — the app data directory of the plugin. The default is ~/.dsh-aiaa5032-paperloop . 🗂️ Current workspace — the workspace of the session that invokes the plugin. 📁 Paper workspace — the subdire"
   },
   {
     "url": "changelog.html",
@@ -341,7 +349,15 @@
     "lang": "zh",
     "page": "更新日志",
     "heading": "",
-    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.24.8 。 0.24.8 · 2026 年 12 月 9 日 把写入边界写成尽力而为的指令，而不是硬限制。三个根默认承接每次文件写入：应用数据目录、当前 DSH 工作区、论文子工作区。会话临时根是唯一被接受的例外。 📝 尽力而为的提示词 —— 每个阶段提示词的「Write boundary」小节 列出三个根，覆盖命令写出的文件，并要求子智能体把根外写入当作最后手段。该小节同时写明插件不 阻止这类写入。 🔔 例外备注 —— 子智能体在根外写入时，在阶段备注和返回值里写明 路径、原因和结果。运行器在状态里为每处不同的逃逸保留一条备注，供人工复核。 📊 建议性审计行 —— scores.md 的 write_boundary 行是建议性的。逃逸显示为 note (advisory) ，不会 让会话失败；审计只把必查项计入失"
+    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.24.9 。 0.24.9 · 2026 年 12 月 9 日 为一次运行的三个位置命名，并写明每个位置存放什么。阶段提示词、要求文本、帮助手册和本站点对每个 位置使用同一个术语。 📦 应用数据 —— 插件的应用数据目录，默认为 ~/.dsh-aiaa5032-paperloop 。 🗂️ 当前工作区 —— 调用插件的会话所在的工作区。 📁 论文工作区 —— 一次论文运行所在的子目录 &lt;当前工作区&gt;/&lt;timestamp&gt;_&lt;paper_stem&gt;_&lt;rerun_count&gt;/ 。 旧称「论文子工作区」，所有页面已改用新术语。 🧭 路径行 —— 每个阶段提示词按顺序列出应用数据、当前工作区和 论文工作区。 0.24.8 · 2026 年 12 月 9 日 把写入边界写成"
+  },
+  {
+    "url": "changelog.html",
+    "id": "zh-0-24-9-2026-年-12-月-9-日",
+    "lang": "zh",
+    "page": "更新日志",
+    "heading": "0.24.9 · 2026 年 12 月 9 日",
+    "text": "0.24.9 · 2026 年 12 月 9 日 为一次运行的三个位置命名，并写明每个位置存放什么。阶段提示词、要求文本、帮助手册和本站点对每个 位置使用同一个术语。 📦 应用数据 —— 插件的应用数据目录，默认为 ~/.dsh-aiaa5032-paperloop 。 🗂️ 当前工作区 —— 调用插件的会话所在的工作区。 📁 论文工作区 —— 一次论文运行所在的子目录 &lt;当前工作区&gt;/&lt;timestamp&gt;_&lt;paper_stem&gt;_&lt;rerun_count&gt;/ 。 旧称「论文子工作区」，所有页面已改用新术语。 🧭 路径行 —— 每个阶段提示词按顺序列出应用数据、当前工作区和 论文工作区。"
   },
   {
     "url": "changelog.html",
@@ -749,7 +765,7 @@
     "lang": "en",
     "page": "Subagent Contract",
     "heading": "🗂️ Where a subagent writes",
-    "text": "🗂️ Where a subagent writes 📁 Four roots — the DSH workspace, the paper sub-workspace, the app data, and the system temporary directory. 🚫 No fifth root — a user profile path, a home directory path, and a global cache path are out of bounds. 🧹 Hygiene — a temporary entry starts with a dot; the plugin deletes it after each stage. 🗂️ Read the workspace contract →"
+    "text": "🗂️ Where a subagent writes 📁 Three roots — the app data, the current workspace, and the paper workspace. The session temporary root is the one accepted exception. 🚫 No fifth root — a user profile path, a home directory path, and a global cache path are out of bounds. 🧹 Hygiene — a temporary entry starts with a dot; the plugin deletes it after each stage. 🗂️ Read the workspace contract →"
   },
   {
     "url": "contract.html",
@@ -837,7 +853,7 @@
     "lang": "zh",
     "page": "子智能体契约",
     "heading": "🗂️ 子智能体写到哪里",
-    "text": "🗂️ 子智能体写到哪里 📁 四个根 —— DSH 工作区、论文子工作区、应用数据、系统临时目录。 🚫 没有第五个根 —— 用户配置路径、家目录路径、全局缓存路径都在边界外。 🧹 卫生 —— 以点开头的条目是临时的，插件在每个阶段后删除。 🗂️ 阅读工作区契约 →"
+    "text": "🗂️ 子智能体写到哪里 📁 三个根 —— 应用数据、当前工作区、论文工作区。会话临时根是唯一的例外。 🚫 没有第五个根 —— 用户配置路径、家目录路径、全局缓存路径都在边界外。 🧹 卫生 —— 以点开头的条目是临时的，插件在每个阶段后删除。 🗂️ 阅读工作区契约 →"
   },
   {
     "url": "contract.html",
@@ -1549,7 +1565,7 @@
     "lang": "zh",
     "page": "共享运行时",
     "heading": "🌍 环境变量",
-    "text": "🌍 环境变量 🏠 环境 —— UV_PROJECT_ENVIRONMENT → &lt;pws&gt;/runtime/.venv 。 📦 下载缓存 —— UV_CACHE_DIR 、 PIP_CACHE_DIR 、 UV_TOOL_DIR → &lt;appData&gt;/cache/… 。 🧠 模型缓存 —— HF_HOME 、 TORCH_HOME 、 KERAS_HOME → 同一缓存根。 ⚙️ 构建缓存 —— TRITON_CACHE_DIR 、 CUDA_CACHE_PATH 、 MPLCONFIGDIR 、 NUMBA_CACHE_DIR → 同一缓存根。 ♻️ 复用 —— 缓存根在应用数据中，新论文复用旧论文下载的 wheel。 🔒 写入边界。 阶段提示词要求子智能体把每次文件写入（包括命令写出的文件）留在三个根内：应用数据、DSH 工作区、论文子工作区。这些变"
+    "text": "🌍 环境变量 🏠 环境 —— UV_PROJECT_ENVIRONMENT → &lt;pws&gt;/runtime/.venv 。 📦 下载缓存 —— UV_CACHE_DIR 、 PIP_CACHE_DIR 、 UV_TOOL_DIR → &lt;appData&gt;/cache/… 。 🧠 模型缓存 —— HF_HOME 、 TORCH_HOME 、 KERAS_HOME → 同一缓存根。 ⚙️ 构建缓存 —— TRITON_CACHE_DIR 、 CUDA_CACHE_PATH 、 MPLCONFIGDIR 、 NUMBA_CACHE_DIR → 同一缓存根。 ♻️ 复用 —— 缓存根在应用数据中，新论文复用旧论文下载的 wheel。 🔒 写入边界。 阶段提示词要求子智能体把每次文件写入（包括命令写出的文件）留在三个根内：应用数据（默认 ~/.dsh-aiaa5032"
   },
   {
     "url": "learning/runtime.html",
@@ -1593,11 +1609,19 @@
   },
   {
     "url": "contract/workspace.html",
+    "id": "the-three-names",
+    "lang": "en",
+    "page": "Workspace",
+    "heading": "🔤 The three names",
+    "text": "🔤 The three names 📦 App data — the app data directory of the PaperLoop plugin. The default is ~/.dsh-aiaa5032-paperloop . 🗂️ Current workspace — the workspace of the session that invokes the plugin. 📁 Paper workspace — the subdirectory of the current workspace for one paper pass. Its base name is &lt;timestamp&gt;_&lt;paper_stem&gt;_&lt;rerun_count&gt; ."
+  },
+  {
+    "url": "contract/workspace.html",
     "id": "the-three-roots",
     "lang": "en",
     "page": "Workspace",
     "heading": "🔒 The three roots",
-    "text": "🔒 The three roots Root Holder Lifetime 1 · App data The plugin Permanent 2 · DSH workspace The user Permanent 3 · Paper sub-workspace One pass Permanent + · Session temporary root The plugin Deleted at the end of the pass ✅ Best effort — the stage prompt names the roots as the default place of each file write, including a file that a command writes. 🔔 Exception — the plugin does not block a writ"
+    "text": "🔒 The three roots Root Holder Lifetime 1 · App data ( ~/.dsh-aiaa5032-paperloop ) The plugin Permanent 2 · Current workspace The user Permanent 3 · Paper workspace One pass Permanent + · Session temporary root The plugin Deleted at the end of the pass ✅ Best effort — the stage prompt names the roots as the default place of each file write, including a file that a command writes. 🔔 Exception — th"
   },
   {
     "url": "contract/workspace.html",
@@ -1649,11 +1673,19 @@
   },
   {
     "url": "contract/workspace.html",
+    "id": "zh-三个名称",
+    "lang": "zh",
+    "page": "工作区",
+    "heading": "🔤 三个名称",
+    "text": "🔤 三个名称 📦 应用数据 —— PaperLoop 插件的应用数据目录。默认为 ~/.dsh-aiaa5032-paperloop 。 🗂️ 当前工作区 —— 调用插件的会话所在的工作区。 📁 论文工作区 —— 当前工作区下属于一次论文运行的子目录，其基名为 &lt;timestamp&gt;_&lt;paper_stem&gt;_&lt;rerun_count&gt; 。"
+  },
+  {
+    "url": "contract/workspace.html",
     "id": "zh-三个根",
     "lang": "zh",
     "page": "工作区",
     "heading": "🔒 三个根",
-    "text": "🔒 三个根 根 持有者 生命周期 1 · 应用数据 插件 永久 2 · DSH 工作区 用户 永久 3 · 论文子工作区 一次运行 永久 + · 会话临时根 插件 运行结束时删除 ✅ 尽力而为 —— 阶段提示词把三个根写成每次文件写入的默认位置，命令写出的文件同样算。 🔔 例外 —— 插件不阻止根外写入。子智能体把根外写入当作最后手段，并在阶段备注里写明路径、原因和结果。 🌍 环境变量 —— UV_PROJECT_ENVIRONMENT 、 UV_CACHE_DIR 、 PIP_CACHE_DIR 、 VIRTUAL_ENV 指向根内或会话临时根内。"
+    "text": "🔒 三个根 根 持有者 生命周期 1 · 应用数据（ ~/.dsh-aiaa5032-paperloop ） 插件 永久 2 · 当前工作区 用户 永久 3 · 论文工作区 一次运行 永久 + · 会话临时根 插件 运行结束时删除 ✅ 尽力而为 —— 阶段提示词把三个根写成每次文件写入的默认位置，命令写出的文件同样算。 🔔 例外 —— 插件不阻止根外写入。子智能体把根外写入当作最后手段，并在阶段备注里写明路径、原因和结果。 🌍 环境变量 —— UV_PROJECT_ENVIRONMENT 、 UV_CACHE_DIR 、 PIP_CACHE_DIR 、 VIRTUAL_ENV 指向根内或会话临时根内。"
   },
   {
     "url": "contract/workspace.html",
