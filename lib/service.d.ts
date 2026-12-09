@@ -106,11 +106,11 @@ export declare class PaperLoopService {
      */
     private runSplitOne;
     /**
-     * Delete the session temporary root and each leftover temporary path of the paper sub-workspace.
+     * Delete the session temporary root and each leftover temporary path of the paper workspace.
      *
      * The pass keeps its stage results when the deletion fails, so the function records the failure
      * in the session notes instead of raising an error. The plugin never deletes a path outside the
-     * temporary root of the session and the paper sub-workspace.
+     * temporary root of the session and the paper workspace.
      */
     private releaseSession;
     /**
@@ -129,7 +129,7 @@ export declare class PaperLoopService {
      */
     private recordAppliedPlan;
     /**
-     * Prepare the shared runtime of the paper sub-workspace before the pass clock starts.
+     * Prepare the shared runtime of the paper workspace before the pass clock starts.
      *
      * One runtime serves every code directory and every later pass, so the preparation happens once
      * and outside every stage time limit. The function records each note in the session state, so a
@@ -232,7 +232,7 @@ export declare class PaperLoopService {
      * Create the app data directories and the configuration files of a split.
      *
      * The method creates no paper workspace directory and no session directory.
-     * The workspace root therefore holds only the sub-workspaces of the passes.
+     * The workspace root therefore holds only the paper workspaces of the passes.
      */
     private ensureAppDataDirectories;
     /**

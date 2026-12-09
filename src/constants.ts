@@ -153,9 +153,9 @@ export const APP_DATA_LANGUAGE_SPEC =
     "ASD-STE100 non-strict mode with academic US English fallback";
 /** The dependency manifest of a Python project. */
 export const PYPROJECT_FILE_NAME = "pyproject.toml";
-/** The directory that holds the one Python environment of a paper sub-workspace. */
+/** The directory that holds the one Python environment of a paper workspace. */
 export const RUNTIME_DIRECTORY_NAME = "runtime";
-/** The name of the one shared virtual environment of a paper sub-workspace. */
+/** The name of the one shared virtual environment of a paper workspace. */
 export const RUNTIME_ENVIRONMENT_NAME = ".venv";
 /** The machine-readable record of one runtime preparation. */
 export const RUNTIME_RECORD_FILE_NAME = "runtime.json";
@@ -943,8 +943,8 @@ export const PYTHON_STYLE_RULES = [
 ].join("\n");
 /** The rule that makes one environment manager and one device set mandatory. */
 export const ENVIRONMENT_RULES = [
-    "One paper sub-workspace holds one shared runtime, and every code directory of the paper " +
-        "sub-workspace uses it. The runtime directory holds `pyproject.toml`, the shared " +
+    "One paper workspace holds one shared runtime, and every code directory of the paper " +
+        "workspace uses it. The runtime directory holds `pyproject.toml`, the shared " +
         "virtual environment, and the runtime record. Do not create a second virtual " +
         "environment and do not create a `pyproject.toml` in a code directory.",
     "Declare every dependency in the shared manifest with `uv add --project " +
@@ -1304,15 +1304,20 @@ export const RESEARCH_TREE_RULES = [
  * The best-effort write boundary of a subagent.
  *
  * The plugin names three roots as the default place of each file write: the app data directory,
- * the current DSH workspace, and the paper sub-workspace of the session. The session temporary
- * root is the one accepted exception, because a virtual environment and a tool cache must leave
- * the paper workspace. The plugin does not block a write outside the roots. A subagent keeps a
- * write inside the roots by default, and it reports each deliberate exception, so a human can
- * review the exception after the pass.
+ * the current workspace, and the paper workspace of the pass. The session temporary root is the
+ * one accepted exception, because a virtual environment and a tool cache must leave the paper
+ * workspace. The plugin does not block a write outside the roots. A subagent keeps a write
+ * inside the roots by default, and it reports each deliberate exception, so a human can review
+ * the exception after the pass.
  */
 export const WRITE_BOUNDARY_RULES = [
-    "Keep each file write inside these three roots: the app data directory, the current DSH " +
-        "workspace, and the paper sub-workspace of the session. This rule also covers a file " +
+    "App data is the app data directory of this plugin. The default is " +
+        "`~/.dsh-aiaa5032-paperloop`. The current workspace is the workspace of the session " +
+        "that invokes the plugin. The paper workspace is the subdirectory of the current " +
+        "workspace for one paper pass, and its base name is " +
+        "`<timestamp>_<paper_stem>_<rerun_count>`. The stage prompt names all three paths.",
+    "Keep each file write inside these three roots: the app data directory, the current " +
+        "workspace, and the paper workspace of the pass. This rule also covers a file " +
         "that a command writes, for example a build output, a cache, a log, or a downloaded " +
         "archive.",
     "These three roots are a best-effort boundary. The plugin does not block a write outside " +
@@ -1344,7 +1349,7 @@ export const TEMPORARY_FILE_RULES = [
         "directory.",
     "Do not create a virtual environment inside a code directory. The shared runtime " +
         "environment holds every environment, and `UV_PROJECT_ENVIRONMENT` names it. The " +
-        "`runtime/.venv/` directory of the paper sub-workspace is not a temporary file.",
+        "`runtime/.venv/` directory of the paper workspace is not a temporary file.",
     "Before you return, delete every temporary file and every temporary directory that " +
         "you created. This cleanup includes each `venv/` directory and each `**/.venv/` " +
         "directory outside `runtime/`.",
@@ -1509,11 +1514,14 @@ export const CORE_PROMPT = [
         "and the path contains no marker.",
     "- Report the result of the action. Do not ask the human to retype the command.",
     "",
-    "The current DSH workspace directory is the PaperLoop workspace. Each paper pass gets " +
-        "a sub-workspace at `<workspace>/<timestamp>_<paper_stem>_<rerun_count>/`. The plugin " +
-        "uses `<timestamp>_<paper_stem>_<rerun_count>` as the session identifier. A session " +
-        "index is the 1-based position of the session in creation order. The workspace root " +
-        "holds one sub-workspace for each pass and no other plugin directory.",
+    "The app data is the app data directory of this plugin. The default is " +
+        "`~/.dsh-aiaa5032-paperloop`.",
+    "The current workspace is the workspace of the session that invokes the plugin.",
+    "The paper workspace is the subdirectory of the current workspace for one paper pass. " +
+        "Its base name is `<timestamp>_<paper_stem>_<rerun_count>`, and that base name is " +
+        "also the session identifier. A session index is the 1-based position of the session " +
+        "in creation order. The current workspace holds one paper workspace for each pass " +
+        "and no other plugin directory.",
     "",
     "Workspace layout:",
     "- `original/{code,paper}/` holds the original code and the paper PDF.",

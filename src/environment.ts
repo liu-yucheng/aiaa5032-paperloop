@@ -13,7 +13,7 @@
  * temporary:
  *
  * - The runtime root `<pws>/runtime` holds the shared virtual environment and the shared
- *   dependency manifest. Every code directory of the paper sub-workspace uses it, so one install
+ *   dependency manifest. Every code directory of the paper workspace uses it, so one install
  *   serves every task and every later pass.
  * - The shared cache root under the app data holds each download cache, so a download survives the
  *   pass that made it.
@@ -24,7 +24,7 @@
  *
  * - `prepareSessionEnvironment` creates the three roots.
  * - `removeSessionEnvironment` deletes the temporary root, and `cleanupSessionTemporaryPaths` also
- *   deletes each leftover path of the paper sub-workspace.
+ *   deletes each leftover path of the paper workspace.
  * - `externalEnvironmentProblems` reads the workspace text files and reports an assignment that
  *   points outside the roots. The report is advisory: the plugin records it as a note and does
  *   not fail a stage.
@@ -208,7 +208,7 @@ export function renderSessionEnvironmentCommands(layout: PaperLoopLayout): strin
 /**
  * Create the three environment roots of one session.
  *
- * The function creates the runtime root of the paper sub-workspace, the shared cache root of the
+ * The function creates the runtime root of the paper workspace, the shared cache root of the
  * app data, and the temporary root of the session. A second call is safe.
  *
  * The function does not create the shared virtual environment itself. The `uv sync` command
@@ -252,7 +252,7 @@ export async function removeSessionEnvironment(layout: PaperLoopLayout): Promise
 }
 
 /**
- * Delete the temporary root of one session and each leftover path of the paper sub-workspace.
+ * Delete the temporary root of one session and each leftover path of the paper workspace.
  *
  * The plugin calls this function after the stage sequence of a pass, so the pass leaves no
  * temporary path on disk. The function is safe when the directories are absent.
@@ -268,8 +268,8 @@ export async function cleanupSessionTemporaryPaths(
 /**
  * Return the paths outside the write roots that a workspace file names.
  *
- * The scan reads the text files of the paper sub-workspace and reports each assignment of a
- * boundary variable whose value is not inside the paper sub-workspace, the app data directory, or
+ * The scan reads the text files of the paper workspace and reports each assignment of a
+ * boundary variable whose value is not inside the paper workspace, the app data directory, or
  * the session temporary root. An indirect value, for example `%LOCALAPPDATA%/uv`, is also a note,
  * because the plugin cannot verify an indirect value and the value usually points in the user
  * profile.
@@ -291,7 +291,7 @@ export async function externalEnvironmentProblems(
 /**
  * Tell whether a path value stays inside the write roots of one session.
  *
- * A relative value is inside the paper sub-workspace, because a subagent runs there. An indirect
+ * A relative value is inside the paper workspace, because a subagent runs there. An indirect
  * value, for example `%LOCALAPPDATA%/uv`, is never inside a write root, because the plugin cannot
  * verify the expanded path and the expansion usually points at the user profile.
  */

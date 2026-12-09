@@ -48,19 +48,19 @@ export interface RuntimePreparationResult {
  *
  * The manifest declares no dependency. A subagent adds a dependency with
  * `uv add --project <pws>/runtime <package>`, so the manifest and the lock file record every
- * dependency of the paper sub-workspace in one place.
+ * dependency of the paper workspace in one place.
  */
 export declare function runtimeManifestText(): string;
 /**
  * Return the text of one activation script.
  *
- * The script activates the shared environment of the paper sub-workspace and sets the two
+ * The script activates the shared environment of the paper workspace and sets the two
  * variables that `uv` reads. The script holds absolute paths, so a subagent can run it from any
  * directory and the boundary scan can verify each path.
  */
 export declare function activationScriptText(layout: PaperLoopLayout, shell: RuntimeActivationShell): string;
 /**
- * Prepare the shared runtime of one paper sub-workspace.
+ * Prepare the shared runtime of one paper workspace.
  *
  * The function creates the runtime directory, writes the dependency manifest when it is absent,
  * writes the three activation scripts into each code directory, and writes the runtime record.
@@ -70,7 +70,7 @@ export declare function activationScriptText(layout: PaperLoopLayout, shell: Run
  */
 export declare function prepareSharedRuntime(layout: PaperLoopLayout): Promise<RuntimePreparationResult>;
 /**
- * Read the runtime record of one paper sub-workspace.
+ * Read the runtime record of one paper workspace.
  *
  * The function returns `undefined` when the record is absent or unreadable, because a missing
  * record only means that the plugin has not prepared the runtime yet.

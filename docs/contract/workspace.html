@@ -64,6 +64,13 @@
     <li>🔢 <span class="term">Rerun count</span> — <code>0</code> for the first pass on that paper.</li>
   </ul>
 
+  <h2 id="the-three-names">🔤 The three names</h2>
+  <ul>
+    <li>📦 <span class="term">App data</span> — the app data directory of the PaperLoop plugin. The default is <code>~/.dsh-aiaa5032-paperloop</code>.</li>
+    <li>🗂️ <span class="term">Current workspace</span> — the workspace of the session that invokes the plugin.</li>
+    <li>📁 <span class="term">Paper workspace</span> — the subdirectory of the current workspace for one paper pass. Its base name is <code>&lt;timestamp&gt;_&lt;paper_stem&gt;_&lt;rerun_count&gt;</code>.</li>
+  </ul>
+
   <h2 id="the-three-roots">🔒 The three roots</h2>
   <table>
     <thead>
@@ -74,9 +81,9 @@
       </tr>
     </thead>
     <tbody>
-      <tr><td>1 · App data</td><td>The plugin</td><td>Permanent</td></tr>
-      <tr><td>2 · DSH workspace</td><td>The user</td><td>Permanent</td></tr>
-      <tr><td>3 · Paper sub-workspace</td><td>One pass</td><td>Permanent</td></tr>
+      <tr><td>1 · App data (<code>~/.dsh-aiaa5032-paperloop</code>)</td><td>The plugin</td><td>Permanent</td></tr>
+      <tr><td>2 · Current workspace</td><td>The user</td><td>Permanent</td></tr>
+      <tr><td>3 · Paper workspace</td><td>One pass</td><td>Permanent</td></tr>
       <tr><td>+ · Session temporary root</td><td>The plugin</td><td>Deleted at the end of the pass</td></tr>
     </tbody>
   </table>
@@ -158,6 +165,13 @@
     <li>🔢 <span class="term">重跑计数</span> —— 该论文第一次运行为 <code>0</code>。</li>
   </ul>
 
+  <h2 id="zh-三个名称">🔤 三个名称</h2>
+  <ul>
+    <li>📦 <span class="term">应用数据</span> —— PaperLoop 插件的应用数据目录。默认为 <code>~/.dsh-aiaa5032-paperloop</code>。</li>
+    <li>🗂️ <span class="term">当前工作区</span> —— 调用插件的会话所在的工作区。</li>
+    <li>📁 <span class="term">论文工作区</span> —— 当前工作区下属于一次论文运行的子目录，其基名为 <code>&lt;timestamp&gt;_&lt;paper_stem&gt;_&lt;rerun_count&gt;</code>。</li>
+  </ul>
+
   <h2 id="zh-三个根">🔒 三个根</h2>
   <table>
     <thead>
@@ -168,9 +182,9 @@
       </tr>
     </thead>
     <tbody>
-      <tr><td>1 · 应用数据</td><td>插件</td><td>永久</td></tr>
-      <tr><td>2 · DSH 工作区</td><td>用户</td><td>永久</td></tr>
-      <tr><td>3 · 论文子工作区</td><td>一次运行</td><td>永久</td></tr>
+      <tr><td>1 · 应用数据（<code>~/.dsh-aiaa5032-paperloop</code>）</td><td>插件</td><td>永久</td></tr>
+      <tr><td>2 · 当前工作区</td><td>用户</td><td>永久</td></tr>
+      <tr><td>3 · 论文工作区</td><td>一次运行</td><td>永久</td></tr>
       <tr><td>+ · 会话临时根</td><td>插件</td><td>运行结束时删除</td></tr>
     </tbody>
   </table>

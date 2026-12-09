@@ -132,7 +132,7 @@ Name the tree in the report text and cite the artifact that supplies each eviden
 
 ## Environment and device
 
-One paper sub-workspace holds one shared runtime, and every code directory of the paper sub-workspace uses it. The runtime directory holds `pyproject.toml`, the shared virtual environment, and the runtime record. Do not create a second virtual environment and do not create a `pyproject.toml` in a code directory.
+One paper workspace holds one shared runtime, and every code directory of the paper workspace uses it. The runtime directory holds `pyproject.toml`, the shared virtual environment, and the runtime record. Do not create a second virtual environment and do not create a `pyproject.toml` in a code directory.
 Declare every dependency in the shared manifest with `uv add --project <runtime directory> <package>`. Read the manifest with `uv sync --project <runtime directory>`.
 Activate the shared environment with the activation script of the code directory that you run: `source activate_runtime_venv.sh` in a POSIX shell, `activate_runtime_venv.ps1` in PowerShell, or `activate_runtime_venv.cmd` in the command shell. Each script lives in the code directory and names the shared environment.
 Export the environment variables of the Write boundary section before the first `uv` command. `UV_PROJECT_ENVIRONMENT` points at the shared runtime environment, and each cache variable points at the shared cache root of the app data.
@@ -183,13 +183,13 @@ A stage has one reference time limit, and that value is in the prompt. No limit 
 - `reproduction_report` `reproduction_assets`: `assets/` of the reproduction report holds one or more figures at or below 3840 by 2160 pixels and animations in GIF format at or below 1920 by 1080 pixels, 10 seconds, and 15 frames per second, and `assets/assets.json` gives every asset one title and one item with `frontpage: true`.
 - `reproduction_report` `reproduction_asset_reference`: `report.html` contains the title and the file name of every asset of the reproduction report.
 - `reproduction_report` `workspace_hygiene`: The session workspace holds no temporary file and no temporary directory. Delete every cache, virtual environment, and scratch file before you return. Delete one explicit path per command with `rm PATH` or `rm -r PATH` inside the paper workspace, because the host command policy blocks a broader deletion.
-- `reproduction_report` `write_boundary`: Each file write stays inside the app data directory, the DSH workspace, and the paper sub-workspace, and the session temporary root holds each virtual environment and each tool cache. This statement is a best-effort instruction. The plugin reports an escape in the stage notes and does not fail the stage.
+- `reproduction_report` `write_boundary`: Each file write stays inside the app data directory, the current workspace, and the paper workspace, and the session temporary root holds each virtual environment and each tool cache. This statement is a best-effort instruction. The plugin reports an escape in the stage notes and does not fail the stage.
 - `innovation_report` `innovation_report_page`: The innovation report directory holds one standalone `report.html` page that embeds every figure and every animation as a base64 data URI and loads no external resource.
 - `innovation_report` `innovation_direction_section`: `report.html` names the innovation direction and the directions of the original paper.
 - `innovation_report` `innovation_assets`: `assets/` of the innovation report holds one or more figures at or below 3840 by 2160 pixels and animations in GIF format at or below 1920 by 1080 pixels, 10 seconds, and 15 frames per second, and `assets/assets.json` gives every asset one title and one item with `frontpage: true`.
 - `innovation_report` `innovation_asset_reference`: `report.html` contains the title and the file name of every asset of the innovation report.
 - `innovation_report` `workspace_hygiene`: The session workspace holds no temporary file and no temporary directory. Delete every cache, virtual environment, and scratch file before you return. Delete one explicit path per command with `rm PATH` or `rm -r PATH` inside the paper workspace, because the host command policy blocks a broader deletion.
-- `innovation_report` `write_boundary`: Each file write stays inside the app data directory, the DSH workspace, and the paper sub-workspace, and the session temporary root holds each virtual environment and each tool cache. This statement is a best-effort instruction. The plugin reports an escape in the stage notes and does not fail the stage.
+- `innovation_report` `write_boundary`: Each file write stays inside the app data directory, the current workspace, and the paper workspace, and the session temporary root holds each virtual environment and each tool cache. This statement is a best-effort instruction. The plugin reports an escape in the stage notes and does not fail the stage.
 
 ## Host command policy
 
@@ -206,7 +206,8 @@ When the host policy blocks a command, do not retry the command and do not try a
 
 ## Write boundary
 
-Keep each file write inside these three roots: the app data directory, the current DSH workspace, and the paper sub-workspace of the session. This rule also covers a file that a command writes, for example a build output, a cache, a log, or a downloaded archive.
+App data is the app data directory of this plugin. The default is `~/.dsh-aiaa5032-paperloop`. The current workspace is the workspace of the session that invokes the plugin. The paper workspace is the subdirectory of the current workspace for one paper pass, and its base name is `<timestamp>_<paper_stem>_<rerun_count>`. The stage prompt names all three paths.
+Keep each file write inside these three roots: the app data directory, the current workspace, and the paper workspace of the pass. This rule also covers a file that a command writes, for example a build output, a cache, a log, or a downloaded archive.
 These three roots are a best-effort boundary. The plugin does not block a write outside them, because an unusual task can need one. Treat such a write as a last resort, and use one only when the work cannot succeed inside the roots.
 The session temporary root is the one accepted exception. The stage prompt names its path. A virtual environment and a tool cache belong in that root, because the plugin creates the root and deletes it after the stage sequence of the pass.
 Do not write in the user home directory, in `AppData`, in a program directory, or in the checkout of the plugin. Do not point `UV_PROJECT_ENVIRONMENT`, `UV_CACHE_DIR`, `PIP_CACHE_DIR`, `VIRTUAL_ENV`, or another environment variable at a path outside the three roots and the session temporary root.
@@ -218,7 +219,7 @@ The plugin deletes the session temporary root and each leftover temporary path w
 
 Write a temporary file only under a directory whose basename starts with a dot. The target path must match `**/.*/`. Use an existing dot directory or create one, for example `<workspace>/.tmp/`.
 Do not write a temporary file at the workspace root or in an input or output directory.
-Do not create a virtual environment inside a code directory. The shared runtime environment holds every environment, and `UV_PROJECT_ENVIRONMENT` names it. The `runtime/.venv/` directory of the paper sub-workspace is not a temporary file.
+Do not create a virtual environment inside a code directory. The shared runtime environment holds every environment, and `UV_PROJECT_ENVIRONMENT` names it. The `runtime/.venv/` directory of the paper workspace is not a temporary file.
 Before you return, delete every temporary file and every temporary directory that you created. This cleanup includes each `venv/` directory and each `**/.venv/` directory outside `runtime/`.
 Delete every `__pycache__/`, `node_modules/`, `target/`, `.pytest_cache/`, `.mypy_cache/`, `.ruff_cache/`, and `.ipynb_checkpoints/` directory that you created. A runtime creates these names without a dot, so the dot rule does not cover them, and the cleanup rule still applies.
 Delete every `*.pyc`, `*.pyo`, `*.tmp`, `.DS_Store`, `Thumbs.db`, and `Rplots.pdf` file that you created.

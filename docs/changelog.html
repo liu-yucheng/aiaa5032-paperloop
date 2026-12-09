@@ -31,8 +31,26 @@
       <h1>🗓️ <span lang="en">Changelogs</span><span lang="zh">更新日志</span></h1>
 <section lang="en">
   <p class="lede">
-    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.24.8</span>.
+    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.24.9</span>.
   </p>
+
+  <h2 id="0-24-9-9-december-2026">0.24.9 · 9 December 2026</h2>
+  <p>
+    Names the three locations of one pass and states what each one holds. The stage prompt, the
+    requirement text, the help manual, and this site use one term for each place.
+  </p>
+  <ul>
+    <li>📦 <span class="term">App data</span> — the app data directory of the plugin. The default is
+      <code>~/.dsh-aiaa5032-paperloop</code>.</li>
+    <li>🗂️ <span class="term">Current workspace</span> — the workspace of the session that invokes
+      the plugin.</li>
+    <li>📁 <span class="term">Paper workspace</span> — the subdirectory
+      <code>&lt;current workspace&gt;/&lt;timestamp&gt;_&lt;paper_stem&gt;_&lt;rerun_count&gt;/</code>
+      of one paper pass. The former name was paper sub-workspace, and every page now uses the new
+      term.</li>
+    <li>🧭 <span class="term">Path lines</span> — each stage prompt lists the app data, the current
+      workspace, and the paper workspace in that order.</li>
+  </ul>
 
   <h2 id="0-24-8-9-december-2026">0.24.8 · 9 December 2026</h2>
   <p>
@@ -751,7 +769,23 @@
 </section>
 
 <section lang="zh">
-  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.24.8</span>。</p>
+  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.24.9</span>。</p>
+
+  <h2 id="zh-0-24-9-2026-年-12-月-9-日">0.24.9 · 2026 年 12 月 9 日</h2>
+  <p>
+    为一次运行的三个位置命名，并写明每个位置存放什么。阶段提示词、要求文本、帮助手册和本站点对每个
+    位置使用同一个术语。
+  </p>
+  <ul>
+    <li>📦 <span class="term">应用数据</span> —— 插件的应用数据目录，默认为
+      <code>~/.dsh-aiaa5032-paperloop</code>。</li>
+    <li>🗂️ <span class="term">当前工作区</span> —— 调用插件的会话所在的工作区。</li>
+    <li>📁 <span class="term">论文工作区</span> —— 一次论文运行所在的子目录
+      <code>&lt;当前工作区&gt;/&lt;timestamp&gt;_&lt;paper_stem&gt;_&lt;rerun_count&gt;/</code>。
+      旧称「论文子工作区」，所有页面已改用新术语。</li>
+    <li>🧭 <span class="term">路径行</span> —— 每个阶段提示词按顺序列出应用数据、当前工作区和
+      论文工作区。</li>
+  </ul>
 
   <h2 id="zh-0-24-8-2026-年-12-月-9-日">0.24.8 · 2026 年 12 月 9 日</h2>
   <p>
