@@ -374,13 +374,19 @@ export function helpFacts(snapshot: HelpSnapshot): string {
   );
   lines.push("Write boundary");
   lines.push(
-    "  A pass writes only under four roots: the current DSH workspace, the paper " +
-      "sub-workspace, the app data directory, and the temporary directory of the system.",
+    "  The stage prompt names three roots as the best-effort place of each file write: the " +
+      "app data directory, the current DSH workspace, and the paper sub-workspace of the " +
+      "session. The rule also covers a file that a command writes.",
   );
   lines.push(
-    "  One session keeps one short temporary root in the temporary directory of the system. " +
-      "The root holds the virtual environment and each tool cache, so a Python environment " +
-      "never appears in a code directory and never appears in the user profile.",
+    "  The plugin does not block a write outside the roots. A subagent treats such a write as " +
+      "a last resort, and it names the path, the reason, and the result in the stage notes.",
+  );
+  lines.push(
+    "  The session temporary root is the one accepted exception. One session keeps one short " +
+      "root in the temporary directory of the system. The root holds the virtual environment " +
+      "and each tool cache, so a Python environment never appears in a code directory and " +
+      "never appears in the user profile.",
   );
   lines.push(
     "  The plugin deletes the temporary root and each leftover temporary path of the paper " +

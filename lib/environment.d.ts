@@ -68,19 +68,22 @@ export declare function removeSessionEnvironment(layout: PaperLoopLayout): Promi
  */
 export declare function cleanupSessionTemporaryPaths(layout: PaperLoopLayout): Promise<SessionCleanupResult>;
 /**
- * Return the paths outside the four write roots that a workspace file names.
+ * Return the paths outside the write roots that a workspace file names.
  *
  * The scan reads the text files of the paper sub-workspace and reports each assignment of a
  * boundary variable whose value is not inside the paper sub-workspace, the app data directory, or
- * the temporary directory of the system. An indirect value, for example `%LOCALAPPDATA%/uv`, is
- * also a problem, because the plugin cannot verify an indirect value and the value usually points
- * in the user profile.
+ * the session temporary root. An indirect value, for example `%LOCALAPPDATA%/uv`, is also a note,
+ * because the plugin cannot verify an indirect value and the value usually points in the user
+ * profile.
+ *
+ * The report is advisory. The runner records each entry as a stage note, and the audit renders
+ * each entry as an advisory row. The plugin does not fail a stage because of an entry.
  *
  * The result is empty when the workspace names no such path. Each entry is one sentence.
  */
 export declare function externalEnvironmentProblems(layout: PaperLoopLayout): Promise<string[]>;
 /**
- * Tell whether a path value stays inside the four write roots of one session.
+ * Tell whether a path value stays inside the write roots of one session.
  *
  * A relative value is inside the paper sub-workspace, because a subagent runs there. An indirect
  * value, for example `%LOCALAPPDATA%/uv`, is never inside a write root, because the plugin cannot

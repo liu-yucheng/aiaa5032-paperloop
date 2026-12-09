@@ -361,12 +361,14 @@ export declare const REPORT_CONTENT_RULES: string;
 /** The rules of the research tree visualization in each report page. */
 export declare const RESEARCH_TREE_RULES: string;
 /**
- * The rule that keeps every write inside one of the four write roots.
+ * The best-effort write boundary of a subagent.
  *
- * The plugin, each subagent, and each tool of a subagent write only under the current DSH
- * workspace, the paper sub-workspace, the app data directory, and the temporary directory of
- * the system. A tool that keeps its cache, its Python environment, or its download in the user
- * profile breaks the rule, and the plugin cannot delete that path after the pass.
+ * The plugin names three roots as the default place of each file write: the app data directory,
+ * the current DSH workspace, and the paper sub-workspace of the session. The session temporary
+ * root is the one accepted exception, because a virtual environment and a tool cache must leave
+ * the paper workspace. The plugin does not block a write outside the roots. A subagent keeps a
+ * write inside the roots by default, and it reports each deliberate exception, so a human can
+ * review the exception after the pass.
  */
 export declare const WRITE_BOUNDARY_RULES: string;
 export declare const TEMPORARY_FILE_RULES: string;
