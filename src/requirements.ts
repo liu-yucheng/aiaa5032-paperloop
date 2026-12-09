@@ -33,8 +33,8 @@ const COMMON_REQUIREMENTS: readonly StageRequirement[] = [
   {
     id: "write_boundary",
     statement:
-      "Each file write stays inside the app data directory, the DSH workspace, and the paper " +
-      "sub-workspace, and the session temporary root holds each virtual environment and each " +
+      "Each file write stays inside the app data directory, the current workspace, and the paper " +
+      "workspace, and the session temporary root holds each virtual environment and each " +
       "tool cache. This statement is a best-effort instruction. The plugin reports an escape " +
       "in the stage notes and does not fail the stage.",
   },
@@ -50,7 +50,7 @@ export const STAGE_REQUIREMENTS: Readonly<Record<StageId, readonly StageRequirem
     {
       id: "runtime_manifest",
       statement:
-        "`pyproject.toml` is present in the `runtime` directory of the paper sub-workspace.",
+        "`pyproject.toml` is present in the `runtime` directory of the paper workspace.",
     },
     {
       id: "runtime_entry",

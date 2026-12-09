@@ -44,7 +44,8 @@ const SPLIT_TOOL_SPEC: Readonly<Record<Split, SplitToolSpec>> = {
     title: "PaperLoop training forward pass",
     description:
       "Run the training split: PaperLoop stages 1 to 7 for one or more paper PDF files. " +
-      "Each paper gets the sub-workspace <workspace>/<timestamp>_<paper_stem>_<rerun_count>/. " +
+      "Each paper gets the paper workspace " +
+      "<workspace>/<timestamp>_<paper_stem>_<rerun_count>/. " +
       "The same names identify the session in <app_data>/evals/pending/ and " +
       "<app_data>/evolutions/pending/. The pass uses minimal-scale smoke runs only.",
   },

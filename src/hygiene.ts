@@ -100,11 +100,11 @@ export function isTemporaryFileName(name: string): boolean {
  * Return the paths that the scan never reports and never enters.
  *
  * The app data directory and the session temporary root hold the records of the plugin, so the
- * scan must not report them and the cleanup must not delete them. The paper sub-workspace can be
+ * scan must not report them and the cleanup must not delete them. The paper workspace can be
  * an ancestor of the app data directory when the caller names one directory for both, and the
  * scan of that directory would otherwise report the app data as a temporary dot directory.
  *
- * The runtime directory holds the shared virtual environment of the paper sub-workspace. The name
+ * The runtime directory holds the shared virtual environment of the paper workspace. The name
  * `.venv` makes the environment a temporary directory, but one pass prepares it for every later
  * pass, so the scan must not report it and the cleanup must not delete it.
  */
@@ -115,7 +115,7 @@ export function protectedHygienePaths(layout: PaperLoopLayout): string[] {
 /**
  * Return the directories that the scan covers.
  *
- * The scan covers the whole paper sub-workspace of the session. A temporary path outside the six
+ * The scan covers the whole paper workspace of the session. A temporary path outside the six
  * task trees is also a temporary path of the workspace, so one root covers every write of a
  * subagent. The scan skips the ignored directory names.
  */
@@ -151,10 +151,10 @@ export async function workspaceLeftovers(
  * Delete each leftover temporary path of one session workspace.
  *
  * The plugin calls this function after the stage sequence of a pass, so a temporary path never
- * stays on disk after the pass. The function never deletes a path outside the paper sub-workspace
+ * stays on disk after the pass. The function never deletes a path outside the paper workspace
  * and never reports a protected directory. The result lists the removed workspace-relative paths.
  *
- * The function deletes nothing when the paper sub-workspace is the parent directory of the app data
+ * The function deletes nothing when the paper workspace is the parent directory of the app data
  * directory. A backward pass uses that fallback when a pending record holds no workspace, and the
  * fallback directory belongs to the host and not to the plugin.
  */

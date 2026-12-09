@@ -116,7 +116,7 @@ The report must include a limitations section and a future work section.
 
 ## Environment and device
 
-One paper sub-workspace holds one shared runtime, and every code directory of the paper sub-workspace uses it. The runtime directory holds `pyproject.toml`, the shared virtual environment, and the runtime record. Do not create a second virtual environment and do not create a `pyproject.toml` in a code directory.
+One paper workspace holds one shared runtime, and every code directory of the paper workspace uses it. The runtime directory holds `pyproject.toml`, the shared virtual environment, and the runtime record. Do not create a second virtual environment and do not create a `pyproject.toml` in a code directory.
 Declare every dependency in the shared manifest with `uv add --project <runtime directory> <package>`. Read the manifest with `uv sync --project <runtime directory>`.
 Activate the shared environment with the activation script of the code directory that you run: `source activate_runtime_venv.sh` in a POSIX shell, `activate_runtime_venv.ps1` in PowerShell, or `activate_runtime_venv.cmd` in the command shell. Each script lives in the code directory and names the shared environment.
 Export the environment variables of the Write boundary section before the first `uv` command. `UV_PROJECT_ENVIRONMENT` points at the shared runtime environment, and each cache variable points at the shared cache root of the app data.
@@ -215,20 +215,20 @@ A stage has one reference time limit, and that value is in the prompt. No limit 
 - `reproduction_code` `reproduction_docs`: The reproduction documentation website has an entry at `code/docs/index.html`.
 - `reproduction_code` `reproduction_manifest`: `run_manifest.json` of the reproduction code holds two minimal-scale run records with `seconds` at or below the minimal-scale limit, `deviceSupport` for `cpu` and `cpu+gpu`, and `uv.used` true.
 - `reproduction_code` `workspace_hygiene`: The session workspace holds no temporary file and no temporary directory. Delete every cache, virtual environment, and scratch file before you return. Delete one explicit path per command with `rm PATH` or `rm -r PATH` inside the paper workspace, because the host command policy blocks a broader deletion.
-- `reproduction_code` `write_boundary`: Each file write stays inside the app data directory, the DSH workspace, and the paper sub-workspace, and the session temporary root holds each virtual environment and each tool cache. This statement is a best-effort instruction. The plugin reports an escape in the stage notes and does not fail the stage.
+- `reproduction_code` `write_boundary`: Each file write stays inside the app data directory, the current workspace, and the paper workspace, and the session temporary root holds each virtual environment and each tool cache. This statement is a best-effort instruction. The plugin reports an escape in the stage notes and does not fail the stage.
 - `exploration_code` `exploration_source`: The exploration code tree holds at least one supported source file.
 - `exploration_code` `exploration_docs`: The exploration documentation website has an entry at `code/docs/index.html`.
 - `exploration_code` `exploration_instruction`: `exploration/instructions/round_<current>.html` exists for the current exploration round and it is a standalone HTML page.
 - `exploration_code` `exploration_manifest`: `run_manifest.json` of the exploration code holds exactly one minimal-scale run record at or below the minimal-scale limit, `deviceSupport` for `cpu` and `cpu+gpu`, `uv.used` true, and a non-empty `exploration_direction`.
 - `exploration_code` `exploration_stability`: The reproduction code tree is unchanged since the reproduction code stage. Copy the parts that you need and do not edit the reproduction tree.
 - `exploration_code` `workspace_hygiene`: The session workspace holds no temporary file and no temporary directory. Delete every cache, virtual environment, and scratch file before you return. Delete one explicit path per command with `rm PATH` or `rm -r PATH` inside the paper workspace, because the host command policy blocks a broader deletion.
-- `exploration_code` `write_boundary`: Each file write stays inside the app data directory, the DSH workspace, and the paper sub-workspace, and the session temporary root holds each virtual environment and each tool cache. This statement is a best-effort instruction. The plugin reports an escape in the stage notes and does not fail the stage.
+- `exploration_code` `write_boundary`: Each file write stays inside the app data directory, the current workspace, and the paper workspace, and the session temporary root holds each virtual environment and each tool cache. This statement is a best-effort instruction. The plugin reports an escape in the stage notes and does not fail the stage.
 - `innovation_code` `innovation_source`: The innovation code tree holds at least one supported source file.
 - `innovation_code` `innovation_docs`: The innovation documentation website has an entry at `code/docs/index.html`.
 - `innovation_code` `innovation_manifest`: `run_manifest.json` of the innovation code holds two minimal-scale run records at or below the minimal-scale limit, `deviceSupport` for `cpu` and `cpu+gpu`, `uv.used` true, and a non-empty `innovation_direction`.
 - `innovation_code` `innovation_stability`: The reproduction code tree is unchanged since the reproduction code stage. Copy the parts that you need and do not edit the reproduction tree.
 - `innovation_code` `workspace_hygiene`: The session workspace holds no temporary file and no temporary directory. Delete every cache, virtual environment, and scratch file before you return. Delete one explicit path per command with `rm PATH` or `rm -r PATH` inside the paper workspace, because the host command policy blocks a broader deletion.
-- `innovation_code` `write_boundary`: Each file write stays inside the app data directory, the DSH workspace, and the paper sub-workspace, and the session temporary root holds each virtual environment and each tool cache. This statement is a best-effort instruction. The plugin reports an escape in the stage notes and does not fail the stage.
+- `innovation_code` `write_boundary`: Each file write stays inside the app data directory, the current workspace, and the paper workspace, and the session temporary root holds each virtual environment and each tool cache. This statement is a best-effort instruction. The plugin reports an escape in the stage notes and does not fail the stage.
 
 ## Host command policy
 
@@ -245,7 +245,8 @@ When the host policy blocks a command, do not retry the command and do not try a
 
 ## Write boundary
 
-Keep each file write inside these three roots: the app data directory, the current DSH workspace, and the paper sub-workspace of the session. This rule also covers a file that a command writes, for example a build output, a cache, a log, or a downloaded archive.
+App data is the app data directory of this plugin. The default is `~/.dsh-aiaa5032-paperloop`. The current workspace is the workspace of the session that invokes the plugin. The paper workspace is the subdirectory of the current workspace for one paper pass, and its base name is `<timestamp>_<paper_stem>_<rerun_count>`. The stage prompt names all three paths.
+Keep each file write inside these three roots: the app data directory, the current workspace, and the paper workspace of the pass. This rule also covers a file that a command writes, for example a build output, a cache, a log, or a downloaded archive.
 These three roots are a best-effort boundary. The plugin does not block a write outside them, because an unusual task can need one. Treat such a write as a last resort, and use one only when the work cannot succeed inside the roots.
 The session temporary root is the one accepted exception. The stage prompt names its path. A virtual environment and a tool cache belong in that root, because the plugin creates the root and deletes it after the stage sequence of the pass.
 Do not write in the user home directory, in `AppData`, in a program directory, or in the checkout of the plugin. Do not point `UV_PROJECT_ENVIRONMENT`, `UV_CACHE_DIR`, `PIP_CACHE_DIR`, `VIRTUAL_ENV`, or another environment variable at a path outside the three roots and the session temporary root.
@@ -257,7 +258,7 @@ The plugin deletes the session temporary root and each leftover temporary path w
 
 Write a temporary file only under a directory whose basename starts with a dot. The target path must match `**/.*/`. Use an existing dot directory or create one, for example `<workspace>/.tmp/`.
 Do not write a temporary file at the workspace root or in an input or output directory.
-Do not create a virtual environment inside a code directory. The shared runtime environment holds every environment, and `UV_PROJECT_ENVIRONMENT` names it. The `runtime/.venv/` directory of the paper sub-workspace is not a temporary file.
+Do not create a virtual environment inside a code directory. The shared runtime environment holds every environment, and `UV_PROJECT_ENVIRONMENT` names it. The `runtime/.venv/` directory of the paper workspace is not a temporary file.
 Before you return, delete every temporary file and every temporary directory that you created. This cleanup includes each `venv/` directory and each `**/.venv/` directory outside `runtime/`.
 Delete every `__pycache__/`, `node_modules/`, `target/`, `.pytest_cache/`, `.mypy_cache/`, `.ruff_cache/`, and `.ipynb_checkpoints/` directory that you created. A runtime creates these names without a dot, so the dot rule does not cover them, and the cleanup rule still applies.
 Delete every `*.pyc`, `*.pyo`, `*.tmp`, `.DS_Store`, `Thumbs.db`, and `Rplots.pdf` file that you created.
