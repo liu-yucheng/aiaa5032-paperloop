@@ -133,7 +133,23 @@
     "lang": "en",
     "page": "Changelogs",
     "heading": "",
-    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.24.6 . 0.24.6 · 6 December 2026 Stores the active running time of each subagent for each session, and reports it next to the human-hour estimate of the same session. The plugin already recorded the duration of one stage attempt in the history file. No file held the sum of one subagent, so nobody could compare the tw"
+    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.24.8 . 0.24.8 · 9 December 2026 States the write boundary as a best-effort instruction instead of a hard restriction. Three roots hold each file write by default: the app data directory, the current DSH workspace, and the paper sub-workspace. The session temporary root is the one accepted exception. 📝 Best-effort p"
+  },
+  {
+    "url": "changelog.html",
+    "id": "0-24-8-9-december-2026",
+    "lang": "en",
+    "page": "Changelogs",
+    "heading": "0.24.8 · 9 December 2026",
+    "text": "0.24.8 · 9 December 2026 States the write boundary as a best-effort instruction instead of a hard restriction. Three roots hold each file write by default: the app data directory, the current DSH workspace, and the paper sub-workspace. The session temporary root is the one accepted exception. 📝 Best-effort prompt — the Write boundary section of each stage prompt names the three roots, covers a fi"
+  },
+  {
+    "url": "changelog.html",
+    "id": "0-24-7-9-december-2026",
+    "lang": "en",
+    "page": "Changelogs",
+    "heading": "0.24.7 · 9 December 2026",
+    "text": "0.24.7 · 9 December 2026 Updated the injected text style guides to v0.1.1 and bumped the version. No product behavior changed."
   },
   {
     "url": "changelog.html",
@@ -325,7 +341,23 @@
     "lang": "zh",
     "page": "更新日志",
     "heading": "",
-    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.24.6 。 0.24.6 · 2026 年 12 月 6 日 为每个会话存储每个子代理的实际运行时间，并与同一会话的人工小时估算并列报告。插件此前只在历史 文件中记录一次阶段尝试的时长，没有任何文件保存单个子代理的合计，因此无人能比较这两个数字。 ⏱️ 工作量记录 — 每次阶段尝试结束后，运行器写入 sessions/&lt;会话 ID&gt;/effort.json 。记录为每个子代理的每次尝试保存一行，含 实际秒数、准备秒数、状态和起止时间。重试与修复轮各有独立一行，因此子代理的实际时间是它全部 工作的真实合计。 🧾 人工对照 — npm run effort 为每个会话打印一张表： 尝试次数、实际分钟、准备分钟、人工小时和每实际分钟对应的人工分钟数。小时数取自 evals.json ，其中逐任务估算，而任务的阶段决"
+    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.24.8 。 0.24.8 · 2026 年 12 月 9 日 把写入边界写成尽力而为的指令，而不是硬限制。三个根默认承接每次文件写入：应用数据目录、当前 DSH 工作区、论文子工作区。会话临时根是唯一被接受的例外。 📝 尽力而为的提示词 —— 每个阶段提示词的「Write boundary」小节 列出三个根，覆盖命令写出的文件，并要求子智能体把根外写入当作最后手段。该小节同时写明插件不 阻止这类写入。 🔔 例外备注 —— 子智能体在根外写入时，在阶段备注和返回值里写明 路径、原因和结果。运行器在状态里为每处不同的逃逸保留一条备注，供人工复核。 📊 建议性审计行 —— scores.md 的 write_boundary 行是建议性的。逃逸显示为 note (advisory) ，不会 让会话失败；审计只把必查项计入失"
+  },
+  {
+    "url": "changelog.html",
+    "id": "zh-0-24-8-2026-年-12-月-9-日",
+    "lang": "zh",
+    "page": "更新日志",
+    "heading": "0.24.8 · 2026 年 12 月 9 日",
+    "text": "0.24.8 · 2026 年 12 月 9 日 把写入边界写成尽力而为的指令，而不是硬限制。三个根默认承接每次文件写入：应用数据目录、当前 DSH 工作区、论文子工作区。会话临时根是唯一被接受的例外。 📝 尽力而为的提示词 —— 每个阶段提示词的「Write boundary」小节 列出三个根，覆盖命令写出的文件，并要求子智能体把根外写入当作最后手段。该小节同时写明插件不 阻止这类写入。 🔔 例外备注 —— 子智能体在根外写入时，在阶段备注和返回值里写明 路径、原因和结果。运行器在状态里为每处不同的逃逸保留一条备注，供人工复核。 📊 建议性审计行 —— scores.md 的 write_boundary 行是建议性的。逃逸显示为 note (advisory) ，不会 让会话失败；审计只把必查项计入失败。 📚 文档 —— 工作区页、运行时页和帮助手册改为描述三个根与例外。"
+  },
+  {
+    "url": "changelog.html",
+    "id": "zh-0-24-7-2026-年-12-月-9-日",
+    "lang": "zh",
+    "page": "更新日志",
+    "heading": "0.24.7 · 2026 年 12 月 9 日",
+    "text": "0.24.7 · 2026 年 12 月 9 日 把注入的文本风格指南更新到 v0.1.1，并提升版本号。产品行为没有变化。"
   },
   {
     "url": "changelog.html",
@@ -1517,7 +1549,7 @@
     "lang": "zh",
     "page": "共享运行时",
     "heading": "🌍 环境变量",
-    "text": "🌍 环境变量 🏠 环境 —— UV_PROJECT_ENVIRONMENT → &lt;pws&gt;/runtime/.venv 。 📦 下载缓存 —— UV_CACHE_DIR 、 PIP_CACHE_DIR 、 UV_TOOL_DIR → &lt;appData&gt;/cache/… 。 🧠 模型缓存 —— HF_HOME 、 TORCH_HOME 、 KERAS_HOME → 同一缓存根。 ⚙️ 构建缓存 —— TRITON_CACHE_DIR 、 CUDA_CACHE_PATH 、 MPLCONFIGDIR 、 NUMBA_CACHE_DIR → 同一缓存根。 ♻️ 复用 —— 缓存根在应用数据中，新论文复用旧论文下载的 wheel。 🔒 写入边界。 子智能体绝不把这些变量指向四个根之外：DSH 工作区、论文子工作区、应用数据、系统临时目录。"
+    "text": "🌍 环境变量 🏠 环境 —— UV_PROJECT_ENVIRONMENT → &lt;pws&gt;/runtime/.venv 。 📦 下载缓存 —— UV_CACHE_DIR 、 PIP_CACHE_DIR 、 UV_TOOL_DIR → &lt;appData&gt;/cache/… 。 🧠 模型缓存 —— HF_HOME 、 TORCH_HOME 、 KERAS_HOME → 同一缓存根。 ⚙️ 构建缓存 —— TRITON_CACHE_DIR 、 CUDA_CACHE_PATH 、 MPLCONFIGDIR 、 NUMBA_CACHE_DIR → 同一缓存根。 ♻️ 复用 —— 缓存根在应用数据中，新论文复用旧论文下载的 wheel。 🔒 写入边界。 阶段提示词要求子智能体把每次文件写入（包括命令写出的文件）留在三个根内：应用数据、DSH 工作区、论文子工作区。这些变"
   },
   {
     "url": "learning/runtime.html",
@@ -1549,7 +1581,7 @@
     "lang": "en",
     "page": "Workspace",
     "heading": "",
-    "text": "🗂️ One pass, one folder. Everything a pass reads or writes lives under four roots, and no subagent invents a fifth. 📁 The folder of one pass &lt;workspace&gt;/&lt;timestamp&gt;_&lt;paper_stem&gt;_&lt;rerun_count&gt;/ ├── original/ │ ├── paper/ ← the source PDF and its copy │ ├── rubrics/ ← the referenced rubric, if the caller names one │ └── code/ ← the original code, if the paper links one ├── "
+    "text": "🗂️ One pass, one folder. A pass keeps each file write under three roots, and the session temporary root is the one accepted exception. 📁 The folder of one pass &lt;workspace&gt;/&lt;timestamp&gt;_&lt;paper_stem&gt;_&lt;rerun_count&gt;/ ├── original/ │ ├── paper/ ← the source PDF and its copy │ ├── rubrics/ ← the referenced rubric, if the caller names one │ └── code/ ← the original code, if the p"
   },
   {
     "url": "contract/workspace.html",
@@ -1561,11 +1593,11 @@
   },
   {
     "url": "contract/workspace.html",
-    "id": "the-four-roots",
+    "id": "the-three-roots",
     "lang": "en",
     "page": "Workspace",
-    "heading": "🔒 The four roots",
-    "text": "🔒 The four roots Root Holder Lifetime 1 · DSH workspace The user Permanent 2 · Paper sub-workspace One pass Permanent 3 · App data The plugin Permanent 4 · System temporary directory The plugin Deleted at the end of the pass ✅ Allowed — a relative path inside a root, and an absolute path inside a root. 🚫 Refused — .. , a ~ home path, a %VAR% or $VAR expansion, and an absolute path outside every "
+    "heading": "🔒 The three roots",
+    "text": "🔒 The three roots Root Holder Lifetime 1 · App data The plugin Permanent 2 · DSH workspace The user Permanent 3 · Paper sub-workspace One pass Permanent + · Session temporary root The plugin Deleted at the end of the pass ✅ Best effort — the stage prompt names the roots as the default place of each file write, including a file that a command writes. 🔔 Exception — the plugin does not block a writ"
   },
   {
     "url": "contract/workspace.html",
@@ -1605,7 +1637,7 @@
     "lang": "zh",
     "page": "工作区",
     "heading": "",
-    "text": "🗂️ 一次运行一个文件夹。一次运行读写的东西都在四个根内，没有子智能体自造第五个。 📁 一次运行的文件夹 &lt;workspace&gt;/&lt;timestamp&gt;_&lt;paper_stem&gt;_&lt;rerun_count&gt;/ ├── original/ │ ├── paper/ ← 源 PDF 及其副本 │ ├── rubrics/ ← 调用方引用的评分表（若提供） │ └── code/ ← 论文链接的原始代码（若有） ├── runtime/ ← 共享环境（见“共享运行时”） ├── reproduction/ │ ├── code/ │ │ ├── source/ ← 库 │ │ ├── docs/ ← 生成的文档站点 │ │ ├── inputs/ ← 只读输入数据 │ │ ├── outputs/ ← 可读写输出数据 │ │ └── activ"
+    "text": "🗂️ 一次运行一个文件夹。一次运行的文件写入都落在三个根内，会话临时根是唯一被接受的例外。 📁 一次运行的文件夹 &lt;workspace&gt;/&lt;timestamp&gt;_&lt;paper_stem&gt;_&lt;rerun_count&gt;/ ├── original/ │ ├── paper/ ← 源 PDF 及其副本 │ ├── rubrics/ ← 调用方引用的评分表（若提供） │ └── code/ ← 论文链接的原始代码（若有） ├── runtime/ ← 共享环境（见“共享运行时”） ├── reproduction/ │ ├── code/ │ │ ├── source/ ← 库 │ │ ├── docs/ ← 生成的文档站点 │ │ ├── inputs/ ← 只读输入数据 │ │ ├── outputs/ ← 可读写输出数据 │ │ └── a"
   },
   {
     "url": "contract/workspace.html",
@@ -1617,11 +1649,11 @@
   },
   {
     "url": "contract/workspace.html",
-    "id": "zh-四个根",
+    "id": "zh-三个根",
     "lang": "zh",
     "page": "工作区",
-    "heading": "🔒 四个根",
-    "text": "🔒 四个根 根 持有者 生命周期 1 · DSH 工作区 用户 永久 2 · 论文子工作区 一次运行 永久 3 · 应用数据 插件 永久 4 · 系统临时目录 插件 运行结束时删除 ✅ 允许 —— 根内的相对路径，以及根内的绝对路径。 🚫 拒绝 —— .. 、 ~ 家目录路径、 %VAR% 或 $VAR 展开、以及任何根外的绝对路径。 🌍 环境变量 —— UV_PROJECT_ENVIRONMENT 、 UV_CACHE_DIR 、 PIP_CACHE_DIR 、 VIRTUAL_ENV 必须指向根内。"
+    "heading": "🔒 三个根",
+    "text": "🔒 三个根 根 持有者 生命周期 1 · 应用数据 插件 永久 2 · DSH 工作区 用户 永久 3 · 论文子工作区 一次运行 永久 + · 会话临时根 插件 运行结束时删除 ✅ 尽力而为 —— 阶段提示词把三个根写成每次文件写入的默认位置，命令写出的文件同样算。 🔔 例外 —— 插件不阻止根外写入。子智能体把根外写入当作最后手段，并在阶段备注里写明路径、原因和结果。 🌍 环境变量 —— UV_PROJECT_ENVIRONMENT 、 UV_CACHE_DIR 、 PIP_CACHE_DIR 、 VIRTUAL_ENV 指向根内或会话临时根内。"
   },
   {
     "url": "contract/workspace.html",
@@ -2109,15 +2141,15 @@
     "lang": "en",
     "page": "Natural Language",
     "heading": "",
-    "text": "name: lycs-text-styles version: 0.1.0 Natural Language Styles These styles apply to all natural language writing. Language English: ASD-STE100 non-strict mode with academic US English fallback. Chinese: Simplified Technical Chinese non-strict mode. Markup Source Files Follow the markup rules in code-styles.md for every markup language source file. End each complete sentence with one line break. Us"
+    "text": "name: lycs-text-styles version: 0.1.1 Natural Language Styles These styles apply to all natural language writing. Language English: ASD-STE100 non-strict mode with academic US English fallback. Use the US English dialect by default for ASD-STE100. If ASD-STE100 requires a UK dialect word, convert it to the corresponding US dialect word and use that word. Chinese: Simplified Technical Chinese non-s"
   },
   {
     "url": "regulations/natural-language.html",
-    "id": "name-lycs-text-styles-version-0-1-0",
+    "id": "name-lycs-text-styles-version-0-1-1",
     "lang": "en",
     "page": "Natural Language",
-    "heading": "name: lycs-text-styles version: 0.1.0",
-    "text": "name: lycs-text-styles version: 0.1.0 Natural Language Styles These styles apply to all natural language writing."
+    "heading": "name: lycs-text-styles version: 0.1.1",
+    "text": "name: lycs-text-styles version: 0.1.1 Natural Language Styles These styles apply to all natural language writing."
   },
   {
     "url": "regulations/natural-language.html",
@@ -2125,7 +2157,7 @@
     "lang": "en",
     "page": "Natural Language",
     "heading": "Language",
-    "text": "Language English: ASD-STE100 non-strict mode with academic US English fallback. Chinese: Simplified Technical Chinese non-strict mode."
+    "text": "Language English: ASD-STE100 non-strict mode with academic US English fallback. Use the US English dialect by default for ASD-STE100. If ASD-STE100 requires a UK dialect word, convert it to the corresponding US dialect word and use that word. Chinese: Simplified Technical Chinese non-strict mode."
   },
   {
     "url": "regulations/natural-language.html",
@@ -2213,15 +2245,15 @@
     "lang": "en",
     "page": "Code Styles",
     "heading": "",
-    "text": "name: lycs-text-styles version: 0.1.0 Code Styles Readability is the first priority. General Rules Use ASD-STE100 non-strict mode with academic US English fallback. Use meaningful full words for every name. No exceptions. Do not use an abbreviation. Write a documentation string for every function, type, module, and constant. No exceptions. In documentation, put one complete sentence on one or more"
+    "text": "name: lycs-text-styles version: 0.1.1 Code Styles Readability is the first priority. General Rules Use ASD-STE100 non-strict mode with academic US English fallback. Use meaningful full words for every name. No exceptions. Do not use an abbreviation. Write a documentation string for every function, type, module, and constant. No exceptions. In documentation, put one complete sentence on one or more"
   },
   {
     "url": "regulations/code.html",
-    "id": "name-lycs-text-styles-version-0-1-0",
+    "id": "name-lycs-text-styles-version-0-1-1",
     "lang": "en",
     "page": "Code Styles",
-    "heading": "name: lycs-text-styles version: 0.1.0",
-    "text": "name: lycs-text-styles version: 0.1.0 Code Styles Readability is the first priority."
+    "heading": "name: lycs-text-styles version: 0.1.1",
+    "text": "name: lycs-text-styles version: 0.1.1 Code Styles Readability is the first priority."
   },
   {
     "url": "regulations/code.html",

@@ -66,7 +66,7 @@ dependencies = []</code></pre>
   <div class="callout">
     <p>
       🔒 <strong>Write boundary.</strong>
-      A subagent never points these variables outside the four roots: the DSH workspace, the paper sub-workspace, the app data, and the system temporary directory.
+      The stage prompt asks a subagent to keep each file write, including a file that a command writes, inside three roots: the app data, the DSH workspace, and the paper sub-workspace. The session temporary root holds these variables, and the plugin records a deliberate exception instead of blocking the write.
     </p>
   </div>
 
@@ -173,7 +173,7 @@ dependencies = []</code></pre>
   <div class="callout">
     <p>
       🔒 <strong>写入边界。</strong>
-      子智能体绝不把这些变量指向四个根之外：DSH 工作区、论文子工作区、应用数据、系统临时目录。
+      阶段提示词要求子智能体把每次文件写入（包括命令写出的文件）留在三个根内：应用数据、DSH 工作区、论文子工作区。这些变量指向会话临时根，插件记录有意的例外，不阻止写入。
     </p>
   </div>
 

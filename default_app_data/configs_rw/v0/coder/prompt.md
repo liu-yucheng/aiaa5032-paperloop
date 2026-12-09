@@ -132,7 +132,7 @@ Accept --minimal-scale, --reduced-scale, and --full-scale in the main entry scri
 --minimal-scale must finish as fast as possible and within 30 seconds.
 --reduced-scale must finish within 120 seconds. No subagent runs it.
 --full-scale runs the experiment as the paper specifies, at a similar scale to the original paper code. It is a reference, not a strict requirement, and it has no time limit. No subagent runs it.
-Every subagent runs experiment code at --minimal-scale only, because the pass has a wall clock of 1080 seconds.
+Every subagent runs experiment code at --minimal-scale only, because the reference wall clock of a pass is 1080 seconds.
 The Runtime subagent runs the original entry script once at --minimal-scale.
 The Coder subagent runs the reproduction code and the innovation code twice, and both runs use --minimal-scale.
 The Coder subagent runs the exploration code once at --minimal-scale.
@@ -208,27 +208,27 @@ An exploration round runs at --minimal-scale only.
 
 The plugin checks the requirements above when your stage returns.
 When a requirement is missing and you returned OK, the plugin continues this same session with one repair message that names the missing items. It does not start a fresh subagent session, so keep your earlier work and add what is missing.
-A repair continuation is not a retry. The plugin counts a retry only when you return RETRY, when a subagent stops with an error, or when the stage reaches its hard time limit.
-A stage has a soft time limit and a hard time limit. The soft time limit is the value in the prompt. The hard time limit is twice the soft time limit. A stage that finishes after the soft limit and before the hard limit keeps its result, and the self-evaluation records one time limit event. The plugin stops a stage at the hard limit and starts one fresh attempt, which counts as a retry.
+A repair continuation is not a retry. The plugin counts a retry only when you return RETRY or when a subagent stops with an error.
+A stage has one reference time limit, and that value is in the prompt. No limit stops a stage, so a stage that needs longer keeps its result, and the self-evaluation records one time limit event. A human interrupts a stage that runs for too long.
 
 - `reproduction_code` `reproduction_source`: The reproduction code tree holds at least one supported source file.
 - `reproduction_code` `reproduction_docs`: The reproduction documentation website has an entry at `code/docs/index.html`.
 - `reproduction_code` `reproduction_manifest`: `run_manifest.json` of the reproduction code holds two minimal-scale run records with `seconds` at or below the minimal-scale limit, `deviceSupport` for `cpu` and `cpu+gpu`, and `uv.used` true.
 - `reproduction_code` `workspace_hygiene`: The session workspace holds no temporary file and no temporary directory. Delete every cache, virtual environment, and scratch file before you return. Delete one explicit path per command with `rm PATH` or `rm -r PATH` inside the paper workspace, because the host command policy blocks a broader deletion.
-- `reproduction_code` `write_boundary`: No text file of the paper workspace sets `UV_PROJECT_ENVIRONMENT`, `UV_CACHE_DIR`, `PIP_CACHE_DIR`, or `VIRTUAL_ENV` to a path outside the four write roots: the DSH workspace, the paper sub-workspace, the app data directory, and the temporary directory of the system. A virtual environment and a tool cache live in the session temporary root, because the plugin deletes that root after the stage sequence.
+- `reproduction_code` `write_boundary`: Each file write stays inside the app data directory, the DSH workspace, and the paper sub-workspace, and the session temporary root holds each virtual environment and each tool cache. This statement is a best-effort instruction. The plugin reports an escape in the stage notes and does not fail the stage.
 - `exploration_code` `exploration_source`: The exploration code tree holds at least one supported source file.
 - `exploration_code` `exploration_docs`: The exploration documentation website has an entry at `code/docs/index.html`.
 - `exploration_code` `exploration_instruction`: `exploration/instructions/round_<current>.html` exists for the current exploration round and it is a standalone HTML page.
 - `exploration_code` `exploration_manifest`: `run_manifest.json` of the exploration code holds exactly one minimal-scale run record at or below the minimal-scale limit, `deviceSupport` for `cpu` and `cpu+gpu`, `uv.used` true, and a non-empty `exploration_direction`.
 - `exploration_code` `exploration_stability`: The reproduction code tree is unchanged since the reproduction code stage. Copy the parts that you need and do not edit the reproduction tree.
 - `exploration_code` `workspace_hygiene`: The session workspace holds no temporary file and no temporary directory. Delete every cache, virtual environment, and scratch file before you return. Delete one explicit path per command with `rm PATH` or `rm -r PATH` inside the paper workspace, because the host command policy blocks a broader deletion.
-- `exploration_code` `write_boundary`: No text file of the paper workspace sets `UV_PROJECT_ENVIRONMENT`, `UV_CACHE_DIR`, `PIP_CACHE_DIR`, or `VIRTUAL_ENV` to a path outside the four write roots: the DSH workspace, the paper sub-workspace, the app data directory, and the temporary directory of the system. A virtual environment and a tool cache live in the session temporary root, because the plugin deletes that root after the stage sequence.
+- `exploration_code` `write_boundary`: Each file write stays inside the app data directory, the DSH workspace, and the paper sub-workspace, and the session temporary root holds each virtual environment and each tool cache. This statement is a best-effort instruction. The plugin reports an escape in the stage notes and does not fail the stage.
 - `innovation_code` `innovation_source`: The innovation code tree holds at least one supported source file.
 - `innovation_code` `innovation_docs`: The innovation documentation website has an entry at `code/docs/index.html`.
 - `innovation_code` `innovation_manifest`: `run_manifest.json` of the innovation code holds two minimal-scale run records at or below the minimal-scale limit, `deviceSupport` for `cpu` and `cpu+gpu`, `uv.used` true, and a non-empty `innovation_direction`.
 - `innovation_code` `innovation_stability`: The reproduction code tree is unchanged since the reproduction code stage. Copy the parts that you need and do not edit the reproduction tree.
 - `innovation_code` `workspace_hygiene`: The session workspace holds no temporary file and no temporary directory. Delete every cache, virtual environment, and scratch file before you return. Delete one explicit path per command with `rm PATH` or `rm -r PATH` inside the paper workspace, because the host command policy blocks a broader deletion.
-- `innovation_code` `write_boundary`: No text file of the paper workspace sets `UV_PROJECT_ENVIRONMENT`, `UV_CACHE_DIR`, `PIP_CACHE_DIR`, or `VIRTUAL_ENV` to a path outside the four write roots: the DSH workspace, the paper sub-workspace, the app data directory, and the temporary directory of the system. A virtual environment and a tool cache live in the session temporary root, because the plugin deletes that root after the stage sequence.
+- `innovation_code` `write_boundary`: Each file write stays inside the app data directory, the DSH workspace, and the paper sub-workspace, and the session temporary root holds each virtual environment and each tool cache. This statement is a best-effort instruction. The plugin reports an escape in the stage notes and does not fail the stage.
 
 ## Host command policy
 
@@ -245,9 +245,11 @@ When the host policy blocks a command, do not retry the command and do not try a
 
 ## Write boundary
 
-Write only under these four roots: the current DSH workspace, the paper sub-workspace of the session, the app data directory, and the temporary directory of the system.
-The stage prompt names the paper sub-workspace, the app data directory, and the session temporary root. The session temporary root is a short path in the temporary directory of the system.
-Do not write in the user home directory, in `AppData`, in a program directory, or in the checkout of the plugin. Do not point `UV_PROJECT_ENVIRONMENT`, `UV_CACHE_DIR`, `PIP_CACHE_DIR`, `VIRTUAL_ENV`, or another environment variable at a path outside the four roots.
+Keep each file write inside these three roots: the app data directory, the current DSH workspace, and the paper sub-workspace of the session. This rule also covers a file that a command writes, for example a build output, a cache, a log, or a downloaded archive.
+These three roots are a best-effort boundary. The plugin does not block a write outside them, because an unusual task can need one. Treat such a write as a last resort, and use one only when the work cannot succeed inside the roots.
+The session temporary root is the one accepted exception. The stage prompt names its path. A virtual environment and a tool cache belong in that root, because the plugin creates the root and deletes it after the stage sequence of the pass.
+Do not write in the user home directory, in `AppData`, in a program directory, or in the checkout of the plugin. Do not point `UV_PROJECT_ENVIRONMENT`, `UV_CACHE_DIR`, `PIP_CACHE_DIR`, `VIRTUAL_ENV`, or another environment variable at a path outside the three roots and the session temporary root.
+When a tool needs a path outside the roots and no option keeps it inside, make the smallest change that works. Name the path, the reason, and the result in the stage notes and in the return value, so the plugin records the exception.
 A long paper workspace path is not a reason to move the environment. Report the length of the shared environment path in the stage notes so the plugin can record the condition, and continue in the shared runtime directory.
 The plugin deletes the session temporary root and each leftover temporary path when the stage sequence of a pass ends. The plugin keeps the shared runtime directory and the shared cache root, because the next pass uses them. A leftover still fails the validation, so delete your temporary paths before you return.
 

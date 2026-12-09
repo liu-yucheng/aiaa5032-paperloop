@@ -61,6 +61,7 @@ import {
   validateSelfEvaluation,
 } from "../lib/evaluation.js";
 import { stageRequirements } from "../lib/requirements.js";
+import { renderAuditMarkdown } from "../lib/audit.js";
 import {
   DEFAULT_EVALUATOR_WEIGHTS,
   DEFAULT_MAX_WEIGHT_STEP,
@@ -3558,6 +3559,30 @@ test("the stage prompt states the write boundary and the exports", async () => {
   assert.match(text, /export UV_PROJECT_ENVIRONMENT=/u);
   assert.match(text, /Session temporary root/u);
   assert.match(text, /write_boundary|four write roots/u);
+});
+
+test("the write boundary stays a best-effort instruction and an advisory audit row", () => {
+  const rule = stageRequirements("runtime_setup").find((entry) => entry.id === "write_boundary");
+  assert.ok(rule !== undefined);
+  assert.match(rule.statement, /best-effort/u);
+  const text = renderAuditMarkdown({
+    sessionId: "session-a",
+    generatedAt: "2026-12-09T00:00:00.000Z",
+    ok: true,
+    metrics: [],
+    artifacts: [
+      { name: "input", ok: true, detail: "The session input names a paper." },
+      {
+        name: "write_boundary",
+        ok: false,
+        advisory: true,
+        detail: "A workspace file points an environment variable outside the write roots.",
+      },
+    ],
+  });
+  assert.match(text, /\| write_boundary \| note \(advisory\) \|/u);
+  assert.match(text, /\| input \| pass \|/u);
+  assert.equal(/\| write_boundary \| fail \|/u.test(text), false);
 });
 
 /** Build one evaluation document with the five named task scores. */

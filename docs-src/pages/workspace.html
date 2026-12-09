@@ -1,6 +1,6 @@
 <section lang="en">
   <p class="lede">
-    🗂️ One pass, one folder. Everything a pass reads or writes lives under four roots, and no subagent invents a fifth.
+    🗂️ One pass, one folder. A pass keeps each file write under three roots, and the session temporary root is the one accepted exception.
   </p>
 
   <h2>📁 The folder of one pass</h2>
@@ -33,7 +33,7 @@
     <li>🔢 <span class="term">Rerun count</span> — <code>0</code> for the first pass on that paper.</li>
   </ul>
 
-  <h2>🔒 The four roots</h2>
+  <h2>🔒 The three roots</h2>
   <table>
     <thead>
       <tr>
@@ -43,16 +43,16 @@
       </tr>
     </thead>
     <tbody>
-      <tr><td>1 · DSH workspace</td><td>The user</td><td>Permanent</td></tr>
-      <tr><td>2 · Paper sub-workspace</td><td>One pass</td><td>Permanent</td></tr>
-      <tr><td>3 · App data</td><td>The plugin</td><td>Permanent</td></tr>
-      <tr><td>4 · System temporary directory</td><td>The plugin</td><td>Deleted at the end of the pass</td></tr>
+      <tr><td>1 · App data</td><td>The plugin</td><td>Permanent</td></tr>
+      <tr><td>2 · DSH workspace</td><td>The user</td><td>Permanent</td></tr>
+      <tr><td>3 · Paper sub-workspace</td><td>One pass</td><td>Permanent</td></tr>
+      <tr><td>+ · Session temporary root</td><td>The plugin</td><td>Deleted at the end of the pass</td></tr>
     </tbody>
   </table>
   <ul>
-    <li>✅ <span class="term">Allowed</span> — a relative path inside a root, and an absolute path inside a root.</li>
-    <li>🚫 <span class="term">Refused</span> — <code>..</code>, a <code>~</code> home path, a <code>%VAR%</code> or <code>$VAR</code> expansion, and an absolute path outside every root.</li>
-    <li>🌍 <span class="term">Environment variables</span> — <code>UV_PROJECT_ENVIRONMENT</code>, <code>UV_CACHE_DIR</code>, <code>PIP_CACHE_DIR</code>, and <code>VIRTUAL_ENV</code> must point inside a root.</li>
+    <li>✅ <span class="term">Best effort</span> — the stage prompt names the roots as the default place of each file write, including a file that a command writes.</li>
+    <li>🔔 <span class="term">Exception</span> — the plugin does not block a write outside the roots. A subagent treats such a write as a last resort, and it names the path, the reason, and the result in the stage notes.</li>
+    <li>🌍 <span class="term">Environment variables</span> — <code>UV_PROJECT_ENVIRONMENT</code>, <code>UV_CACHE_DIR</code>, <code>PIP_CACHE_DIR</code>, and <code>VIRTUAL_ENV</code> point inside a root or inside the session temporary root.</li>
   </ul>
 
   <h2>🧹 Hygiene</h2>
@@ -95,7 +95,7 @@
 </section>
 
 <section lang="zh">
-  <p class="lede">🗂️ 一次运行一个文件夹。一次运行读写的东西都在四个根内，没有子智能体自造第五个。</p>
+  <p class="lede">🗂️ 一次运行一个文件夹。一次运行的文件写入都落在三个根内，会话临时根是唯一被接受的例外。</p>
 
   <h2>📁 一次运行的文件夹</h2>
   <pre><code>&lt;workspace&gt;/&lt;timestamp&gt;_&lt;paper_stem&gt;_&lt;rerun_count&gt;/
@@ -127,7 +127,7 @@
     <li>🔢 <span class="term">重跑计数</span> —— 该论文第一次运行为 <code>0</code>。</li>
   </ul>
 
-  <h2>🔒 四个根</h2>
+  <h2>🔒 三个根</h2>
   <table>
     <thead>
       <tr>
@@ -137,16 +137,16 @@
       </tr>
     </thead>
     <tbody>
-      <tr><td>1 · DSH 工作区</td><td>用户</td><td>永久</td></tr>
-      <tr><td>2 · 论文子工作区</td><td>一次运行</td><td>永久</td></tr>
-      <tr><td>3 · 应用数据</td><td>插件</td><td>永久</td></tr>
-      <tr><td>4 · 系统临时目录</td><td>插件</td><td>运行结束时删除</td></tr>
+      <tr><td>1 · 应用数据</td><td>插件</td><td>永久</td></tr>
+      <tr><td>2 · DSH 工作区</td><td>用户</td><td>永久</td></tr>
+      <tr><td>3 · 论文子工作区</td><td>一次运行</td><td>永久</td></tr>
+      <tr><td>+ · 会话临时根</td><td>插件</td><td>运行结束时删除</td></tr>
     </tbody>
   </table>
   <ul>
-    <li>✅ <span class="term">允许</span> —— 根内的相对路径，以及根内的绝对路径。</li>
-    <li>🚫 <span class="term">拒绝</span> —— <code>..</code>、<code>~</code> 家目录路径、<code>%VAR%</code> 或 <code>$VAR</code> 展开、以及任何根外的绝对路径。</li>
-    <li>🌍 <span class="term">环境变量</span> —— <code>UV_PROJECT_ENVIRONMENT</code>、<code>UV_CACHE_DIR</code>、<code>PIP_CACHE_DIR</code>、<code>VIRTUAL_ENV</code> 必须指向根内。</li>
+    <li>✅ <span class="term">尽力而为</span> —— 阶段提示词把三个根写成每次文件写入的默认位置，命令写出的文件同样算。</li>
+    <li>🔔 <span class="term">例外</span> —— 插件不阻止根外写入。子智能体把根外写入当作最后手段，并在阶段备注里写明路径、原因和结果。</li>
+    <li>🌍 <span class="term">环境变量</span> —— <code>UV_PROJECT_ENVIRONMENT</code>、<code>UV_CACHE_DIR</code>、<code>PIP_CACHE_DIR</code>、<code>VIRTUAL_ENV</code> 指向根内或会话临时根内。</li>
   </ul>
 
   <h2>🧹 卫生</h2>
