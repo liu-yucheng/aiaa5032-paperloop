@@ -1,6 +1,6 @@
 ---
 name: lycs-text-styles
-version: 0.1.0
+version: 0.1.1
 ---
 
 # Natural Language Styles
@@ -10,6 +10,8 @@ These styles apply to all natural language writing.
 ## Language
 
 - English: ASD-STE100 non-strict mode with academic US English fallback.
+- Use the US English dialect by default for ASD-STE100.
+  If ASD-STE100 requires a UK dialect word, convert it to the corresponding US dialect word and use that word.
 - Chinese: Simplified Technical Chinese non-strict mode.
 
 ## Markup Source Files
