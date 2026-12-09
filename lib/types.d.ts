@@ -789,6 +789,13 @@ export interface ArtifactCheck {
     readonly name: string;
     readonly ok: boolean;
     readonly detail: string;
+    /**
+     * Whether the check is advisory.
+     *
+     * An advisory check reports an observation and never fails the audit. The write boundary check
+     * is advisory, because a task can need a write outside the roots.
+     */
+    readonly advisory?: boolean;
 }
 /** One metric value. */
 export interface MetricValue {

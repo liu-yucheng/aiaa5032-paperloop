@@ -1,6 +1,33 @@
 <section lang="en">
   <p class="lede">
-    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.24.6</span>.
+    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.24.8</span>.
+  </p>
+
+  <h2>0.24.8 · 9 December 2026</h2>
+  <p>
+    States the write boundary as a best-effort instruction instead of a hard restriction. Three
+    roots hold each file write by default: the app data directory, the current DSH workspace, and
+    the paper sub-workspace. The session temporary root is the one accepted exception.
+  </p>
+  <ul>
+    <li>📝 <span class="term">Best-effort prompt</span> — the Write boundary section of each stage
+      prompt names the three roots, covers a file that a command writes, and tells a subagent to
+      treat a write outside the roots as a last resort. The section also states that the plugin
+      does not block such a write.</li>
+    <li>🔔 <span class="term">Exception note</span> — when a subagent writes outside the roots, it
+      names the path, the reason, and the result in the stage notes and in the return value. The
+      runner keeps one note for each distinct escape in the state, so a human can review it.</li>
+    <li>📊 <span class="term">Advisory audit row</span> — the <code>write_boundary</code> row of
+      <code>scores.md</code> is advisory. An escape reads <code>note (advisory)</code> and never
+      fails the session, and the audit counts only a required check as a failure.</li>
+    <li>📚 <span class="term">Documentation</span> — the workspace page, the runtime page, and the
+      help manual describe the three roots and the exception.</li>
+  </ul>
+
+  <h2>0.24.7 · 9 December 2026</h2>
+  <p>
+    Updated the injected text style guides to v0.1.1 and bumped the version. No product behavior
+    changed.
   </p>
 
   <h2>0.24.6 · 6 December 2026</h2>
@@ -693,7 +720,27 @@
 </section>
 
 <section lang="zh">
-  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.24.6</span>。</p>
+  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.24.8</span>。</p>
+
+  <h2>0.24.8 · 2026 年 12 月 9 日</h2>
+  <p>
+    把写入边界写成尽力而为的指令，而不是硬限制。三个根默认承接每次文件写入：应用数据目录、当前
+    DSH 工作区、论文子工作区。会话临时根是唯一被接受的例外。
+  </p>
+  <ul>
+    <li>📝 <span class="term">尽力而为的提示词</span> —— 每个阶段提示词的「Write boundary」小节
+      列出三个根，覆盖命令写出的文件，并要求子智能体把根外写入当作最后手段。该小节同时写明插件不
+      阻止这类写入。</li>
+    <li>🔔 <span class="term">例外备注</span> —— 子智能体在根外写入时，在阶段备注和返回值里写明
+      路径、原因和结果。运行器在状态里为每处不同的逃逸保留一条备注，供人工复核。</li>
+    <li>📊 <span class="term">建议性审计行</span> —— <code>scores.md</code> 的
+      <code>write_boundary</code> 行是建议性的。逃逸显示为 <code>note (advisory)</code>，不会
+      让会话失败；审计只把必查项计入失败。</li>
+    <li>📚 <span class="term">文档</span> —— 工作区页、运行时页和帮助手册改为描述三个根与例外。</li>
+  </ul>
+
+  <h2>0.24.7 · 2026 年 12 月 9 日</h2>
+  <p>把注入的文本风格指南更新到 v0.1.1，并提升版本号。产品行为没有变化。</p>
 
   <h2>0.24.6 · 2026 年 12 月 6 日</h2>
   <p>
