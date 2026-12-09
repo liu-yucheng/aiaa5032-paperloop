@@ -133,7 +133,15 @@
     "lang": "en",
     "page": "Changelogs",
     "heading": "",
-    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.24.9 . 0.24.9 · 9 December 2026 Names the three locations of one pass and states what each one holds. The stage prompt, the requirement text, the help manual, and this site use one term for each place. 📦 App data — the app data directory of the plugin. The default is ~/.dsh-aiaa5032-paperloop . 🗂️ Current workspac"
+    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.24.10 . 0.24.10 · 9 December 2026 Rewrites the README in the informal style: one short emoji-prefixed term for each concept, a nested bullet list in place of each long paragraph, and only the necessary details. No product behavior changed. 🧪 Short terms — each concept of the loop, the requirements, the commands, th"
+  },
+  {
+    "url": "changelog.html",
+    "id": "0-24-10-9-december-2026",
+    "lang": "en",
+    "page": "Changelogs",
+    "heading": "0.24.10 · 9 December 2026",
+    "text": "0.24.10 · 9 December 2026 Rewrites the README in the informal style: one short emoji-prefixed term for each concept, a nested bullet list in place of each long paragraph, and only the necessary details. No product behavior changed. 🧪 Short terms — each concept of the loop, the requirements, the commands, the interface, and the development commands reads as one short term with an emoji prefix. 🪜 "
   },
   {
     "url": "changelog.html",
@@ -349,7 +357,15 @@
     "lang": "zh",
     "page": "更新日志",
     "heading": "",
-    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.24.9 。 0.24.9 · 2026 年 12 月 9 日 为一次运行的三个位置命名，并写明每个位置存放什么。阶段提示词、要求文本、帮助手册和本站点对每个 位置使用同一个术语。 📦 应用数据 —— 插件的应用数据目录，默认为 ~/.dsh-aiaa5032-paperloop 。 🗂️ 当前工作区 —— 调用插件的会话所在的工作区。 📁 论文工作区 —— 一次论文运行所在的子目录 &lt;当前工作区&gt;/&lt;timestamp&gt;_&lt;paper_stem&gt;_&lt;rerun_count&gt;/ 。 旧称「论文子工作区」，所有页面已改用新术语。 🧭 路径行 —— 每个阶段提示词按顺序列出应用数据、当前工作区和 论文工作区。 0.24.8 · 2026 年 12 月 9 日 把写入边界写成"
+    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.24.10 。 0.24.10 · 2026 年 12 月 9 日 按非正式文体重写 README：每个概念用一个带表情前缀的短术语，每段长段落改为嵌套项目符号列表， 只保留必要细节。产品行为没有变化。 🧪 短术语 —— 循环、环境要求、命令、界面和开发命令的每个概念都 写成带表情前缀的短术语。 🪜 嵌套列表 —— 每个长段落改为一条父项目符号，细节写在子项目 符号里。 🔒 保留小节 —— 团队小节和版权小节保持不变。 0.24.9 · 2026 年 12 月 9 日 为一次运行的三个位置命名，并写明每个位置存放什么。阶段提示词、要求文本、帮助手册和本站点对每个 位置使用同一个术语。 📦 应用数据 —— 插件的应用数据目录，默认为 ~/.dsh-aiaa5032-paperloop 。 🗂️ 当前工作区 —— 调用"
+  },
+  {
+    "url": "changelog.html",
+    "id": "zh-0-24-10-2026-年-12-月-9-日",
+    "lang": "zh",
+    "page": "更新日志",
+    "heading": "0.24.10 · 2026 年 12 月 9 日",
+    "text": "0.24.10 · 2026 年 12 月 9 日 按非正式文体重写 README：每个概念用一个带表情前缀的短术语，每段长段落改为嵌套项目符号列表， 只保留必要细节。产品行为没有变化。 🧪 短术语 —— 循环、环境要求、命令、界面和开发命令的每个概念都 写成带表情前缀的短术语。 🪜 嵌套列表 —— 每个长段落改为一条父项目符号，细节写在子项目 符号里。 🔒 保留小节 —— 团队小节和版权小节保持不变。"
   },
   {
     "url": "changelog.html",
