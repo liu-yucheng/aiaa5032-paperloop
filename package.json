@@ -1,6 +1,6 @@
 {
   "name": "dsh-aiaa5032-paperloop",
-  "version": "0.24.9",
+  "version": "0.24.10",
   "description": "DeepSeek Harness plugin for PaperLoop: autonomous paper reproduction, critical analysis, self-evaluation, and self-evolution.",
   "type": "module",
   "main": "lib/index.js",
