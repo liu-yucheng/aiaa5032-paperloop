@@ -7,7 +7,7 @@
  * A stage subagent runs a Python environment, a package manager, and several tool caches. Each of
  * them writes in the user profile by default: `uv` keeps a virtual environment beside the project
  * and a cache in `AppData`, and PyTorch, Matplotlib, Hugging Face, and NumPy keep a cache in the
- * user home directory. Those paths are outside the four write roots of the plugin.
+ * user home directory. Those paths are outside the three write roots of the plugin.
  *
  * This module points every such variable at one root. Two roots are persistent and one root is
  * temporary:
@@ -26,7 +26,8 @@
  * - `removeSessionEnvironment` deletes the temporary root, and `cleanupSessionTemporaryPaths` also
  *   deletes each leftover path of the paper sub-workspace.
  * - `externalEnvironmentProblems` reads the workspace text files and reports an assignment that
- *   points outside the four roots.
+ *   points outside the roots. The report is advisory: the plugin records it as a note and does
+ *   not fail a stage.
  */
 
 import fs from "node:fs/promises";
@@ -265,13 +266,16 @@ export async function cleanupSessionTemporaryPaths(
 }
 
 /**
- * Return the paths outside the four write roots that a workspace file names.
+ * Return the paths outside the write roots that a workspace file names.
  *
  * The scan reads the text files of the paper sub-workspace and reports each assignment of a
  * boundary variable whose value is not inside the paper sub-workspace, the app data directory, or
- * the temporary directory of the system. An indirect value, for example `%LOCALAPPDATA%/uv`, is
- * also a problem, because the plugin cannot verify an indirect value and the value usually points
- * in the user profile.
+ * the session temporary root. An indirect value, for example `%LOCALAPPDATA%/uv`, is also a note,
+ * because the plugin cannot verify an indirect value and the value usually points in the user
+ * profile.
+ *
+ * The report is advisory. The runner records each entry as a stage note, and the audit renders
+ * each entry as an advisory row. The plugin does not fail a stage because of an entry.
  *
  * The result is empty when the workspace names no such path. Each entry is one sentence.
  */
@@ -285,7 +289,7 @@ export async function externalEnvironmentProblems(
 }
 
 /**
- * Tell whether a path value stays inside the four write roots of one session.
+ * Tell whether a path value stays inside the write roots of one session.
  *
  * A relative value is inside the paper sub-workspace, because a subagent runs there. An indirect
  * value, for example `%LOCALAPPDATA%/uv`, is never inside a write root, because the plugin cannot
@@ -394,7 +398,7 @@ function fileBoundaryProblems(
     }
     const shown = assignment.replaceAll("\\", "/");
     problems.push(
-      "a write boundary that keeps each environment variable inside the write roots " +
+      "an environment variable that points outside the write roots, as an advisory note " +
         `(\`${relativeName(file, layout.workspace)}\` line ${index + 1} sets a variable to ` +
         `\`${shown}\`)`,
     );

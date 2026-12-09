@@ -104,14 +104,16 @@ export async function inspectArtifacts(
   );
 
   const boundary = await externalEnvironmentProblems(layout);
-  add(
-    "write_boundary",
-    boundary.length === 0,
-    boundary.length === 0
-      ? "No workspace file points an environment variable outside the four write roots."
-      : `A workspace file points an environment variable outside the write roots: ` +
-          `${boundary.join(", ")}.`,
-  );
+  checks.push({
+    name: "write_boundary",
+    ok: boundary.length === 0,
+    advisory: true,
+    detail:
+      boundary.length === 0
+        ? "No workspace file points an environment variable outside the write roots."
+        : `A workspace file points an environment variable outside the write roots, as an ` +
+            `advisory note: ${boundary.join(", ")}.`,
+  });
 
   const input = await readJsonFile<Record<string, unknown>>(layout.inputFile);
   const paper = typeof input?.["paper"] === "string" ? input["paper"].trim() : "";
@@ -380,8 +382,9 @@ export async function runAudit(
   const effort = await readEffort(layout, sessionId);
   const humanHours = await readHumanHours(layout);
   const comparisons = effort === undefined ? [] : compareEffort(effort, humanHours);
+  const required = checks.filter((check) => check.advisory !== true);
   const ok =
-    checks.every((check) => check.ok) &&
+    required.every((check) => check.ok) &&
     renderRate >= rsi.evaluation.reportRenderRateTarget &&
     assetValidity >= rsi.evaluation.assetValidityRateTarget;
   const scorecard: Scorecard = {
@@ -417,8 +420,21 @@ export async function runAudit(
     reportPath,
     message: ok
       ? "The required artifacts are present and valid."
-      : `The audit found ${checks.filter((check) => !check.ok).length} failing check(s).`,
+      : `The audit found ${required.filter((check) => !check.ok).length} failing check(s).`,
   };
+}
+
+/**
+ * Return the status word of one artifact check for the Markdown scorecard.
+ *
+ * An advisory check reports an observation, so its row reads `note` when it fails and never
+ * reads `fail`.
+ */
+function checkStatus(check: ArtifactCheck): string {
+  if (check.advisory === true) {
+    return check.ok ? "pass (advisory)" : "note (advisory)";
+  }
+  return check.ok ? "pass" : "fail";
 }
 
 /** Render a compact Markdown scorecard. */
@@ -426,7 +442,7 @@ export function renderAuditMarkdown(scorecard: Scorecard): string {
   const rows = scorecard.artifacts
     .map(
       (check) =>
-        `| ${check.name} | ${check.ok ? "pass" : "fail"} | ${escapeCell(check.detail)} |`,
+        `| ${check.name} | ${checkStatus(check)} | ${escapeCell(check.detail)} |`,
     )
     .join("\n");
   const metricRows = scorecard.metrics

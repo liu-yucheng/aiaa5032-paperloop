@@ -1281,7 +1281,7 @@ export class PaperLoopRunner {
         break;
     }
     missing.push(...(await workspaceHygieneProblems(layout)));
-    missing.push(...(await externalEnvironmentProblems(layout)));
+    this.recordWriteBoundaryNotes(await externalEnvironmentProblems(layout));
     return {
       passed: missing.length === 0,
       summary:
@@ -1290,6 +1290,22 @@ export class PaperLoopRunner {
           : `Missing: ${missing.join(", ")}.`,
       missing,
     };
+  }
+
+  /**
+   * Record each advisory write boundary note of the paper sub-workspace.
+   *
+   * A write outside the three roots does not fail a stage, because a task can need one. The
+   * runner keeps one note for each distinct escape, so the state and the audit report the
+   * exception and a human can review it.
+   */
+  private recordWriteBoundaryNotes(problems: readonly string[]): void {
+    for (const problem of problems) {
+      const note = `Write boundary note: ${problem}.`;
+      if (!this.options.state.notes.includes(note)) {
+        this.options.state.notes.push(note);
+      }
+    }
   }
 
   private previousStages(current: StageId): StageRecord[] {
