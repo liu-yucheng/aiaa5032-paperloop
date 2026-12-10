@@ -198,7 +198,9 @@ export const STAGE_REQUIREMENTS: Readonly<Record<StageId, readonly StageRequirem
     {
       id: "innovation_direction_section",
       statement:
-        "`report.html` names the innovation direction and the directions of the original paper.",
+        "`report.html` names the innovation direction and the directions of the original paper " +
+        "in one section. Write the words `innovation direction` and `original paper` in that " +
+        "section, because the check reads the visible text of the page.",
     },
     {
       id: "innovation_assets",

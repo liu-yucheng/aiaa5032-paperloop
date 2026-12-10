@@ -209,7 +209,7 @@ function splitTool(service: PaperLoopService, split: Split) {
         return [text(lines.join("\n"))];
       },
     },
-    timeoutMs: 1_200_000,
+    timeoutMs: 7_200_000,
     execute: async (args: unknown, exec: ToolRunContext): Promise<unknown> => {
       const record = requireRecord(args);
       const agent = requireAgent(exec);
@@ -328,7 +328,7 @@ function backwardTool(service: PaperLoopService) {
         return [text(lines.join("\n"))];
       },
     },
-    timeoutMs: 300_000,
+    timeoutMs: 1_800_000,
     execute: async (args: unknown, exec: ToolRunContext): Promise<unknown> => {
       const record = requireRecord(args);
       const result = await service.backward(requireAgent(exec), {
@@ -412,7 +412,7 @@ function resumeTool(service: PaperLoopService) {
         return [text(stringArg(record, "message", "The resume pass finished."))];
       },
     },
-    timeoutMs: 1_200_000,
+    timeoutMs: 7_200_000,
     execute: async (args: unknown, exec: ToolRunContext): Promise<unknown> => {
       const record = requireRecord(args);
       const result = await service.resume(
@@ -528,7 +528,7 @@ function feedbackTool(service: PaperLoopService) {
         return [text(lines.join("\n"))];
       },
     },
-    timeoutMs: 1_200_000,
+    timeoutMs: 7_200_000,
     execute: async (args: unknown, exec: ToolRunContext): Promise<unknown> => {
       const record = requireRecord(args);
       const items: FeedbackItem[] = [];

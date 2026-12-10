@@ -133,7 +133,15 @@
     "lang": "en",
     "page": "Changelogs",
     "heading": "",
-    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.24.10 . 0.24.10 · 9 December 2026 Rewrites the README in the informal style: one short emoji-prefixed term for each concept, a nested bullet list in place of each long paragraph, and only the necessary details. No product behavior changed. 🧪 Short terms — each concept of the loop, the requirements, the commands, th"
+    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.24.11 . 0.24.11 · 10 December 2026 Reads the visible text of the innovation report for the direction rule. A report that states the distinction with an equal name for either direction now passes the stage gate and the audit row. The stage prompt and the requirement text name the two words that the check reads. 📄 Vi"
+  },
+  {
+    "url": "changelog.html",
+    "id": "0-24-11-10-december-2026",
+    "lang": "en",
+    "page": "Changelogs",
+    "heading": "0.24.11 · 10 December 2026",
+    "text": "0.24.11 · 10 December 2026 Reads the visible text of the innovation report for the direction rule. A report that states the distinction with an equal name for either direction now passes the stage gate and the audit row. The stage prompt and the requirement text name the two words that the check reads. 📄 Visible text — the gate and the audit row read the page without its tags, its scripts, its st"
   },
   {
     "url": "changelog.html",
@@ -357,7 +365,15 @@
     "lang": "zh",
     "page": "更新日志",
     "heading": "",
-    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.24.10 。 0.24.10 · 2026 年 12 月 9 日 按非正式文体重写 README：每个概念用一个带表情前缀的短术语，每段长段落改为嵌套项目符号列表， 只保留必要细节。产品行为没有变化。 🧪 短术语 —— 循环、环境要求、命令、界面和开发命令的每个概念都 写成带表情前缀的短术语。 🪜 嵌套列表 —— 每个长段落改为一条父项目符号，细节写在子项目 符号里。 🔒 保留小节 —— 团队小节和版权小节保持不变。 0.24.9 · 2026 年 12 月 9 日 为一次运行的三个位置命名，并写明每个位置存放什么。阶段提示词、要求文本、帮助手册和本站点对每个 位置使用同一个术语。 📦 应用数据 —— 插件的应用数据目录，默认为 ~/.dsh-aiaa5032-paperloop 。 🗂️ 当前工作区 —— 调用"
+    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.24.11 。 0.24.11 · 2026 年 12 月 10 日 方向规则改为读取创新报告的可见文本。用同义名称写出两个方向的报告，现在可以通过阶段门禁和审计 行。阶段提示词和要求文本写明检查所读的两个词。 📄 可见文本 —— 门禁和审计行读取去掉标签、脚本、样式、注释和实体 之后的页面文本。把短语中的一个词包进标题元素，不再会隐藏这个短语。 🔁 同义名称 —— 论文方向也可写作 the source paper、the prior paper、the original work、the original study、the original manuscript、the original article、the paper directions 和 the directions of the paper。创新方向也"
+  },
+  {
+    "url": "changelog.html",
+    "id": "zh-0-24-11-2026-年-12-月-10-日",
+    "lang": "zh",
+    "page": "更新日志",
+    "heading": "0.24.11 · 2026 年 12 月 10 日",
+    "text": "0.24.11 · 2026 年 12 月 10 日 方向规则改为读取创新报告的可见文本。用同义名称写出两个方向的报告，现在可以通过阶段门禁和审计 行。阶段提示词和要求文本写明检查所读的两个词。 📄 可见文本 —— 门禁和审计行读取去掉标签、脚本、样式、注释和实体 之后的页面文本。把短语中的一个词包进标题元素，不再会隐藏这个短语。 🔁 同义名称 —— 论文方向也可写作 the source paper、the prior paper、the original work、the original study、the original manuscript、the original article、the paper directions 和 the directions of the paper。创新方向也可写作 the innovative direction 和 the direct"
   },
   {
     "url": "changelog.html",
