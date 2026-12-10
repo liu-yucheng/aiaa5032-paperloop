@@ -58,6 +58,7 @@ import type {
   Scorecard,
 } from "./types.js";
 import type { AssetLimits } from "./files.js";
+import { reportDistinguishesDirections } from "./reportText.js";
 
 export interface AuditOptions {
   readonly run?: RunState;
@@ -823,7 +824,7 @@ async function innovationDistinguishes(layout: PaperLoopLayout): Promise<boolean
     return false;
   }
   const text = await readTextFile(page);
-  return /innovation\s+direction/i.test(text) && /original\s+paper/i.test(text);
+  return reportDistinguishesDirections(text);
 }
 
 /** Read the final characters of a text file. */
