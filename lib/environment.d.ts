@@ -64,7 +64,9 @@ export declare function removeSessionEnvironment(layout: PaperLoopLayout): Promi
  * Delete the temporary root of one session and each leftover path of the paper workspace.
  *
  * The plugin calls this function after the stage sequence of a pass, so the pass leaves no
- * temporary path on disk. The function is safe when the directories are absent.
+ * temporary path on disk. The function is safe when the directories are absent. The function
+ * keeps the shared runtime directory, because a stage subagent writes the runtime manifest and
+ * the runtime record, and the shared environment belongs to the subagents of the pass.
  */
 export declare function cleanupSessionTemporaryPaths(layout: PaperLoopLayout): Promise<SessionCleanupResult>;
 /**

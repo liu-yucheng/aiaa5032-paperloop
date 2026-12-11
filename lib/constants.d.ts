@@ -104,6 +104,8 @@ export declare const RUNTIME_DIRECTORY_NAME = "runtime";
 export declare const RUNTIME_ENVIRONMENT_NAME = ".venv";
 /** The machine-readable record of one runtime preparation. */
 export declare const RUNTIME_RECORD_FILE_NAME = "runtime.json";
+/** The lock file of the shared dependency manifest. */
+export declare const RUNTIME_LOCK_FILE_NAME = "uv.lock";
 /** The smallest Python version that the shared runtime declares. */
 export declare const DEFAULT_RUNTIME_REQUIRES_PYTHON = ">=3.11";
 /** The name of the project that the shared runtime declares. */

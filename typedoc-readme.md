@@ -35,7 +35,9 @@ backward pass runs the eighth stage.
   four verdicts: `provisional`, `no-change`, `stable-improvement`, or `stable-regression`.
 - **Shared runtime**: every code directory uses `<pws>/runtime/.venv` through
   `activate_runtime_venv.{ps1,sh,cmd}`. A stage declares `setup_seconds`, and the plugin does not
-  charge that time to the stage limit.
+  charge that time to the stage limit. The stage that finishes the paper deletes the environment
+  and keeps `pyproject.toml`, `uv.lock`, and `runtime.json`, so a finished paper keeps no
+  gigabyte.
 - **Stage time limits**: the soft limit scales with the measured machine speed. The anchor is
   15 milliseconds of latency and 200 tokens per second. A setting value of 0 uses the anchor.
 - **Scale policy**: the main entry script accepts `--minimal-scale` (default),

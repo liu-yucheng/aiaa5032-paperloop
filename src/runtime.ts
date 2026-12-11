@@ -23,7 +23,10 @@
  * runs.
  *
  * The plugin calls `prepareSharedRuntime` before the pass clock starts, so the plugin does not
- * charge the preparation time to a stage time limit.
+ * charge the preparation time to a stage time limit. A stage subagent deletes the shared
+ * environment when the paper finishes, because one environment of one paper workspace costs about
+ * one gigabyte. The manifest, the lock file, and the record stay, and the next stage that needs
+ * the environment recreates it from them with `uv sync`.
  */
 
 import fs from "node:fs/promises";
@@ -35,6 +38,7 @@ import {
   PYPROJECT_FILE_NAME,
   RUNTIME_ACTIVATION_FILE_NAMES,
   RUNTIME_ACTIVATION_SHELLS,
+  RUNTIME_LOCK_FILE_NAME,
   RUNTIME_RECORD_FILE_NAME,
   STATE_SCHEMA_VERSION,
   type RuntimeActivationShell,
@@ -281,6 +285,7 @@ async function pathExists(candidate: string): Promise<boolean> {
 /** The file names that the runtime directory holds, for one documentation sentence. */
 export const RUNTIME_FILE_NAMES: readonly string[] = [
   PYPROJECT_FILE_NAME,
+  RUNTIME_LOCK_FILE_NAME,
   RUNTIME_RECORD_FILE_NAME,
   ...RUNTIME_ACTIVATION_SHELLS.map((shell) => RUNTIME_ACTIVATION_FILE_NAMES[shell]),
 ];
