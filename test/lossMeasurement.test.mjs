@@ -408,6 +408,48 @@ test("a recalculation resolves a workspace that moved with the delivery", async 
   }
 });
 
+test("a workspace without an environment reads the lock file and the runtime record", async () => {
+  const fixture = await buildFixture();
+  try {
+    const definitions = defaultLossDefinitions().levelThree;
+    const state = { configVersion: 0, paper: "p.pdf", paperFileName: "p.pdf", sessionId: SESSION_ID };
+    const packages = [];
+    for (let index = 0; index < 14; index += 1) {
+      packages.push(`[[package]]\nname = "package_${index}"\nversion = "1.0.0"`);
+    }
+    await fs.mkdir(path.dirname(fixture.layout.runtimeLockFile), { recursive: true });
+    await fs.writeFile(fixture.layout.runtimeLockFile, packages.join("\n"), "utf8");
+    await fs.writeFile(
+      fixture.layout.runtimeRecord,
+      JSON.stringify(
+        {
+          schemaVersion: 1,
+          initialManifest: "[project]\nname = paperloop-runtime\n",
+          requiresPython: ">=3.11",
+          environment: "runtime/.venv",
+          manifest: "runtime/pyproject.toml",
+          activationScripts: [
+            "reproduction/code/activate_runtime_venv.sh",
+            "reproduction/code/activate_runtime_venv.ps1",
+            "reproduction/code/activate_runtime_venv.cmd",
+          ],
+          createdAt: "2026-01-03T00:00:00.000Z",
+          updatedAt: "2026-01-03T00:00:00.000Z",
+        },
+        null,
+        2,
+      ),
+      "utf8",
+    );
+    const readings = await measureSubagent(fixture.layout, state, "runtime", definitions);
+    const environment = readings.find((entry) => entry.aspect === "runtime_environment");
+    assert.equal(environment.quality, 1, "the lock file and the record measure a clean workspace");
+    assert.match(environment.detail, /the lock file resolves 14 packages/u);
+  } finally {
+    await fs.rm(fixture.root, { force: true, recursive: true });
+  }
+});
+
 test("a recalculation keeps an aspect that a delivery cannot measure", async () => {
   const fixture = await buildFixture();
   try {

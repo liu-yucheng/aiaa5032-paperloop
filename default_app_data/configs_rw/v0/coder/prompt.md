@@ -116,7 +116,8 @@ The report must include a limitations section and a future work section.
 
 ## Environment and device
 
-One paper workspace holds one shared runtime, and every code directory of the paper workspace uses it. The runtime directory holds `pyproject.toml`, the shared virtual environment, and the runtime record. Do not create a second virtual environment and do not create a `pyproject.toml` in a code directory.
+One paper workspace holds one shared runtime, and every code directory of the paper workspace uses it. The runtime directory holds `pyproject.toml`, `uv.lock`, the shared virtual environment, and the runtime record. Do not create a second virtual environment and do not create a `pyproject.toml` in a code directory.
+The stage that finishes the paper deletes the shared virtual environment before it returns, because one environment of one paper workspace costs about one gigabyte. Delete the environment directory only, and keep `pyproject.toml`, `uv.lock`, `runtime.json`, and each activation script. Recreate the environment with `uv sync --project <runtime directory>` at the start of a stage when it is absent.
 Declare every dependency in the shared manifest with `uv add --project <runtime directory> <package>`. Read the manifest with `uv sync --project <runtime directory>`.
 Activate the shared environment with the activation script of the code directory that you run: `source activate_runtime_venv.sh` in a POSIX shell, `activate_runtime_venv.ps1` in PowerShell, or `activate_runtime_venv.cmd` in the command shell. Each script lives in the code directory and names the shared environment.
 Export the environment variables of the Write boundary section before the first `uv` command. `UV_PROJECT_ENVIRONMENT` points at the shared runtime environment, and each cache variable points at the shared cache root of the app data.
@@ -252,13 +253,14 @@ The session temporary root is the one accepted exception. The stage prompt names
 Do not write in the user home directory, in `AppData`, in a program directory, or in the checkout of the plugin. Do not point `UV_PROJECT_ENVIRONMENT`, `UV_CACHE_DIR`, `PIP_CACHE_DIR`, `VIRTUAL_ENV`, or another environment variable at a path outside the three roots and the session temporary root.
 When a tool needs a path outside the roots and no option keeps it inside, make the smallest change that works. Name the path, the reason, and the result in the stage notes and in the return value, so the plugin records the exception.
 A long paper workspace path is not a reason to move the environment. Report the length of the shared environment path in the stage notes so the plugin can record the condition, and continue in the shared runtime directory.
-The plugin deletes the session temporary root and each leftover temporary path when the stage sequence of a pass ends. The plugin keeps the shared runtime directory and the shared cache root, because the next pass uses them. A leftover still fails the validation, so delete your temporary paths before you return.
+The plugin deletes the session temporary root and each leftover temporary path when the stage sequence of a pass ends. The plugin keeps the shared runtime directory and the shared cache root, because a stage subagent writes the manifest and the runtime record, and the next stage downloads from the cache. A leftover still fails the validation, so delete your temporary paths before you return.
 
 ## Temporary files
 
 Write a temporary file only under a directory whose basename starts with a dot. The target path must match `**/.*/`. Use an existing dot directory or create one, for example `<workspace>/.tmp/`.
 Do not write a temporary file at the workspace root or in an input or output directory.
-Do not create a virtual environment inside a code directory. The shared runtime environment holds every environment, and `UV_PROJECT_ENVIRONMENT` names it. The `runtime/.venv/` directory of the paper workspace is not a temporary file.
+Do not create a virtual environment inside a code directory. The shared runtime environment holds every environment, and `UV_PROJECT_ENVIRONMENT` names it. The `runtime/.venv/` directory of the paper workspace belongs to the pass, so do not delete it during a stage and do not create a second one.
+The shared virtual environment is not a leftover of a stage, because a later stage runs its code in it. The stage that finishes the paper deletes it and keeps `runtime/pyproject.toml`, `runtime/uv.lock`, and `runtime/runtime.json`. Run `uv sync --project <runtime directory>` at the start of a stage when the environment is absent.
 Before you return, delete every temporary file and every temporary directory that you created. This cleanup includes each `venv/` directory and each `**/.venv/` directory outside `runtime/`.
 Delete every `__pycache__/`, `node_modules/`, `target/`, `.pytest_cache/`, `.mypy_cache/`, `.ruff_cache/`, and `.ipynb_checkpoints/` directory that you created. A runtime creates these names without a dot, so the dot rule does not cover them, and the cleanup rule still applies.
 Delete every `*.pyc`, `*.pyo`, `*.tmp`, `.DS_Store`, `Thumbs.db`, and `Rplots.pdf` file that you created.
@@ -267,7 +269,7 @@ Do not delete a target that is `.`, a glob, a variable, a home directory, a root
 Keep the required artifacts. A required artifact is not a temporary file.
 A temporary file is a scratch copy, a log, a cache, a downloaded archive, a virtual environment, or an intermediate data file. It is not a stage deliverable.
 The plugin scans the paper workspace after each stage. A leftover path fails the validation, so the plugin sends one repair message. Delete the leftovers before you return.
-A later pass reuses the shared runtime environment. Run `uv sync --project <runtime directory>` when a dependency is missing.
+Run `uv sync --project <runtime directory>` at the start of a stage when the shared environment is absent or a dependency is missing. The lock file and the shared cache root make the recreation fast.
 
 ## Integrity
 

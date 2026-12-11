@@ -97,7 +97,8 @@
   <ul>
     <li>🔤 <span class="term">Temporary entry</span> — any file or directory whose name starts with a dot.</li>
     <li>🗑️ <span class="term">Deleted after each stage</span> — each temporary entry of the session workspace.</li>
-    <li>🛡️ <span class="term">Kept</span> — <code>.git</code>, <code>.tmp</code>, and <code>runtime/.venv/</code>.</li>
+    <li>🛡️ <span class="term">Kept</span> — <code>.git</code>, <code>.tmp</code>, and <code>runtime/.venv/</code> during the pass.</li>
+    <li>🐍 <span class="term">Deleted when the paper finishes</span> — the finishing stage deletes <code>runtime/.venv/</code> and keeps <code>runtime/pyproject.toml</code>, <code>runtime/uv.lock</code>, and <code>runtime/runtime.json</code>.</li>
     <li>🧾 <span class="term">Always temporary</span> — <code>__pycache__/</code>, <code>node_modules/</code>, <code>target/</code>, <code>venv/</code>, a <code>**/.venv/</code> outside <code>runtime/</code>, <code>.pyc</code>, <code>.pyo</code>, <code>.tmp</code>, <code>.DS_Store</code>, <code>Thumbs.db</code>.</li>
     <li>📋 <span class="term">Report</span> — the audit lists the leftover paths, up to 20 of them.</li>
   </ul>
@@ -198,7 +199,8 @@
   <ul>
     <li>🔤 <span class="term">临时条目</span> —— 任何以点开头的文件或目录。</li>
     <li>🗑️ <span class="term">每阶段后删除</span> —— 会话工作区中的每个临时条目。</li>
-    <li>🛡️ <span class="term">保留</span> —— <code>.git</code>、<code>.tmp</code>、<code>runtime/.venv/</code>。</li>
+    <li>🛡️ <span class="term">保留</span> —— 运行期间的 <code>.git</code>、<code>.tmp</code>、<code>runtime/.venv/</code>。</li>
+    <li>🐍 <span class="term">论文完成时删除</span> —— 收尾阶段删除 <code>runtime/.venv/</code>，保留 <code>runtime/pyproject.toml</code>、<code>runtime/uv.lock</code>、<code>runtime/runtime.json</code>。</li>
     <li>🧾 <span class="term">始终临时的</span> —— <code>__pycache__/</code>、<code>node_modules/</code>、<code>target/</code>、<code>venv/</code>、<code>runtime/</code> 之外的 <code>**/.venv/</code>、<code>.pyc</code>、<code>.pyo</code>、<code>.tmp</code>、<code>.DS_Store</code>、<code>Thumbs.db</code>。</li>
     <li>📋 <span class="term">报告</span> —— 审计列出残留路径，最多 20 条。</li>
   </ul>

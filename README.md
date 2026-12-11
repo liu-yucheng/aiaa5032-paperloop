@@ -45,6 +45,13 @@
 - 📚 **Artifacts** — a reusable library under `code/source/` and a documentation website with an
   `index.html` entry under `code/docs/`.
 
+🐍 **Shared runtime** — one environment for each paper workspace.
+
+- ♻️ **One install** — every code tree activates `<pws>/runtime/.venv`, so no stage pays for the
+  download of another stage.
+- 🧹 **No gigabyte left** — the stage that finishes the paper deletes the environment and keeps
+  `pyproject.toml`, `uv.lock`, and `runtime.json`, so a finished paper keeps no environment.
+
 📖 **Full documentation** — https://github.com/liu-yucheng/aiaa5032-paperloop-docs
 
 ## Requirements

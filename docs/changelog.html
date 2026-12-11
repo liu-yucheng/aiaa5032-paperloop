@@ -31,8 +31,31 @@
       <h1>🗓️ <span lang="en">Changelogs</span><span lang="zh">更新日志</span></h1>
 <section lang="en">
   <p class="lede">
-    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.24.11</span>.
+    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.24.12</span>.
   </p>
+
+  <h2 id="0-24-12-11-december-2026">0.24.12 · 11 December 2026</h2>
+  <p>
+    Stops the accumulation of virtual environments. One pass used to leave one environment of
+    about one gigabyte in each paper workspace, so a current workspace with ten papers held ten
+    gigabytes. The stage that finishes the paper now deletes the environment and keeps the
+    manifest, the lock file, and the runtime record.
+  </p>
+  <ul>
+    <li>🧹 <span class="term">Deleted by the subagent</span> — the innovation report prompt and
+      the evaluation prompt ask for one command that deletes
+      <code>runtime/.venv/</code>. The innovation report prompt asks for the deletion in step 8,
+      and the evaluation prompt repeats it in step 9.</li>
+    <li>🗂️ <span class="term">Kept files</span> — <code>runtime/pyproject.toml</code>,
+      <code>runtime/uv.lock</code>, <code>runtime/runtime.json</code>, and each activation script
+      stay, so the next stage and the next pass rebuild the environment with
+      <code>uv sync --project runtime</code>.</li>
+    <li>📏 <span class="term">Measured reading</span> — the runtime environment aspect reads the
+      lock file and the runtime record when the environment is absent, so a cleaned workspace
+      keeps the same measured quality.</li>
+    <li>📉 <span class="term">One environment per pass</span> — the leftover scan still protects
+      <code>runtime/.venv/</code> during a pass, because a later stage runs its code in it.</li>
+  </ul>
 
   <h2 id="0-24-11-10-december-2026">0.24.11 · 10 December 2026</h2>
   <p>
@@ -810,7 +833,18 @@
 </section>
 
 <section lang="zh">
-  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.24.11</span>。</p>
+  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.24.12</span>。</p>
+
+  <h2 id="zh-0-24-12-2026-年-12-月-11-日">0.24.12 · 2026 年 12 月 11 日</h2>
+  <p>
+    结束虚拟环境的累积。一次运行原本在每个论文工作区留下约 1 GB 的环境，所以有十篇论文的当前工作区会占十 GB。完成论文的阶段现在删除环境，并保留清单、锁文件与运行时记录。
+  </p>
+  <ul>
+    <li>🧹 <span class="term">由子代理删除</span> —— 创新报告提示词与评估提示词要求用一条命令删除 <code>runtime/.venv/</code>。创新报告提示词在步骤 8 要求，评估提示词在步骤 9 重复。</li>
+    <li>🗂️ <span class="term">保留文件</span> —— <code>runtime/pyproject.toml</code>、<code>runtime/uv.lock</code>、<code>runtime/runtime.json</code> 与每个激活脚本都保留，所以后续阶段与后续运行用 <code>uv sync --project runtime</code> 重建环境。</li>
+    <li>📏 <span class="term">测量读数</span> —— 环境不存在时，运行时环境方面读取锁文件与运行时记录，所以已清理的工作区保持相同的测量质量。</li>
+    <li>📉 <span class="term">每次运行一个环境</span> —— 运行期间，残留扫描仍保护 <code>runtime/.venv/</code>，因为后续阶段在其中运行代码。</li>
+  </ul>
 
   <h2 id="zh-0-24-11-2026-年-12-月-10-日">0.24.11 · 2026 年 12 月 10 日</h2>
   <p>

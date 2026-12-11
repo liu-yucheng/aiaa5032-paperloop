@@ -1124,6 +1124,44 @@ test("a report stage prompt asks for one standalone page with assets", () => {
   }
 });
 
+test("the finishing stages instruct the cleanup of the shared environment", () => {
+  const base = path.join(os.tmpdir(), "paperloop-prompt-cleanup");
+  const layout = buildLayout(
+    path.join(base, "app"),
+    path.join(base, "workspace"),
+    0,
+    "session-cleanup",
+  );
+  for (const id of ["innovation_report", "self_eval"]) {
+    const stage = STAGE_BY_ID[id];
+    const text = renderStagePrompt({
+      stage,
+      config: defaultSubagentConfig(stage.subagent),
+      rsi: DEFAULT_RSI_CONFIG,
+      paperloop: DEFAULT_PAPERLOOP_CONFIG,
+      layout,
+      sessionId: "session-cleanup",
+      configVersion: 1,
+      nextConfigVersion: 0,
+      attempt: 1,
+      maxAttempts: 3,
+      referenceLimitSeconds: 90,
+      paper: "paper.pdf",
+      split: "train",
+      feedback: [],
+      repository: "",
+      previousStages: [],
+      interventions: [],
+      extraNotes: [],
+      language: "English stone",
+    });
+    assert.match(text, /runtime\/\.venv/u, `${id} names the shared environment`);
+    assert.match(text, /runtime\/uv\.lock/u, `${id} keeps the lock file`);
+    assert.match(text, /runtime\/runtime\.json/u, `${id} keeps the runtime record`);
+    assert.match(text, /uv sync/u, `${id} states the recreation command`);
+  }
+});
+
 test("both report prompts require one bounded research tree visualization", () => {
   const base = path.join(os.tmpdir(), "paperloop-prompt-tree");
   const layout = buildLayout(path.join(base, "app"), path.join(base, "workspace"), 0, "session-tree");
