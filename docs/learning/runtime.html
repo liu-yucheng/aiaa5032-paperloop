@@ -39,7 +39,7 @@
 ├── runtime/
 │   ├── pyproject.toml     ← the dependency manifest
 │   ├── uv.lock            ← the resolved versions
-│   ├── .venv/             ← the one environment
+│   ├── .venv/             ← the one environment, deleted when the paper finishes
 │   └── runtime.json       ← the plugin record
 ├── original/code/activate_runtime_venv.{ps1,sh,cmd}
 ├── reproduction/code/activate_runtime_venv.{ps1,sh,cmd}
@@ -122,7 +122,8 @@ dependencies = []</code></pre>
 
   <h2 id="hygiene">🛡️ Hygiene</h2>
   <ul>
-    <li>🚫 <span class="term">Not temporary</span> — <code>runtime/.venv/</code> is a dot directory, but the plugin protects it, so the leftover scan never deletes it.</li>
+    <li>🛡️ <span class="term">Protected during a pass</span> — <code>runtime/.venv/</code> is a dot directory, and the plugin protects the runtime directory, so the leftover scan of a stage never deletes it.</li>
+    <li>🧹 <span class="term">Deleted at the end</span> — the stage that finishes the paper deletes <code>runtime/.venv/</code> and keeps <code>pyproject.toml</code>, <code>uv.lock</code>, and <code>runtime.json</code>. One environment holds about one gigabyte for each paper, so a finished workspace holds no environment.</li>
     <li>🧹 <span class="term">Still deleted</span> — any other <code>**/.venv/</code>, a <code>venv/</code>, <code>__pycache__/</code>, <code>node_modules/</code>, and <code>.pyc</code> files are still temporary.</li>
     <li>🔍 <span class="term">Audit</span> — the checks <code>shared_runtime_manifest</code> and <code>shared_runtime_scripts</code> fail when a file is missing.</li>
     <li>📏 <span class="term">Long path</span> — a runtime environment path above <code>120</code> characters raises a note, because Windows tools fail on a long path.</li>
@@ -134,7 +135,7 @@ dependencies = []</code></pre>
     <li>🐍 The plugin writes <code>runtime/pyproject.toml</code>, the twelve activation scripts, and <code>runtime.json</code>.</li>
     <li>🕐 The pass clock starts <em>after</em> that preparation.</li>
     <li>📥 Stage one, <code>runtime_setup</code>, declares the paper dependencies and installs them; the seconds are reported in <code>setup_seconds</code>.</li>
-    <li>♻️ Every later pass on the same workspace reuses the same <code>.venv</code>.</li>
+    <li>♻️ A stage that needs an absent environment recreates it with <code>uv sync --project runtime</code>. The lock file and the shared cache root make the recreation fast, so the deletion costs one short step.</li>
   </ol>
 </section>
 
@@ -146,7 +147,7 @@ dependencies = []</code></pre>
 ├── runtime/
 │   ├── pyproject.toml     ← 依赖清单
 │   ├── uv.lock            ← 已解析版本
-│   ├── .venv/             ← 唯一环境
+│   ├── .venv/             ← 唯一环境，论文完成后删除
 │   └── runtime.json       ← 插件记录
 ├── original/code/activate_runtime_venv.{ps1,sh,cmd}
 ├── reproduction/code/activate_runtime_venv.{ps1,sh,cmd}
@@ -229,7 +230,8 @@ dependencies = []</code></pre>
 
   <h2 id="zh-卫生">🛡️ 卫生</h2>
   <ul>
-    <li>🚫 <span class="term">不是临时</span> —— <code>runtime/.venv/</code> 是点目录，但插件保护它，残留扫描不会删除。</li>
+    <li>🛡️ <span class="term">运行期间受保护</span> —— <code>runtime/.venv/</code> 是点目录，插件保护运行时目录，阶段的残留扫描不会删除它。</li>
+    <li>🧹 <span class="term">结束时删除</span> —— 完成论文的阶段删除 <code>runtime/.venv/</code>，保留 <code>pyproject.toml</code>、<code>uv.lock</code> 与 <code>runtime.json</code>。每个论文的环境约占 1 GB，所以完成的工作区不留环境。</li>
     <li>🧹 <span class="term">仍会删除</span> —— 其他 <code>**/.venv/</code>、<code>venv/</code>、<code>__pycache__/</code>、<code>node_modules/</code> 与 <code>.pyc</code> 仍属临时。</li>
     <li>🔍 <span class="term">审计</span> —— 检查项 <code>shared_runtime_manifest</code> 与 <code>shared_runtime_scripts</code> 在文件缺失时失败。</li>
     <li>📏 <span class="term">长路径</span> —— 运行时环境路径超过 <code>120</code> 字符会记一条提示，Windows 工具在长路径上会失败。</li>
@@ -241,7 +243,7 @@ dependencies = []</code></pre>
     <li>🐍 插件写入 <code>runtime/pyproject.toml</code>、十二个激活脚本与 <code>runtime.json</code>。</li>
     <li>🕐 整轮计时在该准备<em>之后</em>开始。</li>
     <li>📥 第一阶段 <code>runtime_setup</code> 声明并安装论文依赖；秒数在 <code>setup_seconds</code> 中报告。</li>
-    <li>♻️ 同一工作区的后续运行复用同一个 <code>.venv</code>。</li>
+    <li>♻️ 需要环境而环境不存在时，阶段用 <code>uv sync --project runtime</code> 重建。锁文件与共享缓存根目录让重建很快，所以删除只多一个短步骤。</li>
   </ol>
 </section>
     </main>

@@ -93,7 +93,7 @@
     "lang": "zh",
     "page": "概览",
     "heading": "🧪 四个量",
-    "text": "🧪 四个量 📉 损失 —— 任务损失均值，为回滚策略保持稳定。 📐 学习记录 —— 说明 什么 变了：能力向量、配对变化、噪声底、结论。 ⏱️ 时间限制 —— 每个阶段一个参考限制，按实测机器速度缩放。没有限制会停止子代理。 🐍 共享运行时 —— 每个论文工作区一个 .venv ，没有阶段为别的阶段付下载时间。 ⚖️ 本版规则。 学习表示优先。 读数要能区分两篇论文，也要经得起重复运行。两者都做不到的读数不算测量。"
+    "text": "🧪 四个量 📉 损失 —— 任务损失均值，为回滚策略保持稳定。 📐 学习记录 —— 说明 什么 变了：能力向量、配对变化、噪声底、结论。 ⏱️ 时间限制 —— 每个阶段一个参考限制，按实测机器速度缩放。没有限制会停止子代理。 🐍 共享运行时 —— 每个论文工作区一个 .venv ，没有阶段为别的阶段付下载时间。完成论文的阶段删除它，所以完成的论文不留 1 GB 空间。 ⚖️ 本版规则。 学习表示优先。 读数要能区分两篇论文，也要经得起重复运行。两者都做不到的读数不算测量。"
   },
   {
     "url": "index.html",
@@ -133,7 +133,15 @@
     "lang": "en",
     "page": "Changelogs",
     "heading": "",
-    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.24.11 . 0.24.11 · 10 December 2026 Reads the visible text of the innovation report for the direction rule. A report that states the distinction with an equal name for either direction now passes the stage gate and the audit row. The stage prompt and the requirement text name the two words that the check reads. 📄 Vi"
+    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.24.12 . 0.24.12 · 11 December 2026 Stops the accumulation of virtual environments. One pass used to leave one environment of about one gigabyte in each paper workspace, so a current workspace with ten papers held ten gigabytes. The stage that finishes the paper now deletes the environment and keeps the manifest, the"
+  },
+  {
+    "url": "changelog.html",
+    "id": "0-24-12-11-december-2026",
+    "lang": "en",
+    "page": "Changelogs",
+    "heading": "0.24.12 · 11 December 2026",
+    "text": "0.24.12 · 11 December 2026 Stops the accumulation of virtual environments. One pass used to leave one environment of about one gigabyte in each paper workspace, so a current workspace with ten papers held ten gigabytes. The stage that finishes the paper now deletes the environment and keeps the manifest, the lock file, and the runtime record. 🧹 Deleted by the subagent — the innovation report prom"
   },
   {
     "url": "changelog.html",
@@ -365,7 +373,15 @@
     "lang": "zh",
     "page": "更新日志",
     "heading": "",
-    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.24.11 。 0.24.11 · 2026 年 12 月 10 日 方向规则改为读取创新报告的可见文本。用同义名称写出两个方向的报告，现在可以通过阶段门禁和审计 行。阶段提示词和要求文本写明检查所读的两个词。 📄 可见文本 —— 门禁和审计行读取去掉标签、脚本、样式、注释和实体 之后的页面文本。把短语中的一个词包进标题元素，不再会隐藏这个短语。 🔁 同义名称 —— 论文方向也可写作 the source paper、the prior paper、the original work、the original study、the original manuscript、the original article、the paper directions 和 the directions of the paper。创新方向也"
+    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.24.12 。 0.24.12 · 2026 年 12 月 11 日 结束虚拟环境的累积。一次运行原本在每个论文工作区留下约 1 GB 的环境，所以有十篇论文的当前工作区会占十 GB。完成论文的阶段现在删除环境，并保留清单、锁文件与运行时记录。 🧹 由子代理删除 —— 创新报告提示词与评估提示词要求用一条命令删除 runtime/.venv/ 。创新报告提示词在步骤 8 要求，评估提示词在步骤 9 重复。 🗂️ 保留文件 —— runtime/pyproject.toml 、 runtime/uv.lock 、 runtime/runtime.json 与每个激活脚本都保留，所以后续阶段与后续运行用 uv sync --project runtime 重建环境。 📏 测量读数 —— 环境不存在时，运行时环境方面读取锁文"
+  },
+  {
+    "url": "changelog.html",
+    "id": "zh-0-24-12-2026-年-12-月-11-日",
+    "lang": "zh",
+    "page": "更新日志",
+    "heading": "0.24.12 · 2026 年 12 月 11 日",
+    "text": "0.24.12 · 2026 年 12 月 11 日 结束虚拟环境的累积。一次运行原本在每个论文工作区留下约 1 GB 的环境，所以有十篇论文的当前工作区会占十 GB。完成论文的阶段现在删除环境，并保留清单、锁文件与运行时记录。 🧹 由子代理删除 —— 创新报告提示词与评估提示词要求用一条命令删除 runtime/.venv/ 。创新报告提示词在步骤 8 要求，评估提示词在步骤 9 重复。 🗂️ 保留文件 —— runtime/pyproject.toml 、 runtime/uv.lock 、 runtime/runtime.json 与每个激活脚本都保留，所以后续阶段与后续运行用 uv sync --project runtime 重建环境。 📏 测量读数 —— 环境不存在时，运行时环境方面读取锁文件与运行时记录，所以已清理的工作区保持相同的测量质量。 📉 每次运行一个环境 —"
   },
   {
     "url": "changelog.html",
@@ -653,7 +669,7 @@
     "lang": "en",
     "page": "Learning Framework",
     "heading": "🐍 The shared runtime",
-    "text": "🐍 The shared runtime 📦 One environment — &lt;pws&gt;/runtime/.venv serves original , reproduction , exploration , and innovation . 🔌 Three scripts — activate_runtime_venv.{ps1,sh,cmd} in each of the four code directories. ♻️ Reuse — the plugin prepares the runtime before the pass clock starts, and a later pass reuses it. 🐍 Read the shared runtime →"
+    "text": "🐍 The shared runtime 📦 One environment — &lt;pws&gt;/runtime/.venv serves original , reproduction , exploration , and innovation during one pass. The stage that finishes the paper deletes it. 🔌 Three scripts — activate_runtime_venv.{ps1,sh,cmd} in each of the four code directories. ♻️ Reuse — the plugin prepares the runtime before the pass clock starts, and a later pass reuses it. 🐍 Read the s"
   },
   {
     "url": "learning.html",
@@ -733,7 +749,7 @@
     "lang": "zh",
     "page": "学习框架",
     "heading": "🐍 共享运行时",
-    "text": "🐍 共享运行时 📦 一个环境 —— &lt;pws&gt;/runtime/.venv 服务 original 、 reproduction 、 exploration 、 innovation 。 🔌 三个脚本 —— 四个代码目录各有 activate_runtime_venv.{ps1,sh,cmd} 。 ♻️ 复用 —— 插件在整轮计时开始前准备好运行时，之后的运行直接复用。 🐍 阅读共享运行时 →"
+    "text": "🐍 共享运行时 📦 一个环境 —— 一次运行中， &lt;pws&gt;/runtime/.venv 服务 original 、 reproduction 、 exploration 、 innovation 。完成论文的阶段删除它。 🔌 三个脚本 —— 四个代码目录各有 activate_runtime_venv.{ps1,sh,cmd} 。 ♻️ 复用 —— 插件在整轮计时开始前准备好运行时，之后的运行直接复用。 🐍 阅读共享运行时 →"
   },
   {
     "url": "learning.html",
@@ -1501,7 +1517,7 @@
     "lang": "en",
     "page": "Shared Runtime",
     "heading": "",
-    "text": "🐍 One environment per paper workspace. Four code trees share it, and one pass pays for the download at most once. 🗂️ Layout &lt;pws&gt;/ ├── runtime/ │ ├── pyproject.toml ← the dependency manifest │ ├── uv.lock ← the resolved versions │ ├── .venv/ ← the one environment │ └── runtime.json ← the plugin record ├── original/code/activate_runtime_venv.{ps1,sh,cmd} ├── reproduction/code/activate_runti"
+    "text": "🐍 One environment per paper workspace. Four code trees share it, and one pass pays for the download at most once. 🗂️ Layout &lt;pws&gt;/ ├── runtime/ │ ├── pyproject.toml ← the dependency manifest │ ├── uv.lock ← the resolved versions │ ├── .venv/ ← the one environment, deleted when the paper finishes │ └── runtime.json ← the plugin record ├── original/code/activate_runtime_venv.{ps1,sh,cmd} ├──"
   },
   {
     "url": "learning/runtime.html",
@@ -1509,7 +1525,7 @@
     "lang": "en",
     "page": "Shared Runtime",
     "heading": "🗂️ Layout",
-    "text": "🗂️ Layout &lt;pws&gt;/ ├── runtime/ │ ├── pyproject.toml ← the dependency manifest │ ├── uv.lock ← the resolved versions │ ├── .venv/ ← the one environment │ └── runtime.json ← the plugin record ├── original/code/activate_runtime_venv.{ps1,sh,cmd} ├── reproduction/code/activate_runtime_venv.{ps1,sh,cmd} ├── exploration/code/activate_runtime_venv.{ps1,sh,cmd} └── innovation/code/activate_runtime_v"
+    "text": "🗂️ Layout &lt;pws&gt;/ ├── runtime/ │ ├── pyproject.toml ← the dependency manifest │ ├── uv.lock ← the resolved versions │ ├── .venv/ ← the one environment, deleted when the paper finishes │ └── runtime.json ← the plugin record ├── original/code/activate_runtime_venv.{ps1,sh,cmd} ├── reproduction/code/activate_runtime_venv.{ps1,sh,cmd} ├── exploration/code/activate_runtime_venv.{ps1,sh,cmd} └── i"
   },
   {
     "url": "learning/runtime.html",
@@ -1549,7 +1565,7 @@
     "lang": "en",
     "page": "Shared Runtime",
     "heading": "🛡️ Hygiene",
-    "text": "🛡️ Hygiene 🚫 Not temporary — runtime/.venv/ is a dot directory, but the plugin protects it, so the leftover scan never deletes it. 🧹 Still deleted — any other **/.venv/ , a venv/ , __pycache__/ , node_modules/ , and .pyc files are still temporary. 🔍 Audit — the checks shared_runtime_manifest and shared_runtime_scripts fail when a file is missing. 📏 Long path — a runtime environment path above"
+    "text": "🛡️ Hygiene 🛡️ Protected during a pass — runtime/.venv/ is a dot directory, and the plugin protects the runtime directory, so the leftover scan of a stage never deletes it. 🧹 Deleted at the end — the stage that finishes the paper deletes runtime/.venv/ and keeps pyproject.toml , uv.lock , and runtime.json . One environment holds about one gigabyte for each paper, so a finished workspace holds no"
   },
   {
     "url": "learning/runtime.html",
@@ -1557,7 +1573,7 @@
     "lang": "en",
     "page": "Shared Runtime",
     "heading": "⏱️ Order of work",
-    "text": "⏱️ Order of work 📂 The plugin creates the session workspace. 🐍 The plugin writes runtime/pyproject.toml , the twelve activation scripts, and runtime.json . 🕐 The pass clock starts after that preparation. 📥 Stage one, runtime_setup , declares the paper dependencies and installs them; the seconds are reported in setup_seconds . ♻️ Every later pass on the same workspace reuses the same .venv ."
+    "text": "⏱️ Order of work 📂 The plugin creates the session workspace. 🐍 The plugin writes runtime/pyproject.toml , the twelve activation scripts, and runtime.json . 🕐 The pass clock starts after that preparation. 📥 Stage one, runtime_setup , declares the paper dependencies and installs them; the seconds are reported in setup_seconds . ♻️ A stage that needs an absent environment recreates it with uv syn"
   },
   {
     "url": "learning/runtime.html",
@@ -1565,7 +1581,7 @@
     "lang": "zh",
     "page": "共享运行时",
     "heading": "",
-    "text": "🐍 每个论文工作区一个环境。四个代码树共享它，一次运行最多付一次下载。 🗂️ 目录结构 &lt;pws&gt;/ ├── runtime/ │ ├── pyproject.toml ← 依赖清单 │ ├── uv.lock ← 已解析版本 │ ├── .venv/ ← 唯一环境 │ └── runtime.json ← 插件记录 ├── original/code/activate_runtime_venv.{ps1,sh,cmd} ├── reproduction/code/activate_runtime_venv.{ps1,sh,cmd} ├── exploration/code/activate_runtime_venv.{ps1,sh,cmd} └── innovation/code/activate_runtime_venv.{ps1,sh,cmd} 🚫 无任务级环境 —"
+    "text": "🐍 每个论文工作区一个环境。四个代码树共享它，一次运行最多付一次下载。 🗂️ 目录结构 &lt;pws&gt;/ ├── runtime/ │ ├── pyproject.toml ← 依赖清单 │ ├── uv.lock ← 已解析版本 │ ├── .venv/ ← 唯一环境，论文完成后删除 │ └── runtime.json ← 插件记录 ├── original/code/activate_runtime_venv.{ps1,sh,cmd} ├── reproduction/code/activate_runtime_venv.{ps1,sh,cmd} ├── exploration/code/activate_runtime_venv.{ps1,sh,cmd} └── innovation/code/activate_runtime_venv.{ps1,sh,cmd} 🚫 "
   },
   {
     "url": "learning/runtime.html",
@@ -1573,7 +1589,7 @@
     "lang": "zh",
     "page": "共享运行时",
     "heading": "🗂️ 目录结构",
-    "text": "🗂️ 目录结构 &lt;pws&gt;/ ├── runtime/ │ ├── pyproject.toml ← 依赖清单 │ ├── uv.lock ← 已解析版本 │ ├── .venv/ ← 唯一环境 │ └── runtime.json ← 插件记录 ├── original/code/activate_runtime_venv.{ps1,sh,cmd} ├── reproduction/code/activate_runtime_venv.{ps1,sh,cmd} ├── exploration/code/activate_runtime_venv.{ps1,sh,cmd} └── innovation/code/activate_runtime_venv.{ps1,sh,cmd} 🚫 无任务级环境 —— &lt;pws&gt;/*/code/.venv 与 …/code/p"
+    "text": "🗂️ 目录结构 &lt;pws&gt;/ ├── runtime/ │ ├── pyproject.toml ← 依赖清单 │ ├── uv.lock ← 已解析版本 │ ├── .venv/ ← 唯一环境，论文完成后删除 │ └── runtime.json ← 插件记录 ├── original/code/activate_runtime_venv.{ps1,sh,cmd} ├── reproduction/code/activate_runtime_venv.{ps1,sh,cmd} ├── exploration/code/activate_runtime_venv.{ps1,sh,cmd} └── innovation/code/activate_runtime_venv.{ps1,sh,cmd} 🚫 无任务级环境 —— &lt;pws&gt;/*/code/.venv 与 "
   },
   {
     "url": "learning/runtime.html",
@@ -1613,7 +1629,7 @@
     "lang": "zh",
     "page": "共享运行时",
     "heading": "🛡️ 卫生",
-    "text": "🛡️ 卫生 🚫 不是临时 —— runtime/.venv/ 是点目录，但插件保护它，残留扫描不会删除。 🧹 仍会删除 —— 其他 **/.venv/ 、 venv/ 、 __pycache__/ 、 node_modules/ 与 .pyc 仍属临时。 🔍 审计 —— 检查项 shared_runtime_manifest 与 shared_runtime_scripts 在文件缺失时失败。 📏 长路径 —— 运行时环境路径超过 120 字符会记一条提示，Windows 工具在长路径上会失败。"
+    "text": "🛡️ 卫生 🛡️ 运行期间受保护 —— runtime/.venv/ 是点目录，插件保护运行时目录，阶段的残留扫描不会删除它。 🧹 结束时删除 —— 完成论文的阶段删除 runtime/.venv/ ，保留 pyproject.toml 、 uv.lock 与 runtime.json 。每个论文的环境约占 1 GB，所以完成的工作区不留环境。 🧹 仍会删除 —— 其他 **/.venv/ 、 venv/ 、 __pycache__/ 、 node_modules/ 与 .pyc 仍属临时。 🔍 审计 —— 检查项 shared_runtime_manifest 与 shared_runtime_scripts 在文件缺失时失败。 📏 长路径 —— 运行时环境路径超过 120 字符会记一条提示，Windows 工具在长路径上会失败。"
   },
   {
     "url": "learning/runtime.html",
@@ -1621,7 +1637,7 @@
     "lang": "zh",
     "page": "共享运行时",
     "heading": "⏱️ 工作顺序",
-    "text": "⏱️ 工作顺序 📂 插件创建会话工作区。 🐍 插件写入 runtime/pyproject.toml 、十二个激活脚本与 runtime.json 。 🕐 整轮计时在该准备 之后 开始。 📥 第一阶段 runtime_setup 声明并安装论文依赖；秒数在 setup_seconds 中报告。 ♻️ 同一工作区的后续运行复用同一个 .venv 。"
+    "text": "⏱️ 工作顺序 📂 插件创建会话工作区。 🐍 插件写入 runtime/pyproject.toml 、十二个激活脚本与 runtime.json 。 🕐 整轮计时在该准备 之后 开始。 📥 第一阶段 runtime_setup 声明并安装论文依赖；秒数在 setup_seconds 中报告。 ♻️ 需要环境而环境不存在时，阶段用 uv sync --project runtime 重建。锁文件与共享缓存根目录让重建很快，所以删除只多一个短步骤。"
   },
   {
     "url": "contract/workspace.html",
@@ -1661,7 +1677,7 @@
     "lang": "en",
     "page": "Workspace",
     "heading": "🧹 Hygiene",
-    "text": "🧹 Hygiene 🔤 Temporary entry — any file or directory whose name starts with a dot. 🗑️ Deleted after each stage — each temporary entry of the session workspace. 🛡️ Kept — .git , .tmp , and runtime/.venv/ . 🧾 Always temporary — __pycache__/ , node_modules/ , target/ , venv/ , a **/.venv/ outside runtime/ , .pyc , .pyo , .tmp , .DS_Store , Thumbs.db . 📋 Report — the audit lists the leftover path"
+    "text": "🧹 Hygiene 🔤 Temporary entry — any file or directory whose name starts with a dot. 🗑️ Deleted after each stage — each temporary entry of the session workspace. 🛡️ Kept — .git , .tmp , and runtime/.venv/ during the pass. 🐍 Deleted when the paper finishes — the finishing stage deletes runtime/.venv/ and keeps runtime/pyproject.toml , runtime/uv.lock , and runtime/runtime.json . 🧾 Always tempora"
   },
   {
     "url": "contract/workspace.html",
@@ -1725,7 +1741,7 @@
     "lang": "zh",
     "page": "工作区",
     "heading": "🧹 卫生",
-    "text": "🧹 卫生 🔤 临时条目 —— 任何以点开头的文件或目录。 🗑️ 每阶段后删除 —— 会话工作区中的每个临时条目。 🛡️ 保留 —— .git 、 .tmp 、 runtime/.venv/ 。 🧾 始终临时的 —— __pycache__/ 、 node_modules/ 、 target/ 、 venv/ 、 runtime/ 之外的 **/.venv/ 、 .pyc 、 .pyo 、 .tmp 、 .DS_Store 、 Thumbs.db 。 📋 报告 —— 审计列出残留路径，最多 20 条。 💡 为何用点规则。 一条规则覆盖所有工具：缓存、草稿、构建树都是临时的，名字本身说明了这一点。"
+    "text": "🧹 卫生 🔤 临时条目 —— 任何以点开头的文件或目录。 🗑️ 每阶段后删除 —— 会话工作区中的每个临时条目。 🛡️ 保留 —— 运行期间的 .git 、 .tmp 、 runtime/.venv/ 。 🐍 论文完成时删除 —— 收尾阶段删除 runtime/.venv/ ，保留 runtime/pyproject.toml 、 runtime/uv.lock 、 runtime/runtime.json 。 🧾 始终临时的 —— __pycache__/ 、 node_modules/ 、 target/ 、 venv/ 、 runtime/ 之外的 **/.venv/ 、 .pyc 、 .pyo 、 .tmp 、 .DS_Store 、 Thumbs.db 。 📋 报告 —— 审计列出残留路径，最多 20 条。 💡 为何用点规则。 一条规则覆盖所有工具：缓存、草稿、构"
   },
   {
     "url": "contract/workspace.html",
