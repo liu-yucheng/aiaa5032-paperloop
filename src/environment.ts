@@ -218,6 +218,34 @@ export async function prepareSessionEnvironment(layout: PaperLoopLayout): Promis
   await fs.mkdir(layout.runtimeDirectory, { recursive: true });
   await fs.mkdir(layout.sharedCache, { recursive: true });
   await fs.mkdir(layout.temporaryRoot, { recursive: true });
+  await writeTaskSetDeclaration(layout);
+}
+
+/**
+ * Write the task set that one paper workspace expects.
+ *
+ * The declaration names the three code tasks and the number of runs that each one owes. The
+ * Coder measurement reads it, so a pass that skips a task is scored against the set that the
+ * workspace declared and not against a mean that hides the skip. The function keeps an existing
+ * declaration, because a resumed pass holds the set of its first attempt.
+ *
+ * @param layout The layout of the session.
+ * @returns A promise that resolves when the declaration exists.
+ */
+async function writeTaskSetDeclaration(layout: PaperLoopLayout): Promise<void> {
+  const existing = await fs.readFile(layout.taskSet, "utf8").catch(() => "");
+  if (existing.trim() !== "") {
+    return;
+  }
+  const declaration = {
+    schemaVersion: 1,
+    tasks: ["reproduction", "exploration", "innovation"],
+    expected: { reproduction: 2, exploration: 1, innovation: 2 },
+    note: "The declared task set of this pass. The Coder measurement scores these tasks only.",
+  };
+  await fs.mkdir(path.dirname(layout.taskSet), { recursive: true });
+  await fs.writeFile(layout.taskSet, `${JSON.stringify(declaration, null, 2)}
+`, "utf8");
 }
 
 /**

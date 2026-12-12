@@ -37,6 +37,8 @@ import {
   LEVELS_FILE_NAME,
   EVOLUTION_NOTES_FILE_NAME,
   EVOLUTION_PLAN_FILE_NAME,
+  METRIC_KEY_FIELD_NAME as METRIC_KEY,
+  TASK_SET_FILE_NAME,
 } from "./constants.js";
 import { normalizeLevelWeights, normalizePromptStatements, readLossDefinitions } from "./constitution.js";
 import { MAX_QUALITY_SCORE, QUALITY_ASPECT_IDS, resolveEvidenceFile } from "./evaluation.js";
@@ -384,6 +386,68 @@ async function countInstalledDistributions(environment: string): Promise<number>
   return total;
 }
 
+/** The three code tasks of one pass, in the order of the rubric. */
+const CODER_TASK_NAMES = ["reproduction", "exploration", "innovation"] as const;
+
+/** One code task of the Coder subagent. */
+interface CoderTask {
+  /** The declared name of the task. */
+  readonly name: string;
+  /** The root directory of the code of the task. */
+  readonly code: string;
+  /** The library directory of the task. */
+  readonly source: string;
+  /** The documentation directory of the task. */
+  readonly docs: string;
+}
+
+/** The task set that one paper workspace declares. */
+interface DeclaredTaskSet {
+  /** The task names, in the order of the declaration. */
+  readonly names: readonly string[];
+  /** The expected number of runs of each task. */
+  readonly expected: Readonly<Record<string, number>>;
+  /** Whether the workspace holds a declaration, and not only the fallback. */
+  readonly declared: boolean;
+}
+
+/**
+ * Read the task set that one paper workspace declares.
+ *
+ * The declaration is `task-set.json` in the root of the paper workspace, and it holds the task
+ * names and the expected number of runs of each task. A workspace without the file falls back to
+ * the three tasks of the rubric, and the reading states that the task set is not declared, so a
+ * skipped task stays visible instead of lowering a mean in silence.
+ *
+ * @param layout The layout of the session.
+ * @returns The declared task set, or the fallback with `declared` false.
+ */
+async function readTaskSet(layout: PaperLoopLayout): Promise<DeclaredTaskSet> {
+  const fallback: Record<string, number> = { reproduction: 2, exploration: 1, innovation: 2 };
+  const document = await readJsoncFile(layout.taskSet);
+  if (document === null || typeof document !== "object") {
+    return { names: CODER_TASK_NAMES, expected: fallback, declared: false };
+  }
+  const record = document as Record<string, unknown>;
+  const declaredNames = Array.isArray(record["tasks"])
+    ? record["tasks"].filter((name): name is string => typeof name === "string" && name.trim() !== "")
+    : [];
+  const declaredExpected =
+    record["expected"] !== null && typeof record["expected"] === "object"
+      ? (record["expected"] as Record<string, unknown>)
+      : {};
+  const expected: Record<string, number> = {};
+  for (const name of CODER_TASK_NAMES) {
+    const value = declaredExpected[name];
+    expected[name] =
+      typeof value === "number" && Number.isFinite(value) && value > 0 ? value : fallback[name];
+  }
+  if (declaredNames.length === 0) {
+    return { names: CODER_TASK_NAMES, expected, declared: true };
+  }
+  return { names: declaredNames, expected, declared: true };
+}
+
 /**
  * Measure the level-3 aspects of the Coder subagent.
  *
@@ -391,16 +455,33 @@ async function countInstalledDistributions(environment: string): Promise<number>
  * @returns The readings, in report order.
  */
 async function measureCoder(layout: PaperLoopLayout): Promise<LevelThreeReading[]> {
-  const tasks: readonly {
-    code: string;
-    source: string;
-    docs: string;
-    expected: number;
-  }[] = [
-    { code: layout.reproductionCode, source: layout.reproductionSource, docs: layout.reproductionDocs, expected: 2 },
-    { code: layout.explorationCode, source: layout.explorationSource, docs: layout.explorationDocs, expected: 1 },
-    { code: layout.innovationCode, source: layout.innovationSource, docs: layout.innovationDocs, expected: 2 },
-  ];
+  const declared = await readTaskSet(layout);
+  const directories = new Map<string, { code: string; source: string; docs: string }>([
+    ["reproduction", {
+      code: layout.reproductionCode,
+      source: layout.reproductionSource,
+      docs: layout.reproductionDocs,
+    }],
+    ["exploration", {
+      code: layout.explorationCode,
+      source: layout.explorationSource,
+      docs: layout.explorationDocs,
+    }],
+    ["innovation", {
+      code: layout.innovationCode,
+      source: layout.innovationSource,
+      docs: layout.innovationDocs,
+    }],
+  ]);
+  const tasks: CoderTask[] = [];
+  for (const name of declared.names) {
+    const directory = directories.get(name);
+    if (directory === undefined) {
+      continue;
+    }
+    tasks.push({ name, code: directory.code, source: directory.source, docs: directory.docs });
+  }
+  const unscored = CODER_TASK_NAMES.filter((name) => !declared.names.includes(name));
   let runQuality = 0;
   let libraryQuality = 0;
   let libraryFiles = 0;
@@ -411,7 +492,7 @@ async function measureCoder(layout: PaperLoopLayout): Promise<LevelThreeReading[
   const details: string[] = [];
   for (const task of tasks) {
     const manifest = await runRecordCount(path.join(task.code, RUN_MANIFEST_FILE_NAME));
-    runQuality += reach(manifest.records, task.expected);
+    runQuality += reach(manifest.records, declared.expected[task.name] ?? 1);
     const sources = await collectFiles(task.source, (fileName) => SOURCE_FILE_PATTERN.test(fileName));
     let sourceBytes = 0;
     for (const source of sources) {
@@ -429,17 +510,22 @@ async function measureCoder(layout: PaperLoopLayout): Promise<LevelThreeReading[
     docsBytes += pageBytes;
     const entryPresent = (await sizeOf(path.join(task.docs, DOCS_ENTRY_FILE_NAME))) > 0;
     docsQuality += entryPresent ? mix(reach(pages.length, 1), reach(pageBytes, 2_000)) : 0;
-    details.push(`${path.basename(path.dirname(task.code))} runs ${manifest.records}`);
+    details.push(`${task.name} runs ${manifest.records} of ${declared.expected[task.name] ?? 1}`);
   }
-  const taskTotal = tasks.length;
+  const taskTotal = Math.max(1, tasks.length);
   const figureQuality: number[] = [];
-  for (const [assets, index] of [
-    [layout.reproductionAssets, layout.reproductionAssetIndex],
-    [layout.innovationAssets, layout.innovationAssetIndex],
+  for (const [name, assets, index] of [
+    ["reproduction", layout.reproductionAssets, layout.reproductionAssetIndex],
+    ["exploration", layout.explorationAssets, layout.explorationAssetIndex],
+    ["innovation", layout.innovationAssets, layout.innovationAssetIndex],
   ] as const) {
     const entries = (await listEntries(assets)).filter((entry) =>
       /\.(png|jpg|jpeg|webp|gif|svg)$/iu.test(entry),
     );
+    if (entries.length === 0) {
+      details.push(`${name} drew no figure`);
+      continue;
+    }
     const indexText = await readText(index);
     const indexPresent = indexText.trim().length > 0;
     let named = 0;
@@ -454,8 +540,11 @@ async function measureCoder(layout: PaperLoopLayout): Promise<LevelThreeReading[
     }
     figureQuality.push(mix(reach(drawn, entries.length), reach(named, entries.length)));
   }
+  const runNote =
+    (declared.declared ? "the task set is declared" : "the task set is not declared") +
+    (unscored.length === 0 ? "" : ` and ${unscored.join(", ")} ${unscored.length === 1 ? "is" : "are"} not scored`);
   return [
-    reading("code_runs", runQuality / taskTotal, `${details.join("; ")}`),
+    reading("code_runs", runQuality / taskTotal, `${runNote}; ${details.join("; ")}`),
     reading(
       "code_library",
       libraryQuality / taskTotal,
@@ -468,8 +557,8 @@ async function measureCoder(layout: PaperLoopLayout): Promise<LevelThreeReading[
     ),
     reading(
       "code_figures",
-      figureQuality.reduce((sum, value) => sum + value, 0) / figureQuality.length,
-      "the two reports hold named assets and an asset index",
+      figureQuality.reduce((sum, value) => sum + value, 0) / Math.max(1, figureQuality.length),
+      `${figureQuality.length} of 3 tasks hold named assets and an asset index`,
     ),
   ];
 }
@@ -539,6 +628,36 @@ async function measureResearcher(layout: PaperLoopLayout): Promise<LevelThreeRea
 }
 
 /**
+ * Tell whether a cited evidence page quotes one metric key.
+ *
+ * The parity check of the Evaluator refuses a page that quotes no metric key, because a number
+ * without a name cannot be paired with the number in the record. The check reads each cited file,
+ * and a file that does not exist quotes nothing.
+ *
+ * @param files The evidence files of one task, as the record names them.
+ * @param metricKey The metric key that the manifest of the task declares.
+ * @param layout The layout of the session.
+ * @returns True when at least one cited file holds the key.
+ */
+async function evidenceQuotesMetricKey(
+  files: readonly string[],
+  metricKey: string,
+  layout: PaperLoopLayout,
+): Promise<boolean> {
+  for (const file of files) {
+    const resolved = await resolveEvidenceFile(file, layout);
+    if (resolved === undefined) {
+      continue;
+    }
+    const text = await readText(resolved);
+    if (text.includes(metricKey)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
  * Measure the level-3 aspects of the Evaluator subagent.
  *
  * @param layout The layout of the session.
@@ -556,6 +675,8 @@ async function measureEvaluator(layout: PaperLoopLayout): Promise<LevelThreeRead
   let evidenceFiles = 0;
   let presentFiles = 0;
   let parityHits = 0;
+  let declaredKeys = 0;
+  let quotedKeys = 0;
   let consistency = 0;
   for (const entry of tasks) {
     if (entry === null || typeof entry !== "object") {
@@ -581,8 +702,18 @@ async function measureEvaluator(layout: PaperLoopLayout): Promise<LevelThreeRead
       }
     }
     const statedScore = typeof task["qualityScore"] === "number" ? task["qualityScore"] : Number.NaN;
-    if (Number.isFinite(statedScore) && typeof task["task"] === "number" &&
-        markdownTaskScoreMatches(markdown, task["task"], statedScore)) {
+    const declaredKey = typeof task[METRIC_KEY] === "string" ? (task[METRIC_KEY] as string).trim() : "";
+    if (declaredKey !== "") {
+      declaredKeys += 1;
+    }
+    if (
+      declaredKey !== "" &&
+      (await evidenceQuotesMetricKey(files, declaredKey, layout)) &&
+      Number.isFinite(statedScore) &&
+      typeof task["task"] === "number" &&
+      markdownTaskScoreMatches(markdown, task["task"], statedScore)
+    ) {
+      quotedKeys += 1;
       parityHits += 1;
     }
     const aspects = task["quality"];
@@ -633,7 +764,8 @@ async function measureEvaluator(layout: PaperLoopLayout): Promise<LevelThreeRead
     reading(
       "evaluation_parity",
       taskTotal === 0 ? 0 : reach(parityHits, taskTotal),
-      `${parityHits} of ${taskTotal} task scores appear in ${markdown.length} bytes of evals.md`,
+      `${parityHits} of ${taskTotal} tasks pair a score with the metric key that ${declaredKeys} declared and ` +
+        `${quotedKeys} quoted in ${markdown.length} bytes of evals.md`,
     ),
     reading(
       "evaluation_gradient",

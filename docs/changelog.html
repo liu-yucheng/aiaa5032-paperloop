@@ -31,8 +31,33 @@
       <h1>🗓️ <span lang="en">Changelogs</span><span lang="zh">更新日志</span></h1>
 <section lang="en">
   <p class="lede">
-    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.24.12</span>.
+    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.25.0</span>.
   </p>
+
+  <h2 id="0-25-0-12-december-2026">0.25.0 · 12 December 2026</h2>
+  <p>
+    Closes the three Coder defects that the individual module report records, so that a skipped
+    task, an unnamed metric, and an unscored figure index each leave a mark instead of a silent
+    zero or a silent credit.
+  </p>
+  <ul>
+    <li>🗒️ <span class="term">Declared task set</span> — the preparation of a pass writes
+      <code>task-set.json</code> in the root of the paper workspace with the three tasks and the
+      number of runs that each one owes. The run aspect scores the declared tasks only, and its
+      reading states whether the set is declared and which tasks it leaves unscored.</li>
+    <li>🔑 <span class="term">Named metric key</span> — the parity aspect counts a task only when
+      the record names <code>metric_key</code>, a cited page quotes the same name, and the score
+      matches. A number without a name no longer pairs.</li>
+    <li>📊 <span class="term">Three figure indexes</span> — the figure aspect reads the asset index
+      of the reproduction task, the exploration task, and the innovation task, so a figure that the
+      exploration round draws now earns its credit, and its reading states how many of the three
+      tasks carry named assets.</li>
+    <li>🔁 <span class="term">Re-measured aspects</span> — <code>code_runs</code> joins the aspects
+      that a recalculation measures again, because its denominator is now the declared task set.</li>
+    <li>✍️ <span class="term">Stated contract</span> — the Coder prompts ask for
+      <code>metric_key</code> in the manifest and for the exploration figure index, and the aspect
+      definitions in the constitution state the declared set, the named key, and the three indexes.</li>
+  </ul>
 
   <h2 id="0-24-12-11-december-2026">0.24.12 · 11 December 2026</h2>
   <p>
@@ -833,7 +858,19 @@
 </section>
 
 <section lang="zh">
-  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.24.12</span>。</p>
+  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.25.0</span>。</p>
+
+  <h2 id="zh-0-25-0-2026-年-12-月-12-日">0.25.0 · 2026 年 12 月 12 日</h2>
+  <p>
+    修复个人模块报告记录的三个 Coder 缺陷，使被跳过的任务、未命名的度量、未被计分的图索引各自留下记录，而不是静默的零分或静默的得分。
+  </p>
+  <ul>
+    <li>🗒️ <span class="term">声明的任务集合</span> —— 一次运行的准备工作在论文工作区根目录写入 <code>task-set.json</code>，列出三个任务与每个任务应完成的运行数。运行方面只对声明的任务计分，读数会说明集合是否已声明、哪些任务未被计分。</li>
+    <li>🔑 <span class="term">命名的度量键</span> —— 只有记录写明 <code>metric_key</code>、被引页面引用同名度量、且分数一致时，一致性方面才计入该任务。没有名字的数字不再配对。</li>
+    <li>📊 <span class="term">三个图索引</span> —— 图方面读取复现任务、探索任务与创新任务的三份资产索引，因此探索轮次画出的图现在能得分，读数会说明三个任务中有几个带命名资产。</li>
+    <li>🔁 <span class="term">重算的方面</span> —— <code>code_runs</code> 加入重算时重新测量的方面，因为它的分母现在是声明的任务集合。</li>
+    <li>✍️ <span class="term">写明的契约</span> —— Coder 提示词要求清单写入 <code>metric_key</code> 并写出探索图索引，宪法中的方面定义写明声明的集合、命名的键与三个索引。</li>
+  </ul>
 
   <h2 id="zh-0-24-12-2026-年-12-月-11-日">0.24.12 · 2026 年 12 月 11 日</h2>
   <p>

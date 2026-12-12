@@ -142,10 +142,10 @@ const LEVEL_THREE_STATEMENTS: Readonly<Record<string, string>> = {
     "The shared runtime virtual environment exists and serves every code directory.",
   runtime_scripts: "Every code directory holds the three activation scripts of the runtime.",
   runtime_minimal_run: "The minimal-scale run of the original code is present and complete.",
-  code_runs: "Each code task holds a main script that accepts the three scale flags.",
+  code_runs: "Each task of the declared task set holds a main script and the runs that it owes.",
   code_library: "Each code task holds a reusable library under its `source/` directory.",
   code_docs: "Each code task holds a generated documentation entry page.",
-  code_figures: "Each report asset file exists, holds pixels, and is named by the report.",
+  code_figures: "Each asset of the three tasks exists, holds pixels, and is named by its index.",
   research_decision: "The exploration decision names a direction and one reason for it.",
   research_directions: "The directions list holds at least two directions with one reason each.",
   research_instructions:
@@ -154,7 +154,7 @@ const LEVEL_THREE_STATEMENTS: Readonly<Record<string, string>> = {
     "The exploration round holds at least one probe script that the Coder ran at the minimal scale.",
   evaluation_evidence: "Every scored task cites an evidence file that exists.",
   evaluation_parity:
-    "`evals.md` reports the same task scores as `evals.json`, within the parity tolerance.",
+    "`evals.md` reports the same task scores as `evals.json`, and each score quotes the declared metric key.",
   evaluation_gradient:
     "The gradient names each weakness with a target metric, a direction, and an expected size.",
   evaluation_consistency:
