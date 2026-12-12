@@ -4,6 +4,8 @@ import type { Split } from "./types.js";
 export interface PaperLoopLayout {
     readonly appData: string;
     readonly workspace: string;
+    /** The declaration of the task set that this paper workspace expects. */
+    readonly taskSet: string;
     readonly split: Split;
     readonly sessionId: string;
     readonly inputFile: string;
@@ -89,6 +91,10 @@ export interface PaperLoopLayout {
     readonly explorationDocs: string;
     /** The direction files of the exploration loop. */
     readonly explorationDirections: string;
+    /** The directory that holds the figures of the exploration code. */
+    readonly explorationAssets: string;
+    /** The index of the figures of the exploration code. */
+    readonly explorationAssetIndex: string;
     /** The decision file of the exploration loop. */
     readonly explorationDecision: string;
     /** The next-round directions file of the exploration loop. */

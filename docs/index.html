@@ -90,7 +90,7 @@
     <li>📉 <span class="term">Loss</span> — the mean task loss, kept stable for the rollback policy.</li>
     <li>📐 <span class="term">Learning record</span> — the part that states <em>what</em> changed: a capability vector, a paired change, a noise floor, and a verdict.</li>
     <li>⏱️ <span class="term">Time limit</span> — one reference limit per stage, scaled by the measured machine speed. No limit stops a subagent.</li>
-    <li>🐍 <span class="term">Shared runtime</span> — one <code>.venv</code> per paper workspace, so no stage pays for the download of another stage.</li>
+    <li>🐍 <span class="term">Shared runtime</span> — one <code>.venv</code> per paper workspace, so no stage pays for the download of another stage. The stage that finishes the paper deletes it, so a finished paper keeps no gigabyte.</li>
   </ul>
   <div class="callout">
     <p>
@@ -220,7 +220,7 @@
     <li>📉 <span class="term">损失</span> —— 任务损失均值，为回滚策略保持稳定。</li>
     <li>📐 <span class="term">学习记录</span> —— 说明<em>什么</em>变了：能力向量、配对变化、噪声底、结论。</li>
     <li>⏱️ <span class="term">时间限制</span> —— 每个阶段一个参考限制，按实测机器速度缩放。没有限制会停止子代理。</li>
-    <li>🐍 <span class="term">共享运行时</span> —— 每个论文工作区一个 <code>.venv</code>，没有阶段为别的阶段付下载时间。</li>
+    <li>🐍 <span class="term">共享运行时</span> —— 每个论文工作区一个 <code>.venv</code>，没有阶段为别的阶段付下载时间。完成论文的阶段删除它，所以完成的论文不留 1 GB 空间。</li>
   </ul>
   <div class="callout">
     <p>

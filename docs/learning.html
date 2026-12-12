@@ -110,9 +110,9 @@
   <h3 id="runtime-learns-the-environment">🐳 Runtime learns the environment</h3>
   <ul>
     <li>📥 <span class="term">Input</span> — the paper, the original code, and the dependency manifest of the repository.</li>
-    <li>📤 <span class="term">Output</span> — <code>runtime/pyproject.toml</code>, <code>runtime/.venv/</code>, the three activation scripts, and <code>runtime.json</code>.</li>
+    <li>📤 <span class="term">Output</span> — <code>runtime/pyproject.toml</code>, <code>runtime/uv.lock</code>, <code>runtime/.venv/</code> during the pass, the three activation scripts, and <code>runtime.json</code>.</li>
     <li>🎓 <span class="term">What it learns</span> — which packages, which versions, and which entry command make one paper runnable.</li>
-    <li>🔁 <span class="term">How the learning stays</span> — the runtime sits at <code>&lt;pws&gt;/runtime/</code> and no stage clock charges the download. A later pass reuses it, so a solved environment is paid for once.</li>
+    <li>🔁 <span class="term">How the learning stays</span> — the runtime sits at <code>&lt;pws&gt;/runtime/</code> and no stage clock charges the download. The stage that finishes the paper deletes the environment and keeps the manifest, the lock file, and the record, so a later stage rebuilds a solved environment from the lock file and the shared cache in one short step.</li>
     <li>✅ <span class="term">Proof</span> — a <code>runtime.json</code> that states the manifest hash, the environment path, and the script paths.</li>
     <li>⚠️ <span class="term">Failure mode</span> — an environment fault counts <code>3.0</code> in the intervention burden, so a broken environment cannot look like a hard paper.</li>
   </ul>
@@ -188,7 +188,7 @@
 
   <h2 id="the-shared-runtime">🐍 The shared runtime</h2>
   <ul>
-    <li>📦 <span class="term">One environment</span> — <code>&lt;pws&gt;/runtime/.venv</code> serves <code>original</code>, <code>reproduction</code>, <code>exploration</code>, and <code>innovation</code>.</li>
+    <li>📦 <span class="term">One environment</span> — <code>&lt;pws&gt;/runtime/.venv</code> serves <code>original</code>, <code>reproduction</code>, <code>exploration</code>, and <code>innovation</code> during one pass. The stage that finishes the paper deletes it.</li>
     <li>🔌 <span class="term">Three scripts</span> — <code>activate_runtime_venv.{ps1,sh,cmd}</code> in each of the four code directories.</li>
     <li>♻️ <span class="term">Reuse</span> — the plugin prepares the runtime before the pass clock starts, and a later pass reuses it.</li>
   </ul>
@@ -298,7 +298,7 @@
   <h3 id="zh-运行时学环境">🐳 运行时学环境</h3>
   <ul>
     <li>📥 <span class="term">输入</span> —— 论文、原始代码、仓库的依赖清单。</li>
-    <li>📤 <span class="term">输出</span> —— <code>runtime/pyproject.toml</code>、<code>runtime/.venv/</code>、三个激活脚本、<code>runtime.json</code>。</li>
+    <li>📤 <span class="term">输出</span> —— <code>runtime/pyproject.toml</code>、<code>runtime/uv.lock</code>、运行期间的 <code>runtime/.venv/</code>、三个激活脚本、<code>runtime.json</code>。</li>
     <li>🎓 <span class="term">学到什么</span> —— 哪些包、哪个版本、哪条入口命令能让一篇论文跑起来。</li>
     <li>🔁 <span class="term">学习如何留存</span> —— 运行时位于 <code>&lt;pws&gt;/runtime/</code>，下载时间不计入任何阶段时钟；后续运行直接复用，解决过的环境只付一次代价。</li>
     <li>✅ <span class="term">证明</span> —— <code>runtime.json</code> 记录清单哈希、环境路径与脚本路径。</li>
@@ -376,7 +376,7 @@
 
   <h2 id="zh-共享运行时">🐍 共享运行时</h2>
   <ul>
-    <li>📦 <span class="term">一个环境</span> —— <code>&lt;pws&gt;/runtime/.venv</code> 服务 <code>original</code>、<code>reproduction</code>、<code>exploration</code>、<code>innovation</code>。</li>
+    <li>📦 <span class="term">一个环境</span> —— 一次运行中，<code>&lt;pws&gt;/runtime/.venv</code> 服务 <code>original</code>、<code>reproduction</code>、<code>exploration</code>、<code>innovation</code>。完成论文的阶段删除它。</li>
     <li>🔌 <span class="term">三个脚本</span> —— 四个代码目录各有 <code>activate_runtime_venv.{ps1,sh,cmd}</code>。</li>
     <li>♻️ <span class="term">复用</span> —— 插件在整轮计时开始前准备好运行时，之后的运行直接复用。</li>
   </ul>

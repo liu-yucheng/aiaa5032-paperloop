@@ -1,7 +1,96 @@
 <section lang="en">
   <p class="lede">
-    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.24.9</span>.
+    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.25.0</span>.
   </p>
+
+  <h2>0.25.0 · 12 December 2026</h2>
+  <p>
+    Closes the three Coder defects that the individual module report records, so that a skipped
+    task, an unnamed metric, and an unscored figure index each leave a mark instead of a silent
+    zero or a silent credit.
+  </p>
+  <ul>
+    <li>🗒️ <span class="term">Declared task set</span> — the preparation of a pass writes
+      <code>task-set.json</code> in the root of the paper workspace with the three tasks and the
+      number of runs that each one owes. The run aspect scores the declared tasks only, and its
+      reading states whether the set is declared and which tasks it leaves unscored.</li>
+    <li>🔑 <span class="term">Named metric key</span> — the parity aspect counts a task only when
+      the record names <code>metric_key</code>, a cited page quotes the same name, and the score
+      matches. A number without a name no longer pairs.</li>
+    <li>📊 <span class="term">Three figure indexes</span> — the figure aspect reads the asset index
+      of the reproduction task, the exploration task, and the innovation task, so a figure that the
+      exploration round draws now earns its credit, and its reading states how many of the three
+      tasks carry named assets.</li>
+    <li>🔁 <span class="term">Re-measured aspects</span> — <code>code_runs</code> joins the aspects
+      that a recalculation measures again, because its denominator is now the declared task set.</li>
+    <li>✍️ <span class="term">Stated contract</span> — the Coder prompts ask for
+      <code>metric_key</code> in the manifest and for the exploration figure index, and the aspect
+      definitions in the constitution state the declared set, the named key, and the three indexes.</li>
+  </ul>
+
+  <h2>0.24.12 · 11 December 2026</h2>
+  <p>
+    Stops the accumulation of virtual environments. One pass used to leave one environment of
+    about one gigabyte in each paper workspace, so a current workspace with ten papers held ten
+    gigabytes. The stage that finishes the paper now deletes the environment and keeps the
+    manifest, the lock file, and the runtime record.
+  </p>
+  <ul>
+    <li>🧹 <span class="term">Deleted by the subagent</span> — the innovation report prompt and
+      the evaluation prompt ask for one command that deletes
+      <code>runtime/.venv/</code>. The innovation report prompt asks for the deletion in step 8,
+      and the evaluation prompt repeats it in step 9.</li>
+    <li>🗂️ <span class="term">Kept files</span> — <code>runtime/pyproject.toml</code>,
+      <code>runtime/uv.lock</code>, <code>runtime/runtime.json</code>, and each activation script
+      stay, so the next stage and the next pass rebuild the environment with
+      <code>uv sync --project runtime</code>.</li>
+    <li>📏 <span class="term">Measured reading</span> — the runtime environment aspect reads the
+      lock file and the runtime record when the environment is absent, so a cleaned workspace
+      keeps the same measured quality.</li>
+    <li>📉 <span class="term">One environment per pass</span> — the leftover scan still protects
+      <code>runtime/.venv/</code> during a pass, because a later stage runs its code in it.</li>
+  </ul>
+
+  <h2>0.24.11 · 10 December 2026</h2>
+  <p>
+    Reads the visible text of the innovation report for the direction rule. A report that states
+    the distinction with an equal name for either direction now passes the stage gate and the
+    audit row. The stage prompt and the requirement text name the two words that the check
+    reads.
+  </p>
+  <ul>
+    <li>📄 <span class="term">Visible text</span> — the gate and the audit row read the page
+      without its tags, its scripts, its styles, its comments, and its entities. A heading that
+      wraps one word of a phrase no longer hides the phrase.</li>
+    <li>🔁 <span class="term">Equal names</span> — the paper direction also reads as the source
+      paper, the prior paper, the original work, the original study, the original manuscript,
+      the original article, the paper directions, and the directions of the paper. The
+      innovation direction also reads as the innovative direction and the direction of the
+      innovation.</li>
+    <li>✍️ <span class="term">Stated words</span> — the innovation report prompt, the report
+      content rules, and the stage requirement ask for the words
+      <code>innovation direction</code> and <code>original paper</code> in one section, so a
+      repair pass fixes the page in one attempt.</li>
+    <li>⏱️ <span class="term">Tool timeouts</span> — the forward, the validate, the test, the
+      resume, and the feedback tools wait 7200 seconds, and the backward tool waits 1800
+      seconds. A slow stage no longer ends the tool call before the stage returns.</li>
+  </ul>
+
+  <h2>0.24.10 · 9 December 2026</h2>
+  <p>
+    Rewrites the README in the informal style: one short emoji-prefixed term for each concept, a
+    nested bullet list in place of each long paragraph, and only the necessary details. No product
+    behavior changed.
+  </p>
+  <ul>
+    <li>🧪 <span class="term">Short terms</span> — each concept of the loop, the requirements, the
+      commands, the interface, and the development commands reads as one short term with an emoji
+      prefix.</li>
+    <li>🪜 <span class="term">Nested lists</span> — each long paragraph becomes a parent bullet with
+      the detail in a child bullet.</li>
+    <li>🔒 <span class="term">Kept sections</span> — the team section and the copyright section stay
+      as they are.</li>
+  </ul>
 
   <h2>0.24.9 · 9 December 2026</h2>
   <p>
@@ -738,7 +827,62 @@
 </section>
 
 <section lang="zh">
-  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.24.9</span>。</p>
+  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.25.0</span>。</p>
+
+  <h2>0.25.0 · 2026 年 12 月 12 日</h2>
+  <p>
+    修复个人模块报告记录的三个 Coder 缺陷，使被跳过的任务、未命名的度量、未被计分的图索引各自留下记录，而不是静默的零分或静默的得分。
+  </p>
+  <ul>
+    <li>🗒️ <span class="term">声明的任务集合</span> —— 一次运行的准备工作在论文工作区根目录写入 <code>task-set.json</code>，列出三个任务与每个任务应完成的运行数。运行方面只对声明的任务计分，读数会说明集合是否已声明、哪些任务未被计分。</li>
+    <li>🔑 <span class="term">命名的度量键</span> —— 只有记录写明 <code>metric_key</code>、被引页面引用同名度量、且分数一致时，一致性方面才计入该任务。没有名字的数字不再配对。</li>
+    <li>📊 <span class="term">三个图索引</span> —— 图方面读取复现任务、探索任务与创新任务的三份资产索引，因此探索轮次画出的图现在能得分，读数会说明三个任务中有几个带命名资产。</li>
+    <li>🔁 <span class="term">重算的方面</span> —— <code>code_runs</code> 加入重算时重新测量的方面，因为它的分母现在是声明的任务集合。</li>
+    <li>✍️ <span class="term">写明的契约</span> —— Coder 提示词要求清单写入 <code>metric_key</code> 并写出探索图索引，宪法中的方面定义写明声明的集合、命名的键与三个索引。</li>
+  </ul>
+
+  <h2>0.24.12 · 2026 年 12 月 11 日</h2>
+  <p>
+    结束虚拟环境的累积。一次运行原本在每个论文工作区留下约 1 GB 的环境，所以有十篇论文的当前工作区会占十 GB。完成论文的阶段现在删除环境，并保留清单、锁文件与运行时记录。
+  </p>
+  <ul>
+    <li>🧹 <span class="term">由子代理删除</span> —— 创新报告提示词与评估提示词要求用一条命令删除 <code>runtime/.venv/</code>。创新报告提示词在步骤 8 要求，评估提示词在步骤 9 重复。</li>
+    <li>🗂️ <span class="term">保留文件</span> —— <code>runtime/pyproject.toml</code>、<code>runtime/uv.lock</code>、<code>runtime/runtime.json</code> 与每个激活脚本都保留，所以后续阶段与后续运行用 <code>uv sync --project runtime</code> 重建环境。</li>
+    <li>📏 <span class="term">测量读数</span> —— 环境不存在时，运行时环境方面读取锁文件与运行时记录，所以已清理的工作区保持相同的测量质量。</li>
+    <li>📉 <span class="term">每次运行一个环境</span> —— 运行期间，残留扫描仍保护 <code>runtime/.venv/</code>，因为后续阶段在其中运行代码。</li>
+  </ul>
+
+  <h2>0.24.11 · 2026 年 12 月 10 日</h2>
+  <p>
+    方向规则改为读取创新报告的可见文本。用同义名称写出两个方向的报告，现在可以通过阶段门禁和审计
+    行。阶段提示词和要求文本写明检查所读的两个词。
+  </p>
+  <ul>
+    <li>📄 <span class="term">可见文本</span> —— 门禁和审计行读取去掉标签、脚本、样式、注释和实体
+      之后的页面文本。把短语中的一个词包进标题元素，不再会隐藏这个短语。</li>
+    <li>🔁 <span class="term">同义名称</span> —— 论文方向也可写作 the source paper、the prior
+      paper、the original work、the original study、the original manuscript、the original
+      article、the paper directions 和 the directions of the paper。创新方向也可写作 the
+      innovative direction 和 the direction of the innovation。</li>
+    <li>✍️ <span class="term">写明的词</span> —— 创新报告提示词、报告内容规则和阶段要求都要求在同
+      一小节写出 <code>innovation direction</code> 与 <code>original paper</code>，因此修复轮一次
+      即可改好页面。</li>
+    <li>⏱️ <span class="term">工具超时</span> —— 前进、验证、测试、恢复和反馈工具等待 7200 秒，反向
+      工具等待 1800 秒。慢阶段不再在阶段返回之前结束工具调用。</li>
+  </ul>
+
+  <h2>0.24.10 · 2026 年 12 月 9 日</h2>
+  <p>
+    按非正式文体重写 README：每个概念用一个带表情前缀的短术语，每段长段落改为嵌套项目符号列表，
+    只保留必要细节。产品行为没有变化。
+  </p>
+  <ul>
+    <li>🧪 <span class="term">短术语</span> —— 循环、环境要求、命令、界面和开发命令的每个概念都
+      写成带表情前缀的短术语。</li>
+    <li>🪜 <span class="term">嵌套列表</span> —— 每个长段落改为一条父项目符号，细节写在子项目
+      符号里。</li>
+    <li>🔒 <span class="term">保留小节</span> —— 团队小节和版权小节保持不变。</li>
+  </ul>
 
   <h2>0.24.9 · 2026 年 12 月 9 日</h2>
   <p>

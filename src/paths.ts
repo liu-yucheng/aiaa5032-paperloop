@@ -9,6 +9,7 @@ import path from "node:path";
 import {
   ASSETS_DIRECTORY_NAME,
   ASSET_INDEX_FILE_NAME,
+  TASK_SET_FILE_NAME,
   DECISION_FILE_NAME,
   DEFAULT_APP_DATA_DIRECTORY,
   DIRECTIONS_FILE_NAME,
@@ -21,6 +22,7 @@ import {
   RUNTIME_ACTIVATION_SHELLS,
   RUNTIME_DIRECTORY_NAME,
   RUNTIME_ENVIRONMENT_NAME,
+  RUNTIME_LOCK_FILE_NAME,
   RUNTIME_RECORD_FILE_NAME,
   RUNTIME_NOTES_FILE_NAME,
   SHARED_CACHE_DIRECTORY_NAME,
@@ -35,6 +37,8 @@ import type { Split } from "./types.js";
 export interface PaperLoopLayout {
   readonly appData: string;
   readonly workspace: string;
+  /** The declaration of the task set that this paper workspace expects. */
+  readonly taskSet: string;
   readonly split: Split;
   readonly sessionId: string;
   readonly inputFile: string;
@@ -120,6 +124,10 @@ export interface PaperLoopLayout {
   readonly explorationDocs: string;
   /** The direction files of the exploration loop. */
   readonly explorationDirections: string;
+  /** The directory that holds the figures of the exploration code. */
+  readonly explorationAssets: string;
+  /** The index of the figures of the exploration code. */
+  readonly explorationAssetIndex: string;
   /** The decision file of the exploration loop. */
   readonly explorationDecision: string;
   /** The next-round directions file of the exploration loop. */
@@ -246,6 +254,7 @@ export function buildLayout(
   return {
     appData,
     workspace,
+    taskSet: path.join(workspace, TASK_SET_FILE_NAME),
     split,
     sessionId,
     inputFile: path.join(sessionDirectory, "input.json"),
@@ -275,7 +284,7 @@ export function buildLayout(
     runtimeDirectory,
     runtimeEnvironment: path.join(runtimeDirectory, RUNTIME_ENVIRONMENT_NAME),
     runtimeManifest: path.join(runtimeDirectory, PYPROJECT_FILE_NAME),
-    runtimeLockFile: path.join(runtimeDirectory, "uv.lock"),
+    runtimeLockFile: path.join(runtimeDirectory, RUNTIME_LOCK_FILE_NAME),
     runtimeRecord: path.join(runtimeDirectory, RUNTIME_RECORD_FILE_NAME),
     sharedCache: path.join(appData, SHARED_CACHE_DIRECTORY_NAME),
     codeDirectories: [originalCode, reproductionCode, explorationCode, innovationCode],
@@ -311,6 +320,13 @@ export function buildLayout(
     explorationInputs: path.join(explorationCode, "inputs"),
     explorationOutputs: path.join(explorationCode, "outputs"),
     explorationDocs: path.join(explorationCode, "docs"),
+    explorationAssets: path.join(explorationCode, "outputs", ASSETS_DIRECTORY_NAME),
+    explorationAssetIndex: path.join(
+      explorationCode,
+      "outputs",
+      ASSETS_DIRECTORY_NAME,
+      ASSET_INDEX_FILE_NAME,
+    ),
     explorationDirections: path.join(workspace, "exploration", "directions"),
     explorationDecision: path.join(workspace, "exploration", "directions", DECISION_FILE_NAME),
     explorationDirectionsFile: path.join(workspace, "exploration", "directions", DIRECTIONS_FILE_NAME),

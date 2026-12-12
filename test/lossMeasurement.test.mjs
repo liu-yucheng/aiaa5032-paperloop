@@ -408,6 +408,48 @@ test("a recalculation resolves a workspace that moved with the delivery", async 
   }
 });
 
+test("a workspace without an environment reads the lock file and the runtime record", async () => {
+  const fixture = await buildFixture();
+  try {
+    const definitions = defaultLossDefinitions().levelThree;
+    const state = { configVersion: 0, paper: "p.pdf", paperFileName: "p.pdf", sessionId: SESSION_ID };
+    const packages = [];
+    for (let index = 0; index < 14; index += 1) {
+      packages.push(`[[package]]\nname = "package_${index}"\nversion = "1.0.0"`);
+    }
+    await fs.mkdir(path.dirname(fixture.layout.runtimeLockFile), { recursive: true });
+    await fs.writeFile(fixture.layout.runtimeLockFile, packages.join("\n"), "utf8");
+    await fs.writeFile(
+      fixture.layout.runtimeRecord,
+      JSON.stringify(
+        {
+          schemaVersion: 1,
+          initialManifest: "[project]\nname = paperloop-runtime\n",
+          requiresPython: ">=3.11",
+          environment: "runtime/.venv",
+          manifest: "runtime/pyproject.toml",
+          activationScripts: [
+            "reproduction/code/activate_runtime_venv.sh",
+            "reproduction/code/activate_runtime_venv.ps1",
+            "reproduction/code/activate_runtime_venv.cmd",
+          ],
+          createdAt: "2026-01-03T00:00:00.000Z",
+          updatedAt: "2026-01-03T00:00:00.000Z",
+        },
+        null,
+        2,
+      ),
+      "utf8",
+    );
+    const readings = await measureSubagent(fixture.layout, state, "runtime", definitions);
+    const environment = readings.find((entry) => entry.aspect === "runtime_environment");
+    assert.equal(environment.quality, 1, "the lock file and the record measure a clean workspace");
+    assert.match(environment.detail, /the lock file resolves 14 packages/u);
+  } finally {
+    await fs.rm(fixture.root, { force: true, recursive: true });
+  }
+});
+
 test("a recalculation keeps an aspect that a delivery cannot measure", async () => {
   const fixture = await buildFixture();
   try {
@@ -603,6 +645,52 @@ test("the evolution aspects read the plan of this session", async () => {
       qualityOf(foreign, "evolution_depth") < 1,
       "a version report of another session cannot state the rollback of this one",
     );
+  } finally {
+    await fs.rm(fixture.root, { force: true, recursive: true });
+  }
+});
+
+test("an exploration figure now earns the figure aspect", async () => {
+  const fixture = await buildFixture();
+  try {
+    const definitions = defaultLossDefinitions().levelThree;
+    const state = { configVersion: 0, paper: "p.pdf", paperFileName: "p.pdf", sessionId: SESSION_ID };
+    const names = ["figure-1.png", "figure-2.png"];
+    await writeAssets(fixture.layout.reproductionAssets, fixture.layout.reproductionAssetIndex, names);
+    await writeAssets(fixture.layout.innovationAssets, fixture.layout.innovationAssetIndex, names);
+    const withoutExploration = await measureSubagent(fixture.layout, state, "coder", definitions);
+
+    await writeAssets(fixture.layout.explorationAssets, fixture.layout.explorationAssetIndex, names);
+    const withExploration = await measureSubagent(fixture.layout, state, "coder", definitions);
+
+    assert.equal(qualityOf(withoutExploration, "code_figures"), 1, "two tasks carry named assets");
+    assert.equal(
+      qualityOf(withExploration, "code_figures"),
+      1,
+      "the exploration task adds a third pair with the same quality",
+    );
+    const detail = withExploration.find((entry) => entry.aspect === "code_figures").detail;
+    assert.match(detail, /3 of 3 tasks/u);
+  } finally {
+    await fs.rm(fixture.root, { force: true, recursive: true });
+  }
+});
+
+test("a declared task set decides which tasks the run aspect scores", async () => {
+  const fixture = await buildFixture();
+  try {
+    const definitions = defaultLossDefinitions().levelThree;
+    const state = { configVersion: 0, paper: "p.pdf", paperFileName: "p.pdf", sessionId: SESSION_ID };
+    await fs.mkdir(fixture.layout.workspace, { recursive: true });
+    await fs.writeFile(
+      fixture.layout.taskSet,
+      JSON.stringify({ schemaVersion: 1, tasks: ["reproduction"], expected: { reproduction: 2 } }, null, 2),
+      "utf8",
+    );
+    const measured = await measureSubagent(fixture.layout, state, "coder", definitions);
+    const runs = measured.find((entry) => entry.aspect === "code_runs");
+    assert.match(runs.detail, /the task set is declared/u);
+    assert.match(runs.detail, /exploration, innovation are not scored/u);
   } finally {
     await fs.rm(fixture.root, { force: true, recursive: true });
   }

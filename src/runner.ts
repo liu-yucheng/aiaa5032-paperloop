@@ -62,6 +62,7 @@ import type { PaperLoopLayout } from "./paths.js";
 import { rubricStageLines, type ReferencedRubric } from "./rubrics.js";
 import { toPromptPath } from "./paths.js";
 import { recordResearchObservation, researchFeedback, RESEARCH_POLICY_CONTEXT } from "./researchObservation.js";
+import { reportDistinguishesDirections } from "./reportText.js";
 import { applyResearchTrial, runResearchTrial, type ResearchTrial } from "./researchLearning.js";
 import { learningEvidence } from "./effects.js";
 import { renderStagePrompt } from "./prompts.js";
@@ -1224,7 +1225,8 @@ export class PaperLoopRunner {
         await requireReport(layout.innovationReport, "innovation report", missing);
         if (!(await reportDistinguishesDirection(layout.innovationReport))) {
           missing.push(
-            "an innovation report section that names the original paper direction and the innovation direction",
+            "an innovation report section that names the original paper direction and the " +
+              "innovation direction, with the words `original paper` and `innovation direction`",
           );
         }
         missing.push(
@@ -1647,7 +1649,7 @@ async function reportEndsWithDirection(directory: string): Promise<boolean> {
 async function reportDistinguishesDirection(directory: string): Promise<boolean> {
   try {
     const text = await readTextFile(path.join(directory, REPORT_HTML_FILE_NAME));
-    return /innovation\s+direction/i.test(text) && /original\s+paper/i.test(text);
+    return reportDistinguishesDirections(text);
   } catch {
     return false;
   }

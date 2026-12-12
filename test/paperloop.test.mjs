@@ -62,8 +62,9 @@ import {
   validateEvaluationDocument,
   validateSelfEvaluation,
 } from "../lib/evaluation.js";
-import { stageRequirements } from "../lib/requirements.js";
+import { STAGE_REQUIREMENTS, stageRequirements } from "../lib/requirements.js";
 import { renderAuditMarkdown } from "../lib/audit.js";
+import { htmlToVisibleText, reportDistinguishesDirections } from "../lib/reportText.js";
 import {
   DEFAULT_EVALUATOR_WEIGHTS,
   DEFAULT_MAX_WEIGHT_STEP,
@@ -1120,6 +1121,44 @@ test("a report stage prompt asks for one standalone page with assets", () => {
     assert.match(text, /Cascadia Mono/u);
     assert.match(text, /XITS/u);
     assert.doesNotMatch(text, /report\.typ|report\.pdf|media\//u);
+  }
+});
+
+test("the finishing stages instruct the cleanup of the shared environment", () => {
+  const base = path.join(os.tmpdir(), "paperloop-prompt-cleanup");
+  const layout = buildLayout(
+    path.join(base, "app"),
+    path.join(base, "workspace"),
+    0,
+    "session-cleanup",
+  );
+  for (const id of ["innovation_report", "self_eval"]) {
+    const stage = STAGE_BY_ID[id];
+    const text = renderStagePrompt({
+      stage,
+      config: defaultSubagentConfig(stage.subagent),
+      rsi: DEFAULT_RSI_CONFIG,
+      paperloop: DEFAULT_PAPERLOOP_CONFIG,
+      layout,
+      sessionId: "session-cleanup",
+      configVersion: 1,
+      nextConfigVersion: 0,
+      attempt: 1,
+      maxAttempts: 3,
+      referenceLimitSeconds: 90,
+      paper: "paper.pdf",
+      split: "train",
+      feedback: [],
+      repository: "",
+      previousStages: [],
+      interventions: [],
+      extraNotes: [],
+      language: "English stone",
+    });
+    assert.match(text, /runtime\/\.venv/u, `${id} names the shared environment`);
+    assert.match(text, /runtime\/uv\.lock/u, `${id} keeps the lock file`);
+    assert.match(text, /runtime\/runtime\.json/u, `${id} keeps the runtime record`);
+    assert.match(text, /uv sync/u, `${id} states the recreation command`);
   }
 });
 
@@ -4179,4 +4218,41 @@ test("the training command applies only its own session, before starting the nex
   const result = await command.handler({agent,rawInput:"one.pdf two.pdf",signal:new AbortController().signal});
   assert.equal(result.kind,"success");
   assert.deepEqual(calls,["forward one.pdf","backward one.pdf-session","forward two.pdf","backward two.pdf-session"]);
+});
+
+test("the innovation report check reads the visible text of the page", () => {
+  const page = (body) =>
+    `<!doctype html><html><head><title>Innovation report</title></head><body>${body}</body></html>`;
+  const accepted = [
+    "<p>Section 2 names the original paper direction and the innovation direction.</p>",
+    "<p>We separate the paper directions from the innovation direction.</p>",
+    "<p>Original&nbsp;paper direction; innovation direction.</p>",
+    "<p><strong>Original</strong> <em>paper</em> direction; innovation direction.</p>",
+    "<p>The source paper used a dense posterior. Our direction of the innovation is a subset.</p>",
+    "<p>The original work used a dense posterior. We name the innovative direction.</p>",
+  ];
+  for (const body of accepted) {
+    assert.equal(reportDistinguishesDirections(page(body)), true, body);
+  }
+  const rejected = [
+    "<p>Our innovation direction is density matching.</p>",
+    "<p>The original paper used a dense posterior.</p>",
+    "<script>const words = 'original paper innovation direction';</script><p>No section.</p>",
+  ];
+  for (const body of rejected) {
+    assert.equal(reportDistinguishesDirections(page(body)), false, body);
+  }
+  assert.equal(
+    htmlToVisibleText("<p>Original&nbsp;paper</p>"),
+    "original paper",
+    "an entity becomes the character that it stands for",
+  );
+});
+
+test("the innovation report rule names the two words that the check reads", () => {
+  const statement = STAGE_REQUIREMENTS.innovation_report
+    .map((requirement) => `${requirement.id}: ${requirement.statement}`)
+    .join("\n");
+  assert.match(statement, /innovation direction/);
+  assert.match(statement, /original paper/);
 });
