@@ -53,6 +53,7 @@ const SPLIT_DIRECTORY_NAMES: Readonly<Record<string, Split>> = {
 export const RECALCULATED_ASPECTS: readonly string[] = [
   "runtime_manifest",
   "runtime_minimal_run",
+  "code_runs",
   "code_library",
   "code_docs",
   "code_figures",

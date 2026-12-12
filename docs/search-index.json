@@ -133,7 +133,15 @@
     "lang": "en",
     "page": "Changelogs",
     "heading": "",
-    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.24.12 . 0.24.12 · 11 December 2026 Stops the accumulation of virtual environments. One pass used to leave one environment of about one gigabyte in each paper workspace, so a current workspace with ten papers held ten gigabytes. The stage that finishes the paper now deletes the environment and keeps the manifest, the"
+    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.25.0 . 0.25.0 · 12 December 2026 Closes the three Coder defects that the individual module report records, so that a skipped task, an unnamed metric, and an unscored figure index each leave a mark instead of a silent zero or a silent credit. 🗒️ Declared task set — the preparation of a pass writes task-set.json in t"
+  },
+  {
+    "url": "changelog.html",
+    "id": "0-25-0-12-december-2026",
+    "lang": "en",
+    "page": "Changelogs",
+    "heading": "0.25.0 · 12 December 2026",
+    "text": "0.25.0 · 12 December 2026 Closes the three Coder defects that the individual module report records, so that a skipped task, an unnamed metric, and an unscored figure index each leave a mark instead of a silent zero or a silent credit. 🗒️ Declared task set — the preparation of a pass writes task-set.json in the root of the paper workspace with the three tasks and the number of runs that each one o"
   },
   {
     "url": "changelog.html",
@@ -373,7 +381,15 @@
     "lang": "zh",
     "page": "更新日志",
     "heading": "",
-    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.24.12 。 0.24.12 · 2026 年 12 月 11 日 结束虚拟环境的累积。一次运行原本在每个论文工作区留下约 1 GB 的环境，所以有十篇论文的当前工作区会占十 GB。完成论文的阶段现在删除环境，并保留清单、锁文件与运行时记录。 🧹 由子代理删除 —— 创新报告提示词与评估提示词要求用一条命令删除 runtime/.venv/ 。创新报告提示词在步骤 8 要求，评估提示词在步骤 9 重复。 🗂️ 保留文件 —— runtime/pyproject.toml 、 runtime/uv.lock 、 runtime/runtime.json 与每个激活脚本都保留，所以后续阶段与后续运行用 uv sync --project runtime 重建环境。 📏 测量读数 —— 环境不存在时，运行时环境方面读取锁文"
+    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.25.0 。 0.25.0 · 2026 年 12 月 12 日 修复个人模块报告记录的三个 Coder 缺陷，使被跳过的任务、未命名的度量、未被计分的图索引各自留下记录，而不是静默的零分或静默的得分。 🗒️ 声明的任务集合 —— 一次运行的准备工作在论文工作区根目录写入 task-set.json ，列出三个任务与每个任务应完成的运行数。运行方面只对声明的任务计分，读数会说明集合是否已声明、哪些任务未被计分。 🔑 命名的度量键 —— 只有记录写明 metric_key 、被引页面引用同名度量、且分数一致时，一致性方面才计入该任务。没有名字的数字不再配对。 📊 三个图索引 —— 图方面读取复现任务、探索任务与创新任务的三份资产索引，因此探索轮次画出的图现在能得分，读数会说明三个任务中有几个带命名资产。 🔁 重算的方面"
+  },
+  {
+    "url": "changelog.html",
+    "id": "zh-0-25-0-2026-年-12-月-12-日",
+    "lang": "zh",
+    "page": "更新日志",
+    "heading": "0.25.0 · 2026 年 12 月 12 日",
+    "text": "0.25.0 · 2026 年 12 月 12 日 修复个人模块报告记录的三个 Coder 缺陷，使被跳过的任务、未命名的度量、未被计分的图索引各自留下记录，而不是静默的零分或静默的得分。 🗒️ 声明的任务集合 —— 一次运行的准备工作在论文工作区根目录写入 task-set.json ，列出三个任务与每个任务应完成的运行数。运行方面只对声明的任务计分，读数会说明集合是否已声明、哪些任务未被计分。 🔑 命名的度量键 —— 只有记录写明 metric_key 、被引页面引用同名度量、且分数一致时，一致性方面才计入该任务。没有名字的数字不再配对。 📊 三个图索引 —— 图方面读取复现任务、探索任务与创新任务的三份资产索引，因此探索轮次画出的图现在能得分，读数会说明三个任务中有几个带命名资产。 🔁 重算的方面 —— code_runs 加入重算时重新测量的方面，因为它的分母现在是声明的任"
   },
   {
     "url": "changelog.html",

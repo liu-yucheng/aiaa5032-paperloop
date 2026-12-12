@@ -82,6 +82,10 @@ export declare const DEFAULT_VALIDATION_ROLLBACK_STREAK = 3;
 export declare const MINIMAL_RUN_FILE_NAME = "minimal_run.json";
 /** The manifest of one Coder stage. */
 export declare const RUN_MANIFEST_FILE_NAME = "run_manifest.json";
+/** The declaration of the task set that one paper workspace expects. */
+export declare const TASK_SET_FILE_NAME = "task-set.json";
+/** The manifest field that names the primary metric of one run. */
+export declare const METRIC_KEY_FIELD_NAME = "metric_key";
 /** The decision file of the exploration loop. */
 export declare const DECISION_FILE_NAME = "decision.json";
 /** The directions file of the exploration loop. */
