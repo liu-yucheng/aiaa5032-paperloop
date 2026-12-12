@@ -26,12 +26,13 @@ async function fixture(context) {
   const layout = buildLayout(path.join(directory, "app"), path.join(directory, "workspace"), 0, "sample");
   await filesystem.mkdir(layout.workspace, { recursive: true });
   const evidence = path.join(layout.workspace, "evidence.json");
-  await writeJsonFile(evidence, { observed: 1 });
+  await writeJsonFile(evidence, { observed: 1, metric_key: "reconstruction_mse", reconstruction_mse: 0.2083 });
   const scores = [4, 3.6, 2, 5, 0.5];
   const tasks = TASKS.map((task, index) => ({ task: task.number, stage: task.stages[0],
     product: `Task ${task.number} product.`, qualityScore: scores[index],
     quality: Object.fromEntries(["completion", "correctness", "depth", "presentation", "reproducibility"]
       .map((aspect) => [aspect, scores[index]])),
+    metric_key: "reconstruction_mse",
     criticalEvaluation: "The record supports this bounded result.", humanHours: index + 1,
     humanHoursReason: "The estimate covers the stated work.", evidence: [{ file: evidence }] }));
   const document = { schemaVersion: 3, sessionId: "sample", scope: "A controlled contract test.", tasks,
@@ -160,4 +161,25 @@ test("consistency reads the five schema-3 quality fields and rejects fabricated 
   await writeJsonFile(path.join(layout.evaluationDirectory, "evals.json"), document);
   const missing = await readings(layout, markdown(document));
   assert.equal(missing.evaluation_consistency.quality, 0);
+});
+
+test("a task without a metric key earns no parity credit", async (context) => {
+  const { layout, document } = await fixture(context);
+  const stripped = {
+    ...document,
+    tasks: document.tasks.map((task, index) =>
+      index === 0 ? { ...task, metric_key: undefined } : task),
+  };
+  await writeJsonFile(path.join(layout.evaluationDirectory, "evals.json"), stripped);
+  const measured = await readings(layout, markdown(document));
+  // The first task names no metric key, so four of five tasks pair a score with a key.
+  assert.equal(measured.evaluation_parity.quality, 0.8);
+});
+
+test("a page that quotes no metric key earns no parity credit", async (context) => {
+  const { layout, document, evidence } = await fixture(context);
+  await writeJsonFile(evidence, { observed: 1, reconstruction_error: 0.2083 });
+  const measured = await readings(layout, markdown(document));
+  // Every task declares the key, and the cited page quotes another name, so the pair fails.
+  assert.equal(measured.evaluation_parity.quality, 0);
 });

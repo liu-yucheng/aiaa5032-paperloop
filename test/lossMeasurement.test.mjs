@@ -649,3 +649,49 @@ test("the evolution aspects read the plan of this session", async () => {
     await fs.rm(fixture.root, { force: true, recursive: true });
   }
 });
+
+test("an exploration figure now earns the figure aspect", async () => {
+  const fixture = await buildFixture();
+  try {
+    const definitions = defaultLossDefinitions().levelThree;
+    const state = { configVersion: 0, paper: "p.pdf", paperFileName: "p.pdf", sessionId: SESSION_ID };
+    const names = ["figure-1.png", "figure-2.png"];
+    await writeAssets(fixture.layout.reproductionAssets, fixture.layout.reproductionAssetIndex, names);
+    await writeAssets(fixture.layout.innovationAssets, fixture.layout.innovationAssetIndex, names);
+    const withoutExploration = await measureSubagent(fixture.layout, state, "coder", definitions);
+
+    await writeAssets(fixture.layout.explorationAssets, fixture.layout.explorationAssetIndex, names);
+    const withExploration = await measureSubagent(fixture.layout, state, "coder", definitions);
+
+    assert.equal(qualityOf(withoutExploration, "code_figures"), 1, "two tasks carry named assets");
+    assert.equal(
+      qualityOf(withExploration, "code_figures"),
+      1,
+      "the exploration task adds a third pair with the same quality",
+    );
+    const detail = withExploration.find((entry) => entry.aspect === "code_figures").detail;
+    assert.match(detail, /3 of 3 tasks/u);
+  } finally {
+    await fs.rm(fixture.root, { force: true, recursive: true });
+  }
+});
+
+test("a declared task set decides which tasks the run aspect scores", async () => {
+  const fixture = await buildFixture();
+  try {
+    const definitions = defaultLossDefinitions().levelThree;
+    const state = { configVersion: 0, paper: "p.pdf", paperFileName: "p.pdf", sessionId: SESSION_ID };
+    await fs.mkdir(fixture.layout.workspace, { recursive: true });
+    await fs.writeFile(
+      fixture.layout.taskSet,
+      JSON.stringify({ schemaVersion: 1, tasks: ["reproduction"], expected: { reproduction: 2 } }, null, 2),
+      "utf8",
+    );
+    const measured = await measureSubagent(fixture.layout, state, "coder", definitions);
+    const runs = measured.find((entry) => entry.aspect === "code_runs");
+    assert.match(runs.detail, /the task set is declared/u);
+    assert.match(runs.detail, /exploration, innovation are not scored/u);
+  } finally {
+    await fs.rm(fixture.root, { force: true, recursive: true });
+  }
+});
