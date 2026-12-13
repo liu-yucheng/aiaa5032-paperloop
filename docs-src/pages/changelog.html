@@ -1,7 +1,29 @@
 <section lang="en">
   <p class="lede">
-    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.26.1</span>.
+    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.26.2</span>.
   </p>
+
+  <h2>0.26.2 · 13 December 2026</h2>
+  <p>
+    Restores the plugin load. The export command declared an empty input hint, and the harness
+    refuses that declaration, so the whole plugin failed to register. A command that takes no
+    argument now declares no input at all.
+  </p>
+  <ul>
+    <li>🩹 <span class="term">The defect</span> — <code>paperloop_export_appdata</code> carried
+      <code>input: { hint: "" }</code>. The harness answered
+      <code>command "paperloop_export_appdata" input hint must not be empty</code> and stopped the
+      load.</li>
+    <li>✅ <span class="term">The fix</span> — the command declares no <code>input</code> field. The
+      harness reads an absent field as a command with no argument.</li>
+    <li>🧪 <span class="term">The guard</span> — one test reads every registered command and fails on
+      an empty hint or on a hint that is not a string.</li>
+    <li>🧰 <span class="term">Harness version</span> — stated in the README and in this site: tested
+      on <strong>v0.2.2-rc5</strong> only. Version <strong>v0.3.0-rc1</strong> might work, and this
+      project does not guarantee it.</li>
+    <li>📏 <span class="term">Surface count</span> — the README states twelve commands and thirteen
+      tools, and it lists <code>paperloop_resume</code> with the tools that carry a command.</li>
+  </ul>
 
   <h2>0.26.1 · 13 December 2026</h2>
   <p>
@@ -874,7 +896,19 @@
 </section>
 
 <section lang="zh">
-  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.26.1</span>。</p>
+  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.26.2</span>。</p>
+
+  <h2>0.26.2 · 2026 年 12 月 13 日</h2>
+  <p>
+    恢复插件的加载。导出命令声明了一个空的输入提示，harness 不接受该声明，于是整个插件注册失败。不带参数的命令现在完全不声明输入。
+  </p>
+  <ul>
+    <li>🩹 <span class="term">缺陷</span> —— <code>paperloop_export_appdata</code> 带有 <code>input: { hint: "" }</code>。harness 返回 <code>command "paperloop_export_appdata" input hint must not be empty</code>，并停止加载。</li>
+    <li>✅ <span class="term">修复</span> —— 该命令不再声明 <code>input</code> 字段。harness 把缺失的字段读作不带参数的命令。</li>
+    <li>🧪 <span class="term">防护</span> —— 一条测试读取每个已注册命令，遇到空提示或非字符串提示即失败。</li>
+    <li>🧰 <span class="term">Harness 版本</span> —— README 与本站点均写明：仅在 <strong>v0.2.2-rc5</strong> 上测试过。版本 <strong>v0.3.0-rc1</strong> 也许可用，本项目不作保证。</li>
+    <li>📏 <span class="term">接口计数</span> —— README 写明十二条命令与十三个工具，并把 <code>paperloop_resume</code> 列入带命令的工具。</li>
+  </ul>
 
   <h2>0.26.1 · 2026 年 12 月 13 日</h2>
   <p>

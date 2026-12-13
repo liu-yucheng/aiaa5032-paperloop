@@ -56,7 +56,9 @@
 
 ## Requirements
 
-- 🧰 **DeepSeek Harness** — 0.2.0 or later.
+- 🧰 **DeepSeek Harness** — tested on **v0.2.2-rc5** only.
+  - ✅ **Verified** — every pass in this document ran on v0.2.2-rc5.
+  - ⚠️ **Not verified** — v0.3.0-rc1 might work. This project does not guarantee it.
 - 🟢 **Node.js** — 22.19 or later, or 24 or later.
 - 🐍 **uv** — for Python environments and dependencies.
 - 🏗️ **Native toolchain** — the compiler or runtime that the paper needs.
@@ -72,6 +74,12 @@
 - 🌿 **Git** — when the paper links a code repository.
 
 ## Install
+
+🧰 **Harness version** — this release holds a guarantee for DeepSeek Harness **v0.2.2-rc5** only.
+
+- ✅ **This release** — every install step and every test step below ran on v0.2.2-rc5.
+- ⚠️ **v0.3.0-rc1** — this release might work on it. This project does not guarantee it. Start a
+  session and run the test section before you rely on a pass.
 
 🛠️ **Build the package** — run these commands in the package directory:
 
@@ -140,7 +148,7 @@ and without a training pass.
 
 ## Use
 
-🧭 **Surface** — thirteen tools and eleven commands.
+🧭 **Surface** — thirteen tools and twelve commands.
 
 - ⌨️ **Main command** — `/paperloop` with the `train`, `forward`, `validate`, `test`, `feedback`,
   `backward`, `help`, or `clear` action.
@@ -154,6 +162,8 @@ and without a training pass.
     `evolutions/pending/`.
   - `/paperloop_backward [<index|session> ... | --all]` — stage 8. Writes the next
     `configs_rw/v<N+1>/` revision.
+  - `/paperloop_resume [<session_id>] [--stage <stage>]` — continues a stopped session from the
+    stage that stopped. A stage with an OK status stays.
   - `/paperloop_validate <pdf> [...]` — writes the loss to `evals/validated/` and one decision.
     - A rollback needs a loss that grows worse for three consecutive passes by default.
     - The plugin settings page sets that number.
@@ -186,9 +196,9 @@ and without a training pass.
     result is correct. The plugin excludes it from every subagent.
   - 🧰 **Tool argument** — the three pass tools accept a `rubrics` list that pairs with `papers` by
     position. A bare paper path means a paper without a rubric.
-- 🔨 **Tools** — the thirteen tools cover the eleven commands.
+- 🔨 **Tools** — the thirteen tools cover the twelve commands.
   - `paperloop_forward`, `paperloop_validate`, `paperloop_test`, `paperloop_feedback`,
-    `paperloop_backward`, `paperloop_help`, `paperloop_clear_appdata`,
+    `paperloop_backward`, `paperloop_resume`, `paperloop_help`, `paperloop_clear_appdata`,
     `paperloop_import_appdata`, and `paperloop_export_appdata`.
   - `paperloop_status`, `paperloop_audit`, and `paperloop_config` have no command.
 
