@@ -37,7 +37,7 @@
     "lang": "en",
     "page": "Overview",
     "heading": "🚀 Quick start",
-    "text": "🚀 Quick start 📦 Install — npm install , then npm run build . 🔌 Enable — load the plugin in the DSH profile, then open the PaperLoop settings page. 🐢 State your machine — set latencyMilliseconds and tokensPerSecond . Leave both at 0 to use the anchor of 15 ms and 200 tokens/s . 📄 Train — /paperloop_forward paper.pdf . Add --paper=paper.pdf --rubrics=rubric.json to reference a canonical rubric."
+    "text": "🚀 Quick start 🧰 Harness version — tested on DeepSeek Harness v0.2.2-rc5 only. Version v0.3.0-rc1 might work, and this project does not guarantee it. 📦 Install — npm install , then npm run build . 🔌 Enable — load the plugin in the DSH profile, then open the PaperLoop settings page. 🐢 State your machine — set latencyMilliseconds and tokensPerSecond . Leave both at 0 to use the anchor of 15 ms a"
   },
   {
     "url": "index.html",
@@ -101,7 +101,7 @@
     "lang": "zh",
     "page": "概览",
     "heading": "🚀 快速开始",
-    "text": "🚀 快速开始 📦 安装 —— npm install ，然后 npm run build 。 🔌 启用 —— 在 DSH 配置中加载插件，打开 PaperLoop 设置页。 🐢 声明机器 —— 设置 latencyMilliseconds 与 tokensPerSecond 。两项都为 0 时用锚点 15 ms 与 200 tokens/s 。 📄 训练 —— /paperloop_forward paper.pdf 。加上 --paper=paper.pdf --rubrics=rubric.json 即可引用一份标准评分表。 📈 阅读 —— 会话目录中的 report.html ，以及应用数据中的 loss.json 。"
+    "text": "🚀 快速开始 🧰 Harness 版本 —— 仅在 DeepSeek Harness v0.2.2-rc5 上测试过。版本 v0.3.0-rc1 也许可用，本项目不作保证。 📦 安装 —— npm install ，然后 npm run build 。 🔌 启用 —— 在 DSH 配置中加载插件，打开 PaperLoop 设置页。 🐢 声明机器 —— 设置 latencyMilliseconds 与 tokensPerSecond 。两项都为 0 时用锚点 15 ms 与 200 tokens/s 。 📄 训练 —— /paperloop_forward paper.pdf 。加上 --paper=paper.pdf --rubrics=rubric.json 即可引用一份标准评分表。 📈 阅读 —— 会话目录中的 report.html ，以及应用数据中的 loss.jso"
   },
   {
     "url": "index.html",
@@ -133,7 +133,15 @@
     "lang": "en",
     "page": "Changelogs",
     "heading": "",
-    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.26.1 . 0.26.1 · 13 December 2026 States how one DeepSeek Harness session installs this plugin and how the same session proves the installation. A reader no longer has to guess the tool call, the approval, or the field that decides whether the change is live. 📦 One tool call — the install section names plugin_manage"
+    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.26.2 . 0.26.2 · 13 December 2026 Restores the plugin load. The export command declared an empty input hint, and the harness refuses that declaration, so the whole plugin failed to register. A command that takes no argument now declares no input at all. 🩹 The defect — paperloop_export_appdata carried input: { hint: "
+  },
+  {
+    "url": "changelog.html",
+    "id": "0-26-2-13-december-2026",
+    "lang": "en",
+    "page": "Changelogs",
+    "heading": "0.26.2 · 13 December 2026",
+    "text": "0.26.2 · 13 December 2026 Restores the plugin load. The export command declared an empty input hint, and the harness refuses that declaration, so the whole plugin failed to register. A command that takes no argument now declares no input at all. 🩹 The defect — paperloop_export_appdata carried input: { hint: \"\" } . The harness answered command \"paperloop_export_appdata\" input hint must not be empt"
   },
   {
     "url": "changelog.html",
@@ -397,7 +405,15 @@
     "lang": "zh",
     "page": "更新日志",
     "heading": "",
-    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.26.1 。 0.26.1 · 2026 年 12 月 13 日 写明一个 DeepSeek Harness 会话如何安装本插件，以及同一会话如何验证安装。读者不必再猜工具调用、审批，或判断改动是否生效的字段。 📦 一次工具调用 —— 安装一节写明 plugin_manager 配 action: install_bundle ，以包的绝对目录为 target ；手动路径为 Plugins &gt; Add plugin 。 ✅ 一个字段 —— application: applied 表示改动已生效；其他取值在 nextStep 中写明所需的重启。 🧪 十一个步骤 —— 测试一节按顺序列出首次检查的每个命令，从 /paperloop_help 到 /paperloop_backward 。 🔗 链接挂载 —— 重新构"
+    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.26.2 。 0.26.2 · 2026 年 12 月 13 日 恢复插件的加载。导出命令声明了一个空的输入提示，harness 不接受该声明，于是整个插件注册失败。不带参数的命令现在完全不声明输入。 🩹 缺陷 —— paperloop_export_appdata 带有 input: { hint: \"\" } 。harness 返回 command \"paperloop_export_appdata\" input hint must not be empty ，并停止加载。 ✅ 修复 —— 该命令不再声明 input 字段。harness 把缺失的字段读作不带参数的命令。 🧪 防护 —— 一条测试读取每个已注册命令，遇到空提示或非字符串提示即失败。 🧰 Harness 版本 —— README 与本站点均写明：仅在 "
+  },
+  {
+    "url": "changelog.html",
+    "id": "zh-0-26-2-2026-年-12-月-13-日",
+    "lang": "zh",
+    "page": "更新日志",
+    "heading": "0.26.2 · 2026 年 12 月 13 日",
+    "text": "0.26.2 · 2026 年 12 月 13 日 恢复插件的加载。导出命令声明了一个空的输入提示，harness 不接受该声明，于是整个插件注册失败。不带参数的命令现在完全不声明输入。 🩹 缺陷 —— paperloop_export_appdata 带有 input: { hint: \"\" } 。harness 返回 command \"paperloop_export_appdata\" input hint must not be empty ，并停止加载。 ✅ 修复 —— 该命令不再声明 input 字段。harness 把缺失的字段读作不带参数的命令。 🧪 防护 —— 一条测试读取每个已注册命令，遇到空提示或非字符串提示即失败。 🧰 Harness 版本 —— README 与本站点均写明：仅在 v0.2.2-rc5 上测试过。版本 v0.3.0-rc1 也许可用，本项目不作"
   },
   {
     "url": "changelog.html",
