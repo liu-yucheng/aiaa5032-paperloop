@@ -1,3 +1,4 @@
+import type { AppDataExportResult, AppDataImportResult } from "./appDataArchive.js";
 import type { Agent, PluginContext } from "./dsh.js";
 import type { SpeedProfileInput } from "./speedProfile.js";
 import type { AppDataInventory, AuditResult, BackwardOptions, FeedbackOptions, FeedbackResult, BackwardResult, HelpSnapshot, ConfigResult, ForwardOptions, ForwardResult, ResumeOptions, ResumeResult, SettingsInfo, StageId, StatusResult, TestResult, ValidationResult } from "./types.js";
@@ -82,6 +83,21 @@ export declare class PaperLoopService {
     appDataInventory(): Promise<AppDataInventory>;
     /** Delete the app data and copy the packaged seed into its place. */
     factoryResetAppData(): Promise<AppDataInventory>;
+    /**
+     * Import one app-data ZIP file or directory into the configured app data.
+     *
+     * A relative source path resolves against the workspace of the session, and it must stay
+     * inside that workspace. The import refuses a source that is not valid and compatible
+     * PaperLoop app data, and it changes no file in that case.
+     */
+    importAppData(agent: Agent, source: string): Promise<AppDataImportResult>;
+    /**
+     * Export the configured app data to one ZIP file in the workspace of the session.
+     *
+     * The export creates the app data from the packaged seed when the directory is absent, so
+     * the archive always holds a complete tree.
+     */
+    exportAppData(agent: Agent): Promise<AppDataExportResult>;
     /** Return the live facts that the help manual reports. */
     helpSnapshot(): Promise<HelpSnapshot>;
     /**

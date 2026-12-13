@@ -189,6 +189,12 @@ import {
   measurePromptMaturity,
 } from "../lib/lossMaturity.js";
 import { settingsRoutes } from "../lib/settingsBridge.js";
+import {
+  inspectAppDataEntries,
+  stripArchiveWrapper,
+  timestampText,
+} from "../lib/appDataArchive.js";
+import { readZipArchive, writeZipArchive } from "../lib/archive.js";
 
 const agent = { id: "test-agent" };
 
@@ -575,7 +581,7 @@ test("the prompt and configuration measures read the JSONC that the plugin write
   assert.equal(adjustments > 0, true, "a commented config.json read as no adjustment");
 });
 
-test("the plugin exports a name, inject list, and eleven tools", async () => {
+test("the plugin exports a name, inject list, and thirteen tools", async () => {
   const base = await temporaryDirectory();
   const { ctx, tools } = fakeContext(base);
   assert.equal(name, "dsh-aiaa5032-paperloop");
@@ -596,6 +602,8 @@ test("the plugin exports a name, inject list, and eleven tools", async () => {
       "paperloop_config",
       "paperloop_help",
       "paperloop_clear_appdata",
+      "paperloop_import_appdata",
+      "paperloop_export_appdata",
     ],
   );
   for (const definition of tools) {
@@ -625,7 +633,7 @@ test("the plugin exports a name, inject list, and eleven tools", async () => {
   assert.equal(config.parameters.properties.subagent.enum[0], "core");
 });
 
-test("the plugin registers the main command, six shortcuts, and three utilities", async () => {
+test("the plugin registers the main command, six shortcuts, and five utilities", async () => {
   const base = await temporaryDirectory();
   const { ctx, commands } = fakeContext(base);
   apply(ctx, { appDataRoot: path.join(base, ".paperloop") });
@@ -642,6 +650,8 @@ test("the plugin registers the main command, six shortcuts, and three utilities"
       "paperloop_resume",
       "paperloop_help",
       "paperloop_clear_appdata",
+      "paperloop_import_appdata",
+      "paperloop_export_appdata",
     ],
   );
   for (const name of ["paperloop_forward", "paperloop_validate", "paperloop_test"]) {
@@ -712,6 +722,8 @@ test("the help command prints the command list and the live state", async () => 
     "/paperloop_resume",
     "/paperloop_help",
     "/paperloop_clear_appdata",
+    "/paperloop_import_appdata",
+    "/paperloop_export_appdata",
   ]) {
     assert.ok(index.text.includes(name), `the page omits ${name}`);
   }
@@ -782,6 +794,190 @@ test("the clear command previews the app data and then resets it", async () => {
   assert.equal(done.kind, "success");
   assert.match(done.text, /factory reset is complete/);
   assert.equal(await exists(sessionDirectory), false);
+  assert.equal(await exists(path.join(appData, "configs_ro", "v0", "rsi.json")), true);
+});
+
+test("the archive codec round-trips one file tree with both storage methods", async () => {
+  const base = await temporaryDirectory();
+  const file = path.join(base, "one.zip");
+  const entries = [
+    { relativePath: "configs_ro/v0/rsi.json", data: Buffer.from("{}\n", "utf8") },
+    {
+      relativePath: "sessions/session-one/note.md",
+      data: Buffer.from("x".repeat(5000), "utf8"),
+    },
+  ];
+  const written = await writeZipArchive(file, entries);
+  assert.ok(written > 0);
+  const read = await readZipArchive(file);
+  assert.deepEqual(
+    read.map((entry) => entry.relativePath),
+    ["configs_ro/v0/rsi.json", "sessions/session-one/note.md"],
+  );
+  assert.equal(read[1].data.toString("utf8"), "x".repeat(5000));
+});
+
+/** Read one directory into archive entries, with one optional wrapper segment. */
+async function readTreeEntries(root, wrapper) {
+  const entries = [];
+  const walk = async (directory, prefix) => {
+    for (const item of await fs.readdir(directory, { withFileTypes: true })) {
+      const relativePath = prefix === "" ? item.name : `${prefix}/${item.name}`;
+      if (item.isDirectory()) {
+        await walk(path.join(directory, item.name), relativePath);
+        continue;
+      }
+      entries.push({
+        relativePath,
+        data: await fs.readFile(path.join(directory, item.name)),
+      });
+    }
+  };
+  await walk(root, wrapper);
+  return entries;
+}
+
+test("the inspector removes one wrapper directory and reads the schema version", async () => {
+  const base = await temporaryDirectory();
+  const appData = path.join(base, ".paperloop");
+  const { ctx } = fakeContext(base);
+  const service = new PaperLoopService(ctx, () => appData);
+  await service.seedConfiguredAppData();
+
+  const entries = await readTreeEntries(appData, "my-app-data");
+  assert.ok(entries.every((entry) => entry.relativePath.startsWith("my-app-data/")));
+  const stripped = stripArchiveWrapper(entries);
+  assert.ok(stripped.some((entry) => entry.relativePath === "configs_ro/v0/rsi.json"));
+  const report = inspectAppDataEntries(entries);
+  assert.equal(report.valid, true);
+  assert.equal(report.compatible, true);
+  assert.equal(report.schemaVersion, 3);
+  assert.equal(report.configVersion, 0);
+  assert.equal(report.parameterVersion, 0);
+  assert.equal(timestampText(new Date("2026-12-13T09:08:07.000Z")), "20261213T090807");
+});
+
+test("the export command writes one archive and the import command applies it", async () => {
+  const base = await temporaryDirectory();
+  const { ctx, commands } = fakeContext(base);
+  const appData = path.join(base, ".paperloop");
+  apply(ctx, { appDataRoot: appData });
+  const service = new PaperLoopService(ctx, () => appData);
+  await service.seedConfiguredAppData();
+  const sessionDirectory = path.join(appData, "sessions", "session-one");
+  await fs.mkdir(sessionDirectory, { recursive: true });
+  await fs.writeFile(
+    path.join(sessionDirectory, "session.json"),
+    JSON.stringify({
+      sessionId: "session-one",
+      status: "ok",
+      updatedAt: "2026-01-01T00:00:00.000Z",
+    }),
+    "utf8",
+  );
+  const cache = path.join(appData, "cache", "download.bin");
+  await fs.mkdir(path.dirname(cache), { recursive: true });
+  await fs.writeFile(cache, Buffer.alloc(2048, 7));
+  const signal = new AbortController().signal;
+
+  const exportCommand = commands.find(
+    (definition) => definition.name === "paperloop_export_appdata",
+  );
+  const exported = await exportCommand.handler({ agent, rawInput: "", signal });
+  assert.equal(exported.kind, "success", exported.text);
+  assert.match(exported.text, /The exported app data is here:/u);
+  assert.match(exported.text, /leaves out the shared download cache/u);
+  const archiveName = (await fs.readdir(base)).find((name) =>
+    name.endsWith("_paperloop-app-data.zip"),
+  );
+  assert.ok(archiveName, "the export wrote no archive");
+  assert.match(archiveName, /^[0-9]{8}T[0-9]{6}_paperloop-app-data\.zip$/u);
+  const archive = path.join(base, archiveName);
+  const entries = await readZipArchive(archive);
+  assert.ok(entries.some((entry) => entry.relativePath === "sessions/session-one/session.json"));
+  assert.ok(entries.some((entry) => entry.relativePath === "configs_ro/v0/rsi.json"));
+  assert.ok(!entries.some((entry) => entry.relativePath.startsWith("cache/")));
+
+  await fs.rm(appData, { recursive: true, force: true });
+  assert.equal(await exists(path.join(sessionDirectory, "session.json")), false);
+
+  const importCommand = commands.find(
+    (definition) => definition.name === "paperloop_import_appdata",
+  );
+  const imported = await importCommand.handler({ agent, rawInput: `@${archive}`, signal });
+  assert.equal(imported.kind, "success", imported.text);
+  assert.match(imported.text, /PaperLoop app data is imported/u);
+  assert.equal(await exists(path.join(sessionDirectory, "session.json")), true);
+  assert.equal(await exists(path.join(appData, "evals", "pending")), true);
+  assert.equal(await exists(path.join(appData, "evolutions", "pending")), true);
+});
+
+test("the import command applies one app-data directory and refuses a foreign tree", async () => {
+  const base = await temporaryDirectory();
+  const { ctx, commands } = fakeContext(base);
+  const appData = path.join(base, ".paperloop");
+  apply(ctx, { appDataRoot: appData });
+  const service = new PaperLoopService(ctx, () => appData);
+  await service.seedConfiguredAppData();
+  const signal = new AbortController().signal;
+  const importCommand = commands.find(
+    (definition) => definition.name === "paperloop_import_appdata",
+  );
+
+  const folder = path.join(base, "donor");
+  await fs.cp(appData, folder, { recursive: true });
+  await fs.writeFile(path.join(folder, "history", "note.txt"), "donor note\n", "utf8");
+  const fromFolder = await importCommand.handler({ agent, rawInput: folder, signal });
+  assert.equal(fromFolder.kind, "success", fromFolder.text);
+  assert.equal(await exists(path.join(appData, "history", "note.txt")), true);
+
+  const marker = path.join(appData, "marker.txt");
+  await fs.writeFile(marker, "keep me\n", "utf8");
+  const foreign = path.join(base, "foreign");
+  await fs.mkdir(foreign, { recursive: true });
+  await fs.writeFile(path.join(foreign, "notes.txt"), "not app data\n", "utf8");
+  const refused = await importCommand.handler({ agent, rawInput: foreign, signal });
+  assert.equal(refused.kind, "error");
+  assert.match(refused.text, /not valid PaperLoop app data/u);
+  assert.equal(await exists(marker), true, "a refused import changed the app data");
+
+  const wrongArgument = await importCommand.handler({ agent, rawInput: "", signal });
+  assert.equal(wrongArgument.kind, "error");
+  assert.match(wrongArgument.text, /paperloop_import_appdata/u);
+  const wrongOption = await importCommand.handler({ agent, rawInput: "--force", signal });
+  assert.equal(wrongOption.kind, "error");
+  assert.match(wrongOption.text, /Unknown option/u);
+  const exportCommand = commands.find(
+    (definition) => definition.name === "paperloop_export_appdata",
+  );
+  const wrongExport = await exportCommand.handler({ agent, rawInput: "--yes", signal });
+  assert.equal(wrongExport.kind, "error");
+  assert.match(wrongExport.text, /paperloop_export_appdata/u);
+});
+
+test("the import command refuses app data of a newer configuration schema", async () => {
+  const base = await temporaryDirectory();
+  const { ctx, commands } = fakeContext(base);
+  const appData = path.join(base, ".paperloop");
+  apply(ctx, { appDataRoot: appData });
+  const service = new PaperLoopService(ctx, () => appData);
+  await service.seedConfiguredAppData();
+  const folder = path.join(base, "newer");
+  await fs.cp(appData, folder, { recursive: true });
+  const policy = path.join(folder, "configs_ro", "v0", "rsi.json");
+  const text = await fs.readFile(policy, "utf8");
+  await fs.writeFile(policy, text.replace('"schemaVersion": 3', '"schemaVersion": 99'), "utf8");
+
+  const importCommand = commands.find(
+    (definition) => definition.name === "paperloop_import_appdata",
+  );
+  const refused = await importCommand.handler({
+    agent,
+    rawInput: folder,
+    signal: new AbortController().signal,
+  });
+  assert.equal(refused.kind, "error");
+  assert.match(refused.text, /schema 99/u);
   assert.equal(await exists(path.join(appData, "configs_ro", "v0", "rsi.json")), true);
 });
 
@@ -2887,6 +3083,8 @@ test("the client registers a card for each paperloop command", async () => {
     "paperloop_backward",
     "paperloop_help",
     "paperloop_clear_appdata",
+    "paperloop_import_appdata",
+    "paperloop_export_appdata",
   ]);
 });
 

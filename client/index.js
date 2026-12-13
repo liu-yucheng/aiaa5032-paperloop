@@ -1122,6 +1122,18 @@ window.__ModuleLoader__.load({
         hint: "[--yes]",
         attachments: false,
       },
+      {
+        name: "paperloop_import_appdata",
+        description: "Check one app-data ZIP file or directory, and then apply it to the app data.",
+        hint: "<app-data.zip|app-data-directory>",
+        attachments: false,
+      },
+      {
+        name: "paperloop_export_appdata",
+        description: "Package the app data to <workspace>/<timestamp>_paperloop-app-data.zip.",
+        hint: "",
+        attachments: false,
+      },
     ];
 
     const COMMAND_BY_NAME = new Map(SLASH_COMMANDS.map((spec) => [spec.name, spec]));

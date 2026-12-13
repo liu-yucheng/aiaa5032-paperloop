@@ -17,8 +17,10 @@ import {
   BACKWARD_COMMAND_NAME,
   CLEAR_APPDATA_COMMAND_NAME,
   COMMAND_NAME,
+  EXPORT_APPDATA_COMMAND_NAME,
   FEEDBACK_COMMAND_NAME,
   HELP_COMMAND_NAME,
+  IMPORT_APPDATA_COMMAND_NAME,
   RESUME_COMMAND_NAME,
   CORE_PROMPT,
   PLUGIN_NAME,
@@ -38,6 +40,7 @@ import type {
   SessionTitleService,
 } from "./dsh.js";
 import type { AppDataInventory, FeedbackItem, ForwardOptions, Split } from "./types.js";
+import type { AppDataExportResult, AppDataImportResult } from "./appDataArchive.js";
 import { PaperLoopError, isRecord } from "./errors.js";
 import {
   extractLanguageSpecification,
@@ -48,7 +51,9 @@ import {
 } from "./arguments.js";
 import {
   CLEAR_APPDATA_COMMAND_USAGE,
+  EXPORT_APPDATA_COMMAND_USAGE,
   HELP_COMMAND_USAGE,
+  IMPORT_APPDATA_COMMAND_USAGE,
   HELP_TOPIC_IDS,
   answerHelpQuestion,
   normalizeHelpTopics,
@@ -218,6 +223,24 @@ export function apply(ctx: PluginContext, config?: unknown): void {
           handler: (invocation: CommandInvocation) =>
             handleClearAppData(service, ctx, invocation.rawInput, invocation),
         }),
+        commands.register({
+          name: IMPORT_APPDATA_COMMAND_NAME,
+          description:
+            "Check one app-data ZIP file or directory, and then apply it to the PaperLoop " +
+            "app-data directory. An invalid or incompatible source changes no file.",
+          input: { hint: "<app-data.zip|app-data-directory>" },
+          handler: (invocation: CommandInvocation) =>
+            handleImportAppData(service, ctx, invocation.rawInput, invocation),
+        }),
+        commands.register({
+          name: EXPORT_APPDATA_COMMAND_NAME,
+          description:
+            "Package the PaperLoop app-data directory into one ZIP file in the current " +
+            "workspace, named <timestamp>_paperloop-app-data.zip.",
+          input: { hint: "" },
+          handler: (invocation: CommandInvocation) =>
+            handleExportAppData(service, ctx, invocation.rawInput, invocation),
+        }),
       ];
       return () => {
         for (const dispose of disposers) {
@@ -267,6 +290,12 @@ async function handleMainCommand(
   if (action === "clear" || action === "clear_appdata" || action === "reset") {
     return handleClearAppData(service, ctx, rest.join(" "), invocation);
   }
+  if (action === "import" || action === "import_appdata") {
+    return handleImportAppData(service, ctx, rest.join(" "), invocation);
+  }
+  if (action === "export" || action === "export_appdata") {
+    return handleExportAppData(service, ctx, rest.join(" "), invocation);
+  }
   return {
     kind: "error",
     text:
@@ -274,7 +303,8 @@ async function handleMainCommand(
       `"/paperloop validate <paper.pdf ...>", "/paperloop test <paper.pdf ...>", ` +
       `"/paperloop feedback --session=<id> --feedback=<text>", ` +
       `"/paperloop backward [session ...]", "/paperloop resume [session] [--stage <id>]", ` +
-      `"/paperloop help [<question>]", or "/paperloop clear [--yes]".`,
+      `"/paperloop help [<question>]", "/paperloop clear [--yes]", ` +
+      `"/paperloop import <app-data.zip|app-data-directory>", or "/paperloop export".`,
   };
 }
 
@@ -968,6 +998,121 @@ async function handleClearAppData(
   } catch (error) {
     return { kind: "error", text: errorMessage(error) };
   }
+}
+
+/**
+ * Answer one `/paperloop_import_appdata` input.
+ *
+ * The input names one app-data ZIP file or one app-data directory. The handler inspects the
+ * source first, and it applies the source only when the source is valid and compatible
+ * PaperLoop app data. It then reports the applied tree to the chat.
+ */
+async function handleImportAppData(
+  service: PaperLoopService,
+  _ctx: PluginContext,
+  rawInput: string,
+  invocation?: CommandInvocation,
+): Promise<CommandResult> {
+  const refused = refuseAttachments(invocation, IMPORT_APPDATA_COMMAND_NAME);
+  if (refused !== undefined) {
+    return { kind: "error", text: refused };
+  }
+  if (invocation === undefined) {
+    return { kind: "error", text: IMPORT_APPDATA_COMMAND_USAGE };
+  }
+  const { flags, words } = splitFlags(splitCommandArguments(rawInput));
+  if (flags.length > 0) {
+    return {
+      kind: "error",
+      text: `Unknown option: ${flags[0]}. ${IMPORT_APPDATA_COMMAND_USAGE}`,
+    };
+  }
+  if (words.length !== 1 || (words[0] ?? "").trim() === "") {
+    return { kind: "error", text: IMPORT_APPDATA_COMMAND_USAGE };
+  }
+  try {
+    const result = await service.importAppData(invocation.agent, words[0] ?? "");
+    return { kind: "success", text: renderImportReport(result) };
+  } catch (error) {
+    return { kind: "error", text: errorMessage(error) };
+  }
+}
+
+/**
+ * Answer one `/paperloop_export_appdata` input.
+ *
+ * The input takes no argument. The handler packages the app data into one ZIP file in the
+ * workspace of the session, and it states the file path in the chat.
+ */
+async function handleExportAppData(
+  service: PaperLoopService,
+  _ctx: PluginContext,
+  rawInput: string,
+  invocation?: CommandInvocation,
+): Promise<CommandResult> {
+  const refused = refuseAttachments(invocation, EXPORT_APPDATA_COMMAND_NAME);
+  if (refused !== undefined) {
+    return { kind: "error", text: refused };
+  }
+  if (invocation === undefined) {
+    return { kind: "error", text: EXPORT_APPDATA_COMMAND_USAGE };
+  }
+  const { flags, words } = splitFlags(splitCommandArguments(rawInput));
+  if (flags.length > 0 || words.length > 0) {
+    return { kind: "error", text: EXPORT_APPDATA_COMMAND_USAGE };
+  }
+  try {
+    const result = await service.exportAppData(invocation.agent);
+    return { kind: "success", text: renderExportReport(result) };
+  } catch (error) {
+    return { kind: "error", text: errorMessage(error) };
+  }
+}
+
+/** Render the confirmation of one import. */
+function renderImportReport(result: AppDataImportResult): string {
+  const report = result.report;
+  const replaced = result.replaced
+    ? "The import replaced the earlier app data of this machine."
+    : "The import created the app data of this machine.";
+  return [
+    "PaperLoop app data is imported.",
+    `Source: ${result.source}`,
+    `App data: ${result.appData}`,
+    `Parameters: v${Math.max(0, report.parameterVersion)}. ` +
+      `Schema: ${report.schemaVersion}. Sessions: ${report.sessions}. ` +
+      `Evaluations: ${report.evaluations}. Pending gradients: ${report.pendingEvolutions}.`,
+    `Files written: ${result.written}.`,
+    replaced,
+    "The next pass reads the imported parameters and the imported ledgers.",
+  ].join("\n");
+}
+
+/** Render the confirmation of one export. */
+function renderExportReport(result: AppDataExportResult): string {
+  const lines = [
+    "PaperLoop app data is exported.",
+    `The exported app data is here: ${result.file}`,
+    `App data: ${result.appData}`,
+    `Files: ${result.entries}. Source size: ${formatBytes(result.bytes)}. ` +
+      `Archive size: ${formatBytes(result.archiveBytes)}.`,
+  ];
+  if (result.skippedCache) {
+    lines.push("The archive leaves out the shared download cache, because a pass rebuilds it.");
+  }
+  return lines.join("\n");
+}
+
+/** Format one byte count with one decimal place and one unit. */
+function formatBytes(value: number): string {
+  const units = ["bytes", "kB", "MB", "GB", "TB"];
+  let size = Math.max(0, value);
+  let index = 0;
+  while (size >= 1000 && index < units.length - 1) {
+    size /= 1000;
+    index += 1;
+  }
+  return index === 0 ? `${Math.round(size)} ${units[index]}` : `${size.toFixed(1)} ${units[index]}`;
 }
 
 /** Render the preview of a factory reset. */

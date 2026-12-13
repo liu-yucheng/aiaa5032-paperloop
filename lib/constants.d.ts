@@ -1,7 +1,7 @@
 /** Aggregate of identifiers, defaults, and prompt fragments. */
 import type { InterventionKind, ScaleMode, Split, PaperLoopConfig, PromptStatement, RsiConfig, SamplingLimits, SamplingParameters, StageDefinition, StageId, SubagentConfig, SubagentName, TaskDefinition } from "./types.js";
 export declare const PLUGIN_NAME = "dsh-aiaa5032-paperloop";
-export declare const PLUGIN_VERSION = "0.24.6";
+export declare const PLUGIN_VERSION = "0.26.0";
 export declare const CONFIG_SCHEMA_VERSION = 3;
 export declare const STATE_SCHEMA_VERSION = 3;
 /** The schema version of one loss record. */
@@ -23,6 +23,10 @@ export declare const FEEDBACK_COMMAND_NAME = "paperloop_feedback";
 export declare const HELP_COMMAND_NAME = "paperloop_help";
 /** The command that deletes the app data and restores the packaged seed. */
 export declare const CLEAR_APPDATA_COMMAND_NAME = "paperloop_clear_appdata";
+/** The command that imports and applies one app-data ZIP file or directory. */
+export declare const IMPORT_APPDATA_COMMAND_NAME = "paperloop_import_appdata";
+/** The command that exports the app data to one ZIP file in the current workspace. */
+export declare const EXPORT_APPDATA_COMMAND_NAME = "paperloop_export_appdata";
 /** The command that resumes an interrupted or stopped session. */
 export declare const RESUME_COMMAND_NAME = "paperloop_resume";
 /** The three data splits. A training loop names each split by its purpose. */
