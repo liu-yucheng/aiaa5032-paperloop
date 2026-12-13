@@ -133,7 +133,15 @@
     "lang": "en",
     "page": "Changelogs",
     "heading": "",
-    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.26.0 . 0.26.0 · 13 December 2026 Moves one app-data tree between two machines. The app data holds the parameters, the two ledgers, the session records, and the read-only configuration, so one archive carries the whole learned state of a machine. 📦 Export — /paperloop_export_appdata packages the app-data directory i"
+    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.26.1 . 0.26.1 · 13 December 2026 States how one DeepSeek Harness session installs this plugin and how the same session proves the installation. A reader no longer has to guess the tool call, the approval, or the field that decides whether the change is live. 📦 One tool call — the install section names plugin_manage"
+  },
+  {
+    "url": "changelog.html",
+    "id": "0-26-1-13-december-2026",
+    "lang": "en",
+    "page": "Changelogs",
+    "heading": "0.26.1 · 13 December 2026",
+    "text": "0.26.1 · 13 December 2026 States how one DeepSeek Harness session installs this plugin and how the same session proves the installation. A reader no longer has to guess the tool call, the approval, or the field that decides whether the change is live. 📦 One tool call — the install section names plugin_manager with action: install_bundle and the absolute package directory as target , and it names "
   },
   {
     "url": "changelog.html",
@@ -389,7 +397,15 @@
     "lang": "zh",
     "page": "更新日志",
     "heading": "",
-    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.26.0 。 0.26.0 · 2026 年 12 月 13 日 让一棵应用数据树在两台机器之间搬移。应用数据包含参数、两本账、会话记录与只读配置，因此一个归档即可携带一台机器的全部已学状态。 📦 导出 —— /paperloop_export_appdata 把应用数据目录打包为 &lt;workspace&gt;/&lt;timestamp&gt;_paperloop-app-data.zip ，并在对话中给该路径。归档不含共享下载缓存，因为下一趟会重建它。 📥 导入 —— /paperloop_import_appdata &lt;app-data.zip|app-data-directory&gt; 先检查来源，只有来源是有效且兼容的 PaperLoop 应用数据时才应用。来源无效或不兼容时不改动任何文件，命令会"
+    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.26.1 。 0.26.1 · 2026 年 12 月 13 日 写明一个 DeepSeek Harness 会话如何安装本插件，以及同一会话如何验证安装。读者不必再猜工具调用、审批，或判断改动是否生效的字段。 📦 一次工具调用 —— 安装一节写明 plugin_manager 配 action: install_bundle ，以包的绝对目录为 target ；手动路径为 Plugins &gt; Add plugin 。 ✅ 一个字段 —— application: applied 表示改动已生效；其他取值在 nextStep 中写明所需的重启。 🧪 十一个步骤 —— 测试一节按顺序列出首次检查的每个命令，从 /paperloop_help 到 /paperloop_backward 。 🔗 链接挂载 —— 重新构"
+  },
+  {
+    "url": "changelog.html",
+    "id": "zh-0-26-1-2026-年-12-月-13-日",
+    "lang": "zh",
+    "page": "更新日志",
+    "heading": "0.26.1 · 2026 年 12 月 13 日",
+    "text": "0.26.1 · 2026 年 12 月 13 日 写明一个 DeepSeek Harness 会话如何安装本插件，以及同一会话如何验证安装。读者不必再猜工具调用、审批，或判断改动是否生效的字段。 📦 一次工具调用 —— 安装一节写明 plugin_manager 配 action: install_bundle ，以包的绝对目录为 target ；手动路径为 Plugins &gt; Add plugin 。 ✅ 一个字段 —— application: applied 表示改动已生效；其他取值在 nextStep 中写明所需的重启。 🧪 十一个步骤 —— 测试一节按顺序列出首次检查的每个命令，从 /paperloop_help 到 /paperloop_backward 。 🔗 链接挂载 —— 重新构建的包在重启一次 DeepSeek Harness 并刷新一次页面后生效。"
   },
   {
     "url": "changelog.html",
