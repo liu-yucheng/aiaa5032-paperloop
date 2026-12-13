@@ -7,8 +7,10 @@ import { defineTool } from "@deepseek-ai/dsh-tools";
 
 import {
   CLEAR_APPDATA_COMMAND_NAME,
+  EXPORT_APPDATA_COMMAND_NAME,
   FEEDBACK_COMMAND_NAME,
   HELP_COMMAND_NAME,
+  IMPORT_APPDATA_COMMAND_NAME,
   SUBAGENT_NAMES,
 } from "./constants.js";
 import {
@@ -85,6 +87,8 @@ export function registerTools(
     ctx.tools.register(configTool(service)),
     ctx.tools.register(helpTool(service)),
     ctx.tools.register(clearAppDataTool(service)),
+    ctx.tools.register(importAppDataTool(service)),
+    ctx.tools.register(exportAppDataTool(service)),
   ];
 }
 
@@ -967,6 +971,139 @@ function clearAppDataTool(service: PaperLoopService) {
     presentCall: (args: unknown): ToolCallView | undefined => ({
       card: "generic",
       title: "PaperLoop factory reset",
+      kind: "edit",
+      rawInput: args,
+    }),
+  });
+}
+
+function importAppDataTool(service: PaperLoopService) {
+  return defineTool({
+    name: IMPORT_APPDATA_COMMAND_NAME,
+    description:
+      "Check one app-data ZIP file or directory, and then apply it to the PaperLoop app-data " +
+      "directory. The tool refuses a source that is not valid and compatible PaperLoop app " +
+      "data, and it changes no file in that case. Use this tool when the " +
+      "/paperloop_import_appdata command is not available in the chat session.",
+    parameters: {
+      source: {
+        type: "string",
+        required: true,
+        description:
+          "The path of one app-data ZIP file or one app-data directory. A relative path " +
+          "resolves against the session workspace.",
+      },
+    },
+    output: {
+      schema: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          app_data: { type: "string" },
+          source: { type: "string" },
+          imported: { type: "boolean" },
+          replaced: { type: "boolean" },
+          sessions: { type: "number" },
+          pending_evolutions: { type: "number" },
+          message: { type: "string" },
+        },
+      },
+      render: (_args: unknown, value: JsonValue) => {
+        const record = asRecord(value);
+        return [
+          text(
+            [
+              stringArg(record, "message", ""),
+              `Source: ${stringArg(record, "source", "")}`,
+              `App data: ${stringArg(record, "app_data", "")}`,
+            ].join("\n"),
+          ),
+        ];
+      },
+    },
+    timeoutMs: 300_000,
+    execute: async (args: unknown, exec: ToolRunContext): Promise<unknown> => {
+      const record = requireRecord(args);
+      const source = stringArg(record, "source", "").trim();
+      if (source === "") {
+        throw new Error("The tool needs the path of one app-data ZIP file or directory.");
+      }
+      const result = await service.importAppData(requireAgent(exec), source);
+      return {
+        app_data: result.appData,
+        source: result.source,
+        imported: true,
+        replaced: result.replaced,
+        sessions: result.report.sessions,
+        pending_evolutions: result.report.pendingEvolutions,
+        message:
+          `PaperLoop app data is imported from ${result.source}. ` +
+          `Files written: ${result.written}.`,
+      };
+    },
+    presentCall: (args: unknown): ToolCallView | undefined => ({
+      card: "generic",
+      title: "PaperLoop app data import",
+      kind: "edit",
+      rawInput: args,
+    }),
+  });
+}
+
+function exportAppDataTool(service: PaperLoopService) {
+  return defineTool({
+    name: EXPORT_APPDATA_COMMAND_NAME,
+    description:
+      "Package the PaperLoop app-data directory into one ZIP file in the session workspace. " +
+      "The file name is <timestamp>_paperloop-app-data.zip. The archive leaves out the " +
+      "shared download cache. Use this tool when the /paperloop_export_appdata command is " +
+      "not available in the chat session.",
+    parameters: {},
+    output: {
+      schema: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          app_data: { type: "string" },
+          file: { type: "string" },
+          entries: { type: "number" },
+          bytes: { type: "number" },
+          archive_bytes: { type: "number" },
+          skipped_cache: { type: "boolean" },
+          message: { type: "string" },
+        },
+      },
+      render: (_args: unknown, value: JsonValue) => {
+        const record = asRecord(value);
+        return [
+          text(
+            [
+              stringArg(record, "message", ""),
+              `Archive: ${stringArg(record, "file", "")}`,
+              `App data: ${stringArg(record, "app_data", "")}`,
+            ].join("\n"),
+          ),
+        ];
+      },
+    },
+    timeoutMs: 300_000,
+    execute: async (_args: unknown, exec: ToolRunContext): Promise<unknown> => {
+      const result = await service.exportAppData(requireAgent(exec));
+      return {
+        app_data: result.appData,
+        file: result.file,
+        entries: result.entries,
+        bytes: result.bytes,
+        archive_bytes: result.archiveBytes,
+        skipped_cache: result.skippedCache,
+        message:
+          `PaperLoop app data is exported to ${result.file}. ` +
+          `Files: ${result.entries}.`,
+      };
+    },
+    presentCall: (args: unknown): ToolCallView | undefined => ({
+      card: "generic",
+      title: "PaperLoop app data export",
       kind: "edit",
       rawInput: args,
     }),

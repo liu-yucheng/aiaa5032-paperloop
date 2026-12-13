@@ -1,7 +1,34 @@
 <section lang="en">
   <p class="lede">
-    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.25.0</span>.
+    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.26.0</span>.
   </p>
+
+  <h2>0.26.0 · 13 December 2026</h2>
+  <p>
+    Moves one app-data tree between two machines. The app data holds the parameters, the two
+    ledgers, the session records, and the read-only configuration, so one archive carries the whole
+    learned state of a machine.
+  </p>
+  <ul>
+    <li>📦 <span class="term">Export</span> — <code>/paperloop_export_appdata</code> packages the
+      app-data directory into <code>&lt;workspace&gt;/&lt;timestamp&gt;_paperloop-app-data.zip</code>,
+      and it states the path in the chat. The archive leaves out the shared download cache, because
+      the next pass rebuilds it.</li>
+    <li>📥 <span class="term">Import</span> — <code>/paperloop_import_appdata
+      &lt;app-data.zip|app-data-directory&gt;</code> inspects the source first, and it applies the
+      source only when the source is valid and compatible PaperLoop app data. An invalid or
+      incompatible source changes no file, and the command states each defect.</li>
+    <li>🧾 <span class="term">Two checks</span> — the source must hold
+      <code>configs_ro/v&lt;N&gt;/{rsi.json,paperloop.json}</code>,
+      <code>configs_rw/v&lt;N&gt;/CHECKPOINT.json</code>, and the two ledger roots. The
+      configuration schema version must not exceed the version that this plugin reads.</li>
+    <li>🗜️ <span class="term">Own codec</span> — <code>src/archive.ts</code> reads and writes both
+      ZIP storage methods, and it refuses an encrypted entry, a ZIP64 entry, and an entry that
+      leaves the target directory. The plugin adds no dependency for the archive.</li>
+    <li>🧷 <span class="term">Staged apply</span> — the import writes the tree to a staging
+      directory, checks the staged tree, moves the current tree to a backup name, and then moves the
+      staged tree into place. A failed move restores the backup.</li>
+  </ul>
 
   <h2>0.25.0 · 12 December 2026</h2>
   <p>
@@ -827,7 +854,19 @@
 </section>
 
 <section lang="zh">
-  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.25.0</span>。</p>
+  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.26.0</span>。</p>
+
+  <h2>0.26.0 · 2026 年 12 月 13 日</h2>
+  <p>
+    让一棵应用数据树在两台机器之间搬移。应用数据包含参数、两本账、会话记录与只读配置，因此一个归档即可携带一台机器的全部已学状态。
+  </p>
+  <ul>
+    <li>📦 <span class="term">导出</span> —— <code>/paperloop_export_appdata</code> 把应用数据目录打包为 <code>&lt;workspace&gt;/&lt;timestamp&gt;_paperloop-app-data.zip</code>，并在对话中给该路径。归档不含共享下载缓存，因为下一趟会重建它。</li>
+    <li>📥 <span class="term">导入</span> —— <code>/paperloop_import_appdata &lt;app-data.zip|app-data-directory&gt;</code> 先检查来源，只有来源是有效且兼容的 PaperLoop 应用数据时才应用。来源无效或不兼容时不改动任何文件，命令会列出每一处缺陷。</li>
+    <li>🧾 <span class="term">两项检查</span> —— 来源必须含 <code>configs_ro/v&lt;N&gt;/{rsi.json,paperloop.json}</code>、<code>configs_rw/v&lt;N&gt;/CHECKPOINT.json</code> 与两棵账本根目录。配置模式版本不得高于本插件读取的版本。</li>
+    <li>🗜️ <span class="term">自带编解码</span> —— <code>src/archive.ts</code> 读写 ZIP 的两种存储方式，并拒绝加密条目、ZIP64 条目与逃出目标目录的条目。插件不为归档新增依赖。</li>
+    <li>🧷 <span class="term">分步应用</span> —— 导入先把树写入暂存目录并复查，再把当前树移到备份名，最后把暂存树移到正式位置。移动失败时恢复备份。</li>
+  </ul>
 
   <h2>0.25.0 · 2026 年 12 月 12 日</h2>
   <p>

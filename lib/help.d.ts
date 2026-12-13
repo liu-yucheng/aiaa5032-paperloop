@@ -24,6 +24,10 @@ export declare const HELP_TOPICS_LINE: string;
 export declare const HELP_COMMAND_USAGE: string;
 /** The usage line of the factory-reset command. */
 export declare const CLEAR_APPDATA_COMMAND_USAGE = "Usage: `/paperloop_clear_appdata [--yes]`. No option prints what a reset would delete.";
+/** The usage line of the app-data import command. */
+export declare const IMPORT_APPDATA_COMMAND_USAGE: string;
+/** The usage line of the app-data export command. */
+export declare const EXPORT_APPDATA_COMMAND_USAGE: string;
 /** Return the topic specification with this identifier. */
 export declare function findHelpTopic(id: string): HelpTopicSpec | undefined;
 /** Split one `--topics` value into accepted identifiers. */
