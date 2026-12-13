@@ -73,19 +73,70 @@
 
 ## Install
 
+🛠️ **Build the package** — run these commands in the package directory:
+
 ```bash
 npm install
 npm run build
 ```
 
-- 📦 **Bundle** — add the absolute package directory as a bundle in the DeepSeek Harness profile.
-- 🩹 **Patch** — the bundle patch adds this row:
+- 🧪 **Check the build** — `npm run typecheck`, `npm test`, and `npm run smoke`. The tests cover the
+  command surface, the two app-data commands, and the ZIP codec.
+- 🚪 **Open a session** — start a DeepSeek Harness session in any workspace. The session holds the
+  tools and the commands that install this plugin.
+- 📦 **Install the bundle** — ask the session to install this package. The agent calls
+  `plugin_manager` with `action: install_bundle`, and it passes the absolute package directory as
+  `target`.
+  - 🖱️ **By hand** — **Plugins** > **Add plugin** installs the same directory.
+  - 🔐 **Approval** — the action needs Full access. Approve the request when DeepSeek Harness asks.
+- 🩹 **Patch row** — the bundle patch adds this row, and the installation writes it into the
+  profile:
 
 ```yaml
 - insert:
     - id: aiaa5032-paperloop
       name: dsh-aiaa5032-paperloop
 ```
+
+- ✅ **Read the result** — the `application` field of the installation result decides whether the
+  change is live.
+  - 📗 **`applied`** — the plugin is in effect, and **Plugins** lists the row
+    `aiaa5032-paperloop`.
+  - ⏭️ **Another value** — `nextStep` names the restart that the change needs.
+- 🔗 **Link mount** — the profile holds the package as `link:<package directory>`. A later
+  `npm run build` takes effect after one restart of DeepSeek Harness and one refresh of the page.
+- ⚙️ **App data** — the first pass creates the app data below `~/.dsh-aiaa5032-paperloop`. The
+  plugin setting `appDataRoot` moves it, and an empty value keeps that directory.
+
+### Test the installation
+
+Run these steps in the same session, in the order below. The first four answer without a subagent
+and without a training pass.
+
+- ⌨️ **`/paperloop_help`** — the answer lists the commands from `/paperloop_train` to
+  `/paperloop_export_appdata`, and it states the live state of the machine.
+- 📊 **`/paperloop_status`** — the answer states the parameters version, the best validation loss,
+  the latest loss of each split, the pending gradients, and the latest session.
+- 🔍 **Config check** — ask the session to call `paperloop_config` with `action: show` and
+  `subagent: core`. The answer states the read-only configuration, and the action starts no
+  subagent.
+- 🧹 **`/paperloop_clear_appdata`** — the answer states what a reset would delete. Without `--yes`
+  the command changes nothing.
+- 📦 **`/paperloop_export_appdata`** — the answer states
+  `<workspace>/<timestamp>_paperloop-app-data.zip`, and that file exists in the workspace.
+- 📥 **`/paperloop_import_appdata <that ZIP file>`** — the answer states that the app data is
+  imported, with the file count and the session count. The file count and the parameters version
+  must match the export.
+- 📄 **`/paperloop_forward <paper.pdf>`** — one training pass. The answer states the session
+  identifier, and the workspace holds one paper workspace with the base name
+  `<timestamp>_<paper_stem>_<rerun_count>`.
+  - 📉 **Loss** — `<app_data>/evals/pending/<session_id>/` holds the loss, and
+    `<app_data>/evolutions/pending/<session_id>/` holds the gradient.
+- 📐 **`/paperloop_audit`** — after one pass, the answer states the six scores of the latest
+  session, and it writes `scores.json` and `scores.md` into the session evaluation directory.
+- ⬅️ **`/paperloop_backward`** — stage 8 writes the next `configs_rw/v<N+1>/` revision.
+- 🕐 **Settings page** — the stage time limits live on the plugin settings page. A field value of 0
+  keeps the value of the read-only configuration.
 
 ## Use
 

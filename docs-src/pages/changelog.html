@@ -1,7 +1,27 @@
 <section lang="en">
   <p class="lede">
-    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.26.0</span>.
+    🗓️ One entry per version. The dates follow the Git tags. The current release is <span class="tag tag--ok">0.26.1</span>.
   </p>
+
+  <h2>0.26.1 · 13 December 2026</h2>
+  <p>
+    States how one DeepSeek Harness session installs this plugin and how the same session proves the
+    installation. A reader no longer has to guess the tool call, the approval, or the field that
+    decides whether the change is live.
+  </p>
+  <ul>
+    <li>📦 <span class="term">One tool call</span> — the install section names
+      <code>plugin_manager</code> with <code>action: install_bundle</code> and the absolute package
+      directory as <code>target</code>, and it names <strong>Plugins</strong> &gt;
+      <strong>Add plugin</strong> as the by-hand path.</li>
+    <li>✅ <span class="term">One field</span> — <code>application: applied</code> means the change
+      is live, and any other value names a restart in <code>nextStep</code>.</li>
+    <li>🧪 <span class="term">Eleven steps</span> — the test section names each command of a first
+      check, in order, from <code>/paperloop_help</code> to
+      <code>/paperloop_backward</code>.</li>
+    <li>🔗 <span class="term">Link mount</span> — a rebuilt package takes effect after one restart
+      of DeepSeek Harness and one refresh of the page.</li>
+  </ul>
 
   <h2>0.26.0 · 13 December 2026</h2>
   <p>
@@ -854,7 +874,18 @@
 </section>
 
 <section lang="zh">
-  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.26.0</span>。</p>
+  <p class="lede">🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 <span class="tag tag--ok">0.26.1</span>。</p>
+
+  <h2>0.26.1 · 2026 年 12 月 13 日</h2>
+  <p>
+    写明一个 DeepSeek Harness 会话如何安装本插件，以及同一会话如何验证安装。读者不必再猜工具调用、审批，或判断改动是否生效的字段。
+  </p>
+  <ul>
+    <li>📦 <span class="term">一次工具调用</span> —— 安装一节写明 <code>plugin_manager</code> 配 <code>action: install_bundle</code>，以包的绝对目录为 <code>target</code>；手动路径为 <strong>Plugins</strong> &gt; <strong>Add plugin</strong>。</li>
+    <li>✅ <span class="term">一个字段</span> —— <code>application: applied</code> 表示改动已生效；其他取值在 <code>nextStep</code> 中写明所需的重启。</li>
+    <li>🧪 <span class="term">十一个步骤</span> —— 测试一节按顺序列出首次检查的每个命令，从 <code>/paperloop_help</code> 到 <code>/paperloop_backward</code>。</li>
+    <li>🔗 <span class="term">链接挂载</span> —— 重新构建的包在重启一次 DeepSeek Harness 并刷新一次页面后生效。</li>
+  </ul>
 
   <h2>0.26.0 · 2026 年 12 月 13 日</h2>
   <p>
