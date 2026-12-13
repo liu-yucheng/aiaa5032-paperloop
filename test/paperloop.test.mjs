@@ -654,6 +654,17 @@ test("the plugin registers the main command, six shortcuts, and five utilities",
       "paperloop_export_appdata",
     ],
   );
+  for (const definition of commands) {
+    if (definition.input === undefined) {
+      continue;
+    }
+    assert.equal(typeof definition.input.hint, "string", definition.name);
+    assert.ok(definition.input.hint.trim().length > 0, definition.name);
+  }
+  const exportCommand = commands.find(
+    (definition) => definition.name === "paperloop_export_appdata",
+  );
+  assert.equal(exportCommand.input, undefined);
   for (const name of ["paperloop_forward", "paperloop_validate", "paperloop_test"]) {
     const shortcut = commands.find((definition) => definition.name === name);
     const result = await shortcut.handler({

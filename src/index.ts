@@ -173,7 +173,7 @@ export function apply(ctx: PluginContext, config?: unknown): void {
         commands.register({
           name: "paperloop_train",
           description: "Train on each paper and apply its measured changes before the next paper.",
-          input: {hint:"<paper.pdf ...>",attachments:true},
+          input: { hint: "<paper.pdf ...>", attachments: true },
           handler: (invocation: CommandInvocation) => handleTrain(service,ctx,invocation.rawInput,invocation),
         }),
         commands.register({
@@ -237,7 +237,6 @@ export function apply(ctx: PluginContext, config?: unknown): void {
           description:
             "Package the PaperLoop app-data directory into one ZIP file in the current " +
             "workspace, named <timestamp>_paperloop-app-data.zip.",
-          input: { hint: "" },
           handler: (invocation: CommandInvocation) =>
             handleExportAppData(service, ctx, invocation.rawInput, invocation),
         }),
