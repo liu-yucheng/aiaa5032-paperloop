@@ -43,6 +43,11 @@ import {
   resolvePendingEffects,
 } from "./effects.js";
 import { PaperLoopError, errorMessage, isRecord } from "./errors.js";
+import type {
+  AppDataExportResult,
+  AppDataImportResult,
+} from "./appDataArchive.js";
+import { exportAppDataArchive, importAppDataArchive } from "./appDataArchive.js";
 import {
   ensureDir,
   listFiles,
@@ -929,6 +934,46 @@ export class PaperLoopService {
   async factoryResetAppData(): Promise<AppDataInventory> {
     await this.resetConfiguredAppData();
     return this.appDataInventory();
+  }
+
+  /**
+   * Import one app-data ZIP file or directory into the configured app data.
+   *
+   * A relative source path resolves against the workspace of the session, and it must stay
+   * inside that workspace. The import refuses a source that is not valid and compatible
+   * PaperLoop app data, and it changes no file in that case.
+   */
+  async importAppData(agent: Agent, source: string): Promise<AppDataImportResult> {
+    const appData = this.configuredAppData();
+    const base = await this.requireBaseDirectory(agent);
+    const trimmed = source.trim();
+    if (trimmed === "") {
+      throw new PaperLoopError(
+        "INVALID_ARGUMENT",
+        "The import needs the path of one app-data ZIP file or one app-data directory.",
+      );
+    }
+    const resolved = path.isAbsolute(trimmed) ? path.resolve(trimmed) : path.resolve(base, trimmed);
+    if (!path.isAbsolute(trimmed) && !isInside(base, resolved)) {
+      throw new PaperLoopError(
+        "INVALID_PATH",
+        `A relative import path must stay inside the workspace: ${base}`,
+        { source: trimmed, base },
+      );
+    }
+    return importAppDataArchive(appData, resolved);
+  }
+
+  /**
+   * Export the configured app data to one ZIP file in the workspace of the session.
+   *
+   * The export creates the app data from the packaged seed when the directory is absent, so
+   * the archive always holds a complete tree.
+   */
+  async exportAppData(agent: Agent): Promise<AppDataExportResult> {
+    const appData = this.configuredAppData();
+    const base = await this.requireBaseDirectory(agent);
+    return exportAppDataArchive(appData, base);
   }
 
   /** Return the live facts that the help manual reports. */

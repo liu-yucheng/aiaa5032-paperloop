@@ -24,7 +24,7 @@
 | 🗂️ 状态 | `paths`、`config`、`types`、`constants`、`uiState`、`settingsBridge` |
 | 🧪 执行 | `environment`、`runtime`、`requirements`、`timeLimits`、`speedProfile`、`hygiene`、`files` |
 | 📉 学习 | `learning`、`optimizer`、`evaluation`、`weights`、`audit` |
-| 🛠️ 辅助 | `prompts`、`help`、`seed`、`errors`、`rollbackPolicy`、`arguments` |
+| 🛠️ 辅助 | `prompts`、`help`、`seed`、`errors`、`rollbackPolicy`、`arguments`、`archive`、`appDataArchive` |
 
 ## 重新生成
 
