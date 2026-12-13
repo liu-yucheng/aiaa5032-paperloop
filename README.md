@@ -89,13 +89,14 @@ npm run build
 
 ## Use
 
-🧭 **Surface** — ten tools and nine commands.
+🧭 **Surface** — thirteen tools and eleven commands.
 
 - ⌨️ **Main command** — `/paperloop` with the `train`, `forward`, `validate`, `test`, `feedback`,
   `backward`, `help`, or `clear` action.
 - 🔤 **Shortcuts** — `/paperloop_train`, `/paperloop_forward`, `/paperloop_validate`,
-  `/paperloop_test`, `/paperloop_feedback`, `/paperloop_backward`, `/paperloop_help`, and
-  `/paperloop_clear_appdata`.
+  `/paperloop_test`, `/paperloop_feedback`, `/paperloop_backward`, `/paperloop_resume`,
+  `/paperloop_help`, `/paperloop_clear_appdata`, `/paperloop_import_appdata`, and
+  `/paperloop_export_appdata`.
   - `/paperloop_train <pdf> [...]` — runs the forward pass and its own backward pass for each paper,
     in the order that the caller supplies.
   - `/paperloop_forward <pdf> [...]` — stages 1 to 7. Writes to `evals/pending/` and
@@ -116,6 +117,15 @@ npm run build
     - The seed holds `evals/{pending,applied,validated,tested}/`, the same four names below
       `evolutions/`, and `help/`, `history/`, and `sessions/`, each with one `__placeholder__` file.
     - With no option the command prints what a reset would delete and changes nothing.
+  - `/paperloop_import_appdata <app-data.zip|app-data-directory>` — checks whether the source is
+    valid and compatible PaperLoop app data, and then applies it to the app-data directory.
+    - The command reads the configuration schema version of the source. A source of a newer
+      schema is incompatible, and it changes no file.
+    - A ZIP file that holds one wrapper directory imports as it is.
+  - `/paperloop_export_appdata` — packages the app-data directory into
+    `<workspace>/<timestamp>_paperloop-app-data.zip`.
+    - The archive leaves out the shared download cache, because the next pass rebuilds it.
+    - The command states the archive path in the chat.
 - 🧪 **Rubric** — an optional canonical rubric beside each paper:
   `/paperloop_forward --paper=<paper.pdf> [--rubrics=<rubric.json>]`.
   - 🔁 **Repeat** — one such pair for each paper.
@@ -125,9 +135,10 @@ npm run build
     result is correct. The plugin excludes it from every subagent.
   - 🧰 **Tool argument** — the three pass tools accept a `rubrics` list that pairs with `papers` by
     position. A bare paper path means a paper without a rubric.
-- 🔨 **Tools** — the ten tools cover the nine commands.
+- 🔨 **Tools** — the thirteen tools cover the eleven commands.
   - `paperloop_forward`, `paperloop_validate`, `paperloop_test`, `paperloop_feedback`,
-    `paperloop_backward`, `paperloop_help`, and `paperloop_clear_appdata`.
+    `paperloop_backward`, `paperloop_help`, `paperloop_clear_appdata`,
+    `paperloop_import_appdata`, and `paperloop_export_appdata`.
   - `paperloop_status`, `paperloop_audit`, and `paperloop_config` have no command.
 
 ## Chat and user interface

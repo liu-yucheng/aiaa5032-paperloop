@@ -7,12 +7,19 @@ backward pass runs the eighth stage.
 ## Start here
 
 - **Commands**: `/paperloop`, `/paperloop_forward`, `/paperloop_validate`, `/paperloop_test`,
-  `/paperloop_backward`, `/paperloop_feedback`, `/paperloop_help`, and
-  `/paperloop_clear_appdata`. `/paperloop_help` prints the live state, and
-  `/paperloop_clear_appdata --yes` restores the packaged seed.
+  `/paperloop_backward`, `/paperloop_feedback`, `/paperloop_help`, `/paperloop_clear_appdata`,
+  `/paperloop_import_appdata`, and `/paperloop_export_appdata`. `/paperloop_help` prints the live
+  state, `/paperloop_clear_appdata --yes` restores the packaged seed,
+  `/paperloop_import_appdata` applies one app-data ZIP file or directory, and
+  `/paperloop_export_appdata` writes one ZIP file of the app data into the workspace.
 - **Tools**: `paperloop_forward`, `paperloop_validate`, `paperloop_test`, `paperloop_backward`,
   `paperloop_feedback`, `paperloop_status`, `paperloop_audit`, `paperloop_config`,
-  `paperloop_help`, and `paperloop_clear_appdata`.
+  `paperloop_help`, `paperloop_clear_appdata`, `paperloop_import_appdata`, and
+  `paperloop_export_appdata`.
+- **App-data archive**: one ZIP file or directory holds the parameters, the two ledgers, the session
+  records, and the read-only configuration of one machine. `src/archive.ts` reads and writes both
+  ZIP storage methods without an external dependency, and `src/appDataArchive.ts` inspects, imports,
+  and exports one tree.
 - **Chat interface**: one `/paperloop...` line runs in every chat session. Ordinary chat text
   runs through the matching tool.
 - **Training loop**: `configs_rw/` holds the parameters, one paper is one data item, and the

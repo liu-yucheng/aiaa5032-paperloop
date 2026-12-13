@@ -97,6 +97,18 @@ export const HELP_COMMANDS: readonly HelpCommandLine[] = [
     usage: "/paperloop_clear_appdata [--yes]",
     note: "Delete the app data and copy the packaged seed. Without --yes it previews.",
   },
+  {
+    command: "/paperloop_import_appdata",
+    usage: "/paperloop_import_appdata <app-data.zip|app-data-directory>",
+    note:
+      "Check the source, and then apply it to the app data. An invalid or incompatible " +
+      "source changes no file.",
+  },
+  {
+    command: "/paperloop_export_appdata",
+    usage: "/paperloop_export_appdata",
+    note: "Package the app data to <workspace>/<timestamp>_paperloop-app-data.zip.",
+  },
 ];
 
 /** The tool names that have no command. */
@@ -120,7 +132,10 @@ export const HELP_TOPICS: readonly HelpTopicSpec[] = [
   { id: "test", summary: "The test pass and the improvement report." },
   { id: "feedback", summary: "Human feedback on one pending session." },
   { id: "help", summary: "This help page, its topics, and the cache of the detailed pages." },
-  { id: "clear", summary: "Clearing or resetting the app data." },
+  {
+    id: "clear",
+    summary: "Clearing, resetting, importing, or exporting the app data.",
+  },
   {
     id: "settings",
     summary: "The plugin settings page, the app-data root, the stage limits, and the rollback threshold.",
@@ -147,6 +162,16 @@ export const HELP_COMMAND_USAGE =
 /** The usage line of the factory-reset command. */
 export const CLEAR_APPDATA_COMMAND_USAGE =
   "Usage: `/paperloop_clear_appdata [--yes]`. No option prints what a reset would delete.";
+
+/** The usage line of the app-data import command. */
+export const IMPORT_APPDATA_COMMAND_USAGE =
+  "Usage: `/paperloop_import_appdata <app-data.zip|app-data-directory>`. The command applies " +
+  "the source to the app data only when the source is valid and compatible PaperLoop app data.";
+
+/** The usage line of the app-data export command. */
+export const EXPORT_APPDATA_COMMAND_USAGE =
+  "Usage: `/paperloop_export_appdata`. The command takes no argument. It writes " +
+  "`<workspace>/<timestamp>_paperloop-app-data.zip`.";
 
 /** Return the topic specification with this identifier. */
 export function findHelpTopic(id: string): HelpTopicSpec | undefined {
