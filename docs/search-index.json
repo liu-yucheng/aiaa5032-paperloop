@@ -133,7 +133,15 @@
     "lang": "en",
     "page": "Changelogs",
     "heading": "",
-    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.26.2 . 0.26.2 · 13 December 2026 Restores the plugin load. The export command declared an empty input hint, and the harness refuses that declaration, so the whole plugin failed to register. A command that takes no argument now declares no input at all. 🩹 The defect — paperloop_export_appdata carried input: { hint: "
+    "text": "🗓️ One entry per version. The dates follow the Git tags. The current release is 0.26.3 . 0.26.3 · 18 December 2026 Unifies the agent instructions and states the Anthropic policy in AGENTS.md and CLAUDE.md . 📜 One instruction set — AGENTS.md points every agent to the style guides in __styles__/ and keeps the repository conventions. 🔀 One redirect — CLAUDE.md points to AGENTS.md and uses \"we\" for"
+  },
+  {
+    "url": "changelog.html",
+    "id": "0-26-3-18-december-2026",
+    "lang": "en",
+    "page": "Changelogs",
+    "heading": "0.26.3 · 18 December 2026",
+    "text": "0.26.3 · 18 December 2026 Unifies the agent instructions and states the Anthropic policy in AGENTS.md and CLAUDE.md . 📜 One instruction set — AGENTS.md points every agent to the style guides in __styles__/ and keeps the repository conventions. 🔀 One redirect — CLAUDE.md points to AGENTS.md and uses \"we\" for the maintainers without a team name. 🛑 Anthropic policy — the two files state that we do"
   },
   {
     "url": "changelog.html",
@@ -405,7 +413,15 @@
     "lang": "zh",
     "page": "更新日志",
     "heading": "",
-    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.26.2 。 0.26.2 · 2026 年 12 月 13 日 恢复插件的加载。导出命令声明了一个空的输入提示，harness 不接受该声明，于是整个插件注册失败。不带参数的命令现在完全不声明输入。 🩹 缺陷 —— paperloop_export_appdata 带有 input: { hint: \"\" } 。harness 返回 command \"paperloop_export_appdata\" input hint must not be empty ，并停止加载。 ✅ 修复 —— 该命令不再声明 input 字段。harness 把缺失的字段读作不带参数的命令。 🧪 防护 —— 一条测试读取每个已注册命令，遇到空提示或非字符串提示即失败。 🧰 Harness 版本 —— README 与本站点均写明：仅在 "
+    "text": "🗓️ 每个版本一条记录。日期取自 Git 标签。当前版本为 0.26.3 。 0.26.3 · 2026 年 12 月 18 日 统一代理说明，并在 AGENTS.md 与 CLAUDE.md 中写明 Anthropic 政策。 📜 一套说明 —— AGENTS.md 指引每个代理遵守 __styles__/ 中的风格指南，并保留仓库约定。 🔀 一处跳转 —— CLAUDE.md 指向 AGENTS.md ，用“我们”指代维护者，不写团队名称。 🛑 Anthropic 政策 —— 两份文件写明：我们不推荐任何 Anthropic 模型或 harness 接触本仓库；Anthropic 代理应在修改前停止。 0.26.2 · 2026 年 12 月 13 日 恢复插件的加载。导出命令声明了一个空的输入提示，harness 不接受该声明，于是整个插件注册失败。不带参数的命令现在完全不声"
+  },
+  {
+    "url": "changelog.html",
+    "id": "zh-0-26-3-2026-年-12-月-18-日",
+    "lang": "zh",
+    "page": "更新日志",
+    "heading": "0.26.3 · 2026 年 12 月 18 日",
+    "text": "0.26.3 · 2026 年 12 月 18 日 统一代理说明，并在 AGENTS.md 与 CLAUDE.md 中写明 Anthropic 政策。 📜 一套说明 —— AGENTS.md 指引每个代理遵守 __styles__/ 中的风格指南，并保留仓库约定。 🔀 一处跳转 —— CLAUDE.md 指向 AGENTS.md ，用“我们”指代维护者，不写团队名称。 🛑 Anthropic 政策 —— 两份文件写明：我们不推荐任何 Anthropic 模型或 harness 接触本仓库；Anthropic 代理应在修改前停止。"
   },
   {
     "url": "changelog.html",
